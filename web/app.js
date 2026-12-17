@@ -306,13 +306,101 @@ function teamView(id) {
   </div></section>`;
 }
 
+/* ---------- Sleeper league sync ----------
+   Talks to Sleeper's free public API straight from the browser (no sign-in, no key). The league
+   choice is kept in this browser only. Players are matched through the Sleeper ids in nflverse's
+   roster file (players.json "sl"). */
+const SL_API = 'https://api.sleeper.app/v1';
+let SL = store.get('sleeper', null); // { user, uid, lid, lname, fmt }
+const SLD = { rosters: null, users: null, found: null, err: '', busy: false, map: null };
+const slMap = () => SLD.map ||= Object.fromEntries(D.players.filter(p => p.sl).map(p => [p.sl, p]));
+async function slGet(path) {
+  const r = await fetch(SL_API + path);
+  if (!r.ok) throw new Error(`Sleeper answered ${r.status}`);
+  return r.json();
+}
+const slRun = async fn => { SLD.busy = true; SLD.err = ''; route(true); try { await fn(); } catch (e) { SLD.err = e.message === 'Failed to fetch' ? 'Couldn\'t reach Sleeper. Check your connection and try again.' : e.message; } SLD.busy = false; route(true); };
+const slFind = name => slRun(async () => {
+  const u = await slGet('/user/' + encodeURIComponent(name.trim()));
+  if (!u) throw new Error(`No Sleeper user called "${name.trim()}".`);
+  const leagues = await slGet(`/user/${u.user_id}/leagues/nfl/${D.meta.season}`);
+  SLD.found = { u, leagues: leagues || [] };
+  if (!SLD.found.leagues.length) throw new Error(`${u.display_name} has no ${D.meta.season} NFL leagues on Sleeper.`);
+});
+const slLink = lid => slRun(async () => {
+  const { u, leagues } = SLD.found, L = leagues.find(x => x.league_id === lid);
+  const rec = L?.scoring_settings?.rec ?? 1;
+  SL = { user: u.display_name || u.username, uid: u.user_id, lid, lname: L?.name || 'League', fmt: rec >= 1 ? 'ppr' : rec >= 0.5 ? 'half' : 'std', slots: L?.roster_positions || [] };
+  store.set('sleeper', SL); SLD.found = null; SLD.rosters = null;
+  fmt = SL.fmt; store.set('fmt', fmt); $('#fmt').value = fmt;
+  await slLoad();
+});
+async function slLoad() {
+  const [rosters, users] = await Promise.all([slGet(`/league/${SL.lid}/rosters`), slGet(`/league/${SL.lid}/users`)]);
+  SLD.rosters = rosters || []; SLD.users = users || [];
+}
+const slUnlink = () => { SL = null; store.set('sleeper', null); SLD.rosters = SLD.users = SLD.found = null; };
+// League state, once loaded: my roster, everyone's rostered players, team names.
+function slState() {
+  if (!SL || !SLD.rosters) return null;
+  const M = slMap(), mine = SLD.rosters.find(r => r.owner_id === SL.uid || (r.co_owners || []).includes(SL.uid));
+  const name = r => { const u = SLD.users.find(x => x.user_id === r.owner_id); return u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`; };
+  const taken = new Set(SLD.rosters.flatMap(r => r.players || []));
+  return { mine, name, taken, M, teams: SLD.rosters.filter(r => r !== mine),
+    ids: r => (r?.players || []).map(id => M[id]?.id).filter(Boolean), unmatched: r => (r?.players || []).filter(id => !M[id]).length };
+}
+const slTaken = p => { const s = slState(); return !!(s && p.sl && s.taken.has(p.sl)); };
+const slMine = p => { const s = slState(); return !!(s?.mine && p.sl && (s.mine.players || []).includes(p.sl)); };
+// Best lineup from projections, slot by slot: fixed positions first, then the flex spots.
+const SLOT_OK = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], FLEX: ['RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'], REC_FLEX: ['WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'] };
+function slLineup(s) {
+  const roster = (s.mine.players || []).map(id => s.M[id]).filter(Boolean).map(p => ({ p, pr: project(p) }));
+  const slots = (SL.slots || []).filter(x => SLOT_OK[x]).sort((a, b) => SLOT_OK[a].length - SLOT_OK[b].length);
+  const used = new Set(), lineup = slots.map(slot => {
+    const best = roster.filter(x => !used.has(x.p.id) && SLOT_OK[slot].includes(x.p.pos) && !x.pr.bye).sort((a, b) => b.pr.pts - a.pr.pts)[0];
+    if (best) used.add(best.p.id);
+    return { slot, x: best };
+  });
+  return { lineup, bench: roster.filter(x => !used.has(x.p.id)).sort((a, b) => b.pr.pts - a.pr.pts) };
+}
+function leagueTab() {
+  const wk = D.meta.nextWeek;
+  if (!SL) {
+    const f = SLD.found;
+    return `<div class="card"><h2>Connect your Sleeper league</h2>
+      <p class="mute">Enter your Sleeper username. Start or sit, waivers and the trade analyzer will then use your real roster and your league's free agents. Fumbull asks Sleeper directly and keeps the choice in this browser only.</p>
+      <div class="controls"><label class="grow">Sleeper username <input id="sl-user" autocomplete="off" placeholder="e.g. fumbullfan" value="${esc(f?.u?.username || '')}"></label><button class="btn" data-slfind="1" ${SLD.busy ? 'disabled' : ''}>${SLD.busy ? 'Looking…' : 'Find my leagues'}</button></div>
+      ${SLD.err ? `<p class="bad">${esc(SLD.err)}</p>` : ''}
+      ${f?.leagues.length ? `<h3>Pick a league</h3><div class="leagues">${f.leagues.map(L => `<button class="btn ghost" data-sllink="${esc(L.league_id)}"><b>${esc(L.name)}</b><span class="mute small">${L.total_rosters} teams · ${(L.scoring_settings?.rec ?? 1) >= 1 ? 'PPR' : (L.scoring_settings?.rec ?? 1) >= 0.5 ? 'Half PPR' : 'Standard'}</span></button>`).join('')}</div>` : ''}
+      <p class="note">Only Sleeper for now. Sleeper's API is free for non-commercial use, which Fumbull is.</p></div>`;
+  }
+  const s = slState();
+  if (!s) { if (!SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } return `<div class="card">${SLD.err ? `<p class="bad">${esc(SLD.err)}</p><button class="btn" data-slreload="1">Try again</button>` : loadingHTML('Loading your league from Sleeper…')}</div>`; }
+  if (!s.mine) return `<div class="card"><h2>${esc(SL.lname)}</h2><p>We couldn't find a team for ${esc(SL.user)} in this league.</p><button class="btn" data-slunlink="1">Pick another league</button></div>`;
+  const { lineup, bench } = slLineup(s), starters = new Set(s.mine.starters || []);
+  const status = p => starters.has(p.sl) ? '<span class="pill">Starting</span>' : '<span class="mute small">Bench</span>';
+  const swaps = lineup.filter(x => x.x && !starters.has(x.x.p.sl)).map(x => x.x.p);
+  const sits = bench.filter(x => starters.has(x.p.sl)).map(x => x.p);
+  const gain = sum(swaps, p => project(p).pts) - sum(sits, p => project(p).pts);
+  const row = (label, x) => x ? `<tr class="${follow.has(x.p.id) ? 'me' : ''}"><td class="l">${label}</td><td class="l">${pLink(x.p)}${injPill(x.p)} <span class="mute small">${esc(x.p.pos)} ${esc(x.p.team)}</span></td><td class="l">${matchTxt(x.pr.g)}</td><td><b>${x.pr.bye ? 'Bye' : x.pr.stale ? '–' : f1(x.pr.pts)}</b></td><td>${status(x.p)}</td></tr>` : `<tr><td class="l">${label}</td><td class="l mute" colspan="4">No one available</td></tr>`;
+  const other = s.unmatched(s.mine);
+  return `<div class="stack"><div class="card"><div class="head"><h2>${esc(s.name(s.mine))}</h2><span class="mute small">${esc(SL.lname)} · ${FMT[SL.fmt]} · <button class="linkbtn" data-slreload="1">Refresh</button> · <button class="linkbtn" data-slunlink="1">Disconnect</button></span></div>
+      ${swaps.length ? `<p class="verdict">Start ${swaps.map(p => esc(p.name)).join(' and ')}${sits.length ? ` over ${sits.map(p => esc(p.name)).join(' and ')}` : ''}. That lineup projects ${f1(gain)} more points.</p>` : `<p class="verdict">Your Sleeper lineup matches the best projected lineup for week ${wk}.</p>`}
+    </div>
+    <div class="card flush scroll"><h2>Best lineup for week ${wk}</h2><table><thead><tr><th class="l">Slot</th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${lineup.map(x => row(x.slot.replace('WRRB_FLEX', 'W/R').replace('REC_FLEX', 'W/T').replace('SUPER_FLEX', 'SF'), x.x)).join('')}</tbody></table></div>
+    <div class="card flush scroll"><h2>Bench</h2><table><thead><tr><th class="l"></th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${bench.map(x => row('BN', x)).join('')}</tbody></table>
+      <p class="note">Same weekly projection as Start or sit. ${other ? `${other} roster spot${other > 1 ? 's' : ''} (kickers, defenses or players we don't track) aren't shown. ` : ''}Waivers now only list players free in your league, and the trade analyzer can pull from any roster.</p></div></div>`;
+}
+
 function fantasyView() {
-  const wk = D.meta.nextWeek, tabs = { startsit: 'Start or sit', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade analyzer' };
+  const wk = D.meta.nextWeek, tabs = { league: SL ? 'My league' : 'Sleeper league', startsit: 'Start or sit', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade analyzer' };
   let body = '';
   const posSeg = seg('fpos', POS, ui.fpos, 'Position');
   const pool = D.players.filter(p => p.pos === ui.fpos && p.wk.length >= 3);
   if (ui.ftab === 'rank') ui.ftab = 'startsit'; // the old Rankings tab now lives on the Players page
-  if (ui.ftab === 'startsit') {
+  if (ui.ftab === 'league') {
+    body = leagueTab();
+  } else if (ui.ftab === 'startsit') {
     const proj = pool.map(p => ({ p, pr: project(p) })).filter(x => !x.pr.bye && !x.pr.stale).sort((a, b) => b.pr.pts - a.pr.pts).slice(0, 40);
     const side = id => { const p = D.P[id]; if (!p) return ''; const pr = project(p);
       return `<div class="ss"><h3>${pLink(p)}${injPill(p)}</h3><div class="kv"><div><span>Week ${wk}</span><b>${pr.bye ? 'Bye' : pr.stale ? '–' : f1(pr.pts)}</b><small>${matchTxt(pr.g)}</small></div><div><span>Matchup</span><b>${pr.m ? (pr.m >= 1 ? '+' : '') + Math.round((pr.m - 1) * 100) + '%' : '–'}</b><small>${pr.opp ? `${esc(pr.opp.id)} allow ${f1(pr.opp.allowed[p.pos])} to ${esc(p.pos)}s` : ''}</small></div><div><span>Last 4 avg</span><b>${f1(lastN(p, 4))}</b><small>Season ${f1(ppg(p))}</small></div></div></div>`; };
@@ -324,22 +412,23 @@ function fantasyView() {
     body = `<div class="stack"><div class="card"><h2>Who should I start?</h2>${playerList('flist', D.players.filter(p => p.wk.length >= 2))}
       <div class="vs"><div>${pickerInput('ss-a', 'Player A', D.P[ui.a] ? pLabel(D.P[ui.a]) : '', 'flist', true)}${side(ui.a)}</div><div class="mid">vs</div><div>${pickerInput('ss-b', 'Player B', D.P[ui.b] ? pLabel(D.P[ui.b]) : '', 'flist', true)}${side(ui.b)}</div></div>${verdict}</div>
     <div><div class="controls">${posSeg}</div><div class="card flush scroll"><h2>Week ${wk} projections: ${ui.fpos}</h2><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Team</th><th class="l">Matchup</th><th>Opp rank</th><th>Last 4</th><th>Proj</th></tr></thead><tbody>
-    ${proj.map((x, i) => `<tr class="${follow.has(x.p.id) ? 'me' : ''}"><td>${i + 1}</td><td class="l stk">${pLink(x.p)}${injPill(x.p)}</td><td>${tLink(x.p.team)}</td><td class="l">${matchTxt(x.pr.g)}</td><td class="${x.pr.opp.allowedRank[ui.fpos] > 24 ? 'good' : x.pr.opp.allowedRank[ui.fpos] <= 8 ? 'bad' : ''}">${x.pr.opp.allowedRank[ui.fpos]}</td><td>${f1(lastN(x.p, 4))}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
+    ${proj.map((x, i) => `<tr class="${follow.has(x.p.id) || slMine(x.p) ? 'me' : ''}"><td>${i + 1}</td><td class="l stk">${pLink(x.p)}${injPill(x.p)}${slMine(x.p) ? ' <span class="pill">Mine</span>' : ''}</td><td>${tLink(x.p.team)}</td><td class="l">${matchTxt(x.pr.g)}</td><td class="${x.pr.opp.allowedRank[ui.fpos] > 24 ? 'good' : x.pr.opp.allowedRank[ui.fpos] <= 8 ? 'bad' : ''}">${x.pr.opp.allowedRank[ui.fpos]}</td><td>${f1(lastN(x.p, 4))}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
     <p class="note">Projection: half the last 4 games, half the season average, nudged up to 15% by how many points the opponent allows to the position. Players ruled out get 0. Opp rank 1 is the toughest defense for the position, 32 the easiest. Season rankings are on the <a href="#players">Players</a> page.</p></div></div></div>`;
   } else if (ui.ftab === 'waivers') {
     const posRank = {};
     POS.forEach(pos => D.players.filter(p => p.pos === pos).sort((a, b) => sum(b.wk, 'ppr') - sum(a.wk, 'ppr')).forEach((p, i) => posRank[p.id] = i + 1));
     const starters = { QB: 14, RB: 30, WR: 40, TE: 14 };
-    const cand = D.players.filter(p => posRank[p.id] > starters[p.pos] && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 1 && injState(p)?.cls !== 'out').map(p => {
+    const lg = slState();
+    const cand = D.players.filter(p => (lg ? !slTaken(p) : posRank[p.id] > starters[p.pos]) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 1 && injState(p)?.cls !== 'out').map(p => {
       const recent = p.wk.slice(-2), before = p.wk.slice(0, -2);
       const r = avg(recent.map(pts)), b = before.length ? avg(before.map(pts)) : 0;
       const sn = avg(usage(recent, 'snap').map(x => x.snap)) - (before.length ? avg(usage(before, 'snap').map(x => x.snap)) : 0);
       const ts = avg(recent.map(x => x.ts || 0)) - (before.length ? avg(before.map(x => x.ts || 0)) : 0);
       return { p, r, d: r - b, sn, ts, score: (r - b) + sn / 8 + ts * 40 + r / 3 };
     }).sort((a, b) => b.score - a.score).slice(0, 25);
-    body = `<div class="card flush scroll"><h2>Waiver risers for week ${wk}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
+    body = `<div class="card flush scroll"><h2>${lg ? `Free agents in ${esc(SL.lname)}` : `Waiver risers for week ${wk}`}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
     ${cand.map(x => `<tr><td class="l">${pLink(x.p)}${injPill(x.p)}</td><td>${esc(x.p.pos)}</td><td>${tLink(x.p.team)}</td><td><b>${f1(x.r)}</b></td><td class="${x.d > 0 ? 'good' : 'bad'}">${x.d > 0 ? '+' : ''}${f1(x.d)}</td><td class="${x.sn > 0 ? 'good' : ''}">${x.sn ? (x.sn > 0 ? '+' : '') + Math.round(x.sn) : '–'}</td><td class="${x.ts > 0 ? 'good' : ''}">${x.ts ? (x.ts > 0 ? '+' : '') + Math.round(x.ts * 100) + ' pts' : '–'}</td><td>${matchTxt(nextGame(x.p.team))}</td></tr>`).join('')}</tbody></table>
-    <p class="note">Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs and ${starters.TE} TEs whose last two games beat their earlier form, ranked by points, snap share and target share gains. We don't have league roster data yet, so this is a guess at who is still available.</p></div>`;
+    <p class="note">${lg ? `Players nobody in ${esc(SL.lname)} has rostered,` : `Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs and ${starters.TE} TEs whose last two games beat their earlier form,`} ranked by points, snap share and target share gains. ${lg ? '' : 'Connect your Sleeper league in the first tab to see only players who are actually free.'}</p></div>`;
   } else if (ui.ftab === 'trade') {
     body = tradeTab();
   } else if (ui.ftab === 'sched') {
@@ -878,7 +967,15 @@ function tradeTab() {
     verdict = `<p class="verdict">${Math.abs(pctd) < 5 ? 'About even. Make the trade for roster fit, not points.' : d > 0 ? `You win this trade by ${f1(d)} projected points (${Math.round(pctd)}%).` : `You lose this trade by ${f1(-d)} projected points (${Math.round(-pctd)}%).`}</p>
     ${A.ps.length !== B.ps.length ? `<p class="note">One side has more players. The side getting fewer players frees a roster spot, which is worth something this tool doesn't count.</p>` : ''}`;
   }
-  return `${playerList('trade-list', opts)}
+  const lg = slState();
+  let chips = '';
+  if (lg?.mine) {
+    const other = lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0];
+    const chip = (k, id) => { const p = D.P[id]; return p && !t.a.includes(id) && !t.b.includes(id) ? `<button class="chip" data-tadd="${k}:${esc(id)}">${esc(p.name)} <span class="mute">${esc(p.pos)}</span></button>` : ''; };
+    chips = `<div class="grid2" style="margin-bottom:var(--gap)"><div class="card"><h3>Your roster</h3><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
+      <div class="card"><h3><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${r.roster_id}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h3><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
+  }
+  return `${playerList('trade-list', opts)}${chips}
     <div class="grid2">${A.html}${B.html}</div>${verdict}
     <p class="note">Rest-of-season value through week ${FANTASY_END}, using the same weekly projection as start or sit, with each week's opponent and byes. Players ruled out lose this week only. ${FMT[fmt]} scoring.</p>`;
 }
@@ -1091,6 +1188,11 @@ $('#view').addEventListener('click', e => {
   else if (d.sgrp) ui.sgrp = d.sgrp;
   else if (d.gq) ui.gq = +d.gq;
   else if (d.gwk) ui.gwk = +d.gwk;
+  else if (d.slfind) { const v = $('#sl-user')?.value || ''; if (v.trim()) slFind(v); return; }
+  else if (d.sllink) { slLink(d.sllink); return; }
+  else if (d.slunlink) slUnlink();
+  else if (d.slreload) { SLD.rosters = null; SLD.err = ''; }
+  else if (d.tadd) { const [k, id] = d.tadd.split(':'); const t = ui.trade ||= { a: [], b: [] }; if (!t.a.includes(id) && !t.b.includes(id)) t[k].push(id); }
   else if (d.tradeRm) { const [k, id] = d.tradeRm.split(':'); ui.trade[k] = ui.trade[k].filter(x => x !== id); }
   else if (d.cmode) { cmpState().mode = d.cmode; cmpState().cat = ''; }
   else if (d.cpg) cmpState().pg = d.cpg === '1';
@@ -1106,9 +1208,11 @@ $('#view').addEventListener('change', e => {
   if (e.target.id === 'trade-a' || e.target.id === 'trade-b') { if (tradeAdd(e.target.id.slice(-1), e.target.value)) route(true); return; }
   if (/^cmp-(pa|pb|ta|tb)$/.test(e.target.id)) { const k = { 'cmp-pa': 'a', 'cmp-pb': 'b', 'cmp-ta': 'ta', 'cmp-tb': 'tb' }[e.target.id]; cmpState()[k] = e.target.value; route(true); return; }
   if (e.target.id === 'pwk') { ui.pwk = e.target.value; route(true); return; }
+  if (e.target.id === 'sl-team') { ui.slTeam = e.target.value; route(true); return; }
   if (e.target.id === 'smin') { ui.smin = +e.target.value; route(true); return; }
   if (e.target.id === 'ss-a' || e.target.id === 'ss-b') { const p = byLabel(D.players, e.target.value); if (p || !e.target.value) { ui[e.target.id.slice(3)] = p ? p.id : ''; route(true); } }
 });
+$('#view').addEventListener('keydown', e => { if (e.target.id === 'sl-user' && e.key === 'Enter' && e.target.value.trim()) slFind(e.target.value); });
 let qt;
 $('#view').addEventListener('input', e => {
   if (e.target.id !== 'q') return;

@@ -275,5 +275,11 @@ meta = {
     "gamesHash": hashlib.sha256(open(os.path.join(RAW, "games.csv"), "rb").read()).hexdigest(),
 }
 dump("meta.json", meta)
+# Sleeper ids (for league sync in the fantasy hub) from the nflverse weekly roster file.
+if os.path.exists(os.path.join(RAW, "roster.csv")):
+    sleeper = {r["gsis_id"]: r["sleeper_id"] for r in rows("roster.csv") if r.get("sleeper_id") not in (None, "", "NA") and r.get("gsis_id") not in (None, "", "NA")}
+    for p in plist:
+        if p["id"] in sleeper:
+            p["sl"] = sleeper[p["id"]]
 dump("players.json", plist)
 print(f"season {SEASON}: through week {last_week}, next week {next_week}; {len(plist)} players, {len(teams)} teams")
