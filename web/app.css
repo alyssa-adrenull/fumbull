@@ -721,3 +721,6 @@ table.trd .nw{white-space:nowrap}
 /* Short player names in table cells on phones ("J. Allen"), full names elsewhere */
 .ns{display:none}
 @media(max-width:600px){td .nf{display:none}td .ns{display:inline}}
+/* Pinned table header copy (web/stickyhead.js) */
+.sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
+.sth table{margin:0}.sth th{background:var(--card)}
