@@ -1144,8 +1144,8 @@ function scheduleTab() {
   const rows = D.teams.map(t => ({ t, all: ease(t, rem), po: ease(t, po) })).sort((a, b) => (b.po.v[ui.fpos] ?? 0) - (a.po.v[ui.fpos] ?? 0));
   const cell = v => v == null ? '<td>–</td>' : `<td style="background:color-mix(in srgb,${v >= 1 ? 'var(--good)' : 'var(--bad)'} ${Math.round(Math.min(1, Math.abs(v - 1) / 0.25) * 45)}%,transparent)">${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%</td>`;
   return `<div class="controls">${seg('fpos', POS, ui.fpos, 'Position')}</div>
-  <div class="card flush scroll"><h2>Rest-of-season schedule for ${ui.fpos}s</h2><table><thead><tr><th class="l">Team</th>${po.length ? `<th>Fantasy playoffs (weeks ${po.join(', ')})</th>` : ''}<th>Rest of season</th><th class="l">Upcoming opponents</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td class="l"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td>${po.length ? cell(r.po.v[ui.fpos]) : ''}${cell(r.all.v[ui.fpos])}<td class="l small">${r.all.gs.map(g => `${g.home ? '' : '@'}${esc(g.opp)}`).join(', ')}</td></tr>`).join('')}</tbody></table>
+  <div class="card flush scroll"><h2>Rest-of-season schedule for ${ui.fpos}s</h2><table><thead><tr><th class="l stk">Team</th>${po.length ? `<th>Fantasy playoffs (weeks ${po.join(', ')})</th>` : ''}<th>Rest of season</th><th class="l">Upcoming opponents</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td>${po.length ? cell(r.po.v[ui.fpos]) : ''}${cell(r.all.v[ui.fpos])}<td class="l small">${r.all.gs.map(g => `${g.home ? '' : '@'}${esc(g.opp)}`).join(', ')}</td></tr>`).join('')}</tbody></table>
   <p class="note">How many more ${ui.fpos} fantasy points than average each team's remaining opponents allow (PPR). Green is an easier run, red a tougher one. Sorted by the fantasy playoff weeks, when most leagues are decided.</p></div>`;
 }
 
@@ -1421,9 +1421,9 @@ function playoffsView() {
   const picked = Object.keys(PO.wf).length;
   const confTable = c => {
     const ts = D.teams.filter(t => t.conf === c).sort((a, b) => C[b.id].po - C[a.id].po || C[b.id].div - C[a.id].div || C[b.id].w - C[a.id].w);
-    return `<div class="card flush scroll"><h2>${c}</h2><table><thead><tr><th class="l">Team</th><th>Playoffs</th><th>Division</th><th>No. 1 seed</th><th>Now</th><th>Proj. wins</th></tr></thead><tbody>${ts.map(t => {
+    return `<div class="card flush scroll"><h2>${c}</h2><table><thead><tr><th class="l stk">Team</th><th>Playoffs</th><th>Division</th><th>No. 1 seed</th><th>Now</th><th>Proj. wins</th></tr></thead><tbody>${ts.map(t => {
       const s = now[c].indexOf(t.id), p = C[t.id].po / n;
-      return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a> <span class="mute small">${rec(t)}</span></td><td><span class="pobar"><i style="width:${p * 100}%"></i></span><b>${poPct(C[t.id].po, n)}</b></td><td>${poPct(C[t.id].div, n)}</td><td>${poPct(C[t.id].top, n)}</td><td>${s >= 0 && s < 7 ? `<b>${s + 1}</b>` : '<span class="mute">–</span>'}</td><td>${f1(C[t.id].w / n)}</td></tr>`;
+      return `<tr><td class="l stk"><a href="#t-${esc(t.id)}">${esc(t.name)}</a> <span class="mute small">${rec(t)}</span></td><td><span class="pobar"><i style="width:${p * 100}%"></i></span><b>${poPct(C[t.id].po, n)}</b></td><td>${poPct(C[t.id].div, n)}</td><td>${poPct(C[t.id].top, n)}</td><td>${s >= 0 && s < 7 ? `<b>${s + 1}</b>` : '<span class="mute">–</span>'}</td><td>${f1(C[t.id].w / n)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   };
   const bracket = c => `<div class="card"><h3>${c} if the season ended today</h3><ol class="seeds">${now[c].slice(0, 7).map((id, k) => `<li><b>${k + 1}</b> <a href="#t-${esc(id)}">${esc(D.T[id].name)}</a> <span class="mute small">${rec(D.T[id])}${k < 4 ? ', division leader' : ', wild card'}${k === 0 ? ', bye' : ''}</span></li>`).join('')}</ol>

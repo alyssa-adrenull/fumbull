@@ -38,6 +38,13 @@ function update() {
   box.style.top = t0 + 'px'; box.style.left = w.left + b + 'px';
   box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
   box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
+  // A pinned name column (.stk) sticks at the card's padding edge in the real table; line the copy up with it.
+  const rs = t.tHead.rows[0].cells, cs = cur.c.tHead.rows[0].cells;
+  for (let i = 0; i < rs.length; i++) if (rs[i].classList.contains('stk')) {
+    cs[i].style.left = '0px';
+    const d = rs[i].getBoundingClientRect().left - cs[i].getBoundingClientRect().left;
+    if (Math.abs(d) > 0.5) cs[i].style.left = Math.max(0, d) + 'px';
+  }
 }
 const queue = () => { raf ||= requestAnimationFrame(update); };
 addEventListener('scroll', e => { // capture also catches sideways scrolls inside .scroll boxes

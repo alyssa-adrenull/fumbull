@@ -777,3 +777,5 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .aw-bar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;overflow:hidden;margin-right:6px}
 .aw-bar i{display:block;height:100%;background:var(--bar);border-radius:4px}
 .hero a.fig{text-decoration:none;color:inherit}
+/* Titles and notes in sideways-scrolling cards stay put while the table scrolls under them. */
+.card.scroll>h2,.card.scroll>h3,.card.scroll>p,.card.scroll>.head{position:sticky;left:0}
