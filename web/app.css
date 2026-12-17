@@ -689,3 +689,11 @@ h2 .gq,h3 .gq{vertical-align:3px}
 .hgc .win{font-weight:700}
 .hgc small{display:block;text-align:right}
 #hweek .weeks button{width:auto;min-width:42px;padding:0 8px}
+
+/* Game flow (game centre) */
+.flowleg,svg.flow{--c0:light-dark(#0A8AA0,#2FA7BC);--c1:light-dark(#B86E00,#CF8A22)}
+.flowleg{margin:4px 0 0}.flowh{font-size:14px;margin:14px 0 2px;color:var(--mute)}
+svg.flow{height:200px}svg.flow .fh{stroke:var(--c0)}svg.flow .fa{stroke:var(--c1)}svg.flow circle.fh{fill:var(--c0)}svg.flow circle.fa{fill:var(--c1)}
+svg.flow text{font-size:12px;fill:var(--mute)}
+.flowfigs{margin:8px 0 6px}
+.flowfigs .fig{background:var(--soft);border:1px solid var(--line);color:var(--ink)}.flowfigs .fig b{font-size:24px}.flowfigs .fig span{color:var(--ink)}.flowfigs .fig small{color:var(--mute)}
