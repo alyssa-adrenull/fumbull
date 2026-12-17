@@ -33,12 +33,13 @@ jobs:
       - name: Build web/data
         # Keeps the committed web/data/predictions.json so locked picks stay locked.
         run: python3 scripts/build_data.py "${{ inputs.season || '2026' }}"
-      - name: Player similarity (plays like), milestones, this season's head-to-head games, play-calling tendencies
+      - name: Player similarity (plays like), milestones, this season's head-to-head games, play-calling tendencies, this year's rookies
         run: |
           python3 scripts/build_similar.py
           python3 scripts/build_milestones.py
           python3 scripts/build_series.py
           python3 scripts/build_tendencies.py
+          python3 scripts/build_rookies.py
       - name: Check the new data (fails the run, so nothing broken is committed)
         run: python3 scripts/check_data.py --prev /tmp/prev-data
       - name: Weekly recaps and their share images (a new week appears the morning after Monday night)
