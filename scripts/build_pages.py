@@ -161,8 +161,8 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
   <div class="wrap foot-grid">
     <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics and fantasy tools.</p></div>
-    <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/privacy/">Privacy</a></p></div>
+    <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -214,7 +214,7 @@ def main():
         d.mkdir(parents=True)
 
     ppr = stat_by_key.get("fantasy_points_ppr")
-    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly")]
+    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly")]
     roster = defaultdict(list)
 
     for p in players:
