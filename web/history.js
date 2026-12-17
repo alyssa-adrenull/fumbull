@@ -174,6 +174,7 @@ function careerView(id) {
       <h3>Regular season</h3>${seasons.length ? tbl(seasons, tot, 'Career') : '<p class="mute">No regular season stats.</p>'}
       ${post.length ? `<h3 class="mt">Playoffs</h3>${tbl(post, ptot, 'Playoffs')}` : ''}
       <p class="note">${cur ? `${cur.season} is the season so far, from the daily update. ` : ''}${first <= H.seasons.first ? `Stats start in ${H.seasons.first}, so earlier seasons aren't counted. ` : ''}Team is the player's last team that season.</p></div>
+    ${F.collegeCard ? F.collegeCard(id) : ''}
   </div></section>`;
 }
 

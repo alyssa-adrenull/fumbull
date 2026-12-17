@@ -1129,7 +1129,7 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n) };
+  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c) };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
@@ -1331,7 +1331,7 @@ const bioLoad = () => bioBusy ||= fetch('data/bio.json').then(r => r.ok ? r.json
 const CMB = [['forty', '40-yard dash', v => v.toFixed(2) + ' s'], ['vertical', 'Vertical jump', v => v + '″'], ['broad_jump', 'Broad jump', v => `${Math.floor(v / 12)}′${v % 12}″`],
   ['bench', 'Bench press', v => v + ' reps'], ['cone', '3-cone drill', v => v.toFixed(2) + ' s'], ['shuttle', 'Shuttle', v => v.toFixed(2) + ' s']];
 function draftCard(id, college) {
-  if (!BIO) { bioLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + id) route(true); }); return ''; }
+  if (!BIO) { bioLoad().then(() => { if (/^[pc]-/.test(location.hash.slice(1)) && location.hash.slice(3).split('?')[0] === id) route(true); }); return ''; }
   const b = BIO[id]; if (!b && !college) return '';
   const dr = b?.dr, c = b?.cmb || {}, pc = b?.pc || {};
   const rows = CMB.filter(([k]) => c[k] != null);
@@ -1351,7 +1351,7 @@ const colLoad = () => colBusy ||= fetch('data/college.json').then(r => r.ok ? r.
 const COL_CAT = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting' };
 const COL_ST = { COMPLETIONS: 'Cmp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', CAR: 'Car', REC: 'Rec', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', PD: 'PD', FGM: 'FGM', FGA: 'FGA', XPM: 'XPM', XPA: 'XPA', LONG: 'Long', NO: 'Punts' };
 function collegeCard(id) {
-  if (!COL) { colLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + id) route(true); }); return ''; }
+  if (!COL) { colLoad().then(() => { if (['p-' + id, 'c-' + id].includes(location.hash.slice(1).split('?')[0])) route(true); }); return ''; }
   const rows = COL.players[id]; if (!rows?.length) return '';
   const cats = Object.keys(COL.cats).filter(c => rows.some(r => r[2][c]));
   const tbl = c => { const cols = COL.cats[c].filter(k => rows.some(r => r[2][c]?.[k] != null));

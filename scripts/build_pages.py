@@ -107,7 +107,7 @@ POS_WORD = {"QB": "quarterback", "RB": "running back", "WR": "wide receiver", "T
 
 
 NAV = [("/#home", "Home", ""), ("/#games", "Games", ""), ("/players/", "Players", "players"), ("/teams/", "Teams", "teams"),
-       ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", "")]
+       ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", ""), ("/#college", "College", "")]
 
 
 def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
@@ -171,6 +171,36 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 """
 
 
+COL_CAT = {"passing": "Passing", "rushing": "Rushing", "receiving": "Receiving", "defensive": "Defense",
+           "interceptions": "Interceptions", "kicking": "Kicking", "punting": "Punting"}
+COL_ST = {"COMPLETIONS": "Cmp", "ATT": "Att", "YDS": "Yds", "TD": "TD", "INT": "INT", "CAR": "Car", "REC": "Rec",
+          "TOT": "Tackles", "SOLO": "Solo", "TFL": "TFL", "SACKS": "Sacks", "PD": "PD", "FGM": "FGM", "FGA": "FGA",
+          "XPM": "XPM", "XPA": "XPA", "LONG": "Long", "NO": "Punts"}
+
+
+def college_card(col, pid):
+    """College stat lines (from data/college.json, scripts/build_college.py), same layout as the app's card."""
+    rows = col["players"].get(pid)
+    if not rows:
+        return ""
+    out = []
+    for c, keys in col["cats"].items():
+        rs = [r for r in rows if r[2].get(c)]
+        if not rs:
+            continue
+        ks = [k for k in keys if any(r[2][c].get(k) is not None for r in rs)]
+        head = "".join(f"<th>{e(COL_ST.get(k, k))}</th>" for k in ks)
+        body = "".join(f'<tr><td class="l">{r[0]}</td><td class="l">{e(r[1])}</td>'
+                       + "".join(f"<td>{e(str(r[2][c].get(k, '–')))}</td>" for k in ks) + "</tr>" for r in rs)
+        out.append(f'<h3 class="mt">{e(COL_CAT.get(c, c))}</h3><div class="scroll"><table><thead><tr><th class="l">Season</th>'
+                   f'<th class="l">School</th>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+    if not out:
+        return ""
+    return (f'<div class="card" id="college"><h2>College stats</h2>{"".join(out)}<p class="note">College stats: data provided by '
+            f'<a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>. Not official NCAA data. '
+            f'Regular season and bowl games, from {e(str(col.get("first", "")))} on.</p></div>')
+
+
 def figs(items):
     return '<div class="figs">' + "".join(
         f'<div class="fig"><b>{e(v)}</b><span>{e(l)}</span>{f"<small>{e(sm)}</small>" if sm else ""}</div>' for l, v, sm in items) + "</div>"
@@ -214,6 +244,7 @@ def main():
         d.mkdir(parents=True)
 
     ppr = stat_by_key.get("fantasy_points_ppr")
+    col = load("college.json") if (DATA / "college.json").exists() else {"players": {}, "cats": {}}
     urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly")]
     roster = defaultdict(list)
 
@@ -266,18 +297,20 @@ def main():
             log = (f'<div class="card"><h2>{season} game log: {e(main_cat["label"].lower())}</h2><div class="scroll"><table>'
                    f'<thead><tr><th class="l">Week</th><th class="l">Opp</th>{head}</tr></thead><tbody>{rows}'
                    f'<tr class="tot"><td class="l"><b>Season</b></td><td></td>{tot}</tr></tbody></table></div></div>')
+        college = college_card(col, p["id"])
         initials = "".join(x[0] for x in p["name"].split()[:2])
         body = f"""<section class="hero"><div class="wrap">
   <a class="crumb" href="/players/">← All players</a>
   <div class="ph"><div class="avatar" aria-hidden="true">{e(initials)}</div>
     <div class="who-t"><h1>{e(p['name'])} stats</h1><div class="facts">{''.join(f'<span>{f}</span>' for f in facts)}</div></div>
-    <div class="acts"><a class="btn" href="/#p-{e(p['id'])}">Open in Fumbull</a></div></div>
+    <div class="acts">{'<a class="btn ghost" href="#college">College stats</a> ' if college else ''}<a class="btn" href="/#p-{e(p['id'])}">Open in Fumbull</a></div></div>
   {figs(tiles) if tiles else ''}
 </div></section>
 <section class="sec"><div class="wrap stack">
   <p class="lead">{e(p['name'])} is a {e(pos_word)} for the {e(tname)}. Here are {e(p['name'])}’s {season} NFL stats through week {last}, {g} game{'s' if g != 1 else ''} played.
   For weekly fantasy points, splits, percentile ranks, projections and a head-to-head compare, <a href="/#p-{e(p['id'])}">open {e(p['name'])} in the Fumbull app</a>.</p>
   {log}
+  {college}
   {''.join(blocks)}
 </div></section>"""
         ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{SITE}/player/{p['slug']}/",
