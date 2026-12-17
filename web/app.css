@@ -386,3 +386,12 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .share-box{background:var(--card);color:var(--ink);border-radius:var(--r);padding:20px;max-width:760px;width:100%;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .share-box img{display:block;width:100%;height:auto;border-radius:10px;margin:0 0 14px;border:1px solid var(--line)}
 .share-box .note{min-height:1.4em;margin-top:10px}
+
+/* ---------- pre-rendered player and team pages (scripts/build_pages.py) ---------- */
+.lead{max-width:75ch;font-size:16px}
+.lead a,.static .card a,.static .plist a{color:var(--accent)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:15px}
+.plist .mute{font-size:13px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+.grid-dir{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--gap);align-items:start}
+.static .acts .btn{text-decoration:none}

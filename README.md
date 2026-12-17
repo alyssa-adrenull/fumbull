@@ -42,7 +42,10 @@ Needs `bash`, `curl` and Python 3 (standard library only).
 ```sh
 scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (not committed)
 python3 scripts/build_data.py 2026  # writes web/data/*.json
+python3 scripts/build_pages.py      # pre-renders player and team pages and the sitemap
 ```
+
+`scripts/build_pages.py` writes plain HTML pages that search engines can read without JavaScript: `web/player/<name>/` for every player with a stat this season, `web/team/<abbr>/` for each team, the `web/players/` and `web/teams/` directories, and `web/sitemap.xml`. Each page links into the app for the interactive views. The daily Action runs it and commits the result.
 
 `scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
 
@@ -73,12 +76,14 @@ scripts/
   pbp.py          play-by-play, game centre files and play-level stats
   predict.py      the picks model
   check_data.py   sanity checks run before data goes live
+  build_pages.py  pre-rendered player and team pages plus sitemap.xml (for search engines)
 deploy/
   setup-droplet.sh    one-time droplet setup
   Caddyfile.fumbull   the Caddy site block
 web/
   index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
   data/                         built JSON the app loads
+  player/, team/, players/, teams/, sitemap.xml   pre-rendered pages (generated, don't edit)
 .github/workflows/refresh-data.yml   daily data rebuild
 ```
 
