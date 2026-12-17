@@ -1,4 +1,4 @@
-/* Fumbull first version: a hash-routed single page app over prebuilt JSON (see scripts/build_data.py). */
+/* Fumbull: a hash-routed single page app over prebuilt JSON (see scripts/build_data.py). */
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -203,7 +203,7 @@ function playerView(id) {
   <section class="sec"><div class="wrap">
     <div class="card"><h2>Efficiency and usage</h2><div class="kv">${eff.map(([k, v, n]) => `<div><span>${k}</span><b>${esc(v)}</b><small>${esc(n)}</small></div>`).join('')}</div>
     ${st ? `<p class="note">Injury report: ${esc(p.inj.injury || 'no detail')}. Latest practice: ${esc(p.inj.practice || 'not listed')}${p.inj.lastStatus ? `. Week ${D.meta.lastWeek} game status: ${esc(p.inj.lastStatus)}` : ''}.</p>` : ''}</div>
-  </div></section>${splitsCard(p)}
+  </div></section>${percentileCard(p)}${splitsCard(p)}
   <section class="sec"><div class="wrap"><div class="card scroll"><h2>Game log</h2>
     <table><thead><tr><th>Week</th><th>Opp</th><th>${FMT[fmt]}</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
     <tbody>${p.wk.map(w => `<tr><td>${w.wk}</td><td>${tLink(w.opp)}</td><td><b>${f1(pts(w))}</b></td>${cols.map(c => `<td>${esc(c[1](w))}</td>`).join('')}</tr>`).join('')}</tbody></table>
@@ -283,7 +283,7 @@ function teamView(id) {
 }
 
 function fantasyView() {
-  const wk = D.meta.nextWeek, tabs = { startsit: 'Start or sit', rank: 'Rankings', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule' };
+  const wk = D.meta.nextWeek, tabs = { startsit: 'Start or sit', rank: 'Rankings', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade analyzer' };
   let body = '';
   const posSeg = `<div class="seg" role="group" aria-label="Position">${POS.map(x => `<button data-fpos="${x}" class="${ui.fpos === x ? 'on' : ''}">${x}</button>`).join('')}</div>`;
   const pool = D.players.filter(p => p.pos === ui.fpos && p.wk.length >= 3);
@@ -320,6 +320,8 @@ function fantasyView() {
     body = `<div class="card scroll"><h2>Waiver risers for week ${wk}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
     ${cand.map(x => `<tr><td class="l">${pLink(x.p)}${injPill(x.p)}</td><td>${esc(x.p.pos)}</td><td>${tLink(x.p.team)}</td><td><b>${f1(x.r)}</b></td><td class="${x.d > 0 ? 'good' : 'bad'}">${x.d > 0 ? '+' : ''}${f1(x.d)}</td><td class="${x.sn > 0 ? 'good' : ''}">${x.sn ? (x.sn > 0 ? '+' : '') + Math.round(x.sn) : '–'}</td><td class="${x.ts > 0 ? 'good' : ''}">${x.ts ? (x.ts > 0 ? '+' : '') + Math.round(x.ts * 100) + ' pts' : '–'}</td><td>${matchTxt(nextGame(x.p.team))}</td></tr>`).join('')}</tbody></table>
     <p class="note">Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs and ${starters.TE} TEs whose last two games beat their earlier form, ranked by points, snap share and target share gains. We don't have league roster data yet, so this is a guess at who is still available.</p></div>`;
+  } else if (ui.ftab === 'trade') {
+    body = tradeTab();
   } else if (ui.ftab === 'sched') {
     body = scheduleTab();
   } else if (ui.ftab === 'inj') {
@@ -721,6 +723,93 @@ function searchResults(q) {
   return [...teams, ...ps].slice(0, 8);
 }
 
+/* ---------- percentile ranks vs position ---------- */
+const PCT_SET = {
+  QB: [['fant', 'Fantasy points per game'], ['passing_yards', 'Pass yards per game', 'pg'], ['epa_db'], ['cpoe_w'], ['db_succ'], ['td_pct'], ['int_pct', null, 'low'], ['sack_rate', 'Sack rate', 'low'], ['rushing_yards', 'Rush yards per game', 'pg']],
+  RB: [['fant', 'Fantasy points per game'], ['carries', 'Carries per game', 'pg'], ['rushing_yards', 'Rush yards per game', 'pg'], ['ypc'], ['epa_car'], ['rush_succ'], ['targets', 'Targets per game', 'pg'], ['off_pct'], ['pbp_rz_car', 'Red zone carries per game', 'pg']],
+  WR: [['fant', 'Fantasy points per game'], ['targets', 'Targets per game', 'pg'], ['target_share'], ['receiving_yards', 'Receiving yards per game', 'pg'], ['catch_pct'], ['ypt'], ['adot'], ['yac_rec'], ['epa_tgt'], ['off_pct']],
+};
+PCT_SET.TE = PCT_SET.WR;
+function percentileCard(p) {
+  const set = PCT_SET[p.pos]; if (!set || !SX) return '';
+  const all = SX.cats.flatMap(c => c.stats), find = k => all.find(s => s.k === k);
+  const fantKey = { ppr: 'fantasy_points_ppr', half: 'half', std: 'fantasy_points' }[fmt];
+  const peers = D.players.filter(x => x.pos === p.pos && x.wk.length >= 4 && SX.byId[x.id]);
+  if (!peers.some(x => x.id === p.id)) return '';
+  const val = (id, key, mode) => {
+    const sp = SX.byId[id], vs = sp.wk.map(w => w.v), g = vs.length;
+    if (key === 'fant') return agg(vs, find(fantKey)) / g;
+    if (key === 'sack_rate') { const sk = sum(vs, v => v.sacks_suffered || 0), a = sum(vs, v => v.attempts || 0); return a + sk ? sk / (a + sk) : null; }
+    if (key === 'cpoe_w') return agg(vs, find('passing_cpoe'));
+    const s = find(key), x = agg(vs, s);
+    return x == null ? null : mode === 'pg' ? x / g : x;
+  };
+  const vol = (id, key) => { const s = find(key); if (!s?.dn) return 1; const vs = SX.byId[id].wk.map(w => w.v); return sum(vs, v => s.dn.reduce((a, [k, c]) => a + (v[k] || 0) * c, 0)); };
+  const rows = set.map(([key, label, mode]) => {
+    const s = find(key === 'cpoe_w' ? 'passing_cpoe' : key);
+    label = label || s?.l || key;
+    const top = Math.max(0, ...peers.map(x => vol(x.id, key)));
+    const pool = peers.filter(x => vol(x.id, key) >= top / 4).map(x => ({ id: x.id, v: val(x.id, key, mode) })).filter(x => x.v != null);
+    const me = pool.find(x => x.id === p.id);
+    if (!me || pool.length < 5) return null;
+    const low = mode === 'low' || LOWER.has(key);
+    const below = pool.filter(x => low ? x.v > me.v : x.v < me.v).length, eq = pool.filter(x => x.v === me.v).length - 1;
+    const pc = Math.round((below + eq / 2) / (pool.length - 1) * 100);
+    const shown = key === 'fant' || mode === 'pg' ? f1(me.v) : key === 'sack_rate' ? (me.v * 100).toFixed(1) + '%' : key === 'cpoe_w' ? sgn(me.v, 1) : showStat(s, me.v);
+    return { label, pc, shown, n: pool.length };
+  }).filter(Boolean);
+  if (!rows.length) return '';
+  return `<section class="sec"><div class="wrap"><div class="card"><h2>How ${esc(p.name.split(' ').slice(-1)[0])} ranks among ${esc(p.pos)}s</h2>
+    <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><span class="pt"><i style="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i></span><b>${r.pc}</b><em>${esc(r.shown)}</em></div>`).join('')}</div>
+    <p class="note">Percentile among ${esc(p.pos)}s with 4 or more games (100 is the best). Rates only count players with at least a quarter of the leader's volume. For interceptions and sacks, fewer is better.</p></div></div></section>`;
+}
+
+/* ---------- trade analyzer ---------- */
+const FANTASY_END = 17;
+function rosValue(p) {
+  const out = [];
+  for (let wk = D.meta.nextWeek; wk <= FANTASY_END; wk++) {
+    const g = D.T[p.team]?.games.find(x => x.wk === wk);
+    if (!g) { out.push({ wk, pts: 0, bye: true }); continue; }
+    const base = 0.5 * lastN(p, 4) + 0.5 * ppg(p);
+    const m = Math.min(1.15, Math.max(0.85, D.T[g.opp].allowed[p.pos] / D.lg[p.pos]));
+    const st = injState(p), out1 = wk === D.meta.nextWeek && st?.cls === 'out';
+    out.push({ wk, pts: out1 ? 0 : base * m, g });
+  }
+  return out;
+}
+function tradeTab() {
+  const t = ui.trade ||= { a: [], b: [] };
+  const opts = D.players.filter(p => p.wk.length >= 2).sort((a, b) => b.tot - a.tot);
+  const label = p => `${p.name} (${p.pos}, ${p.team})`;
+  const byLabel = Object.fromEntries(opts.map(p => [label(p), p]));
+  const side = k => {
+    const ps = t[k].map(id => D.P[id]).filter(Boolean), tot = sum(ps, p => sum(rosValue(p), 'pts'));
+    return { ps, tot, html: `<div class="card"><h3>${k === 'a' ? 'You give' : 'You get'}</h3>
+      <input class="tin" id="trade-${k}" list="trade-list" placeholder="Add a player" autocomplete="off">
+      ${ps.length ? `<table><thead><tr><th class="l">Player</th><th>Weeks ${D.meta.nextWeek}-${FANTASY_END}</th><th></th></tr></thead><tbody>${ps.map(p => { const r = rosValue(p); return `<tr><td class="l">${pLink(p)}${injPill(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span><div class="small mute">${r.map(x => x.bye ? `wk ${x.wk} bye` : `wk ${x.wk} ${matchTxt(x.g)} ${f1(x.pts)}`).join(' · ')}</div></td><td><b>${f1(sum(r, 'pts'))}</b></td><td><button class="btn sm" data-trade-rm="${k}:${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="mute small">No players yet.</p>'}
+      <p class="verdict small">Total: ${f1(tot)} projected points</p></div>` };
+  };
+  const A = side('a'), B = side('b');
+  let verdict = '';
+  if (A.ps.length && B.ps.length) {
+    const d = B.tot - A.tot, pctd = d / Math.max(1, A.tot) * 100;
+    verdict = `<p class="verdict">${Math.abs(pctd) < 5 ? 'About even. Make the trade for roster fit, not points.' : d > 0 ? `You win this trade by ${f1(d)} projected points (${Math.round(pctd)}%).` : `You lose this trade by ${f1(-d)} projected points (${Math.round(-pctd)}%).`}</p>
+    ${A.ps.length !== B.ps.length ? `<p class="note">One side has more players. The side getting fewer players frees a roster spot, which is worth something this tool doesn't count.</p>` : ''}`;
+  }
+  return `<datalist id="trade-list">${opts.map(p => `<option value="${esc(label(p))}">`).join('')}</datalist>
+    <div class="grid2">${A.html}${B.html}</div>${verdict}
+    <p class="note">Rest-of-season value through week ${FANTASY_END}, using the same weekly projection as start or sit, with each week's opponent and byes. Players ruled out lose this week only. ${FMT[fmt]} scoring.</p>`;
+  // byLabel is read in the change handler
+}
+function tradeAdd(k, v) {
+  const p = D.players.find(p => `${p.name} (${p.pos}, ${p.team})` === v);
+  if (!p) return false;
+  const t = ui.trade ||= { a: [], b: [] };
+  if (!t.a.includes(p.id) && !t.b.includes(p.id)) t[k].push(p.id);
+  return true;
+}
+
 function supportView() {
   return `<section class="hero"><div class="wrap"><h1>Fumbull is free. Help keep it that way.</h1>
     <p>No paywall, no ads in the way. If Fumbull helps you win your league or settle an argument, you can chip in to cover data, hosting and new features.</p>
@@ -779,6 +868,7 @@ $('#view').addEventListener('click', e => {
   else if (d.spg) ui.spg = d.spg === '1';
   else if (d.sgrp) ui.sgrp = d.sgrp;
   else if (d.gq) ui.gq = +d.gq;
+  else if (d.tradeRm) { const [k, id] = d.tradeRm.split(':'); ui.trade[k] = ui.trade[k].filter(x => x !== id); }
   else if (d.cmode) { cmpState().mode = d.cmode; cmpState().cat = ''; }
   else if (d.cpg) cmpState().pg = d.cpg === '1';
   else if (d.ccat) cmpState().cat = d.ccat;
@@ -789,6 +879,7 @@ $('#view').addEventListener('click', e => {
   route(true);
 });
 $('#view').addEventListener('change', e => {
+  if (e.target.id === 'trade-a' || e.target.id === 'trade-b') { if (tradeAdd(e.target.id.slice(-1), e.target.value)) route(true); return; }
   if (/^cmp-(pa|pb|ta|tb)$/.test(e.target.id)) { const k = { 'cmp-pa': 'a', 'cmp-pb': 'b', 'cmp-ta': 'ta', 'cmp-tb': 'tb' }[e.target.id]; cmpState()[k] = e.target.value; route(true); return; }
   if (e.target.id === 'gwk') { ui.gwk = +e.target.value; route(true); return; }
   if (e.target.id === 'pwk') { ui.pwk = e.target.value; route(true); return; }

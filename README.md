@@ -16,6 +16,8 @@ Live site: https://fumbull.com
 - **Fantasy**: start/sit, rankings, waiver risers, injuries and matchups, with PPR, half PPR and standard scoring.
 - **Picks**: weekly game picks from a simple margin-rating model, with a backtest record.
 - **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
+- **Percentiles**: where each QB, RB, WR and TE ranks among their position on the numbers that matter.
+- **Trade analyzer**: rest-of-season projected points for both sides of a fantasy trade.
 
 ## Hosting
 
