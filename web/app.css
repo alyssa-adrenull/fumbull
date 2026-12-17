@@ -368,3 +368,15 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot-grid{display:grid;grid-template-columns:1.1fr 1.6fr 1.1fr;gap:28px;align-items:start}
 .foot-support .support-badge{margin-bottom:8px}
 @media(max-width:800px){.foot-grid{grid-template-columns:1fr;gap:14px}}
+
+/* history (web/history.js) */
+.hseasons{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.hs{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--card)}
+.hs:hover{border-color:var(--ink)}
+.hs b{font:800 22px/1.1 var(--display)}
+.hs span{font-size:14px;font-weight:600}
+.hs small{font-size:13px;color:var(--mute)}
+.hpo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.hpo h3{margin-top:0}
+.hg{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hg .win{font-weight:700}

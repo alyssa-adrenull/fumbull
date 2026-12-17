@@ -168,7 +168,7 @@ function playerHero(p, { crumb, follow: canFollow, figs = '' }) {
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div>
       <div class="who-t"><h1>${esc(p.name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>
         ${st ? `<p class="injline"><span class="pill ${st.cls}">${esc(st.label)}</span> ${esc(inj.injury || 'Injury report')}${inj.practice ? `. Latest practice: ${esc(inj.practice)}` : ''}${inj.lastStatus ? `. Week ${D.meta.lastWeek} status: ${esc(inj.lastStatus)}` : ''}.</p>` : ''}</div>
-      <div class="acts">${canFollow ? star(p) : ''}<button class="btn" data-cmp-p="${esc(p.id)}">Compare</button></div></div>
+      <div class="acts">${canFollow ? star(p) : ''}<button class="btn" data-cmp-p="${esc(p.id)}">Compare</button><a class="btn" href="#c-${esc(p.id)}">Career</a></div></div>
     ${figs}
   </div></section>`;
 }
@@ -302,7 +302,7 @@ function teamView(id) {
   <div class="card"><h2>Skill players</h2>
     <div class="scroll"><table><thead><tr><th class="l">Player</th><th>Pos</th><th>G</th><th>${FMT[fmt]}</th><th>Per game</th><th>Snap %</th><th>Tgt share</th></tr></thead><tbody>
     ${roster.slice(0, 20).map(p => { const s = seasonLine(p); return `<tr><td class="l">${pLink(p)}${injPill(p)}</td><td>${esc(p.pos)}</td><td>${s.g}</td><td>${f1(s.pts)}</td><td>${f1(s.ppg)}</td><td>${s.snap ? Math.round(s.snap) + '%' : '–'}</td><td>${s.ts ? pct(s.ts) : '–'}</td></tr>`; }).join('')}
-    </tbody></table></div></div>${teamStatBlock(t)}
+    </tbody></table></div></div>${teamStatBlock(t)}${slot('team', t)}
   </div></section>`;
 }
 
@@ -794,7 +794,7 @@ function alertsCard() {
   if (!follow.size) return '';
   const a = alertsFor();
   return `<div class="card alerts"><h2>Alerts${a.length ? ` <span class="pill out">${a.length}</span>` : ''}</h2>${a.length ? `<ul>${a.map(x => `<li class="${x.kind}">${pLink(x.p)} ${esc(x.txt)}</li>`).join('')}</ul><p><button class="btn" data-seen="1">Mark all as seen</button></p>` : '<p class="mute">Nothing new for your players since you last checked.</p>'}
-    <p class="note">Alerts cover injury status changes, big games, quiet games and snap drops for players you follow, and they're saved in this browser only. Phone and email alerts will come later.</p></div>`;
+    <p class="note">Alerts cover injury status changes, big games, quiet games and snap drops for players you follow, and they're saved in this browser.</p>${slot('alerts')}</div>`;
 }
 
 /* ---------- rest-of-season schedule ---------- */
@@ -817,7 +817,9 @@ function searchResults(q) {
   const src = SX ? SX.players : D.players;
   const ps = src.filter(p => p.name.toLowerCase().includes(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || ((D.P[b.id]?.tot || 0) - (D.P[a.id]?.tot || 0)) || b.wk.length - a.wk.length)
     .map(p => ({ href: '#p-' + p.id, l: p.name, s: `${p.pos} · ${p.team}` }));
-  return [...teams, ...ps].slice(0, 8);
+  const seen = new Set(ps.map(r => r.href.slice(3)));
+  const more = FB.search.flatMap(f => f(q, seen) || []);
+  return [...teams, ...ps, ...more].slice(0, 8);
 }
 
 /* ---------- percentile ranks vs position ---------- */
@@ -902,12 +904,22 @@ const empty = (title, text, action = '') => `<div class="empty"><b>${esc(title)}
 const loadingHTML = (txt = 'Loading the latest NFL numbers…') => `<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>${esc(txt)}</div>`;
 const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not found', 'That link doesn\'t match a player, team or game. Try the search box, or start from the home page.', '<a class="btn" href="#home">Back home</a>')}</div></section>`;
 
+/* ---------- add-ons (web/history.js, web/push.js) ---------- */
+// Other scripts add pages and bits of pages here, so app.js stays the one router.
+// page: { match(h) -> bool, nav, need(h) -> Promise|null (data to load first), view(h) -> html }
+// slots: named places in a page that add-ons can fill, e.g. slots.alerts = [() => html]
+const FB = window.Fumbull = { pages: [], slots: {}, search: [],
+  get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
+  loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui };
+const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
+
 /* ---------- router ---------- */
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" onclick="location.reload()">Reload</button>')}</div></section>`; }
 function route(keepScroll) {
   const h = location.hash.slice(1) || 'home';
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
-  const waits = [];
+  const waits = [], ext = FB.pages.find(x => x.match(h));
+  if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
   if ((h === 'picks' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
@@ -917,7 +929,8 @@ function route(keepScroll) {
     return;
   }
   let html, nav = h;
-  if (h.startsWith('p-')) { const id = h.slice(2); html = D.P[id] ? playerView(id) : genericPlayerView(id); nav = D.P[id] ? 'players' : 'stats'; }
+  if (ext) { html = ext.view(h); nav = ext.nav; }
+  else if (h.startsWith('p-')) { const id = h.slice(2); html = D.P[id] ? playerView(id) : genericPlayerView(id); nav = D.P[id] ? 'players' : 'stats'; }
   else if (h.startsWith('t-')) { html = teamView(h.slice(2)); nav = 'teams'; }
   else if (gid) { html = gameView(gid); nav = 'games'; }
   else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, support: supportView, compare: compareView }[h] || notFound)();
@@ -941,7 +954,7 @@ $('#view').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.seen) { markSeen(); route(true); updBadge(); return; }
-  if (d.follow) { follow.has(d.follow) ? follow.delete(d.follow) : follow.add(d.follow); store.set('follow', [...follow]); updBadge(); }
+  if (d.follow) { follow.has(d.follow) ? follow.delete(d.follow) : follow.add(d.follow); store.set('follow', [...follow]); updBadge(); dispatchEvent(new CustomEvent('fumbull:follow', { detail: [...follow] })); }
   else if (d.pos) ui.pos = d.pos;
   else if (d.sort) ui.sort = d.sort;
   else if (d.ftab) ui.ftab = d.ftab;

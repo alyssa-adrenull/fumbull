@@ -1,0 +1,217 @@
+/* Fumbull history: past seasons since 1999 (#history, #s-2007) and career pages (#c-<player id>).
+   Data comes from web/data/history/ (scripts/build_history.py) and loads only when one of these pages opens.
+   The current season is added to careers from the daily build (stats.json). */
+{
+const F = window.Fumbull;
+const { esc, f1, empty } = F;
+const getJSON = async n => { const r = await fetch('data/history/' + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
+const once = {};
+const get = n => once[n] ||= getJSON(n).catch(e => { delete once[n]; throw e; });
+const H = { seasons: null, season: {}, index: null, shard: {} };
+const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team page
+const tl = id => `<a href="#t-${esc(FR[id] || id)}">${esc(id)}</a>`;
+const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; }; // same as scripts/build_history.py
+const toObj = (cols, vals) => Object.fromEntries(cols.map((c, i) => [c, vals[i]]));
+const DEF = new Set(['DE', 'DT', 'NT', 'DL', 'LB', 'ILB', 'OLB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'SAF']);
+const grp = pos => DEF.has(pos) ? 'DEF' : ['QB', 'RB', 'WR', 'TE', 'K', 'P'].includes(pos) ? pos : pos === 'FB' ? 'RB' : 'Other';
+
+// fantasy points in the scoring chosen in the top bar
+const fpts = v => F.fmt === 'std' ? v.fantasy_points : F.fmt === 'half' ? v.fantasy_points + (v.receptions || 0) / 2 : v.fantasy_points_ppr;
+const ratio = (a, b, k = 1, d = 1) => v => v[b] ? (v[a] / v[b] * k).toFixed(d) : '–';
+// stat groups: [id, label, columns, default sort, who it is for]. A column is [label, key or function, decimals]
+const CATS = [
+  ['fantasy', 'Fantasy', [['Pts', fpts, 1], ['Per game', v => v.games ? fpts(v) / v.games : 0, 1], ['Pass yds', 'passing_yards'], ['Rush yds', 'rushing_yards'], ['Rec', 'receptions'], ['Rec yds', 'receiving_yards'], ['TD', v => v.passing_tds + v.rushing_tds + v.receiving_tds]], 0],
+  ['passing', 'Passing', [['Cmp', 'completions'], ['Att', 'attempts'], ['Cmp %', ratio('completions', 'attempts', 100)], ['Yds', 'passing_yards'], ['Y/A', ratio('passing_yards', 'attempts')], ['TD', 'passing_tds'], ['INT', 'passing_interceptions'], ['Sacked', 'sacks_suffered'], ['EPA', 'passing_epa', 1]], 3],
+  ['rushing', 'Rushing', [['Car', 'carries'], ['Yds', 'rushing_yards'], ['Y/C', ratio('rushing_yards', 'carries')], ['TD', 'rushing_tds'], ['Fum lost', 'fumbles_lost_total'], ['EPA', 'rushing_epa', 1]], 1],
+  ['receiving', 'Receiving', [['Tgt', 'targets'], ['Rec', 'receptions'], ['Yds', 'receiving_yards'], ['Y/R', ratio('receiving_yards', 'receptions')], ['TD', 'receiving_tds'], ['EPA', 'receiving_epa', 1]], 2],
+  ['defense', 'Defense', [['Tackles', v => v.def_tackles_solo + v.def_tackle_assists], ['Solo', 'def_tackles_solo'], ['TFL', 'def_tackles_for_loss'], ['Sacks', 'def_sacks', 1], ['QB hits', 'def_qb_hits'], ['INT', 'def_interceptions'], ['PD', 'def_pass_defended'], ['FF', 'def_fumbles_forced'], ['TD', 'def_tds']], 0],
+  ['kicking', 'Kicking', [['FGM', 'fg_made'], ['FGA', 'fg_att'], ['FG %', ratio('fg_made', 'fg_att', 100)], ['Long', 'fg_long'], ['XPM', 'pat_made'], ['XPA', 'pat_att'], ['Punts', 'pt_att'], ['Punt avg', ratio('pt_yards', 'pt_att')]], 0],
+  ['returns', 'Returns', [['Punt ret yds', 'punt_return_yards'], ['Kick ret yds', 'kickoff_return_yards'], ['ST TD', 'special_teams_tds']], 0],
+];
+const val = (c, v) => typeof c[1] === 'function' ? c[1](v) : v[c[1]];
+const show = (c, x) => x == null || x === '' ? '–' : typeof x === 'string' ? x : c[2] ? (+x).toFixed(c[2]) : Math.round(x).toLocaleString();
+const sortNum = x => typeof x === 'string' ? (x === '–' ? -1e9 : +x) : x ?? -1e9;
+const hasCat = (cat, v) => cat[2].some(c => typeof c[1] === 'string' && c[1] !== 'games' && v[c[1]]) || (cat[0] === 'fantasy' && fpts(v) > 0);
+const LEADS = { passing_yards: 'Passing yards', rushing_yards: 'Rushing yards', receiving_yards: 'Receiving yards', def_sacks: 'Sacks', fantasy_points_ppr: 'PPR points' };
+const ALLTIME = { fantasy_points_ppr: 'PPR points', passing_yards: 'Passing yards', passing_tds: 'Passing TDs', rushing_yards: 'Rushing yards', rushing_tds: 'Rushing TDs', receiving_yards: 'Receiving yards', receptions: 'Receptions', receiving_tds: 'Receiving TDs', def_sacks: 'Sacks', def_interceptions: 'Interceptions', fg_made: 'Field goals' };
+const hui = { hcat: 'fantasy_points_ppr', scat: 'fantasy', spos: 'ALL', ssort: null, sasc: false, spost: false, ccat: '' };
+
+async function loadSeasons() { H.seasons ||= await get('seasons.json'); }
+async function loadSeason(y) { await loadSeasons(); H.season[y] ||= await get(`season-${y}.json`); }
+async function loadIndex() { H.index ||= await get('index.json'); return H.index; }
+async function loadCareer(id) {
+  const k = String(shardOf(id)).padStart(2, '0');
+  H.shard[k] ||= await get(`careers/${k}.json`);
+  await Promise.all([loadSeasons(), F.loadStats().catch(() => null)]);
+}
+
+/* ---------- #history: every season and all-time leaders ---------- */
+function historyView() {
+  const S = H.seasons, at = S.alltime[hui.hcat] || [];
+  const cur = F.D?.meta?.season;
+  return `<section class="hero ink"><div class="wrap"><h1>NFL history since ${S.first}</h1>
+    <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls and every player's season line. Click a season, or search any player in the top bar for their full career.</p></div></section>
+  <section class="sec"><div class="wrap stack">
+    <div class="card"><h2>Seasons</h2><div class="hseasons">
+      ${cur && cur > S.last ? `<a class="hs" href="#home"><b>${cur}</b><span>This season</span><small>In progress</small></a>` : ''}
+      ${S.seasons.map(s => `<a class="hs" href="#s-${s.season}"><b>${s.season}</b><span>${s.champ ? `🏆 ${esc(s.champName)}` : 'No champion yet'}</span>${s.sb ? `<small>Beat ${esc(s.runnerName)} ${Math.max(...s.sb)}-${Math.min(...s.sb)}</small>` : ''}</a>`).join('')}
+    </div></div>
+    <div class="card flush"><h2>All-time leaders, ${S.first} to ${S.last}</h2>
+      <p class="mute small sub">Regular season only, from nflverse play-by-play. Careers that started before ${S.first} only count from ${S.first}.</p>
+      <div class="tabs">${Object.entries(ALLTIME).map(([k, l]) => `<button data-hcat="${k}" class="${hui.hcat === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+      <div class="scroll"><table><thead><tr><th>#</th><th class="l">Player</th><th>Pos</th><th>${esc(ALLTIME[hui.hcat])}</th></tr></thead><tbody>
+      ${at.map((r, i) => `<tr><td>${i + 1}</td><td class="l"><a href="#c-${esc(r[0])}">${esc(r[1])}</a></td><td>${esc(r[2])}</td><td><b>${show([0, 0, hui.hcat === 'fantasy_points_ppr' || hui.hcat === 'def_sacks' ? 1 : 0], r[3])}</b></td></tr>`).join('')}</tbody></table></div></div>
+    <p class="note">History data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> season stats and <a href="https://github.com/nflverse/nfldata">nfldata</a> results. Built ${esc(S.built)}.</p>
+  </div></section>`;
+}
+
+/* ---------- #s-<year>: one season ---------- */
+function seasonView(y) {
+  const S = H.season[y], meta = H.seasons.seasons.find(s => s.season === y);
+  if (!S || !meta) return F.notFound();
+  const years = H.seasons.seasons.map(s => s.season), i = years.indexOf(y);
+  const prev = years[i + 1], next = years[i - 1];
+  const divs = [...new Set(S.teams.map(t => t.div))];
+  const pct = t => (t.w + t.t / 2) / Math.max(1, t.w + t.l + t.t);
+  const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
+  const RD = { WC: 'Wild card', DIV: 'Divisional round', CON: 'Conference title games', SB: 'Super Bowl' };
+  const po = Object.keys(RD).map(rd => [rd, S.playoffs.filter(g => g.rd === rd)]).filter(x => x[1].length);
+  const game = g => { const aw = g.as > g.hs; return `<div class="hg"><span class="${aw ? 'win' : ''}">${tl(g.a)} ${g.as}</span><span class="mute">@</span><span class="${aw ? '' : 'win'}">${tl(g.h)} ${g.hs}</span>${g.ot ? '<span class="mute small">OT</span>' : ''}</div>`; };
+  return `<section class="hero ink"><div class="wrap">
+    <a class="crumb" href="#history">← All seasons</a>
+    <h1>${y} NFL season</h1>
+    <p>${meta.champ ? `🏆 The ${esc(meta.champName)} won the Super Bowl, beating the ${esc(meta.runnerName)} ${Math.max(...meta.sb)}-${Math.min(...meta.sb)}.` : 'Season in progress.'}</p>
+    <div class="acts" style="margin-top:14px">${prev ? `<a class="btn sm" href="#s-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#s-${next}">${next} →</a>` : ''}</div>
+    <div class="figs">${Object.entries(LEADS).slice(0, 4).map(([k, l]) => { const x = meta.leaders[k]; return x ? `<div class="fig"><b>${show([0, 0, k === 'def_sacks' ? 1 : 0], x[3])}</b><span>${esc(l)}</span><small><a href="#c-${esc(x[0])}">${esc(x[1])}</a>, ${esc(x[2])}</small></div>` : ''; }).join('')}</div>
+  </div></section>
+  <section class="sec"><div class="wrap stack">
+    ${leaderTable(S, y)}
+    <div><h2>Standings</h2><div class="grid4">${divs.map(d => {
+      const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
+      return `<div class="card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.fr)}">${esc(t.name)}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
+    }).join('')}</div></div>
+    ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
+  </div></section>`;
+}
+
+function leaderTable(S, y) {
+  const rows = hui.spost ? S.post.map(r => { const reg = S.players.find(x => x[0] === r[0]); return reg ? [r[0], reg[1], reg[2], reg[3], ...r.slice(1)] : null; }).filter(Boolean) : S.players;
+  const cat = CATS.find(c => c[0] === hui.scat) || CATS[0];
+  const list = rows.map(r => ({ r, v: toObj(S.cols, r.slice(4)) }))
+    .filter(x => (hui.spos === 'ALL' || grp(x.r[2]) === hui.spos) && hasCat(cat, x.v));
+  const si = hui.ssort ?? cat[3];
+  list.forEach(x => { x.k = sortNum(val(cat[2][si], x.v)); });
+  list.sort((a, b) => hui.sasc ? a.k - b.k : b.k - a.k);
+  return `<div class="card flush"><h2>${y} ${hui.spost ? 'playoff' : 'season'} leaders</h2>
+    <div class="tabs">${CATS.map(c => `<button data-hscat="${c[0]}" class="${c === cat ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>
+    <div class="controls">${F.seg('hspos', ['ALL', 'QB', 'RB', 'WR', 'TE', ['DEF', 'Defense'], 'K', 'P'], hui.spos, 'Position')}${F.seg('hspost', [['0', 'Regular season'], ['1', 'Playoffs']], hui.spost ? '1' : '0', 'Season part')}</div>
+    <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>G</th>${cat[2].map((c, i) => `<th><button data-hssort="${i}" class="${i === si ? 'on' : ''}">${esc(c[0])}</button></th>`).join('')}</tr></thead>
+    <tbody>${list.slice(0, 100).map((x, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${esc(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td>${tl(x.r[3])}</td><td>${x.v.games}</td>${cat[2].map(c => `<td>${esc(show(c, val(c, x.v)))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${5 + cat[2].length}" class="empty">No players here.</td></tr>`}</tbody></table></div>
+    <p class="note">Top 100. ${hui.scat === 'fantasy' ? `${F.FMT[F.fmt]} scoring, set in the top bar. ` : ''}Click a column to sort. Team is the player's last team that season.</p></div>`;
+}
+
+/* ---------- #c-<id>: career page ---------- */
+function currentSeason(id) {
+  const sx = F.SX?.byId[id], m = F.D?.meta;
+  if (!sx || !m || !sx.wk.length || m.season <= H.seasons.last) return null;
+  const v = Object.fromEntries(H.seasons.cols.map(c => [c, 0]));
+  for (const w of sx.wk) for (const c of H.seasons.cols) { const x = w.v[c]; if (x) v[c] = c === 'fg_long' ? Math.max(v[c], x) : v[c] + x; }
+  v.games = sx.wk.length;
+  return { season: m.season, team: sx.team, v, now: true };
+}
+
+function careerView(id) {
+  const k = String(shardOf(id)).padStart(2, '0'), C = H.shard[k]?.players[id], cols = H.seasons.cols;
+  const sx = F.SX?.byId[id], cur = currentSeason(id);
+  if (!C && !sx) return F.notFound();
+  const seasons = (C ? C.s : []).map(r => ({ season: r[0], team: r[1], v: toObj(cols, r.slice(2)) }));
+  if (cur) seasons.push(cur);
+  const post = (C ? C.p : []).map(r => ({ season: r[0], team: r[1], v: toObj(cols, r.slice(2)) }));
+  if (!seasons.length && !post.length) return F.notFound();
+  const name = C?.name || sx.name, pos = C?.pos || sx.pos;
+  const total = list => { const t = Object.fromEntries(cols.map(c => [c, 0])); for (const s of list) for (const c of cols) t[c] = c === 'fg_long' ? Math.max(t[c], s.v[c] || 0) : t[c] + (s.v[c] || 0); return t; };
+  const tot = total(seasons), ptot = total(post);
+  const cats = CATS.filter(c => hasCat(c, tot) || hasCat(c, ptot));
+  const pref = { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'kicking', DEF: 'defense' }[grp(pos)];
+  const cat = cats.find(c => c[0] === hui.ccat) || cats.find(c => c[0] === pref) || cats[0] || CATS[0];
+  const years = seasons.map(s => s.season), first = Math.min(...years, ...post.map(s => s.season)), last = Math.max(...years, ...post.map(s => s.season));
+  const teams = [...new Set(seasons.map(s => s.team))];
+  const ht = C?.ht || sx?.ht, wt = C?.wt || sx?.wt;
+  const facts = [esc(pos), `${first === last ? first : `${first} to ${last}`}`, teams.map(tl).join(', '),
+    C?.born && `Born ${esc(C.born)}`, ht && `${Math.floor(ht / 12)}′${ht % 12}″${wt ? `, ${esc(wt)} lb` : ''}`, (C?.college || sx?.college) && esc(C?.college || sx.college), C?.draft && esc(C.draft)].filter(Boolean);
+  const fant = grp(pos) !== 'DEF' && grp(pos) !== 'K' && grp(pos) !== 'P' && fpts(tot) > 0;
+  const fig = (b, s, sm = '') => `<div class="fig"><b>${b}</b><span>${s}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  const keyFigs = {
+    QB: [[tot.passing_yards, 'Passing yards'], [tot.passing_tds, 'Passing TDs']],
+    RB: [[tot.rushing_yards, 'Rushing yards'], [tot.rushing_tds + tot.receiving_tds, 'Total TDs']],
+    WR: [[tot.receiving_yards, 'Receiving yards'], [tot.receiving_tds, 'Receiving TDs']],
+    TE: [[tot.receiving_yards, 'Receiving yards'], [tot.receiving_tds, 'Receiving TDs']],
+    DEF: [[tot.def_tackles_solo + tot.def_tackle_assists, 'Tackles'], [tot.def_sacks, 'Sacks']],
+    K: [[tot.fg_made, 'Field goals'], [tot.pat_made, 'Extra points']],
+    P: [[tot.pt_att, 'Punts'], [tot.pt_att ? tot.pt_yards / tot.pt_att : 0, 'Yards per punt']],
+  }[grp(pos)] || [[tot.games, 'Games']];
+  const figs = `<div class="figs">${fig(seasons.length, seasons.length === 1 ? 'Season' : 'Seasons', `${tot.games} games${post.length ? `, ${ptot.games} in the playoffs` : ''}`)}
+    ${keyFigs.map(([v, l]) => fig(Number.isInteger(v) ? v.toLocaleString() : f1(v), l)).join('')}
+    ${fant ? fig(f1(fpts(tot)), `Career ${F.FMT[F.fmt]} points`, `${f1(fpts(tot) / Math.max(1, tot.games))} per game`) : fig(post.length ? ptot.games : 0, 'Playoff games')}</div>`;
+  const tbl = (list, t, label) => `<div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">Team</th><th>G</th>${cat[2].map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>
+    ${list.map(s => `<tr><td class="l">${s.now ? `<a href="#home">${s.season}</a> <span class="mute small">so far</span>` : `<a href="#s-${s.season}">${s.season}</a>`}</td><td class="l">${tl(s.team)}</td><td>${s.v.games}</td>${cat[2].map(c => `<td>${esc(show(c, val(c, s.v)))}</td>`).join('')}</tr>`).join('')}
+    ${list.length > 1 ? `<tr class="tot"><td class="l"><b>${label}</b></td><td></td><td><b>${t.games}</b></td>${cat[2].map(c => `<td><b>${esc(show(c, val(c, t)))}</b></td>`).join('')}</tr>` : ''}</tbody></table></div>`;
+  const chartVals = seasons.map(s => fant ? fpts(s.v) : val(cat[2][cat[3]], s.v));
+  const chartLabel = fant ? `${F.FMT[F.fmt]} points` : cat[2][cat[3]][0];
+  const isNow = F.D?.P?.[id] || sx;
+  const initials = name.split(' ').map(x => x[0]).slice(0, 2).join('');
+  return `<section class="hero"><div class="wrap">
+    <a class="crumb" href="${isNow ? `#p-${esc(id)}` : '#history'}">← ${isNow ? `${esc(name)} this season` : 'History'}</a>
+    <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials)}</div>
+      <div class="who-t"><h1>${esc(name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div></div>
+      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}</div></div>
+    ${figs}
+  </div></section>
+  <section class="sec"><div class="wrap stack">
+    ${seasons.length > 1 ? `<div class="card"><h2>${esc(chartLabel)} by season</h2>${F.bars(chartVals.map(x => typeof x === 'string' ? +x || 0 : x), seasons.map(s => "'" + String(s.season).slice(2)), { aria: `${chartLabel} by season` })}</div>` : ''}
+    <div class="card flush"><h2>Career stats</h2>
+      ${cats.length > 1 ? `<div class="tabs">${cats.map(c => `<button data-hccat="${c[0]}" class="${c === cat ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>` : ''}
+      <h3>Regular season</h3>${seasons.length ? tbl(seasons, tot, 'Career') : '<p class="mute">No regular season stats.</p>'}
+      ${post.length ? `<h3 class="mt">Playoffs</h3>${tbl(post, ptot, 'Playoffs')}` : ''}
+      <p class="note">${cur ? `${cur.season} is the season so far, from the daily update. ` : ''}${first <= H.seasons.first ? `Stats start in ${H.seasons.first}, so earlier seasons aren't counted. ` : ''}Team is the player's last team that season.</p></div>
+  </div></section>`;
+}
+
+/* ---------- team page: franchise record since 1999 ---------- */
+F.slots.team = [t => {
+  if (!H.seasons) { loadSeasons().then(() => F.route(true)).catch(() => {}); return ''; }
+  const rows = H.seasons.seasons.map(s => { const e = Object.entries(s.teams).find(([, r]) => r[0] === t.id); return e && { s, id: e[0], r: e[1] }; }).filter(Boolean);
+  if (!rows.length) return '';
+  const w = rows.reduce((a, x) => a + x.r[1], 0), l = rows.reduce((a, x) => a + x.r[2], 0), ti = rows.reduce((a, x) => a + x.r[3], 0);
+  const titles = rows.filter(x => x.r[6] === 'Won Super Bowl').length, po = rows.filter(x => x.r[6] != null).length;
+  return `<div class="card flush"><h2>Franchise history since ${H.seasons.first}</h2>
+    <p class="mute small sub">${w}-${l}${ti ? '-' + ti : ''} in the regular season, ${po} playoff trips${titles ? `, ${titles} Super Bowl title${titles > 1 ? 's' : ''}` : ''}.</p>
+    <div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th><th class="l">Playoffs</th></tr></thead><tbody>
+    ${rows.map(({ s, id, r }) => `<tr><td class="l"><a href="#s-${s.season}">${s.season}</a></td><td class="l">${esc(id)}</td><td>${r[1]}-${r[2]}${r[3] ? '-' + r[3] : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td class="l ${r[6] === 'Won Super Bowl' ? 'good' : ''}">${r[6] == null ? '<span class="mute">–</span>' : esc(r[6] || 'Made playoffs')}</td></tr>`).join('')}</tbody></table></div></div>`;
+}];
+
+/* ---------- pages, search and clicks ---------- */
+F.pages.push(
+  { match: h => h === 'history', nav: 'history', need: () => H.seasons ? null : loadSeasons(), view: historyView },
+  { match: h => /^s-\d{4}$/.test(h), nav: 'history', need: h => H.season[+h.slice(2)] || !/^\d{4}$/.test(h.slice(2)) ? null : loadSeason(+h.slice(2)).catch(() => loadSeasons()), view: h => seasonView(+h.slice(2)) },
+  { match: h => h.startsWith('c-'), nav: 'players', need: h => { const id = h.slice(2), k = String(shardOf(id)).padStart(2, '0'); return H.shard[k] && H.seasons && F.SX ? null : loadCareer(id); }, view: h => careerView(h.slice(2)) },
+);
+// header search: players from past seasons (today's players are already listed by app.js and open their current page)
+F.search.push((q, seen) => H.index ? H.index.players.filter(r => !seen.has(r[0]) && r[1].toLowerCase().includes(q))
+  .sort((a, b) => (b[1].toLowerCase().startsWith(q) - a[1].toLowerCase().startsWith(q)) || b[6] - a[6]).slice(0, 8)
+  .map(r => ({ href: '#c-' + r[0], l: r[1], s: `${r[2]} · ${r[3] === r[4] ? r[3] : r[3] + '–' + r[4]}` })) : []);
+document.querySelector('#search')?.addEventListener('focus', () => { loadIndex().catch(() => {}); });
+
+document.querySelector('#view').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.hcat) hui.hcat = d.hcat;
+  else if (d.hscat) { hui.scat = d.hscat; hui.ssort = null; hui.sasc = false; }
+  else if (d.hspos) hui.spos = d.hspos;
+  else if (d.hspost) hui.spost = d.hspost === '1';
+  else if (d.hssort) { const i = +d.hssort; hui.sasc = hui.ssort === i ? !hui.sasc : false; hui.ssort = i; }
+  else if (d.hccat) hui.ccat = d.hccat;
+  else return;
+  F.route(true);
+});
+}

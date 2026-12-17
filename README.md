@@ -18,6 +18,7 @@ Live site: https://fumbull.com
 - **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
 - **Percentiles**: where each QB, RB, WR and TE ranks among their position on the numbers that matter.
 - **Trade analyzer**: rest-of-season projected points for both sides of a fantasy trade.
+- **History since 1999**: every season's standings, playoff results, Super Bowl and leaders (#history, #s-2007), all-time leaders, a franchise record on each team page, and a career page for every player since 1999 (#c-<player id>), with this season added from the daily build.
 
 ## Hosting
 
@@ -46,6 +47,8 @@ python3 scripts/build_data.py 2026  # writes web/data/*.json
 
 `scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
 
+History: `python3 scripts/build_history.py` downloads nflverse season stats for 1999 to the last finished season and writes `web/data/history/` (about 15 MB in the repo, split so a page loads 50 to 300 KB: one file per season, careers in 64 files by player id, and a search index that loads when you click the search box). Finished seasons don't change, so `.github/workflows/build-history.yml` runs it on March 1 each year, or by hand.
+
 `scripts/pbp.py` turns play-by-play into one file per week under `web/data/games/`, and `scripts/predict.py` writes `web/data/predictions.json`.
 
 **Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
@@ -73,11 +76,13 @@ scripts/
   pbp.py          play-by-play, game centre files and play-level stats
   predict.py      the picks model
   check_data.py   sanity checks run before data goes live
+  build_history.py  past seasons and careers since 1999
 deploy/
   setup-droplet.sh    one-time droplet setup
   Caddyfile.fumbull   the Caddy site block
 web/
   index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
+  history.js                    history pages (#history, #s-2007, #c-<id>), added through window.Fumbull
   data/                         built JSON the app loads
 .github/workflows/refresh-data.yml   daily data rebuild
 ```
