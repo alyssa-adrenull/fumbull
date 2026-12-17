@@ -1,0 +1,49 @@
+name: College football data
+
+# FBS teams, schedule and scores, player season stats and polls for the College section
+# (web/data/cfb/), from CollegeFootballData.com. Four API calls a run. Needs the CFBD_API_KEY secret.
+# Runs Sunday 4:30 AM ET (after Saturday's late games) and Sunday 2:30 PM ET, plus Wednesday and
+# Friday mornings for weeknight games, August to January. About 17 runs (68 calls) a month.
+on:
+  schedule:
+    - cron: "30 9 * 1,8-12 0"    # Sunday 09:30 UTC
+    - cron: "30 19 * 1,8-12 0"   # Sunday 19:30 UTC
+    - cron: "30 10 * 1,8-12 3,5" # Wednesday and Friday 10:30 UTC
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "Season (blank: the current one)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  cfb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build web/data/cfb
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+        run: python3 scripts/build_cfb.py ${{ inputs.season }}
+      - name: Commit if anything changed
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/cfb 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update college football data ($(date -u +%Y-%m-%d))"
+            git pull --rebase
+            git push
+          fi

@@ -537,3 +537,15 @@ svg.lc rect.hit{fill:transparent}
 .disclaimer b{color:var(--ink)}
 .disclaimer a{color:var(--accent);font-weight:600}
 .sec .wrap>.disclaimer{margin-top:var(--gap)}
+
+/* college section (#college) */
+.seg a{display:inline-flex;align-items:center;padding:8px 14px;min-height:42px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.seg a:hover{background:var(--soft)}
+.seg a.on{background:var(--teal);color:#fff}
+.hero .seg a{color:var(--onink)}.hero .seg a:hover{background:var(--ink3)}.hero .seg a.on{background:var(--cream);color:var(--inkc)}
+.rk{display:inline-block;min-width:1.6em;margin-right:4px;font-size:.78em;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+h1 .rk{color:inherit;opacity:.75;font-size:.5em;vertical-align:middle;margin-right:10px}
+.weeks button.wide{width:auto;padding:0 12px}
+td.b{font-weight:700}
+a.chip{text-decoration:none;display:inline-flex;gap:6px;align-items:baseline}
+a.chip:hover{border-color:var(--accent)}

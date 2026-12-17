@@ -1,0 +1,212 @@
+/* Fumbull College: FBS scores (live during games), leaders, standings, team and player pages.
+   Data: web/data/cfb/ from scripts/build_cfb.py (CollegeFootballData.com, a few times a week) and
+   web/data/cfb/live.json from scripts/cfb_live.py on the droplet while games are on.
+   Routes: #college (scores), #college-leaders, #college-standings, #college-t-<team id>, #college-p-<player id>. */
+{
+const F = window.Fumbull;
+const { esc, f1, empty } = F;
+const C = { meta: null, teams: null, T: {}, games: null, players: null, P: {}, live: null, busy: null };
+const cu = { wk: null, conf: 'top', lcat: 'passing', lconf: '', lpos: 'ALL', lsort: null, tcat: '' };
+const get = n => fetch('data/cfb/' + n, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); });
+const load = () => C.busy ||= Promise.all([get('meta.json'), get('teams.json'), get('games.json')]).then(([m, t, g]) => {
+  C.meta = m; C.teams = t; C.games = g; for (const x of t) C.T[x.id] = x;
+}).catch(e => { C.busy = null; C.err = e.message; });
+const loadPlayers = () => C.pbusy ||= get('players.json').then(d => { C.players = d; for (const p of d.players) C.P[p[0]] = p; }).catch(() => { C.pbusy = null; });
+const ET = { timeZone: 'America/New_York' };
+const when = g => { if (!g.date) return 'TBD'; const d = new Date(g.date); return d.toLocaleDateString(undefined, { ...ET, weekday: 'short', month: 'short', day: 'numeric' }) + (g.tbd ? ', time TBD' : ', ' + d.toLocaleTimeString(undefined, { ...ET, hour: 'numeric', minute: '2-digit' }) + ' ET'); };
+const rankOf = id => { const r = (C.meta.ranks.cfp || C.meta.ranks.ap)?.teams.find(x => x[1] === id); return r ? r[0] : null; };
+const apRank = id => C.meta.ranks.ap?.teams.find(x => x[1] === id)?.[0] ?? null;
+const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `<a href="#college-t-${id}">${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</a>` : esc(name || '?'); };
+const recTxt = t => `${t.w}-${t.l}`;
+const confs = () => [...new Set(C.teams.map(t => t.conf).filter(Boolean))].sort();
+
+/* ---------- live scores ---------- */
+const WIN = 4 * 3600e3;
+const liveWindow = () => { const now = Date.now(); return C.games?.some(g => !g.done && g.date && now >= Date.parse(g.date) - 10 * 60e3 && now <= Date.parse(g.date) + WIN); };
+async function liveLoad() {
+  try { const r = await fetch('data/cfb/live.json', { cache: 'no-store' }); if (!r.ok) return; const d = await r.json();
+    const changed = d.updated !== C.live?.updated; C.live = d;
+    if (changed && /^college/.test(location.hash.slice(1))) F.route(true);
+  } catch (e) { /* not set up yet */ }
+}
+setInterval(() => { if (C.games && liveWindow()) liveLoad(); }, 60e3);
+const liveOf = g => { const L = C.live?.games?.[g.id]; return L && (L.st === 'in_progress' || (L.st === 'completed' && !g.done)) ? L : null; };
+const liveTxt = L => L.st === 'completed' ? 'Final' : `${L.q > 4 ? 'OT' : 'Q' + (L.q || 1)} ${L.clock || ''}`.trim();
+
+function gameCard(g) {
+  const L = liveOf(g), hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, fin = g.done || L?.st === 'completed', has = hp != null && (fin || L);
+  const side = (id, name, pts, won, home) => { const t = C.T[id];
+    return `<div class="row${fin && !won ? ' lost' : ''}"><span>${home ? '<i class="at">@</i>' : ''}<b>${tName(id, name)}</b> <span class="mute small">${t ? recTxt(t) : 'FCS'}</span></span><span class="${has ? 'sc' : 'mute small'}">${has ? pts : ''}</span></div>`; };
+  const status = L ? `<span class="live">● ${esc(liveTxt(L))}</span>` : g.done ? 'Final' : when(g);
+  return `<div class="game"><div class="when">${status}${g.notes ? ` · ${esc(g.notes)}` : ''}</div>
+    ${side(g.a, g.an, ap, ap > hp, false)}${side(g.h, g.hn, hp, hp > ap, !g.neutral)}
+    ${L && L.st === 'in_progress' && (L.sit || L.last) ? `<div class="gfoot"><span>${esc([L.poss && `${L.poss} ball`, L.sit].filter(Boolean).join(', '))}</span></div>` : ''}
+    ${g.venue || L?.tv ? `<div class="gfoot"><span>${esc(g.venue || '')}</span>${L?.tv ? `<span>${esc(L.tv)}</span>` : ''}</div>` : ''}</div>`;
+}
+
+/* ---------- #college: scores and the poll ---------- */
+const weekKey = g => g.st === 'postseason' ? 'bowls' : String(g.wk);
+function defaultWeek() {
+  const now = Date.now(), next = C.games.find(g => !g.done && g.date && Date.parse(g.date) + WIN >= now);
+  return next ? weekKey(next) : weekKey(C.games[C.games.length - 1]);
+}
+function scoresView() {
+  const wk = cu.wk || defaultWeek();
+  const weeks = [...new Set(C.games.map(weekKey))].sort((a, b) => (a === 'bowls') - (b === 'bowls') || a - b);
+  const inConf = g => cu.conf === 'all' || (cu.conf === 'top' ? apRank(g.h) || apRank(g.a) : g.hc === cu.conf || g.ac === cu.conf);
+  const list = C.games.filter(g => weekKey(g) === wk && inConf(g));
+  const live = list.filter(liveOf).length;
+  const poll = C.meta.ranks.cfp || C.meta.ranks.ap;
+  const pollName = C.meta.ranks.cfp ? 'College Football Playoff rankings' : 'AP Top 25';
+  const confSel = `<label class="tfpick"><select id="cf-conf" aria-label="Which games">${[['top', 'Top 25 games'], ['all', 'All FBS games'], ...confs().map(c => [c, c])].map(([v, l]) => `<option value="${esc(v)}" ${cu.conf === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  return `<section class="hero ink"><div class="wrap"><h1>College football, ${C.meta.season}</h1>
+    <p>Every FBS game, ${C.live ? 'with live scores during games' : 'with final scores'}, plus stat leaders, conference standings and team pages. ${live ? `<b class="live">● ${live} game${live > 1 ? 's' : ''} live now</b> <span class="mute">Scores refresh every 2 minutes${C.live.updated ? `, last at ${new Date(C.live.updated).toLocaleTimeString(undefined, { ...ET, hour: 'numeric', minute: '2-digit' })} ET` : ''}.</span>` : ''}</p>
+    ${nav('college')}</div></section>
+  <section class="sec"><div class="wrap stack">
+    <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-cfwk="${w}" class="${w === wk ? 'on' : ''}${w === 'bowls' ? ' wide' : ''}" aria-pressed="${w === wk}">${w === 'bowls' ? 'Bowls' : w}</button>`).join('')}</div>${confSel}</div>
+    <h2 class="mt0">${wk === 'bowls' ? 'Bowl games and playoff' : 'Week ' + wk}</h2>
+    ${list.length ? `<div class="games">${list.map(gameCard).join('')}</div>` : empty('No games here', cu.conf === 'top' ? 'No ranked teams play this week. Pick "All FBS games" to see every game.' : 'Try another week or conference.')}
+    ${poll ? `<div class="card"><h2>${pollName}</h2><p class="mute small">${poll.type === 'postseason' ? 'Final poll' : 'Week ' + poll.week}.</p>
+      <div class="scroll"><table><thead><tr><th>#</th><th class="l">Team</th><th>Record</th><th class="l">Conference</th>${C.meta.ranks.cfp ? '' : '<th>Points</th>'}</tr></thead><tbody>
+      ${poll.teams.map(r => { const t = C.T[r[1]]; return t ? `<tr><td>${r[0]}</td><td class="l"><a href="#college-t-${t.id}">${esc(t.school)}</a></td><td>${recTxt(t)}</td><td class="l">${esc(t.conf)}</td>${C.meta.ranks.cfp ? '' : `<td>${r[2] ?? ''}${r[3] ? ` <span class="mute small">(${r[3]})</span>` : ''}</td>`}</tr>` : ''; }).join('')}</tbody></table></div></div>` : ''}
+    ${credit()}
+  </div></section>`;
+}
+const nav = on => `<div class="seg mt" role="group" aria-label="College pages">${[['college', 'Scores'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']].map(([h, l]) => `<a class="${on === h ? 'on' : ''}" href="#${h}" ${on === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? ', live scores every 2 minutes during games' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
+
+/* ---------- leaders ---------- */
+const CAT_L = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting', kickReturns: 'Kick returns', puntReturns: 'Punt returns' };
+const ST_L = { COMPLETIONS: 'Cmp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', CAR: 'Car', REC: 'Rec', LONG: 'Long', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', 'QB HUR': 'QB hurries', PD: 'PD', FGM: 'FGM', FGA: 'FGA', XPM: 'XPM', XPA: 'XPA', PTS: 'Pts', NO: 'No.', 'In 20': 'Inside 20' };
+const MAIN = { passing: 'YDS', rushing: 'YDS', receiving: 'YDS', defensive: 'TOT', interceptions: 'INT', kicking: 'FGM', punting: 'YDS', kickReturns: 'YDS', puntReturns: 'YDS' };
+// extra columns worked out from the totals
+const EXTRA = {
+  passing: [['Cmp %', v => v.ATT ? 100 * v.COMPLETIONS / v.ATT : null, 1, v => v.ATT >= 100], ['Y/A', v => v.ATT ? v.YDS / v.ATT : null, 1, v => v.ATT >= 100]],
+  rushing: [['Y/C', v => v.CAR ? v.YDS / v.CAR : null, 1, v => v.CAR >= 60]],
+  receiving: [['Y/R', v => v.REC ? v.YDS / v.REC : null, 1, v => v.REC >= 20]],
+  kicking: [['FG %', v => v.FGA ? 100 * v.FGM / v.FGA : null, 1, v => v.FGA >= 8]],
+  punting: [['Avg', v => v.NO ? v.YDS / v.NO : null, 1, v => v.NO >= 20]],
+};
+const statObj = (p, cat) => { const a = p[4][cat]; if (!a) return null; return Object.fromEntries(C.players.cats[cat].map((k, i) => [k, a[i] ?? 0])); };
+const posGroup = pos => ({ QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', OL: 'OL', OT: 'OL', OG: 'OL', C: 'OL', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', EDGE: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', MLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SAF: 'DB', FS: 'DB', SS: 'DB', PK: 'K', K: 'K', P: 'P' }[pos] || 'Other');
+function leadersView() {
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading player stats…'); }
+  const cat = cu.lcat, keys = C.players.cats[cat], ex = EXTRA[cat] || [];
+  const cols = [...keys.map(k => [ST_L[k] || k, v => v[k], k === 'SACKS' ? 1 : 0, null, k]), ...ex.map(e => [e[0], e[1], e[2], e[3], e[0]])];
+  const sortKey = cu.lsort && cols.some(c => c[4] === cu.lsort) ? cu.lsort : MAIN[cat];
+  const sc = cols.find(c => c[4] === sortKey);
+  const groups = ['ALL', 'QB', 'RB', 'WR', 'TE', 'DL', 'LB', 'DB', 'K', 'P'];
+  let rows = C.players.players.filter(p => p[4][cat] && (!cu.lconf || C.T[p[3]]?.conf === cu.lconf) && (cu.lpos === 'ALL' || posGroup(p[2]) === cu.lpos))
+    .map(p => ({ p, v: statObj(p, cat) })).filter(r => !sc[3] || sc[3](r.v));
+  rows.sort((a, b) => (sc[1](b.v) ?? -1e9) - (sc[1](a.v) ?? -1e9));
+  rows = rows.slice(0, 100);
+  const show = (c, v) => { const x = c[1](v); return x == null ? '–' : c[2] ? (+x).toFixed(c[2]) : Math.round(x).toLocaleString(); };
+  const confSel = `<label class="tfpick"><select id="cf-lconf" aria-label="Conference"><option value="">All FBS</option>${confs().map(c => `<option ${cu.lconf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+  return `<section class="hero ink"><div class="wrap"><h1>College stat leaders</h1><p>The top 100 FBS players in each category for ${C.meta.season}, regular season and bowls. Click a column to sort; rates need a minimum number of attempts.</p>${nav('college-leaders')}</div></section>
+  <section class="sec"><div class="wrap stack">
+    <div class="tabs">${Object.keys(C.players.cats).map(c => `<button data-cflcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
+    <div class="controls">${confSel}${F.seg('cflpos', groups, cu.lpos, 'Position')}</div>
+    <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}">${esc(c[0])}</button></th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#college-p-${esc(r.p[0])}">${esc(r.p[1])}</a></td><td class="l">${tName(r.p[3])}</td><td>${esc(r.p[2])}</td>${cols.map(c => `<td class="${c[4] === sortKey ? 'b' : ''}">${show(c, r.v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 4}" class="mute">No players match.</td></tr>`}</tbody></table></div>
+    ${credit()}
+  </div></section>`;
+}
+
+/* ---------- standings ---------- */
+function standingsView() {
+  const list = cu.lconf ? [cu.lconf] : confs();
+  const confSel = `<label class="tfpick"><select id="cf-lconf" aria-label="Conference"><option value="">Every conference</option>${confs().map(c => `<option ${cu.lconf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+  return `<section class="hero ink"><div class="wrap"><h1>College standings</h1><p>Every FBS conference, ordered by conference record, then overall record. Ranked teams show their AP rank.</p>${nav('college-standings')}</div></section>
+  <section class="sec"><div class="wrap stack"><div class="controls">${confSel}</div><div class="grid2">
+    ${list.map(cf => { const ts = C.teams.filter(t => t.conf === cf).sort((a, b) => (b.cw - b.cl) - (a.cw - a.cl) || (b.w - b.l) - (a.w - a.l) || (b.pf - b.pa) - (a.pf - a.pa));
+      return `<div class="card stand-card"><h3>${esc(cf)}</h3><table class="stand"><thead><tr><th>Team</th><th>Conf</th><th>W-L</th><th>Diff</th></tr></thead><tbody>
+      ${ts.map(t => `<tr><td>${tName(t.id)}</td><td>${cf === 'FBS Independents' ? '–' : `${t.cw}-${t.cl}`}</td><td>${recTxt(t)}</td><td class="${t.pf - t.pa >= 0 ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}
+  </div>${credit()}</div></section>`;
+}
+
+/* ---------- team page ---------- */
+const norm = s => (s || '').toLowerCase().replace(/\(fl\)/, '').replace(/state/g, 'st').replace(/[^a-z]/g, '');
+const ALIAS = { olemiss: 'mississippi', lsu: 'louisianast', usc: 'southerncalifornia', ucf: 'centralflorida', byu: 'brighamyoung', tcu: 'texaschristian', smu: 'southernmethodist', uab: 'alabamabirmingham', unlv: 'nevadalasvegas', utsa: 'texassanantonio', utep: 'texaselpaso', ncst: 'northcarolinast', umass: 'massachusetts', uconn: 'connecticut', hawaii: 'hawaii', southernmiss: 'southernmississippi', middletennessee: 'middletennesseest', ulmonroe: 'louisianamonroe', louisiana: 'louisianalafayette', sanjosst: 'sanjosest' };
+const sameSchool = (cfbName, nflCollege) => { const a = norm(cfbName), b = (nflCollege || '').split(';').map(norm); return b.includes(a) || b.includes(ALIAS[a]); };
+function teamView(id) {
+  const t = C.T[id]; if (!t) return F.notFound();
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading the team…'); }
+  if (!F.SX) { F.loadStats().then(() => F.route(true)).catch(() => {}); }
+  const gs = C.games.filter(g => g.h === id || g.a === id);
+  const played = gs.filter(g => g.done), r = apRank(id);
+  const me = g => g.h === id ? [g.hp, g.ap, g.a, g.an, g.neutral ? 'vs' : 'vs'] : [g.ap, g.hp, g.h, g.hn, g.neutral ? 'vs' : '@'];
+  const sched = `<div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Result</th><th class="l">Notes</th></tr></thead><tbody>
+    ${gs.map(g => { const [pf, pa, o, on, at] = me(g), L = liveOf(g); const res = g.done ? `<b class="${pf > pa ? 'good' : 'bad'}">${pf > pa ? 'W' : pf < pa ? 'L' : 'T'}</b> ${pf}-${pa}` : L ? `<span class="live">● ${g.h === id ? L.hp : L.ap}-${g.h === id ? L.ap : L.hp}, ${esc(liveTxt(L))}</span>` : '<span class="mute">–</span>';
+      return `<tr><td class="l">${esc(when(g).split(',').slice(0, 2).join(','))}</td><td class="l">${at === '@' ? '@ ' : ''}${tName(o, on)}${g.conf ? ' <span class="mute small">conf</span>' : ''}</td><td>${res}</td><td class="l mute small">${esc(g.notes || '')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const chart = played.length >= 2 ? F.lineChart({ aria: `${t.school} points scored and allowed by game`, xName: 'Game', x: played.map((g, i) => String(i + 1)), tipX: i => { const [, , o, on] = me(played[i]); return `${(C.T[o]?.school || on)} (${new Date(played[i].date).toLocaleDateString(undefined, { ...ET, month: 'short', day: 'numeric' })})`; },
+    yMin: 0, fmt: v => String(Math.round(v)), series: [{ name: 'Scored', vals: played.map(g => me(g)[0]) }, { name: 'Allowed', vals: played.map(g => me(g)[1]) }] }) : '';
+  const roster = C.players.players.filter(p => p[3] === id);
+  const lead = (cat, k, label) => { const best = roster.filter(p => p[4][cat]).map(p => ({ p, v: statObj(p, cat)[k] })).sort((a, b) => b.v - a.v)[0]; return best && best.v ? `<div class="fig"><b>${Math.round(best.v * 10) / 10}</b><span>${label}</span><small><a href="#college-p-${esc(best.p[0])}">${esc(best.p[1])}</a></small></div>` : ''; };
+  const cats = Object.keys(C.players.cats).filter(c => roster.some(p => p[4][c]));
+  const cat = cats.includes(cu.tcat) ? cu.tcat : cats[0];
+  const keys = cat ? C.players.cats[cat] : [];
+  const tbl = cat ? `<div class="tabs">${cats.map(c => `<button data-cftcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
+    <div class="scroll"><table><thead><tr><th class="l stk">Player</th><th>Pos</th>${keys.map(k => `<th>${esc(ST_L[k] || k)}</th>`).join('')}</tr></thead><tbody>
+    ${roster.filter(p => p[4][cat]).sort((a, b) => (statObj(b, cat)[MAIN[cat]] || 0) - (statObj(a, cat)[MAIN[cat]] || 0)).map(p => `<tr><td class="l stk"><a href="#college-p-${esc(p[0])}">${esc(p[1])}</a></td><td>${esc(p[2])}</td>${p[4][cat].map(v => `<td>${v ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const alumni = F.SX ? F.SX.players.filter(p => p.college && sameSchool(t.school, p.college) && p.wk.length) : null;
+  return `<section class="hero"><div class="wrap"><a class="crumb" href="#college-standings">← College standings</a>
+    <div class="ph"><div class="avatar tm" aria-hidden="true" style="${t.color ? `background:${esc(t.color)};color:#fff` : ''}">${esc(t.abbr || t.school.slice(0, 3))}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>
+    <p>${recTxt(t)}${t.conf !== 'FBS Independents' ? `, ${t.cw}-${t.cl} in the ${esc(t.conf)}` : ', FBS independent'}. ${t.pf} points scored, ${t.pa} allowed.</p>
+    <div class="figs">${lead('passing', 'YDS', 'Passing yards')}${lead('rushing', 'YDS', 'Rushing yards')}${lead('receiving', 'YDS', 'Receiving yards')}${lead('defensive', 'TOT', 'Tackles')}</div></div></section>
+  <section class="sec"><div class="wrap stack">
+    ${chart ? `<div class="card"><h2>Points by game</h2>${chart}</div>` : ''}
+    <div class="card flush"><h2>Schedule and results</h2>${sched}</div>
+    ${tbl ? `<div class="card flush"><h2>Player stats</h2>${tbl}</div>` : ''}
+    ${alumni == null ? '' : alumni.length ? `<div class="card"><h2>In the NFL this season</h2><p class="mute small">${alumni.length} former ${esc(t.school)} player${alumni.length > 1 ? 's' : ''} with an NFL stat in ${F.D.meta.season}.</p>
+      <div class="chips">${alumni.sort((a, b) => b.wk.length - a.wk.length).map(p => `<a class="chip" href="#p-${esc(p.id)}">${esc(p.name)} <span class="mute small">${esc(p.pos)}, ${esc(p.team)}</span></a>`).join('')}</div></div>` : ''}
+    ${credit()}
+  </div></section>`;
+}
+
+/* ---------- player page ---------- */
+function playerView(id) {
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading the player…'); }
+  const p = C.P[id]; if (!p) return F.notFound();
+  const t = C.T[p[3]];
+  const cats = Object.keys(C.players.cats).filter(c => p[4][c]);
+  const rank = (cat, k) => { const me = statObj(p, cat)[k]; return 1 + C.players.players.filter(o => o[4][cat] && (statObj(o, cat)[k] || 0) > me).length; };
+  return `<section class="hero"><div class="wrap"><a class="crumb" href="${t ? `#college-t-${t.id}` : '#college-leaders'}">← ${t ? esc(t.school) : 'College stat leaders'}</a>
+    <div class="ph"><div class="avatar" aria-hidden="true">${esc(p[1].split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div class="who-t"><h1>${esc(p[1])}</h1><div class="facts"><span>${esc(p[2])}</span>${t ? `<span>${tName(t.id)}</span><span>${esc(t.conf)}</span>` : ''}<span>${C.meta.season} season</span></div></div></div></div></section>
+  <section class="sec"><div class="wrap stack">
+    ${cats.map(c => { const v = statObj(p, c), keys = C.players.cats[c], ex = (EXTRA[c] || []).filter(e => e[1](v) != null);
+      return `<div class="card"><h2>${esc(CAT_L[c] || c)}</h2><div class="figs">${keys.filter(k => v[k]).map(k => `<div class="fig"><b>${Number.isInteger(v[k]) ? v[k].toLocaleString() : v[k]}</b><span>${esc(ST_L[k] || k)}</span>${k === MAIN[c] ? `<small>${rank(c, k)} in FBS</small>` : ''}</div>`).join('')}
+        ${ex.map(e => `<div class="fig"><b>${e[1](v).toFixed(e[2])}</b><span>${esc(e[0])}</span></div>`).join('')}</div></div>`; }).join('') || empty('No stats', 'No stats recorded this season.')}
+    ${credit()}
+  </div></section>`;
+}
+
+/* ---------- routes, clicks, search ---------- */
+const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
+const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);
+F.pages.push(
+  { match: h => h === 'college', nav: 'college', need, view: guard(scoresView) },
+  { match: h => h === 'college-leaders', nav: 'college', need, view: guard(leadersView) },
+  { match: h => h === 'college-standings', nav: 'college', need, view: guard(standingsView) },
+  { match: h => /^college-t-\d+$/.test(h), nav: 'college', need, view: guard(h => teamView(+h.slice(10))) },
+  { match: h => h.startsWith('college-p-'), nav: 'college', need, view: guard(h => playerView(h.slice(10))) },
+);
+F.search.push((q) => C.teams ? C.teams.filter(t => t.school.toLowerCase().includes(q) || (t.mascot || '').toLowerCase().includes(q)).slice(0, 4).map(t => ({ href: '#college-t-' + t.id, l: `${t.school} ${t.mascot}`, s: `College · ${t.conf}` })) : []);
+document.querySelector('#search')?.addEventListener('focus', () => { load(); });
+document.querySelector('#view').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.cfwk) cu.wk = d.cfwk;
+  else if (d.cflcat) { cu.lcat = d.cflcat; cu.lsort = null; }
+  else if (d.cflsort) cu.lsort = d.cflsort;
+  else if (d.cflpos) cu.lpos = d.cflpos;
+  else if (d.cftcat) cu.tcat = d.cftcat;
+  else return;
+  F.route(true);
+});
+document.querySelector('#view').addEventListener('change', e => {
+  if (e.target.id === 'cf-conf') cu.conf = e.target.value;
+  else if (e.target.id === 'cf-lconf') cu.lconf = e.target.value;
+  else return;
+  F.route(true);
+});
+}
