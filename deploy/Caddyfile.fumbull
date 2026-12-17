@@ -1,0 +1,14 @@
+# Fumbull site block. setup-droplet.sh appends this to /etc/caddy/Caddyfile.
+fumbull.com {
+	root * /opt/fumbull/web
+	encode zstd gzip
+	file_server
+
+	@data path /data/*
+	header @data Cache-Control "public, max-age=600"
+	header -Server
+}
+
+www.fumbull.com {
+	redir https://fumbull.com{uri} permanent
+}
