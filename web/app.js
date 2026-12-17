@@ -528,7 +528,7 @@ function fantasyView() {
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
   return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Season rankings are on the <a href="#players">Players</a> page.</p></div></section>
-  <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}</div></section>`;
+  <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
 /* ---------- every stat (lazy-loaded) ---------- */
@@ -813,6 +813,11 @@ function drawWP() {
   hit.onpointerleave = () => { tip.hidden = true; $('#wpx').setAttribute('visibility', 'hidden'); $('#wpd').setAttribute('visibility', 'hidden'); };
 }
 
+// Plain-language advice and betting notice for Picks and the fantasy tools. Full text on /terms/.
+const HELPLINE = '<a href="tel:18006973738">1-800-MY-RESET</a> (1-800-697-3738)';
+const disclaimer = kind => `<aside class="disclaimer" role="note"><b>${kind === 'picks' ? 'Just for fun, not betting advice.' : 'Advice, not a guarantee.'}</b> ${kind === 'picks'
+  ? `Fumbull's picks come from a simple model and are for entertainment and information only. They aren't betting or financial advice, nothing is guaranteed, and the record so far, including the backtest, doesn't predict future results. If you bet, you must be of legal age where you live. If gambling stops being fun, call ${HELPLINE} for free, confidential help.`
+  : `Projections and start or sit calls come from simple formulas and are for fun and information only. Football is unpredictable, so use your own judgement. If you play paid fantasy contests, you must be of legal age where you live. If it stops being fun, call ${HELPLINE}.`} <a href="/terms/">More</a></aside>`;
 function picksView() {
   const gs = PR.games, done = gs.filter(x => x.win != null), live = gs.filter(x => x.kind === 'locked'), upcoming = live.filter(x => x.hs == null);
   const w = done.filter(x => x.win).length, ats = gs.filter(x => x.atsWin != null), aw = ats.filter(x => x.atsWin).length;
@@ -832,6 +837,7 @@ function picksView() {
       <div class="fig"><b>${liveDone.length ? `${liveDone.filter(x => x.win).length}-${liveDone.filter(x => !x.win).length}` : upcoming.length}</b><span>${liveDone.length ? 'Locked picks record' : 'Locked picks waiting'}</span><small>Week ${D.meta.nextWeek} and later</small></div>
     </div></div></section>
   <section class="sec"><div class="wrap stack">
+    ${disclaimer('picks')}
     <div><div class="head"><h2>Week ${D.meta.nextWeek} picks</h2>${upcoming[0]?.made ? `<span class="mute small">Locked ${esc(upcoming[0].made)}</span>` : ''}</div>
       ${upcoming.length ? `<div class="games">${upcoming.map(p => allGames().find(g => g.gid === p.gid)).filter(Boolean).map(g => gameCard(g)).join('')}</div>` : empty('No upcoming games', 'Picks for the next week appear here once the schedule is set.')}</div>
     <div class="grid2">

@@ -532,3 +532,8 @@ svg.lc rect.hit{fill:transparent}
 .bfacts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
 .tfcol{margin:0 0 12px}
 .tfcol select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;max-width:100%}
+/* advice and betting notice */
+.disclaimer{display:block;font-size:13px;line-height:1.5;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:10px 14px;max-width:900px}
+.disclaimer b{color:var(--ink)}
+.disclaimer a{color:var(--accent);font-weight:600}
+.sec .wrap>.disclaimer{margin-top:var(--gap)}
