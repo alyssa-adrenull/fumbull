@@ -713,3 +713,6 @@ svg.flow text{font-size:12px;fill:var(--mute)}
 /* Plays like (player similarity) */
 .sim-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.sim-bar i{display:block;height:100%;background:var(--bar);border-radius:3px}
 .hero .pl-links{display:flex;flex-wrap:wrap;gap:10px;max-width:none}
+/* Records and milestones */
+.ms-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.ms-bar i{display:block;height:100%;background:var(--amber);border-radius:3px}
+table.ms td{white-space:normal}
