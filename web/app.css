@@ -380,3 +380,8 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .hpo h3{margin-top:0}
 .hg{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hg .win{font-weight:700}
+
+/* phone alerts (web/push.js) */
+.pushbox{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.pushbox h3{margin:0 0 6px}
+.pushbox p{margin:0 0 10px}
