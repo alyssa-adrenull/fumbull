@@ -8,3 +8,6 @@ __pycache__/
 web/data/live.json
 web/data/.live.*
 web/data/.live-state.json
+web/data/cfb/live.json
+web/data/cfb/.live-state.json
+web/data/cfb/live.json.tmp

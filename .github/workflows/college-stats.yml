@@ -31,12 +31,12 @@ jobs:
       - name: Build web/data/college.json
         env:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
-        run: python3 scripts/build_cfb.py  # TEMP test on branch
+        run: python3 scripts/build_college.py ${{ inputs.first || '2012' }}
       - name: Commit if anything changed
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/cfb 2>/dev/null || true
+          git add web/data/college.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes."
           else
