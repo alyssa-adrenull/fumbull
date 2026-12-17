@@ -228,3 +228,11 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 @media(min-width:641px){.nav{flex-wrap:nowrap}.nav a{padding:8px 9px;flex:none}.bar{flex-wrap:nowrap;gap:14px}.search{flex:0 1 220px}}
 @media(min-width:641px) and (max-width:1320px){.fmt{font-size:0;gap:0}.fmt select{font-size:16px}}
 @media(min-width:641px) and (max-width:1100px){.nav{overflow-x:auto;scrollbar-width:none}.search{flex:1 1 140px}}
+
+.pcts{display:grid;gap:6px}
+.pc{display:grid;grid-template-columns:minmax(0,14em) 1fr 2.5em 4.5em;gap:10px;align-items:center;font-size:15px}
+.pt{height:12px;background:var(--bar2);border-radius:4px;overflow:hidden}.pt i{display:block;height:100%;border-radius:4px}
+.pc b{text-align:right;font-variant-numeric:tabular-nums}.pc em{font-style:normal;color:var(--mute);text-align:right;font-size:14px}
+.tin{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-size:16px;margin-bottom:8px}
+.btn.sm{min-height:36px;padding:4px 10px}
+@media(max-width:600px){.pc{grid-template-columns:minmax(0,1fr) 5em 2.2em;}.pc em{display:none}}
