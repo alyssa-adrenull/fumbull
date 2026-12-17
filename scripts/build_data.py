@@ -338,4 +338,7 @@ if os.path.exists(os.path.join(RAW, "roster.csv")):
         if p["id"] in sleeper:
             p["sl"] = sleeper[p["id"]]
 dump("players.json", plist)
+# draft picks and combine results for player pages (skipped if those raw files are missing)
+import build_bio  # noqa: E402
+build_bio.main()
 print(f"season {SEASON}: through week {last_week}, next week {next_week}; {len(plist)} players, {len(teams)} teams")

@@ -526,3 +526,9 @@ svg.lc rect.hit{fill:transparent}
 .tchg i{display:block;height:10px;border-radius:4px;max-width:70px;flex:none}
 .tchg.p i{background:var(--c0)}.tchg.n i{background:var(--c1)}
 .tchg b{font-variant-numeric:tabular-nums}
+
+/* college, draft and combine card */
+.bfacts{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}
+.bfacts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.tfcol{margin:0 0 12px}
+.tfcol select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;max-width:100%}
