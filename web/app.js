@@ -130,7 +130,7 @@ function home() {
     </div>
   </div></section>
   <section class="sec"><div class="wrap stack">
-    <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
+    ${slot('home')}<div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${follow.size ? alertsCard() : ''}
@@ -743,7 +743,7 @@ function gamesView() {
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
-    ${tfPicker()}
+    ${tfPicker()}${slot('games', wk)}
     ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? 'That team has a bye this week, or pick another week above.' : 'Pick another week above.')}
   </div></section>`;
 }
@@ -1139,7 +1139,7 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c) };
+  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c), share: sd => openShare(sd) };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
