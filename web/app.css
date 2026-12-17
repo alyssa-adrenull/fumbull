@@ -452,3 +452,4 @@ label.grow input{width:100%}
 .tf .seg button{min-height:38px;padding:6px 12px}
 .tfteams button{min-width:52px}
 .tfpick select{min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:600}
+.mt0{margin:0 0 14px}
