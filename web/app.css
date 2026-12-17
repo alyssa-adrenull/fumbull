@@ -590,3 +590,18 @@ tr.dk-x td{opacity:.45;text-decoration:line-through}
 .dk-ph{font-size:1.1rem}.dk-you{color:var(--good)}
 .dk-recs{padding-left:20px}.dk-recs li{margin:8px 0}.dk-recs .btn{min-height:34px;padding:4px 12px;margin-left:6px}
 @media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}.dk-sheet{border:0;box-shadow:none}.dk-pl{font-size:9pt;padding:1px 0}.dk-cols{grid-template-columns:repeat(4,1fr)!important}}
+/* playoff brackets (bracket.js, cfb.js) */
+.bk-wrap{display:grid;grid-template-columns:1fr minmax(180px,220px) 1fr;gap:16px;align-items:center}
+@media(max-width:1100px){.bk-wrap{grid-template-columns:1fr}}
+.bk-conf h3{margin:0 0 8px}.bk-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+@media(max-width:640px){.bk-cols{grid-template-columns:1fr}}
+.bk-col{display:flex;flex-direction:column;gap:8px}.bk-body{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:space-around}
+.bk-col h4,.bk-sb h4{margin:0;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.bk-m{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.bk-m.bye{opacity:.85}
+.bk-r{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem;min-height:34px}
+.bk-r b{color:var(--mute);font-size:.8rem;text-align:center}.bk-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk-r i{font-style:normal;font-weight:800}
+.bk-r.won span a{font-weight:800}.bk-r.lost{opacity:.5}.bk-r.tbd span{color:var(--mute);font-style:italic}
+.bk-meta{padding:4px 8px;font-size:.75rem;color:var(--mute)}
+.bk-sb{display:flex;flex-direction:column;gap:8px}.bk-champ{margin:4px 0 0;font-weight:800;text-align:center}
+.bk-cols.cfp{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:900px){.bk-cols.cfp{grid-template-columns:1fr 1fr}}@media(max-width:560px){.bk-cols.cfp{grid-template-columns:1fr}}
