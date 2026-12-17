@@ -5,7 +5,7 @@ CollegeFootballData's /scoreboard (one call covers every FBS game) when a game i
 calls so the month stays under a cap:
 
     interval = time left in this month's game windows / calls left under the cap
-    (never under 5 minutes, so every 5 minutes by default; CFB_LIVE_MIN / CFB_LIVE_MAX in seconds)
+    (clamped to 5 minutes by default, so one call every 5 minutes; CFB_LIVE_MIN / CFB_LIVE_MAX in seconds)
 
 A game window is kickoff to kickoff + 4 h, from web/data/cfb/games.json; windows that overlap count
 once, and finished games drop out. With the default cap of 3,800 calls a month (leaving room under a
