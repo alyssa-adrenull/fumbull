@@ -745,7 +745,7 @@ function gamesView() {
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
-    ${tfPicker()}
+    ${tfPicker()}${slot('games', wk)}
     ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? 'That team has a bye this week, or pick another week above.' : 'Pick another week above.')}
   </div></section>`;
 }
@@ -1143,7 +1143,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; } };
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
