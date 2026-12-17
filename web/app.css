@@ -727,3 +727,8 @@ table.trd .nw{white-space:nowrap}
 .scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
 .scroll.scrolled .stk::before{content:"";position:absolute;top:0;bottom:-1px;left:-24px;width:24px;background:inherit}
 tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk{background:color-mix(in srgb,var(--amber) 14%,var(--card))}
+/* head-to-head (web/series.js) */
+.h2-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0 4px}
+.h2-picker select{min-height:44px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;max-width:100%}
+.h2-vs{font-weight:800;opacity:.8}
+.h2-strip{flex-wrap:wrap}
