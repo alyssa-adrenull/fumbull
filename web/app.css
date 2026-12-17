@@ -773,3 +773,7 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sc-sub{font-weight:700;margin:12px 0 4px;clear:both}
 .sc-pa{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
 .sc-pre{display:flex;flex-wrap:wrap;gap:8px}
+/* awards race (web/awards.js) */
+.aw-bar{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;overflow:hidden;margin-right:6px}
+.aw-bar i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.hero a.fig{text-decoration:none;color:inherit}
