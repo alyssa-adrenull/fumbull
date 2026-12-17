@@ -613,7 +613,8 @@ function statsView() {
   const stats = c.stats.filter(s => !s.t);
   const sortS = stats.find(s => s.k === ui.ssort) || stats[0];
   const teamMode = ui.smode !== 'players';
-  let head, body, n = 0;
+  const sq = normQ(TF.q), nameHit = nm => normQ(nm).includes(sq);
+  let head, body, n = 0, hits = [], missed = [];
   if (!teamMode) {
     const rows = SX.players.filter(p => (ui.sgrp === 'ALL' || p.grp === ui.sgrp) && tfOk(p.team)).map(p => {
       const vs = p.wk.map(w => w.v), g = vs.length;
@@ -626,16 +627,23 @@ function statsView() {
       rows.splice(0, rows.length, ...rows.filter(r => den(r) >= top / 4));
     }
     rows.sort((a, b) => ui.sasc ? a.key - b.key : b.key - a.key);
+    rows.forEach((r, i) => { r.rank = i + 1; });
     n = rows.length;
+    if (sq) { // name search: every match, wherever it ranks; players who match but aren't ranked get a line saying why
+      hits = rows.filter(r => nameHit(r.p.name));
+      missed = SX.players.filter(p => nameHit(p.name) && !hits.some(r => r.p === p)).slice(0, 5);
+    }
     head = `<th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>G</th>`;
-    body = rows.slice(0, 100).map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#p-${esc(r.p.id)}">${esc(r.p.name)}</a></td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
+    body = (sq ? hits : rows.slice(0, 100)).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#p-${esc(r.p.id)}">${esc(r.p.name)}</a></td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   } else {
     const side = ui.smode === 'allowed' ? 'opp' : 'tot';
     const rows = D.teams.filter(t => tfOk(t.id)).map(t => { const val = s => { const x = agg([t[side]], s); return x != null && ui.spg && !isRate(s) ? x / Math.max(1, t.gp) : x; }; return { t, val, key: val(sortS) ?? 0 }; });
     rows.sort((a, b) => ui.sasc ? a.key - b.key : b.key - a.key);
+    rows.forEach((r, i) => { r.rank = i + 1; });
     n = rows.length;
+    if (sq) hits = rows.filter(r => nameHit(r.t.name) || nameHit(r.t.id));
     head = `<th>#</th><th class="l stk">Team</th><th>G</th>`;
-    body = rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td><td>${r.t.gp}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${s.a === 'avg' || s.a === 'w' || s.a === 'max' ? '–' : esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
+    body = (sq ? hits : rows).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td><td>${r.t.gp}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${s.a === 'avg' || s.a === 'w' || s.a === 'max' ? '–' : esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   }
   return `<section class="hero ink"><div class="wrap"><h1>Stats</h1><p>Every stat the league tracks for players and teams: passing, rushing, receiving, snaps, defense, fumbles, returns, kicking, punting and fantasy. Click any column to rank by it.</p></div></section>
   <section class="sec"><div class="wrap">
@@ -644,11 +652,13 @@ function statsView() {
       ${seg('spg', [['0', 'Totals'], ['1', 'Per game']], ui.spg ? '1' : '0', 'Totals or per game')}
     </div>
     ${tfPicker()}
+    <label class="tfsearch"><span class="vh">Find a ${teamMode ? 'team' : 'player'}</span><input id="sq" type="search" value="${esc(TF.q)}" placeholder="Find a ${teamMode ? 'team' : 'player'} by name" autocomplete="off" aria-describedby="sq-n"></label>
     <div class="tabs">${cats.map(x => `<button data-scat="${x.id}" class="${x.id === c.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     ${teamMode ? '' : `<div class="controls">${seg('sgrp', ['ALL', ...GRPS], ui.sgrp, 'Position')}
       <label class="small">Min games <select id="smin">${[1, 3, 5, 8, 10].map(m => `<option ${ui.smin === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`}
     <div class="card flush scroll"><table class="wide"><thead><tr>${head}${stats.map(s => `<th><button data-ssort="${s.k}" class="${s === sortS ? 'on' : ''}" title="Rank by ${esc(s.l)}">${esc(s.l)}</button></th>`).join('')}</tr></thead>
-    <tbody>${body || `<tr><td colspan="${stats.length + (teamMode ? 3 : 5)}" class="empty">Nobody has recorded this stat yet.</td></tr>`}</tbody></table></div>
+    <tbody>${body || `<tr><td colspan="${stats.length + (teamMode ? 3 : 5)}" class="empty">${sq ? `No ${teamMode ? 'team' : 'ranked player'} matches “${esc(TF.q)}” here.` : 'Nobody has recorded this stat yet.'}</td></tr>`}</tbody></table></div>
+    ${sq ? `<p class="note" id="sq-n" role="status">${hits.length ? `${hits.length} match${hits.length > 1 ? 'es' : ''} for “${esc(TF.q)}”, shown at their rank out of ${n}. ` : ''}${missed.map(p => `<a href="#p-${esc(p.id)}">${esc(p.name)}</a>`).join(', ')}${missed.length ? ` ${missed.length > 1 ? 'aren’t' : 'isn’t'} ranked in ${esc(sortS.l)} with these filters (position, min games, or too few attempts for a rate).` : ''}${missed.length === 1 ? (() => { const vs = missed[0].wk.map(w => w.v), has = x => x.id !== c.id && x.id !== 'snaps' && x.stats.some(st => !st.t && agg(vs, st)), pref = { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'punting' }[missed[0].grp] || 'defense', alt = cats.find(x => x.id === pref && has(x)) || cats.find(has); return alt ? ` Try <button class="link" data-scat="${alt.id}">${esc(alt.label)}</button>.` : ''; })() : ''} <button class="link" data-sqclear>Clear search</button></p>` : ''}
     <p class="note">Ranked by ${esc(sortS.l)}${ui.sasc ? ', lowest first' : ''}. Click the same column again to flip the order. ${teamMode ? '' : `Showing the top ${Math.min(100, n)} of ${n}. `}Rates (percentages, per-carry and per-target numbers) use season totals, and to rank by one a player needs at least a quarter of the league leader's volume.</p>
   </div></section>`;
 }
@@ -1431,18 +1441,19 @@ function seasonsCard(p) {
 /* ---------- team filter: conference, division, team ----------
    One picker shared by Players, Stats, the fantasy lists and Games. The choice lives in the link
    (e.g. #players?div=afc-west&team=kc) so a filtered page can be shared. */
-const TF = { div: '', team: '' };
+const TF = { div: '', team: '', q: '' };
 const tfDivs = () => [...new Set(D.teams.map(t => t.conf + ' ' + t.div))].sort();
 const tfSlug = x => x.toLowerCase().replace(/\s+/g, '-');
 function tfRead(qs) {
   const q = new URLSearchParams(qs || ''), d = (q.get('div') || '').toLowerCase(), t = (q.get('team') || '').toUpperCase();
   TF.div = ['afc', 'nfc'].includes(d) ? d.toUpperCase() : tfDivs().find(x => tfSlug(x) === d) || '';
   TF.team = D.T[t] ? t : '';
+  TF.q = (q.get('q') || '').slice(0, 60);
   if (TF.team && !TF.div) TF.div = D.T[TF.team].conf + ' ' + D.T[TF.team].div;
 }
 function tfWrite() {
   const [h] = location.hash.slice(1).split('?'), q = new URLSearchParams();
-  if (TF.div) q.set('div', tfSlug(TF.div)); if (TF.team) q.set('team', TF.team.toLowerCase());
+  if (TF.div) q.set('div', tfSlug(TF.div)); if (TF.team) q.set('team', TF.team.toLowerCase()); if (TF.q && h.split('?')[0] === 'stats') q.set('q', TF.q);
   history.replaceState(null, '', '#' + (h || 'home') + (q.toString() ? '?' + q : ''));
 }
 // Does a team pass the filter? Picking a team narrows to that team; a division or conference to its teams.
@@ -1555,7 +1566,14 @@ $('#view').addEventListener('change', e => {
   if (e.target.id === 'ss-a' || e.target.id === 'ss-b') { const p = byLabel(D.players, e.target.value); if (p || !e.target.value) { ui[e.target.id.slice(3)] = p ? p.id : ''; route(true); } }
 });
 $('#view').addEventListener('keydown', e => { if (e.target.id === 'sl-user' && e.key === 'Enter' && e.target.value.trim()) slFind(e.target.value); });
-let qt;
+let qt, sqt;
+const normQ = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim();
+$('#view').addEventListener('input', e => {
+  if (e.target.id !== 'sq') return;
+  clearTimeout(sqt);
+  sqt = setTimeout(() => { TF.q = e.target.value.slice(0, 60); tfWrite(); route(true); const q = $('#sq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150);
+});
+$('#view').addEventListener('click', e => { if (e.target.closest('[data-sqclear]')) { TF.q = ''; tfWrite(); route(true); } });
 $('#view').addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   clearTimeout(qt);
