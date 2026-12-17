@@ -33,8 +33,10 @@ function update() {
   if (!t) { box.hidden = true; cur = null; return; }
   if (!cur || cur.t !== t || !box.contains(cur.c) || cur.sig !== t.tHead.textContent + t.getBoundingClientRect().width) { cur = build(t); cur.sig = t.tHead.textContent + t.getBoundingClientRect().width; }
   const w = cur.wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
-  cur.c.style.marginLeft = (cur.wrap === t ? 0 : tr.left - w.left + cur.wrap.scrollLeft) + 'px';
-  box.style.top = t0 + 'px'; box.style.left = w.left + 'px'; box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
+  const b = cur.wrap === t ? 0 : cur.wrap.clientLeft; // stay inside the box's border so its edge stays visible
+  cur.c.style.marginLeft = (cur.wrap === t ? 0 : tr.left - w.left - b + cur.wrap.scrollLeft) + 'px';
+  box.style.top = t0 + 'px'; box.style.left = w.left + b + 'px';
+  box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
   box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
 }
 const queue = () => { raf ||= requestAnimationFrame(update); };
