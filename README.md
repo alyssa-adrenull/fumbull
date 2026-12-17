@@ -77,7 +77,7 @@ Projections, waiver picks and game picks are simple in-house formulas, not betti
 - **Waiver risers**: players outside the top 14 QB / 30 RB / 40 WR / 14 TE whose last two games beat their earlier form.
 - **Picks**: a margin rating per team built from past results.
 
-Data is refreshed after games, not live. True in-game updates would need a paid feed.
+Data is refreshed daily, and on game days `.github/workflows/game-day.yml` checks nflverse's schedule every 5 minutes during game windows and rebuilds when scores change (`scripts/game_window.py` decides if a game is on). Full play-by-play and player stats still arrive after games and overnight. True in-game updates would need a paid feed.
 
 ## Data and credits
 
