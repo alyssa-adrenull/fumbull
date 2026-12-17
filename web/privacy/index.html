@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Fumbull</title>
+<meta name="description" content="What Fumbull stores, what it doesn't, and which other services your browser talks to. No accounts, no tracking cookies.">
+<link rel="canonical" href="https://fumbull.com/privacy/">
+<meta name="theme-color" content="#0E2F36">
+<script>try{var t=JSON.parse(localStorage.getItem('fumbull.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="static">
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="mark" href="/" aria-label="Fumbull home"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#home">Home</a><a href="/#games">Games</a><a href="/players/">Players</a><a href="/teams/">Teams</a><a href="/#stats">Stats</a><a href="/#compare">Compare</a><a href="/#fantasy">Fantasy</a><a href="/#picks">Picks</a>
+    </nav>
+  </div>
+</header>
+<main id="view" class="view">
+<section class="hero ink"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no accounts, no ads, no analytics and no tracking cookies. Your follows and settings stay in your own browser. Last updated 17 December 2026.</p></div></section>
+<section class="sec"><div class="wrap stack prose">
+
+<div class="card">
+  <h2>What stays in your browser</h2>
+  <p>Fumbull saves a few settings in your browser's local storage so they're still there next time. They never leave your device unless a section below says so.</p>
+  <ul>
+    <li>Players you follow, and which of their alerts you've already seen</li>
+    <li>Your fantasy scoring format (PPR, half PPR or standard)</li>
+    <li>Light, dark or system theme</li>
+    <li>If you link a Sleeper league: your Sleeper username, its user and league IDs, and the league's name</li>
+    <li>If you turn on phone alerts: the address your browser uses to receive them</li>
+  </ul>
+  <p>To clear all of it, unlink Sleeper and turn alerts off, or clear this site's data in your browser settings.</p>
+</div>
+
+<div class="card">
+  <h2>Phone alerts</h2>
+  <p>Phone alerts are optional. When you turn them on, your browser creates a push subscription. Fumbull's server stores it with the IDs of the players you follow and your scoring format, so it can send you injury news and big-game alerts. The subscription is a web address at your browser's push service (Google, Apple, Mozilla or Microsoft) plus encryption keys. It contains no name, email or phone number.</p>
+  <p>The push service delivers the alerts, so it sees that an alert was sent to your device. Alert text is encrypted on the way.</p>
+  <p><b>To turn alerts off,</b> go to the <a href="/#home">home page</a> and press <b>Turn off</b> in the Phone alerts box. Fumbull deletes your subscription from its server straight away. Blocking notifications for fumbull.com in your browser or phone settings also stops them, and the server deletes the subscription the next time the push service reports it's gone.</p>
+</div>
+
+<div class="card">
+  <h2>Our server</h2>
+  <p>Fumbull runs on a DigitalOcean server. To send you a page, the server sees your IP address and the address of the page you asked for, like any website. Fumbull's own server setup doesn't turn on access logs for fumbull.com. The alerts service keeps recent IP addresses in memory only, to limit abuse, and never writes them to disk.</p>
+</div>
+
+<div class="card">
+  <h2>Other services your browser talks to</h2>
+  <ul>
+    <li><b>Google Fonts.</b> The site's fonts load from Google, so Google sees your IP address and browser details when the page loads. Google says it doesn't use this to build profiles or show ads. See <a href="https://developers.google.com/fonts/faq/privacy">Google Fonts privacy and data collection</a>.</li>
+    <li><b>Sleeper.</b> Sleeper is only contacted if you link a league. Your browser then calls Sleeper's public API directly with your username and league ID. Fumbull's server isn't involved and stores nothing. See <a href="https://support.sleeper.com/en/articles/5486618-privacy-notice">Sleeper's privacy notice</a>.</li>
+    <li><b>Ko-fi.</b> Support payments happen on Ko-fi, not on Fumbull. Fumbull only gets what Ko-fi shares with creators. See <a href="https://help.ko-fi.com/hc/en-us/articles/12284014348189">what Ko-fi shares about supporters</a>.</li>
+  </ul>
+  <p>Live scores come from <a href="https://www.balldontlie.io">BALLDONTLIE</a>, but only Fumbull's server talks to them. Your browser never contacts them, and nothing about you is sent. Stats data comes from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> and is downloaded ahead of time. Links to other sites, like GitHub, only share something with them if you click.</p>
+</div>
+
+<div class="card">
+  <h2>What Fumbull doesn't do</h2>
+  <ul>
+    <li>No accounts, sign-ups or passwords</li>
+    <li>No cookies</li>
+    <li>No ads, analytics or tracking scripts</li>
+    <li>No selling or sharing of data</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Questions</h2>
+  <p>Ask on <a href="https://github.com/alyssa-adrenull/fumbull/issues">Fumbull's GitHub issues page</a>. Fumbull's code is public, so you can check all of this yourself.</p>
+</div>
+
+</div></section>
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+      <p>Free NFL stats, analytics and fantasy tools.</p></div>
+    <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team.</p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/privacy/">Privacy</a></p></div>
+  </div>
+</footer>
+</body>
+</html>
