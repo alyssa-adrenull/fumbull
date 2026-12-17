@@ -231,6 +231,10 @@ TERMS = [
      "A keeper is worth it when his cost is later than where he'd be drafted. Fumbull compares the round you pay with where he ranks in a "
      "12-team draft for next season. Three or more rounds saved is a clear keep; zero or less means you could draft him for the same price.",
      "Keeping a player for a 6th-round pick when he'd go in round 2 saves 4 rounds.", ["Rounds saved", "Keeper calculator"]),
+    ("similarity", "Similarity (plays like)", "fantasy", "How close a past season is to a player's season so far, from 0 to 100.",
+     "Fumbull describes each season by per-game usage and efficiency for the position (for example targets, catch rate and yards per catch "
+     "for receivers), plus age and PPR points a game, puts every number on the same scale, and measures how far apart two seasons are. "
+     "100 is a near copy; 80 or more is a close match.", "A receiver with 10 targets a game at age 24 matches other young, high-volume receivers.", ["Similarity", "Plays like"]),
     ("tiers", "Tiers", "fantasy", "Groups of players with similar value, used to plan a draft.",
      "Tiers break where the projected value drops off. If your tier is nearly gone, take one of the last in it; if there are plenty left, "
      "you can wait and fill another position.", "Five RBs are left in tier 2 and one TE in tier 1: take the TE.", ["Tier", "Rankings and tiers"]),
