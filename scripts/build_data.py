@@ -307,6 +307,18 @@ for t in teams:  # season totals for the team and for its opponents
     for d in (t["tot"], t["opp"]):
         for k in [k for k, v in d.items() if not v]:
             del d[k]
+    # per-game efficiency for the team page charts: offense and defense EPA per play, success rate,
+    # and pass rate over expected (dropback share minus nflverse's expected pass share)
+    for g in t["games"]:
+        v = tw.get((t["id"], g["wk"])) if "res" in g else None
+        if not v or not v["own"].get("pbp_plays") or not v["opp"].get("pbp_plays"):
+            continue
+        o, d = v["own"], v["opp"]
+        g["oe"] = round(o["pbp_epa"] / o["pbp_plays"], 3)
+        g["de"] = round(d["pbp_epa"] / d["pbp_plays"], 3)
+        g["sr"] = round(o["pbp_succ"] / o["pbp_plays"], 3)
+        if o.get("pbp_xpass_n"):
+            g["proe"] = round(o["pbp_db"] / o["pbp_plays"] - o["pbp_xpass"] / o["pbp_xpass_n"], 3)
 dump("teams.json", teams)
 dump("catalog.json", {"keys": KEYS, "cats": CATALOG})
 dump("predictions.json", predict.run(rows("games.csv"), int(SEASON), os.path.join(OUT, "predictions.json")))

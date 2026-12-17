@@ -210,12 +210,39 @@ function playerView(id) {
       <div class="card"><h2>${FMT[fmt]} points by week</h2>${bars(weeks.map(k => byWk[k] ? pts(byWk[k]) : null), weeks.map(String), { aria: 'Fantasy points by week', none: 'did not play' })}<p class="note">Grey stubs are byes or missed games.</p></div>
       <div class="card"><h2>${usageTitle} by week</h2>${bars(usageVals, weeks.map(String), { aria: usageTitle + ' by week', fmt: v => isQB || isK || isDEF ? String(v) : v + '%', none: 'no data' })}<p class="note">${isK ? 'Field goal tries per game. More tries means more chances to score.' : isDEF ? 'Points the opponent scored. Fewer is better for a fantasy defense.' : isQB ? 'Attempts per game.' : 'Share of the offense’s snaps, from nflverse snap counts.'}</p></div>
     </div>
+    ${trendCard(p, weeks, byWk)}
     ${effCard(p, s)}
     ${splitsCard(p)}
     ${sp ? statBlock(sp, log) : `<div class="card"><h2>Game log</h2>${log}</div>`}
   </div></section>`;
 }
 
+// Weekly trend lines on player pages: usage shares for RB/WR/TE, passing efficiency for QBs.
+function trendCard(p, weeks, byWk) {
+  const g = k => byWk[k], tipX = i => { const w = g(weeks[i]); return `Week ${weeks[i]}${w ? ' vs ' + w.opp : ''}`; };
+  const x = weeks.map(String), pc = v => Math.round(v) + '%';
+  if (p.pos === 'QB') {
+    const ep = weeks.map(k => g(k)?.pepa ?? null), cp = weeks.map(k => g(k)?.cpoe ?? null);
+    const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+    const ea = avg(ep), ca = avg(cp);
+    if (ea == null) return '';
+    return `<div class="grid2">
+      <div class="card"><h2>Passing EPA by week</h2>${lineChart({ aria: `${p.name} passing expected points added by week`, x, tipX, zero: true, fmt: v => sgn(v, 1), series: [{ name: 'Passing EPA', vals: ep }], ref: { v: ea, label: `Avg ${sgn(ea, 1)}` } })}
+        <p class="note">Expected points added on his passing plays. Above 0 means the passing game added points beyond what the down, distance and field position expected.</p></div>
+      ${ca != null ? `<div class="card"><h2>Completion % over expected</h2>${lineChart({ aria: `${p.name} completion percentage over expected by week`, x, tipX, zero: true, fmt: v => sgn(v, 1), series: [{ name: 'CPOE', vals: cp }], ref: { v: ca, label: `Avg ${sgn(ca, 1)}` } })}
+        <p class="note">How much more (or less) often his passes were caught than expected, given how hard each throw was.</p></div>` : ''}
+    </div>`;
+  }
+  if (!['RB', 'WR', 'TE'].includes(p.pos)) return '';
+  const series = [
+    { name: 'Snap share', vals: weeks.map(k => g(k)?.snap ?? null) },
+    { name: 'Target share', vals: weeks.map(k => g(k) ? (g(k).ts ?? 0) * 100 : null) },
+    { name: 'Air-yard share', vals: weeks.map(k => g(k) ? (g(k).ays ?? 0) * 100 : null) },
+  ].filter(se => se.vals.some(v => v));
+  if (!series.length) return '';
+  return `<div class="card"><h2>Usage trends</h2>${lineChart({ aria: `${p.name} snap share, target share and air-yard share by week`, x, tipX, zero: series.some(se => se.vals.some(v => v < 0)), yMin: 0, fmt: pc, series })}
+    <p class="note">Snap share: the share of his team's offensive plays he was on the field for. Target share: the share of team targets thrown his way. Air-yard share: his share of the team's yards thrown downfield. Rising lines usually come before bigger fantasy weeks.</p></div>`;
+}
 // Efficiency and usage: each number with where it ranks among the position. Falls back to plain numbers
 // for players with too few games to rank.
 function effCard(p, s) {
@@ -267,7 +294,11 @@ function teamsView() {
   <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2><a class="more" href="#playoffs">Playoff odds and simulator →</a></div>${tfPicker()}${TF.team ? `<p class="mt0"><a class="btn" href="#t-${esc(TF.team)}">Open the ${esc(D.T[TF.team].name)} page →</a></p>` : ''}<div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
     return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr class="${TF.team === t.id ? 'me' : ''}"><td><a href="#t-${esc(t.id)}" title="${esc(t.name)}">${esc(nick(t.name))}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
-  }).join('')}</div></div></section>`;
+  }).join('')}</div></div></section>
+  <section class="sec"><div class="wrap"><div class="card"><h2>Pass or run? Every team</h2>
+    <p class="mute small">Pass rate over expected for the season: how much more often each team throws than an average team would in the same situations.</p>
+    ${divBars(D.teams.filter(t => proe(t) != null).sort((a, b) => proe(b) - proe(a)).map(t => ({ label: t.id, href: '#t-' + t.id, v: proe(t) * 100, on: tfOn() && tfOk(t.id), tip: `${t.name}: ${sgn(proe(t) * 100, 1)}% pass rate over expected (passes ${pct(t.tot.pbp_db / t.tot.pbp_plays)} of plays)` })), { fmt: v => sgn(v, 1) + '%', legend: ['Run-heavy', 'Pass-heavy'] })}
+  </div></div></section>`;
 }
 
 function drawScatter() {
@@ -326,6 +357,7 @@ function teamView(id) {
       ${hrows(POS.map(pos => ({ label: `To ${pos}s`, v: t.allowed[pos], txt: `${f1(t.allowed[pos])}` })))}
       <p class="note">${POS.map(pos => `${pos}: ${ord(t.allowedRank[pos])} toughest`).join(' · ')}. Always PPR.</p></div>
   </div>
+  ${teamTrends(t)}
   <div class="card"><h2>Skill players</h2>
     <div class="scroll"><table><thead><tr><th class="l">Player</th><th>Pos</th><th>G</th><th>${FMT[fmt]}</th><th>Per game</th><th>Snap %</th><th>Tgt share</th></tr></thead><tbody>
     ${roster.slice(0, 20).map(p => { const s = seasonLine(p); return `<tr><td class="l">${pLink(p)}${injPill(p)}</td><td>${esc(p.pos)}</td><td>${s.g}</td><td>${f1(s.pts)}</td><td>${f1(s.ppg)}</td><td>${s.snap ? Math.round(s.snap) + '%' : '–'}</td><td>${s.ts ? pct(s.ts) : '–'}</td></tr>`; }).join('')}
@@ -333,6 +365,20 @@ function teamView(id) {
   </div></section>`;
 }
 
+// Team page: offense and defense EPA per play by week, and pass rate over expected by week.
+const proe = t => t.tot.pbp_xpass_n ? t.tot.pbp_db / t.tot.pbp_plays - t.tot.pbp_xpass / t.tot.pbp_xpass_n : null;
+function teamTrends(t) {
+  const gs = t.games.filter(g => g.oe != null);
+  if (gs.length < 2) return '';
+  const x = gs.map(g => String(g.wk)), tipX = i => `Week ${gs[i].wk} ${gs[i].home ? 'vs' : 'at'} ${gs[i].opp} (${gs[i].res} ${gs[i].pf}-${gs[i].pa})`;
+  const pr = proe(t);
+  return `<div class="grid2">
+    <div class="card"><h2>Efficiency by week</h2>${lineChart({ aria: `${t.name} offense and defense EPA per play by week`, x, tipX, zero: true, fmt: v => sgn(v, 2), series: [{ name: 'Offense', vals: gs.map(g => g.oe) }, { name: 'Defense allowed', vals: gs.map(g => g.de) }] })}
+      <p class="note">Expected points added per play. For the offense, higher is better. For the defense, it's what opponents gained, so lower is better.</p></div>
+    <div class="card"><h2>Pass or run?</h2>${lineChart({ aria: `${t.name} pass rate over expected by week`, x, tipX, zero: true, fmt: v => sgn(v, 0) + '%', series: [{ name: 'Pass rate over expected', vals: gs.map(g => g.proe == null ? null : g.proe * 100) }] })}
+      <p class="note">How much more often they passed than an average team would in the same down, distance, field position and score. Above 0 is pass-heavy, below 0 is run-heavy.${pr != null ? ` Season: ${sgn(pr * 100, 1)}%.` : ''}</p></div>
+  </div>`;
+}
 /* ---------- Sleeper league sync ----------
    Talks to Sleeper's free public API straight from the browser (no sign-in, no key). The league
    choice is kept in this browser only. Players are matched through the Sleeper ids in nflverse's
@@ -885,6 +931,7 @@ function compareView() {
   return head + `<section class="sec"><div class="wrap stack">
     <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
     <div class="acts end">${shareBtn('cmp', 'Share this matchup')}</div>
+    ${cmpTeamTrends(A, B)}
     ${meet.length ? `<p class="note">They meet ${meet.map(g => g.res ? `in week ${g.wk} (<a href="${gHash(g.gid)}">${esc(A.id)} ${g.pf}-${g.pa} ${g.res === 'W' ? 'win' : g.res === 'L' ? 'loss' : 'tie'}</a>)` : `in week ${g.wk} (<a href="${gHash(g.gid)}">preview</a>)`).join(' and ')}.</p>` : ''}
     <div class="card"><div class="controls">${seg('cside', [['tot', 'Their offense'], ['opp', 'What they allow']], side, 'Side')}</div>
     <div class="tabs">${cats.map(x => `<button data-ccat="${x.id}" class="${x.id === cat.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
@@ -893,6 +940,15 @@ function compareView() {
   </div></section>`;
 }
 
+function cmpTeamTrends(A, B) {
+  const weeks = Array.from({ length: D.meta.lastWeek }, (_, i) => i + 1), v = (t, k, key) => t.games.find(g => g.wk === k)?.[key] ?? null;
+  if (!weeks.some(k => v(A, k, 'oe') != null)) return '';
+  const chart = (key, title, aria) => lineChart({ aria, x: weeks.map(String), tipX: i => `Week ${weeks[i]}`, none: 'bye', zero: true, fmt: x => sgn(x, 2), series: [{ name: A.id, vals: weeks.map(k => v(A, k, key)) }, { name: B.id, vals: weeks.map(k => v(B, k, key)) }] });
+  return `<div class="grid2">
+    <div class="card"><h2>Offense EPA per play</h2>${chart('oe', 'Offense', `${A.name} and ${B.name} offense EPA per play by week`)}<p class="note">Higher is better.</p></div>
+    <div class="card"><h2>Defense EPA per play allowed</h2>${chart('de', 'Defense', `${A.name} and ${B.name} defense EPA per play allowed by week`)}<p class="note">Lower is better.</p></div>
+  </div>`;
+}
 /* ---------- splits ---------- */
 function splitsCard(p) {
   const t = D.T[p.team], div = t ? t.conf + t.div : '';
@@ -1201,6 +1257,64 @@ function playoffsView() {
   </div></div></section>` : ''}`;
 }
 
+/* ---------- line charts ----------
+   lineChart() returns a placeholder plus a "Show as table" view; drawCharts() draws every placeholder
+   at its real width after each render and on resize. Up to 3 series, colours in fixed order (.s0-.s2),
+   a legend for 2+ series and end labels when there's room, a dashed zero line, gaps for byes, and a
+   crosshair tooltip per week. */
+const CH = {}; let chN = 0;
+function lineChart(o) {
+  const id = 'lc' + (++chN); CH[id] = o;
+  const f = o.fmt || f1, multi = o.series.length > 1;
+  const legend = multi ? `<div class="lcleg">${o.series.map((s, i) => `<span><i class="s${i}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+  const table = `<details class="lctab"><summary>Show as table</summary><div class="scroll"><table><thead><tr><th class="l">${esc(o.xName || 'Week')}</th>${o.series.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead>
+    <tbody>${o.x.map((x, i) => `<tr><td class="l">${esc(x)}</td>${o.series.map(s => `<td>${s.vals[i] == null ? '–' : esc(f(s.vals[i]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  return `<div class="lcw">${legend}<svg class="lc" id="${id}" role="img" aria-label="${esc(o.aria)}"></svg>${table}</div>`;
+}
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(m => span / m <= n) || raw;
+  const out = []; for (let v = Math.floor(lo / step + 1e-9) * step; v < Math.ceil(hi / step - 1e-9) * step + step / 2; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function drawCharts() {
+  for (const k in CH) if (!document.getElementById(k)) delete CH[k];
+  document.querySelectorAll('svg.lc').forEach(svg => {
+    const o = CH[svg.id]; if (!o) return;
+    const W = svg.clientWidth, H = svg.clientHeight; if (W < 120) return;
+    const f = o.fmt || f1, n = o.x.length, multi = o.series.length > 1, ends = multi && W >= 520;
+    const all = o.series.flatMap(s => s.vals).filter(v => v != null); if (!all.length) return;
+    let lo = Math.min(...all, ...(o.zero ? [0] : []), ...(o.yMin != null ? [o.yMin] : [])), hi = Math.max(...all, ...(o.zero ? [0] : []), ...(o.yMax != null ? [o.yMax] : []));
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const pad = { l: 46, r: ends ? 18 + 7.4 * Math.max(...o.series.map(x => x.name.length)) : 14, t: 12, b: 26 };
+    const X = i => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : i / (n - 1) * (W - pad.l - pad.r)), Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+    const step = n > 1 ? (W - pad.l - pad.r) / (n - 1) : W, every = Math.ceil(28 / step);
+    const path = vals => vals.map((v, i) => v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+    // end labels: last value of each series, nudged apart vertically
+    const lab = ends ? o.series.map((s, i) => { const j = s.vals.map((v, k) => v == null ? -1 : k).filter(k => k >= 0).pop(); return { i, y: j == null ? null : Y(s.vals[j]), name: s.name }; }).filter(l => l.y != null).sort((a, b) => a.y - b.y) : [];
+    lab.forEach((l, k) => { if (k && l.y - lab[k - 1].y < 14) l.y = lab[k - 1].y + 14; });
+    svg.innerHTML = `${ticks.map(t => `<line class="${t === 0 && o.zero ? 'z' : 'g'}" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${pad.l - 6}" y="${Y(t) + 4}" text-anchor="end">${esc(f(t))}</text>`).join('')}
+      ${o.x.map((x, i) => i % every ? '' : `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(x)}</text>`).join('')}
+      ${o.ref ? `<line class="ref" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(o.ref.v)}" y2="${Y(o.ref.v)}"/><text class="reft" x="${W - pad.r}" y="${Y(o.ref.v) - 5}" text-anchor="end">${esc(o.ref.label)}</text>` : ''}
+      ${o.series.map((s, i) => `<path class="s${i}" d="${path(s.vals)}"/>${s.vals.map((v, k) => v == null ? '' : `<circle class="s${i}" cx="${X(k)}" cy="${Y(v)}" r="4"/>`).join('')}`).join('')}
+      ${lab.map(l => `<text class="end s${l.i}t" x="${W - pad.r + 10}" y="${l.y + 4}">${esc(l.name)}</text>`).join('')}
+      <line class="cx" y1="${pad.t}" y2="${H - pad.b}" visibility="hidden"/>
+      ${o.x.map((x, i) => `<rect class="hit" data-i="${i}" x="${X(i) - step / 2}" y="0" width="${step}" height="${H}"/>`).join('')}`;
+    const cx = svg.querySelector('.cx');
+    svg.onpointermove = e => { const r = e.target.closest('rect.hit'); if (!r) return; const i = +r.dataset.i;
+      cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('visibility', 'visible');
+      tip.textContent = `${o.tipX ? o.tipX(i) : o.x[i]} · ${o.series.map(s => `${s.name} ${s.vals[i] == null ? (o.none || 'no game') : f(s.vals[i])}`).join(' · ')}`; tip.hidden = false; };
+    svg.onpointerleave = () => { cx.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+  });
+}
+// Diverging bars (one row per item) around a zero midline: positive to the right, negative to the left.
+function divBars(rows, o = {}) {
+  const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.v ?? 0))), f = o.fmt || (v => sgn(v, 1));
+  return `<div class="dvb" role="list">${rows.map(r => { const w = r.v == null ? 0 : Math.abs(r.v) / mx * 50;
+    return `<div class="dvr${r.on ? ' on' : ''}" role="listitem" data-tip="${esc(r.tip || `${r.label}: ${r.v == null ? '–' : f(r.v)}`)}"><span class="dl">${r.href ? `<a href="${r.href}">${esc(r.label)}</a>` : esc(r.label)}</span><span class="dt"><i class="${r.v >= 0 ? 'p' : 'n'}" style="${r.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></span><b>${r.v == null ? '–' : esc(f(r.v))}</b></div>`; }).join('')}</div>
+    ${o.legend ? `<div class="dvleg"><span>← ${esc(o.legend[0])}</span><span>${esc(o.legend[1])} →</span></div>` : ''}`;
+}
+
 /* ---------- team filter: conference, division, team ----------
    One picker shared by Players, Stats, the fantasy lists and Games. The choice lives in the link
    (e.g. #players?div=afc-west&team=kc) so a filtered page can be shared. */
@@ -1265,7 +1379,7 @@ function route(keepScroll) {
   const navOn = $('.nav a.on'), navEl = $('.nav'); // keep the current page visible in the scrolling mobile nav
   if (navOn && navEl.scrollWidth > navEl.clientWidth) navEl.scrollTo({ left: navOn.offsetLeft - navEl.clientWidth / 2 + navOn.offsetWidth / 2 });
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
-  drawScatter(); drawWP();
+  drawScatter(); drawWP(); drawCharts();
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
   const name = $('#view h1')?.textContent;
   document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull';
@@ -1507,7 +1621,7 @@ function updBadge() { const n = D && follow.size ? alertsFor().length : 0, b = $
   box.addEventListener('click', () => { qi.value = ''; res = []; setTimeout(paint, 0); });
   addEventListener('click', e => { if (!e.target.closest('.search')) { res = []; paint(); } });
 }
-const sro = new ResizeObserver(() => { drawScatter(); drawWP(); }); sro.observe(document.body);
+const sro = new ResizeObserver(() => { drawScatter(); drawWP(); drawCharts(); }); sro.observe(document.body);
 
 document.querySelectorAll('[data-support]').forEach(a => { if (SUPPORT_URL) { a.href = SUPPORT_URL; a.target = '_blank'; a.rel = 'noopener'; } });
 $('#view').addEventListener('click', e => {
