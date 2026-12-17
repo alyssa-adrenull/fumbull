@@ -11,14 +11,14 @@ const getJSON = async n => { const r = await fetch('data/' + n); if (!r.ok) thro
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 const initials = name => name.split(' ').map(x => x[0]).slice(0, 2).join('');
 const pLabel = p => `${p.name} (${p.pos}, ${p.team})`;
-const FANT_KEY = { ppr: 'fantasy_points_ppr', half: 'half', std: 'fantasy_points' };
+const FANT_KEY = { ppr: 'fantasy_points_ppr', half: 'half', std: 'fantasy_points', custom: 'fantasy_points_ppr' };
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('fumbull.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('fumbull.' + k, JSON.stringify(v)); } catch {} }
 };
 // Support link: Fumbull's Ko-fi page. The header and footer badges open it directly; #support explains it.
 const SUPPORT_URL = 'https://ko-fi.com/fumbull';
-const FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard' };
+const FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard', custom: 'Custom' };
 const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']; // fantasy positions; DEF is a team defense (D/ST)
 const SKILL = POS.slice(0, 4);
 const POS_NAME = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end', K: 'kicker', DEF: 'team defense' };
@@ -34,13 +34,38 @@ async function load() {
   const T = Object.fromEntries(teams.map(t => [t.id, t]));
   const P = Object.fromEntries(players.map(p => [p.id, p]));
   const lg = Object.fromEntries(POS.map(p => [p, avg(teams.map(t => t.allowed[p]))]));
+  for (const p of players) for (const w of p.wk) Object.defineProperty(w, 'pos', { value: p.pos, enumerable: false, writable: true });
   D = { meta, teams, players, T, P, lg };
   liveLoad();
   $('#built').textContent = `Season ${meta.season}, through week ${meta.lastWeek}. Data built ${meta.built}.`;
 }
 
 /* ---------- player maths ---------- */
-const pts = w => w[fmt] ?? 0;
+/* ---------- custom league scoring ----------
+   Picking "Custom" in the top bar scores every fantasy number with the rules on #scoring (saved in this
+   browser as fumbull.scoring). Skill players start from nflverse standard points, which already count
+   2-point conversions and return TDs, and add the difference for each rule; kickers and team defenses
+   are scored from their stat lines. SC_DEF is standard scoring plus 1 point a catch. */
+const SC_DEF = { pyd: 0.04, ptd: 4, int: -2, ryd: 0.1, rtd: 6, rec: 1, reyd: 0.1, retd: 6, fl: -2, tep: 0, rbrec: 0, fg0: 3, fg40: 4, fg50: 5, xp: 1, fgmiss: -1, xpmiss: -1, dsk: 1, dint: 2, fr: 2, sfty: 2, blk: 2, dtd: 6, pa: [10, 7, 4, 1, 0, -1, -4] };
+let SCU = { ...SC_DEF, ...store.get('scoring', {}) };
+const paTier = pa => pa === 0 ? 0 : pa <= 6 ? 1 : pa <= 13 ? 2 : pa <= 20 ? 3 : pa <= 27 ? 4 : pa <= 34 ? 5 : 6;
+function custPts(w) {
+  const c = SCU, v = k => w[k] || 0;
+  if (w.pos === 'K') { const short = v('fgm') - v('fg40') - v('fg50');
+    // from the standard points, so blocked kicks are treated the same way as there
+    return v('std') + short * (c.fg0 - 3) + v('fg40') * (c.fg40 - 4) + v('fg50') * (c.fg50 - 5) + v('xpm') * (c.xp - 1) + (v('fga') - v('fgm')) * (c.fgmiss + 1) + (v('xpa') - v('xpm')) * (c.xpmiss + 1); }
+  if (w.pos === 'DEF') return v('dsk') * c.dsk + v('dint') * c.dint + v('fr') * c.fr + v('sfty') * c.sfty + v('blk') * c.blk + v('dtd') * c.dtd + (w.pa != null ? c.pa[paTier(w.pa)] : 0);
+  return v('std') + v('pyd') * (c.pyd - 0.04) + v('ptd') * (c.ptd - 4) + v('int') * (c.int + 2) + v('ryd') * (c.ryd - 0.1) + v('rtd') * (c.rtd - 6)
+    + v('rec') * (c.rec + (w.pos === 'TE' ? c.tep : w.pos === 'RB' ? c.rbrec : 0)) + v('yd') * (c.reyd - 0.1) + v('td') * (c.retd - 6) + v('fl') * (c.fl + 2);
+}
+// The same rules for season totals named as in nflverse (history, trends, draft kit). pos is optional.
+const custTot = (x, pos) => { const v = k => x[k] || 0;
+  return v('fantasy_points') + v('passing_yards') * (SCU.pyd - 0.04) + v('passing_tds') * (SCU.ptd - 4) + v('passing_interceptions') * (SCU.int + 2) + v('rushing_yards') * (SCU.ryd - 0.1) + v('rushing_tds') * (SCU.rtd - 6)
+    + v('receptions') * (SCU.rec + (pos === 'TE' ? SCU.tep : pos === 'RB' ? SCU.rbrec : 0)) + v('receiving_yards') * (SCU.reyd - 0.1) + v('receiving_tds') * (SCU.retd - 6) + v('fumbles_lost_total') * (SCU.fl + 2); };
+// points from season totals in the chosen format: std, ppr and receptions, plus the raw totals for custom
+const fpOf = (std, ppr, rec, x, pos) => fmt === 'ppr' ? ppr : fmt === 'half' ? std + rec / 2 : fmt === 'custom' && x ? custTot(x, pos) : std;
+const scoringSet = o => { SCU = { ...SC_DEF, ...o }; store.set('scoring', o); };
+const pts = w => fmt === 'custom' ? custPts(w) : w[fmt] ?? 0;
 const games = p => p.wk.length;
 const ppg = p => sum(p.wk, pts) / Math.max(1, games(p));
 const lastN = (p, n) => avg(p.wk.slice(-n).map(pts));
@@ -412,7 +437,7 @@ const slFind = name => slRun(async () => {
 const slLink = lid => slRun(async () => {
   const { u, leagues } = SLD.found, L = leagues.find(x => x.league_id === lid);
   const rec = L?.scoring_settings?.rec ?? 1;
-  SL = { user: u.display_name || u.username, uid: u.user_id, lid, lname: L?.name || 'League', fmt: rec >= 1 ? 'ppr' : rec >= 0.5 ? 'half' : 'std', slots: L?.roster_positions || [] };
+  SL = { user: u.display_name || u.username, uid: u.user_id, lid, lname: L?.name || 'League', fmt: rec >= 1 ? 'ppr' : rec >= 0.5 ? 'half' : 'std', slots: L?.roster_positions || [], sc: L?.scoring_settings || null };
   store.set('sleeper', SL); SLD.found = null; SLD.rosters = null;
   fmt = SL.fmt; store.set('fmt', fmt); $('#fmt').value = fmt;
   await slLoad();
@@ -533,7 +558,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Getting ready for the fantasy playoffs? Try the <a href="#planner">playoff planner</a>. Season rankings are on the <a href="#players">Players</a> page.</p><p><a class="btn" href="#draft">${D.meta.season + 1} draft kit: early rankings, cheat sheet, mock draft</a> <a class="btn" href="#dynasty">Dynasty and keeper tools</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Getting ready for the fantasy playoffs? Try the <a href="#planner">playoff planner</a>. Season rankings are on the <a href="#players">Players</a> page.</p><p><a class="btn" href="#draft">${D.meta.season + 1} draft kit: early rankings, cheat sheet, mock draft</a> <a class="btn" href="#dynasty">Dynasty and keeper tools</a> <a class="btn" href="#scoring">⚙️ Custom league scoring</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -721,7 +746,8 @@ const liveOf = g => { const L = g.res == null && LIVE[g.gid]; return L && L.st !
 const liveTxt = L => L.st === 'final' ? 'Final' : L.st === 'in_progress' ? (L.status || 'Live') : (L.status || L.st);
 // Live player rows (ALL-STAR plan only). Fantasy points use the usual scoring, without 2-point conversions.
 const liveRows = () => Object.values(LIVE).flatMap(L => L.box || []);
-const livePts = s => { const v = k => s[k] || 0, ppr = { ppr: 1, half: 0.5, std: 0 }[fmt];
+const livePts = s => { const v = k => s[k] || 0, ppr = { ppr: 1, half: 0.5, std: 0, custom: SCU.rec }[fmt];
+  if (fmt === 'custom') return v('pyd') * SCU.pyd + v('ptd') * SCU.ptd + v('int') * SCU.int + v('ryd') * SCU.ryd + v('rtd') * SCU.rtd + v('reyd') * SCU.reyd + v('retd') * SCU.retd + (v('krtd') + v('prtd')) * 6 + v('rec') * SCU.rec + v('fl') * SCU.fl;
   return v('pyd') * 0.04 + v('ptd') * 4 - v('int') * 2 + (v('ryd') + v('reyd')) * 0.1 + (v('rtd') + v('retd') + v('krtd') + v('prtd')) * 6 + v('rec') * ppr - v('fl') * 2; };
 const liveOfPlayer = id => liveRows().find(r => r.id === id);
 function liveBox(L, A, H) {
@@ -1004,11 +1030,11 @@ function compareView() {
     const cat = cats.find(x => x.id === c.cat) || cats.find(x => x.id === { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'punting' }[A.grp]) || cats.find(x => x.id === 'defense') || cats[0];
     const stats = cat.stats.filter(s => !s.t && (agg(va, s) || agg(vb, s)));
     const weeks = Array.from({ length: D.meta.lastWeek }, (_, i) => i + 1);
-    const fp = (p, k) => { const w = p.wk.find(x => x.wk === k); return w ? agg([w.v], SX.cats.find(x => x.id === 'fantasy').stats.find(s => s.k === FANT_KEY[fmt])) : null; };
+    const fp = (p, k) => { if (fmt === 'custom') { const w = D.P[p.id]?.wk.find(x => x.wk === k); return w ? custPts(w) : null; } const w = p.wk.find(x => x.wk === k); return w ? agg([w.v], SX.cats.find(x => x.id === 'fantasy').stats.find(s => s.k === FANT_KEY[fmt])) : null; };
     const fa = weeks.map(k => fp(A, k)), fb = weeks.map(k => fp(B, k)), mx = Math.max(1, ...fa, ...fb);
     const card = (p, cls) => { const pr = D.P[p.id] ? project(D.P[p.id]) : null; return `<div class="card who ${cls}"><h3><a href="#p-${esc(p.id)}">${esc(p.name)}</a>${D.P[p.id] ? injPill(D.P[p.id]) : ''}</h3><p class="mute small">${esc(p.pos)}, ${esc(D.T[p.team]?.name || p.team)} · ${p.wk.length} games</p>${pr && !pr.bye ? `<p class="small">Week ${D.meta.nextWeek}: ${matchTxt(pr.g)}${pr.stale ? ', no projection (hasn\'t played lately)' : `, projected <b>${f1(pr.pts)}</b>`}</p>` : pr?.bye ? `<p class="small">Bye in week ${D.meta.nextWeek}</p>` : ''}</div>`; };
     const fs = SX.cats.find(x => x.id === 'fantasy')?.stats.find(s => s.k === FANT_KEY[fmt]);
-    const frow = fs ? cmpData([{ ...fs, l: `${FMT[fmt]} points` }], s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg) : [];
+    const frow = fmt === 'custom' && D.P[A.id] && D.P[B.id] ? cmpData([{ ...fs, k: 'custom', l: 'Custom points' }], () => sum(D.P[A.id].wk, pts), () => sum(D.P[B.id].wk, pts), va.length, vb.length, c.pg) : fs ? cmpData([{ ...fs, l: `${FMT[fmt]} points` }], s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg) : [];
     cmpShare = compareShare({ kicker: `${seasonKicker()}${c.pg ? ' · per game' : ''}`,
       a: { name: A.name, sub: `${A.pos}, ${D.T[A.team]?.name || A.team}` }, b: { name: B.name, sub: `${B.pos}, ${D.T[B.team]?.name || B.team}` },
       rows: [...(frow[0] && (frow[0].a !== '–' || frow[0].b !== '–') ? frow : []), ...cmpData(stats, s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg)] });
@@ -1149,7 +1175,7 @@ function percentileRows(p) {
   if (!peers.some(x => x.id === p.id)) return [];
   const val = (id, key, mode) => {
     const sp = SX.byId[id], vs = sp.wk.map(w => w.v), g = vs.length;
-    if (key === 'fant') return agg(vs, find(fantKey)) / g;
+    if (key === 'fant') return fmt === 'custom' && D.P[id] ? sum(D.P[id].wk, pts) / Math.max(1, D.P[id].wk.length) : agg(vs, find(fantKey)) / g;
     if (key === 'sack_rate') { const sk = sum(vs, v => v.sacks_suffered || 0), a = sum(vs, v => v.attempts || 0); return a + sk ? sk / (a + sk) : null; }
     if (key === 'cpoe_w') return agg(vs, find('passing_cpoe'));
     const s = find(key), x = agg(vs, s);
@@ -1274,7 +1300,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
-  matchTxt, POS, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
+  matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   slEnsure: () => { if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
@@ -1520,7 +1546,7 @@ const trPast = id => {
   const ix = Object.fromEntries(TR.cols.map((c, i) => [c, i + 2]));
   return r[2].filter(x => x[0] < D.meta.season).map(x => {
     const g = x[ix.games] || 0, std = x[ix.fantasy_points], ppr = x[ix.fantasy_points_ppr], rec = x[ix.receptions];
-    const fp = fmt === 'ppr' ? ppr : fmt === 'half' ? std + rec / 2 : std;
+    const fp = fpOf(std, ppr, rec, fmt === 'custom' ? Object.fromEntries(TR.cols.map(c => [c, x[ix[c]]])) : null, D.P[id]?.pos);
     return { season: x[0], team: x[1], g, fp, ppg: g ? fp / g : 0, tgt: x[ix.targets], car: x[ix.carries], att: x[ix.attempts] };
   });
 };
@@ -1658,7 +1684,7 @@ FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade analyzer', s:
 /* ---------- events ---------- */
 addEventListener('hashchange', () => { ui.pcat = ''; ui.gq = 0; route(false); });
 $('#fmt').value = fmt;
-$('#fmt').addEventListener('change', e => { fmt = e.target.value; store.set('fmt', fmt); route(true); });
+$('#fmt').addEventListener('change', e => { fmt = e.target.value; store.set('fmt', fmt); if (fmt === 'custom' && !localStorage.getItem('fumbull.scoring') && location.hash !== '#scoring') { location.hash = '#scoring'; return; } route(true); });
 $('#view').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;

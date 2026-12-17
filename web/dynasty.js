@@ -92,7 +92,7 @@ function devyTab() {
   if (!CFB?.p) { loadCfb().then(() => F.route(true)); return F.loadingHTML ? F.loadingHTML('Loading college stats…') : ''; }
   const cats = CFB.p.cats, ix = c => Object.fromEntries(cats[c].map((k, i) => [k, i]));
   const g = (st, c, k) => st[c]?.[ix(c)[k]] || 0;
-  const score = st => g(st, 'passing', 'YDS') / 25 + g(st, 'passing', 'TD') * 4 - g(st, 'passing', 'INT') * 2 + g(st, 'rushing', 'YDS') / 10 + g(st, 'rushing', 'TD') * 6 + g(st, 'receiving', 'REC') * (F.fmt === 'ppr' ? 1 : F.fmt === 'half' ? 0.5 : 0) + g(st, 'receiving', 'YDS') / 10 + g(st, 'receiving', 'TD') * 6;
+  const score = st => g(st, 'passing', 'YDS') / 25 + g(st, 'passing', 'TD') * 4 - g(st, 'passing', 'INT') * 2 + g(st, 'rushing', 'YDS') / 10 + g(st, 'rushing', 'TD') * 6 + g(st, 'receiving', 'REC') * (F.fmt === 'ppr' ? 1 : F.fmt === 'half' ? 0.5 : F.fmt === 'custom' ? F.SCU.rec : 0) + g(st, 'receiving', 'YDS') / 10 + g(st, 'receiving', 'TD') * 6;
   const list = CFB.p.players.filter(p => p[2] === S.dpos).map(p => ({ p, s: score(p[4]) })).sort((a, b) => b.s - a.s).slice(0, 50);
   const line = st => S.dpos === 'QB' ? `${g(st, 'passing', 'YDS')} pass yds, ${g(st, 'passing', 'TD')} TD, ${g(st, 'rushing', 'YDS')} rush yds` : S.dpos === 'RB' ? `${g(st, 'rushing', 'YDS')} rush yds, ${g(st, 'rushing', 'TD')} TD, ${g(st, 'receiving', 'REC')} rec` : `${g(st, 'receiving', 'REC')} rec, ${g(st, 'receiving', 'YDS')} yds, ${g(st, 'receiving', 'TD')} TD`;
   return `<div class="controls">${F.seg('dyndpos', POS, S.dpos, 'Position')}</div>

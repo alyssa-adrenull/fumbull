@@ -764,3 +764,12 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sv-add{min-height:40px}
 .sv-clear{min-height:40px;font-size:14px}
 .sv-n{flex-basis:100%}
+/* custom scoring (web/scoring.js) */
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.sc-card{margin:0;min-width:0}.sc-card legend{padding:0;float:left;width:100%}.sc-card legend h2{margin:0 0 8px}
+.sc-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);clear:both}
+.sc-f span{font-size:15px}
+.sc-f input{width:96px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-weight:700;text-align:right;background:var(--card);color:var(--ink)}
+.sc-sub{font-weight:700;margin:12px 0 4px;clear:both}
+.sc-pa{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.sc-pre{display:flex;flex-wrap:wrap;gap:8px}

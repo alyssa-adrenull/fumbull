@@ -19,7 +19,8 @@ async function key() {
 }
 async function reg() { return navigator.serviceWorker.register('/sw.js'); }
 async function current() { if (!ok) return null; const r = await navigator.serviceWorker.getRegistration('/'); return r ? r.pushManager.getSubscription() : null; }
-const payload = sub => ({ sub: sub.toJSON(), players: [...F.follow], fmt: F.fmt });
+// the alert server knows PPR, half and standard; custom scoring is sent as the closest of those
+const payload = sub => ({ sub: sub.toJSON(), players: [...F.follow], fmt: F.fmt === 'custom' ? (F.SCU.rec >= 0.75 ? 'ppr' : F.SCU.rec >= 0.25 ? 'half' : 'std') : F.fmt });
 
 async function turnOn() {
   st.busy = true; st.msg = ''; redraw();
