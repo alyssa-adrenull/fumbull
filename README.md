@@ -1,0 +1,87 @@
+# Fumbull 🐂🏈
+
+**Free NFL stats, advanced analytics and fantasy tools for fans, fantasy players and analysts.**
+
+Fumbull is a static web app: no server, no accounts, no paywall. Everything runs in the browser from JSON files built from open NFL data.
+
+Live site: coming soon on Fumbull's own domain.
+
+## What's in it
+
+- **Home**: this week's slate with implied totals, top performers, and a follow list saved in your browser.
+- **Games**: a game centre for every game with win probability, drive chart, box score, biggest plays and full play-by-play.
+- **Players and teams**: profiles with every tracked stat (about 150, all positions including defense, kickers and punters), EPA, CPOE, usage and snap shares, plus team dashboards and standings.
+- **Stats**: leaderboards for any stat, for players or teams, including advanced numbers like success rate, PROE, third down and red zone.
+- **Compare**: two players or two teams side by side.
+- **Fantasy**: start/sit, rankings, waiver risers, injuries and matchups, with PPR, half PPR and standard scoring.
+- **Picks**: weekly game picks from a simple margin-rating model, with a backtest record.
+- **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
+
+## Hosting
+
+`web/` is plain static files, so any web server can serve it: point the site's root at `web/`.
+
+## Run it locally
+
+```sh
+cd web
+python3 -m http.server
+# open http://localhost:8000
+```
+
+## Refresh the data
+
+Needs `bash`, `curl` and Python 3 (standard library only).
+
+```sh
+scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (not committed)
+python3 scripts/build_data.py 2026  # writes web/data/*.json
+```
+
+`scripts/pbp.py` turns play-by-play into one file per week under `web/data/games/`, and `scripts/predict.py` writes `web/data/predictions.json`.
+
+**Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
+
+## Project layout
+
+```
+scripts/
+  fetch_data.sh   download raw nflverse CSVs
+  build_data.py   build teams, players and stats JSON
+  catalog.py      the list of every stat and how it is totalled
+  pbp.py          play-by-play, game centre files and play-level stats
+  predict.py      the picks model
+web/
+  index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
+  data/                         built JSON the app loads
+```
+
+## How the numbers are made
+
+Projections, waiver picks and game picks are simple in-house formulas, not betting or ranking services:
+
+- **Projection**: half last-4-game average, half season average, adjusted by the opponent's points allowed to the position (capped at ±15%). Ruled-out players get 0.
+- **Waiver risers**: players outside the top 14 QB / 30 RB / 40 WR / 14 TE whose last two games beat their earlier form.
+- **Picks**: a margin rating per team built from past results.
+
+Data is refreshed after games, not live. True in-game updates would need a paid feed.
+
+## Data and credits
+
+All NFL data comes from the [nflverse](https://github.com/nflverse) project. Huge thanks to its maintainers.
+
+- [nflverse-data](https://github.com/nflverse/nflverse-data): play-by-play, weekly player and team stats, snap counts, injury reports and player info. nflverse data is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe: schedule, results and betting lines.
+- FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
+
+The play-level stats (EPA, win probability, CPOE and friends) come from the [nflfastR](https://github.com/nflverse/nflfastR) models.
+
+Fumbull is not affiliated with or endorsed by the NFL, its teams or nflverse.
+
+## Support
+
+Fumbull is free and stays free. If it helps you, the ♥ Support button in the app lets you chip in.
+
+## License
+
+The code is under the [MIT License](LICENSE). The Fumbull name, wordmark and logo are reserved, and the data in `web/data/` keeps the licenses of its sources above.

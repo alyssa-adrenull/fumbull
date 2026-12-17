@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fumbull</title>
+<meta name="claude:search" content="Fumbull is an NFL statistics web app built on open play-by-play data. Fans search any player or team, get alerts on followed players, see splits and rest-of-season schedules, compare two players or teams head to head, follow each game's drive chart, win probability and play by play, check Fumbull's picks and their track record, search players and teams, read every tracked stat from targets and catches to tackles and punts, weekly fantasy points, usage and EPA, compare matchups, and get start or sit calls, waiver risers and injury news. It looks like a sports stats site in rust, amber and ink, similar to a fantasy football companion or team stats dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="mark" href="#home" aria-label="Fumbull home">fumbu<span>ll</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#home" data-nav="home">Home <span id="alert-badge" class="nbadge" hidden></span></a>
+      <a href="#games" data-nav="games">Games</a>
+      <a href="#players" data-nav="players">Players</a>
+      <a href="#teams" data-nav="teams">Teams</a>
+      <a href="#stats" data-nav="stats">Stats</a>
+      <a href="#compare" data-nav="compare">Compare</a>
+      <a href="#fantasy" data-nav="fantasy">Fantasy</a>
+      <a href="#picks" data-nav="picks">Picks</a>
+    </nav>
+    <div class="search"><input id="search" type="search" placeholder="Search players and teams" aria-label="Search players and teams" autocomplete="off"><div id="sresults" class="sres" role="listbox" hidden></div></div>
+    <a class="support-badge" href="#support" data-support>♥ Support</a>
+    <label class="fmt">Scoring
+      <select id="fmt">
+        <option value="ppr">PPR</option>
+        <option value="half">Half PPR</option>
+        <option value="std">Standard</option>
+      </select>
+    </label>
+  </div>
+</header>
+<main id="view" class="view" tabindex="-1">
+  <div class="wrap loading" id="loading">Loading the latest NFL numbers…</div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p><b>fumbull</b> first version. Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data (player and team stats, snap counts, injury reports, schedule and lines). <span id="built"></span></p>
+    <p><a class="support-badge foot-badge" href="#support" data-support>♥ Support Fumbull</a> Fumbull is free. If it helps you, you can chip in to keep it that way.</p>
+    <p>Fumbull projections and waiver picks come from a simple in-house formula, not from a betting or ranking service. Not affiliated with the NFL or any team.</p>
+  </div>
+</footer>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

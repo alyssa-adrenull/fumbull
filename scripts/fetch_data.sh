@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Downloads the raw nflverse files the app is built from into ./raw
+# Usage: scripts/fetch_data.sh [season]   (default 2026)
+set -euo pipefail
+SEASON="${1:-2026}"
+RAW="$(dirname "$0")/../raw"
+mkdir -p "$RAW"
+BASE="https://github.com/nflverse/nflverse-data/releases/download"
+get() { echo "-> $2"; curl -fsSL -o "$RAW/$2" "$1"; }
+get "$BASE/stats_player/stats_player_week_${SEASON}.csv" "stats_player_week.csv"
+get "$BASE/stats_team/stats_team_week_${SEASON}.csv"     "stats_team_week.csv"
+get "$BASE/injuries/injuries_${SEASON}.csv"              "injuries.csv"
+get "$BASE/snap_counts/snap_counts_${SEASON}.csv"        "snap_counts.csv"
+get "$BASE/players/players.csv"                          "players.csv"
+get "$BASE/pbp/play_by_play_${SEASON}.csv.gz"            "pbp.csv.gz"
+get "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv" "games.csv"
+echo "Done. Now run: python3 scripts/build_data.py $SEASON"

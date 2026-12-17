@@ -1,0 +1,7 @@
+# Raw nflverse downloads (rebuilt by scripts/fetch_data.sh)
+raw/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
