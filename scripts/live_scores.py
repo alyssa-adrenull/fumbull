@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Live NFL scores (and, on the ALL-STAR plan, live player stats) for fumbull.com, from BALLDONTLIE.
+
+The server runs this every 15 seconds (deploy/setup-live.sh installs a systemd timer).
+It only calls the API on game days: when a game in web/data/teams.json is dated
+today or yesterday (US Eastern), so late games past midnight are covered.
+
+Free plan (5 requests a minute): scores every 30 seconds, 2 requests a minute.
+ALL-STAR plan (60 a minute): scores plus player box scores every 15 seconds, about
+4 + 4 x (pages of stats) requests a minute, under 30 on a full Sunday.
+The plan is detected by itself: if the stats endpoint answers 401, it's treated as
+free and checked again every 10 minutes.
+
+Writes web/data/live.json (not tracked in git):
+  {"updated": "...Z", "week": 15, "plan": "free"|"allstar", "games": {"2026_15_SF_LAC": {"st": "in_progress",
+   "status": "...", "as": 7, "hs": 10, "aq": [...], "hq": [...], "box": [player rows, ALL-STAR only]}}}
+
+The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
+Standard library only.
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from zoneinfo import ZoneInfo
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "web", "data")
+OUT = os.path.join(DATA, "live.json")
+STATE = os.path.join(DATA, ".live-state.json")
+API = "https://api.balldontlie.io/nfl/v1"
+FREE_GAP = 28        # seconds between calls on the free plan (timer fires every 15)
+PLAN_RECHECK = 600   # seconds before asking the stats endpoint again after a 401
+# Stat fields kept from /stats, renamed short for the browser.
+FIELDS = {
+    "passing_completions": "cmp", "passing_attempts": "att", "passing_yards": "pyd", "passing_touchdowns": "ptd",
+    "passing_interceptions": "int", "sacks": "sk", "rushing_attempts": "car", "rushing_yards": "ryd",
+    "rushing_touchdowns": "rtd", "long_rushing": "rlng", "receptions": "rec", "receiving_targets": "tgt",
+    "receiving_yards": "reyd", "receiving_touchdowns": "retd", "long_reception": "relng", "fumbles": "fum",
+    "fumbles_lost": "fl", "total_tackles": "tkl", "solo_tackles": "solo", "defensive_sacks": "dsk",
+    "tackles_for_loss": "tfl", "passes_defended": "pd", "qb_hits": "qbh", "defensive_interceptions": "dint",
+    "interception_touchdowns": "dtd", "fumbles_touchdowns": "ftd", "kick_returns": "kr", "kick_return_yards": "kryd",
+    "kick_return_touchdowns": "krtd", "punt_returns": "pr", "punt_return_yards": "pryd", "punt_return_touchdowns": "prtd",
+    "field_goals_made": "fgm", "field_goal_attempts": "fga", "long_field_goal_made": "fglng", "extra_points_made": "xpm",
+    "punts": "punts", "punt_yards": "puyd",
+}
+# BALLDONTLIE abbreviations that differ from nflverse's.
+ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
+
+
+def log(msg):
+    print(msg, file=sys.stderr)
+
+
+def write(payload):
+    fd, tmp = tempfile.mkstemp(dir=DATA, prefix=".live.", suffix=".json")
+    with os.fdopen(fd, "w") as f:
+        json.dump(payload, f, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, OUT)  # atomic, so the site never serves half a file
+
+
+def norm(name):
+    name = re.sub(r"[^a-z ]", "", name.lower().replace("-", " "))
+    return " ".join(w for w in name.split() if w not in ("jr", "sr", "ii", "iii", "iv", "v"))
+
+
+def roster_index():
+    """Map BALLDONTLIE players to nflverse ids: by team and jersey number, then by team and name."""
+    by_jersey, by_name = {}, {}
+    rows = json.load(open(os.path.join(DATA, "stats.json"))) + json.load(open(os.path.join(DATA, "players.json")))
+    for r in rows:
+        if not r.get("id"):
+            continue
+        if r.get("jersey") not in (None, ""):
+            by_jersey.setdefault((r["team"], str(r["jersey"])), []).append(r)
+        by_name[(r["team"], norm(r.get("name", "")))] = r["id"]
+        by_name.setdefault(("*", norm(r.get("name", ""))), r["id"])
+    return by_jersey, by_name
+
+
+def get(path, params, key):
+    req = urllib.request.Request(f"{API}/{path}?{urllib.parse.urlencode(params)}",
+                                 headers={"Authorization": key, "User-Agent": "fumbull-live/1"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
+def fetch_box(key, bdl_ids, gid_of, team_fix):
+    """Player box scores for the given BALLDONTLIE game ids, grouped by nflverse game id."""
+    by_jersey, by_name = roster_index()
+    box, cursor, pages = {}, None, 0
+    while True:
+        params = [("game_ids[]", i) for i in bdl_ids] + [("per_page", 100)] + ([("cursor", cursor)] if cursor else [])
+        body = get("stats", params, key)
+        pages += 1
+        for r in body.get("data", []):
+            gid = gid_of.get(r["game"]["id"])
+            if not gid:
+                continue
+            pl, team = r["player"], team_fix(r["team"]["abbreviation"])
+            name = f"{pl.get('first_name', '')} {pl.get('last_name', '')}".strip()
+            jm = [x for x in by_jersey.get((team, str(pl.get("jersey_number") or "")), []) if norm(x["name"]).split()[-1:] == norm(name).split()[-1:]]
+            pid = jm[0]["id"] if jm else by_name.get((team, norm(name))) or by_name.get(("*", norm(name)))
+            st = {v: r[k] for k, v in FIELDS.items() if r.get(k) not in (None, 0)}
+            if st:
+                box.setdefault(gid, []).append({"id": pid or "", "n": name, "t": team, "pos": pl.get("position_abbreviation") or "", "s": st})
+        cursor = (body.get("meta") or {}).get("next_cursor")
+        if not cursor or pages >= 15:
+            return box
+
+
+def week_games(teams, season, wk):
+    """{home team: gid, away team: gid} for one week, from nflverse ids like 2026_15_SF_LAC."""
+    by_team = {}
+    for t in teams:
+        for g in t["games"]:
+            if g["wk"] == wk:
+                by_team[t["id"]] = g["gid"]
+    return by_team
+
+
+def load_state():
+    try:
+        return json.load(open(STATE))
+    except Exception:
+        return {}
+
+
+def main():
+    force = "--force" in sys.argv
+    key = os.environ.get("BDL_API_KEY", "").strip()
+    meta = json.load(open(os.path.join(DATA, "meta.json")))
+    teams = json.load(open(os.path.join(DATA, "teams.json")))
+    now = dt.datetime.now(ZoneInfo("America/New_York"))
+    days = {now.date().isoformat(), (now.date() - dt.timedelta(days=1)).isoformat()}
+    today = [g for t in teams for g in t["games"] if g["date"] in days and g.get("res") is None]
+    if not today and not force:
+        return 0  # no game day: no API call
+    if not key:
+        log("BDL_API_KEY is not set; skipping.")
+        return 1
+    state, t0 = load_state(), time.time()
+    plan = state.get("plan", "allstar")
+    if plan == "free" and t0 - state.get("plan_checked", 0) > PLAN_RECHECK:
+        plan = "allstar"  # ask the stats endpoint again, in case the plan was upgraded
+    if plan == "free" and t0 - state.get("last_call", 0) < FREE_GAP and not force:
+        return 0  # free plan: every other run
+
+    season, wk = meta["season"], meta["nextWeek"]
+    team_fix = lambda a: ABBR.get(a, a)
+    try:
+        body = get("games", [("seasons[]", season), ("weeks[]", wk), ("per_page", 100)], key)
+    except Exception as e:  # keep the last good file on any error
+        log(f"BALLDONTLIE games request failed: {e}")
+        return 1
+    state["last_call"] = t0
+    gids = week_games(teams, season, wk)
+    out, gid_of = {}, {}
+    for g in body.get("data", []):
+        h, a = team_fix(g["home_team"]["abbreviation"]), team_fix(g["visitor_team"]["abbreviation"])
+        gid = gids.get(h) or gids.get(a)
+        if not gid:
+            log(f"No nflverse game for {a} at {h} in week {wk}")
+            continue
+        flip = not gid.endswith("_" + h)  # nflverse lists the home team last
+        qs = lambda side: [g.get(f"{side}_team_q{i}") for i in (1, 2, 3, 4)] + ([g[f"{side}_team_ot"]] if g.get(f"{side}_team_ot") else [])
+        hs, as_, hq, aq = g.get("home_team_score"), g.get("visitor_team_score"), qs("home"), qs("visitor")
+        if flip:
+            hs, as_, hq, aq = as_, hs, aq, hq
+        st = g.get("status_state") or "unknown"
+        out[gid] = {"st": st, "status": g.get("status") or "", "hs": hs, "as": as_, "hq": hq, "aq": aq}
+        if st in ("in_progress", "final"):
+            gid_of[g["id"]] = gid
+
+    # Player box scores need the ALL-STAR plan. Final games keep theirs until nflverse posts the full data.
+    if plan == "allstar" and gid_of:
+        try:
+            for gid, rows in fetch_box(key, list(gid_of), gid_of, team_fix).items():
+                out[gid]["box"] = rows
+        except Exception as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code == 401:
+                plan, state["plan_checked"] = "free", t0
+                log("Stats endpoint not in this plan; scores only. Checking again in 10 minutes.")
+            else:  # keep the last box scores rather than blanking them
+                log(f"BALLDONTLIE stats request failed: {e}")
+                prev = load_prev()
+                for gid in out:
+                    if prev.get(gid, {}).get("box"):
+                        out[gid]["box"] = prev[gid]["box"]
+    state["plan"] = plan
+    write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
+           "plan": plan, "source": "BALLDONTLIE", "games": out})
+    with open(STATE, "w") as f:
+        json.dump(state, f)
+    return 0
+
+
+def load_prev():
+    try:
+        return json.load(open(OUT)).get("games", {})
+    except Exception:
+        return {}
+
+
+if __name__ == "__main__":
+    sys.exit(main())

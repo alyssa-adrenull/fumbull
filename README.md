@@ -50,6 +50,19 @@ python3 scripts/build_data.py 2026  # writes web/data/*.json
 
 **Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
 
+## Live scores
+
+Fumbull uses two data sources and stays free. [nflverse](https://github.com/nflverse) is the record: history, play-by-play metrics, the game centre and the daily rebuild. [BALLDONTLIE](https://www.balldontlie.io) fills in while games are on.
+
+On game days the droplet runs `scripts/live_scores.py` every 15 seconds (a systemd timer installed by `deploy/setup-live.sh`). It writes `web/data/live.json`, which isn't tracked in git, and the site re-reads it every 15 seconds while a game is on. The API key stays on the server in `/etc/fumbull/live.env`.
+
+- Free plan (5 requests a minute): scores, quarter scores and game status, fetched every 30 seconds.
+- ALL-STAR plan ($9.99 a month, 60 requests a minute): adds live player box scores every 15 seconds, shown on the game page with live fantasy points, and live points for followed players on the home page.
+
+The script works out the plan by itself. If the stats endpoint says no, it sticks to scores and asks again every 10 minutes. Once nflverse posts a game's final data, that takes over.
+
+To turn it on, sign up at balldontlie.io, copy your API key, then on the droplet run `sudo bash /opt/fumbull/deploy/setup-live.sh` and paste the key when asked.
+
 ## Project layout
 
 ```
@@ -85,11 +98,12 @@ All NFL data comes from the [nflverse](https://github.com/nflverse) project. Hug
 
 - [nflverse-data](https://github.com/nflverse/nflverse-data): play-by-play, weekly player and team stats, snap counts, injury reports and player info. nflverse data is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe: schedule, results and betting lines.
+- [BALLDONTLIE](https://www.balldontlie.io): live scores during games (fumbull.com only).
 - FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
 
 The play-level stats (EPA, win probability, CPOE and friends) come from the [nflfastR](https://github.com/nflverse/nflfastR) models.
 
-Fumbull is not affiliated with or endorsed by the NFL, its teams or nflverse.
+Fumbull is not affiliated with or endorsed by the NFL, its teams, nflverse or BALLDONTLIE. Live scores are not official league data.
 
 ## Support
 

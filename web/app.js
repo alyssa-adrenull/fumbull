@@ -23,6 +23,7 @@ const POS = ['QB', 'RB', 'WR', 'TE'];
 let fmt = store.get('fmt', 'ppr');
 let follow = new Set(store.get('follow', []));
 let D = null; // data
+let LIVE = {}; // live scores by game id, from data/live.json (written every 15 to 30 seconds on game days by the server)
 const ui = { pcat: '', tcat: '', scat: 'passing', ssort: '', sasc: false, spg: false, smode: 'players', sgrp: 'ALL', smin: 1, pos: 'ALL', q: '', sort: 'pg', ftab: 'startsit', fpos: 'RB', a: '', b: '' };
 
 /* ---------- data ---------- */
@@ -32,6 +33,7 @@ async function load() {
   const P = Object.fromEntries(players.map(p => [p.id, p]));
   const lg = Object.fromEntries(POS.map(p => [p, avg(teams.map(t => t.allowed[p]))]));
   D = { meta, teams, players, T, P, lg };
+  liveLoad();
   $('#built').textContent = `Season ${meta.season}, through week ${meta.lastWeek}. Data built ${meta.built}.`;
 }
 
@@ -129,7 +131,7 @@ function home() {
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${follow.size ? alertsCard() : ''}
     <div class="grid2">
-      <div class="card"><h2>Your players</h2>${mine.length ? `<div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">Week ${m.nextWeek}</th><th>Proj</th><th>Last 3</th></tr></thead><tbody>${mine.map(p => { const pr = project(p); return `<tr><td class="l">${pLink(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span>${injPill(p)}</td><td class="l">${matchTxt(pr.g)}</td><td>${pr.bye || pr.stale ? '–' : f1(pr.pts)}</td><td>${f1(lastN(p, 3))}</td></tr>`; }).join('')}</tbody></table></div>`
+      <div class="card"><h2>Your players</h2>${mine.length ? `<div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">Week ${m.nextWeek}</th><th>Proj</th><th>Last 3</th></tr></thead><tbody>${mine.map(p => { const pr = project(p), lv = liveOfPlayer(p.id); return `<tr><td class="l">${pLink(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span>${injPill(p)}</td><td class="l">${matchTxt(pr.g)}</td><td>${lv ? `<b class="live" title="Live ${FMT[fmt]} points">${f1(livePts(lv.s))}</b> <span class="small live">live</span>` : pr.bye || pr.stale ? '–' : f1(pr.pts)}</td><td>${f1(lastN(p, 3))}</td></tr>`; }).join('')}</tbody></table></div>`
         : empty('No players followed yet', 'Tap ☆ Follow on any player page. They show up here with their next matchup, projection and injury news, and you get alerts when something changes.', '<a class="btn" href="#players">Browse players</a>')}</div>
       <div class="card"><h2>Week ${wk} top performers</h2><div class="tops">${POS.map(pos => { const b = weekPts.filter(x => x.p.pos === pos).slice(0, 3); return `<div><h3>${pos}</h3>${hrows(b.map(x => ({ label: pLink(x.p), v: pts(x.w) })), pts(weekPts[0].w))}</div>`; }).join('')}</div></div>
     </div>
@@ -490,16 +492,65 @@ const pickOf = gid => PR?.games.find(x => x.gid === gid);
 const spot = (yl, pos, opp) => yl == null ? '' : yl === 50 ? 'midfield' : yl > 50 ? `${pos} ${100 - yl}` : `${opp} ${yl}`;
 const ddTxt = (d, t) => d ? `${['', '1st', '2nd', '3rd', '4th'][d]} & ${t}` : '';
 
+/* ---------- live scores ---------- */
+// data/live.json comes from scripts/live_scores.py on the server. It only exists on fumbull.com,
+// so a missing file just means no live scores. Final nflverse results always win over it.
+const liveOf = g => { const L = g.res == null && LIVE[g.gid]; return L && L.st !== 'scheduled' && L.hs != null ? L : null; };
+const liveTxt = L => L.st === 'final' ? 'Final' : L.st === 'in_progress' ? (L.status || 'Live') : (L.status || L.st);
+// Live player rows (ALL-STAR plan only). Fantasy points use the usual scoring, without 2-point conversions.
+const liveRows = () => Object.values(LIVE).flatMap(L => L.box || []);
+const livePts = s => { const v = k => s[k] || 0, ppr = { ppr: 1, half: 0.5, std: 0 }[fmt];
+  return v('pyd') * 0.04 + v('ptd') * 4 - v('int') * 2 + (v('ryd') + v('reyd')) * 0.1 + (v('rtd') + v('retd') + v('krtd') + v('prtd')) * 6 + v('rec') * ppr - v('fl') * 2; };
+const liveOfPlayer = id => liveRows().find(r => r.id === id);
+function liveBox(L, A, H) {
+  if (!L.box?.length) return '';
+  const nm = r => r.id && D.P[r.id] ? pLink(D.P[r.id]) : r.id ? `<a href="#p-${esc(r.id)}">${esc(r.n)}</a>` : esc(r.n);
+  const sec = (title, has, cols, sort) => {
+    const rows = L.box.filter(r => has(r.s)).sort((a, b) => sort(b.s) - sort(a.s));
+    if (!rows.length) return '';
+    return `<h3 class="bx">${title}</h3><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="l">${nm(r)} <span class="mute small">${esc(r.pos)}</span></td><td class="l">${esc(r.t)}</td>${cols.map(c => `<td>${esc(c[1](r.s))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  };
+  const z = (s, k) => s[k] || 0;
+  const fant = L.box.filter(r => ['QB', 'RB', 'WR', 'TE'].includes(r.pos)).map(r => ({ r, p: livePts(r.s) })).sort((a, b) => b.p - a.p).slice(0, 8);
+  return `<section class="sec"><div class="wrap grid2">
+    <div class="card flush scroll"><h2>Live box score</h2>
+      ${sec('Passing', s => s.att, [['C/Att', s => `${z(s, 'cmp')}/${z(s, 'att')}`], ['Yds', s => z(s, 'pyd')], ['TD', s => z(s, 'ptd')], ['Int', s => z(s, 'int')]], s => z(s, 'pyd'))}
+      ${sec('Rushing', s => s.car, [['Car', s => z(s, 'car')], ['Yds', s => z(s, 'ryd')], ['TD', s => z(s, 'rtd')], ['Long', s => z(s, 'rlng') || '–']], s => z(s, 'ryd'))}
+      ${sec('Receiving', s => s.rec || s.tgt, [['Rec/Tgt', s => `${z(s, 'rec')}/${z(s, 'tgt')}`], ['Yds', s => z(s, 'reyd')], ['TD', s => z(s, 'retd')], ['Long', s => z(s, 'relng') || '–']], s => z(s, 'reyd'))}
+      ${sec('Defense', s => s.tkl || s.dsk || s.dint || s.pd, [['Tkl', s => z(s, 'tkl')], ['Sacks', s => z(s, 'dsk')], ['TFL', s => z(s, 'tfl')], ['Int', s => z(s, 'dint')], ['PD', s => z(s, 'pd')]], s => z(s, 'tkl') + 3 * z(s, 'dsk') + 4 * z(s, 'dint'))}
+      ${sec('Kicking', s => s.fga || s.xpm, [['FG', s => `${z(s, 'fgm')}/${z(s, 'fga')}`], ['Long', s => z(s, 'fglng') || '–'], ['XP', s => z(s, 'xpm')]], s => z(s, 'fgm'))}
+    </div>
+    <div class="card flush scroll"><h2>Live fantasy leaders</h2><table><thead><tr><th class="l">Player</th><th class="l">Team</th><th>${FMT[fmt]} pts</th></tr></thead><tbody>${fant.map(x => `<tr class="${follow.has(x.r.id) ? 'me' : ''}"><td class="l">${nm(x.r)} <span class="mute small">${esc(x.r.pos)}</span></td><td class="l">${esc(x.r.t)}</td><td><b>${f1(x.p)}</b></td></tr>`).join('')}</tbody></table>
+      <p class="note">Live stats from BALLDONTLIE, updated every 15 seconds. Points leave out 2-point conversions until the official numbers land after the game.</p></div>
+  </div></section>`;
+}
+async function liveLoad() {
+  const j = await fetch('data/live.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const next = j?.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
+  LIVE = next;
+  if (changed && /^#?(home|games|picks|g-)/.test(location.hash || '#home')) route(true);
+}
+// Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
+setInterval(() => {
+  if (!D || document.hidden) return;
+  const day = d => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), now = new Date();
+  const days = [day(now), day(new Date(now - 864e5))];
+  if (D.teams.some(t => t.games.some(g => g.res == null && days.includes(g.date)))) liveLoad();
+}, 15000);
+
 // One card for a game everywhere it appears (home slate, games list, picks). g comes from allGames().
 const lineTxt = g => g.spread == null ? '' : g.spread === 0 ? 'Pick’em' : g.spread > 0 ? `${g.homeT} −${g.spread}` : `${g.awayT} −${-g.spread}`;
 function gameCard(g, { implied } = {}) {
-  const done = g.res != null, p = pickOf(g.gid), hw = done && g.pf > g.pa, aw = done && g.pa > g.pf;
+  const L = liveOf(g);
+  if (L) g = { ...g, pf: L.hs, pa: L.as };
+  const done = g.res != null || !!L, p = pickOf(g.gid), fin = g.res != null || L?.st === 'final', hw = fin && g.pf > g.pa, aw = fin && g.pa > g.pf;
   const imp = implied && !done && g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null; // away, home
-  const side = (id, score, won, i) => `<div class="row${done && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${esc(id)}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
-  const foot = done
+  const side = (id, score, won, i) => `<div class="row${fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${esc(id)}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
+  const foot = L ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? '<span class="live">● Live</span>' : ''}` : (L.st === 'in_progress' ? '<span class="live">● Live</span>' : ''))
+    : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
-  return `<a class="game glink" href="${gHash(g.gid)}"><div class="when">${dateTxt(g.date)}${done ? ' · Final' : ''}</div>
+  return `<a class="game glink" href="${gHash(g.gid)}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
@@ -524,10 +575,14 @@ function gameView(gid) {
     const ta = D.T[A], th = D.T[H], adv = SX ? SX.cats.find(c => c.id === 'advanced') : null;
     const cmp = [['Record', rec(ta), rec(th)], ['Points per game', f1(ta.pf / Math.max(1, ta.gp)), f1(th.pf / Math.max(1, th.gp))], ['Allowed per game', f1(ta.pa / Math.max(1, ta.gp)), f1(th.pa / Math.max(1, th.gp))], ['Offense EPA per play', sgn(ta.offEpa), sgn(th.offEpa)], ['Defense EPA per play', sgn(ta.defEpa), sgn(th.defEpa)]];
     if (adv) adv.stats.filter(s => ['succ_rate', 'third_pct', 'rz_td', 'expl_rate'].includes(s.k)).forEach(s => cmp.push([s.l, showStat(s, agg([ta.tot], s)), showStat(s, agg([th.tot], s))]));
+    const L = liveOf(meta);
+    const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b></div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b></div></div>
+      <p class="note">Live score, updated every few seconds. ${L.hq.some(x => x != null) ? `By quarter: ${esc(A)} ${L.aq.filter(x => x != null).join('-')}, ${esc(H)} ${L.hq.filter(x => x != null).join('-')}.` : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-      <h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1><p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
+      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1><p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
+    ${L ? liveBox(L, A, H) : ''}
     <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Tale of the tape</h2><table><thead><tr><th class="l">Stat</th><th>${tLink(A)}</th><th>${tLink(H)}</th></tr></thead><tbody>${cmp.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
     <p class="note">The full game centre (drive chart, win probability, play by play) fills in once the game's play-by-play data is published, usually the morning after.</p></div></div></section>`;
   }
