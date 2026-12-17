@@ -785,8 +785,11 @@ function gameView(gid) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
     <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p></div></section>
-  <section class="sec"><div class="wrap"><div class="card"><h2>Win probability</h2><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
-    <p class="note">Chance that ${esc(H)} wins, after every play, from the nflverse win probability model. Hover to see the play.</p></div></div></section>
+  <section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
+    <div class="lcleg flowleg"><span><i class="s0"></i>${esc(D.T[H].name)}</span><span><i class="s1"></i>${esc(D.T[A].name)}</span></div>
+    <h3 class="flowh">Score</h3><svg class="wp flow" id="flowchart" role="img" aria-label="Score of both teams through the game"></svg>
+    <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
+    <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
   <section class="sec"><div class="wrap grid2">
     <div class="card"><h2>Drive chart</h2><div class="drives">${drives.map(d => { const s = Math.max(0, Math.min(100, d.start ?? 0)), e = Math.max(0, Math.min(100, d.end ?? s)), lo = Math.min(s, e), w = Math.max(1, Math.abs(e - s));
       return `<div class="drv" data-tip="${esc(d.team)} drive ${d.n}: ${d.plays} plays, ${d.top || ''} from own ${s} to ${e > 50 ? 'opp ' + (100 - e) : 'own ' + e}. ${esc(d.res)}"><span class="dl">Q${Math.min(d.q, 5) > 4 ? 'OT' : d.q} ${esc(d.team)}</span><span class="fld"><i class="${d.team === H ? 'h' : 'a'}" style="left:${lo}%;width:${w}%"></i></span><span class="dr ${d.score ? 'sc' : ''}">${esc(d.res)}</span></div>`; }).join('')}</div>
@@ -800,7 +803,54 @@ function gameView(gid) {
     <p class="note">Highlighted rows are scoring plays.</p></div></div></section>`;
 }
 
+// Game flow: lead changes, biggest leads, the winner's low point and how much win probability swung.
+const playT = x => x[0] > 4 ? 3600 + (600 - x[16]) : 3600 - x[16];
+// Running score after each play. Scores only go up, so a running max hides rows (timeouts) that carry a stale score.
+const flowPts = g => { let h = 0, a = 0; return g.plays.map(x => ({ t: playT(x), h: h = Math.max(h, x[11] || 0), a: a = Math.max(a, x[12] || 0), x })); };
+function flowSummary(g) {
+  let changes = 0, ties = 0, lead = 0, big = { [g.home]: 0, [g.away]: 0 }, swing = 0, cross = 0, prevWp = null;
+  for (const { h, a, x } of flowPts(g)) {
+    const d = h - a, l = Math.sign(d);
+    if (l && lead && l !== lead) changes++;
+    if (!l && lead) ties++;
+    if (l) lead = l;
+    if (d > big[g.home]) big[g.home] = d; if (-d > big[g.away]) big[g.away] = -d;
+    if (x[9] != null) { if (prevWp != null) { swing += Math.abs(x[9] - prevWp); if ((x[9] - .5) * (prevWp - .5) < 0) cross++; } prevWp = x[9]; }
+  }
+  const win = g.hs > g.as ? g.home : g.as > g.hs ? g.away : null;
+  const wps = g.plays.filter(x => x[9] != null).map(x => win === g.home ? x[9] : 1 - x[9]), low = win && wps.length ? Math.min(...wps) : null;
+  const tag = swing > 4 ? 'Thriller' : swing > 2.5 ? 'Back and forth' : swing > 1.5 ? 'Competitive' : 'One-sided';
+  const fig = (v, l, sm) => `<div class="fig"><b>${v}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  return `<div class="figs flowfigs">${fig(tag, 'Game feel', `Win chance crossed 50% ${cross} time${cross === 1 ? '' : 's'}`)}${fig(changes, `Lead change${changes === 1 ? '' : 's'}`, ties ? `Tied ${ties} time${ties === 1 ? '' : 's'} after the first score` : 'Never tied after the first score')}
+    ${fig(`${big[g.home]} / ${big[g.away]}`, 'Biggest lead', `${esc(g.home)} / ${esc(g.away)}`)}${low != null ? fig(`${Math.round(low * 100)}%`, `${esc(win)}'s lowest win chance`, low < .2 ? 'A comeback win' : low < .4 ? 'Had to battle back' : 'Never in real trouble') : ''}</div>`;
+}
+function drawFlow() {
+  const svg = $('#flowchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid];
+  if (!svg || !g) return;
+  const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
+  if (W < 120) return;
+  const pts = [{ t: 0, h: 0, a: 0, x: null }, ...flowPts(g)];
+  const T = Math.max(3600, ...pts.map(p => p.t)), M = Math.max(7, g.hs, g.as);
+  const X = t => pad.l + t / T * (W - pad.l - pad.r), Y = v => pad.t + (1 - v / M) * (Hh - pad.t - pad.b);
+  const step = k => pts.map((p, i) => i ? `H${X(p.t).toFixed(1)}V${Y(p[k]).toFixed(1)}` : `M${X(0)},${Y(0)}`).join('') + `H${X(T)}`;
+  const ticks = niceTicks(0, M, 4).filter(v => v <= M);
+  const scores = pts.filter((p, i) => i && (p.h !== pts[i - 1].h || p.a !== pts[i - 1].a)).map(p => { const i = pts.indexOf(p); return { p, home: p.h !== pts[i - 1].h }; });
+  svg.innerHTML = `${ticks.map(v => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${[900, 1800, 2700, ...(T > 3600 ? [3600] : [])].map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--line)"/>`).join('')}
+    ${['Q1', 'Q2', 'Q3', 'Q4', ...(T > 3600 ? ['OT'] : [])].map((q, i) => `<text x="${X(i * 900 + 450)}" y="${Hh - 6}" text-anchor="middle">${q}</text>`).join('')}
+    <path d="${step('a')}" class="fa" fill="none" stroke-width="2"/><path d="${step('h')}" class="fh" fill="none" stroke-width="2"/>
+    ${scores.map(({ p, home }) => `<circle cx="${X(p.t)}" cy="${Y(home ? p.h : p.a)}" r="4" class="${home ? 'fh' : 'fa'}" stroke="var(--card)" stroke-width="2"/>`).join('')}
+    <line id="flx" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>
+    <rect x="${pad.l}" y="0" width="${W - pad.l - pad.r}" height="${Hh}" fill="transparent" id="flhit"/>`;
+  const hit = $('#flhit');
+  hit.onpointermove = e => { const r = svg.getBoundingClientRect(), t = (e.clientX - r.left - pad.l) / (W - pad.l - pad.r) * T;
+    let best = pts[1] || pts[0]; for (const p of pts) if (p.x && p.t <= t + 1) best = p;
+    $('#flx').setAttribute('x1', X(best.t)); $('#flx').setAttribute('x2', X(best.t)); $('#flx').setAttribute('visibility', 'visible');
+    if (best.x) { tip.textContent = `${best.x[0] > 4 ? 'OT' : 'Q' + best.x[0]} ${best.x[1]} · ${g.away} ${best.a}, ${g.home} ${best.h} · ${best.x[10]}`; tip.hidden = false; } };
+  hit.onpointerleave = () => { tip.hidden = true; $('#flx').setAttribute('visibility', 'hidden'); };
+}
 function drawWP() {
+  drawFlow();
   const svg = $('#wpchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid];
   if (!svg || !g) return;
   const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
