@@ -1,5 +1,6 @@
 # Fumbull site block. setup-droplet.sh appends this to /etc/caddy/Caddyfile.
 fumbull.com {
+	reverse_proxy /push/* 127.0.0.1:8787
 	root * /opt/fumbull/web
 	encode zstd gzip
 	file_server

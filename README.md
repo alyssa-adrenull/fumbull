@@ -18,6 +18,7 @@ Live site: https://fumbull.com
 - **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
 - **Percentiles**: where each QB, RB, WR and TE ranks among their position on the numbers that matter.
 - **Trade analyzer**: rest-of-season projected points for both sides of a fantasy trade.
+- **History since 1999**: every season's standings, playoff results, Super Bowl and leaders (#history, #s-2007), all-time leaders, a franchise record on each team page, and a career page for every player since 1999 (#c-<player id>), with this season added from the daily build.
 
 ## Hosting
 
@@ -49,6 +50,8 @@ python3 scripts/build_pages.py      # pre-renders player and team pages and the 
 
 `scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
 
+History: `python3 scripts/build_history.py` downloads nflverse season stats for 1999 to the last finished season and writes `web/data/history/` (about 15 MB in the repo, split so a page loads 50 to 300 KB: one file per season, careers in 64 files by player id, and a search index that loads when you click the search box). Finished seasons don't change, so `.github/workflows/build-history.yml` runs it on March 1 each year, or by hand.
+
 `scripts/pbp.py` turns play-by-play into one file per week under `web/data/games/`, and `scripts/predict.py` writes `web/data/predictions.json`.
 
 **Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
@@ -66,6 +69,16 @@ The script works out the plan by itself. If the stats endpoint says no, it stick
 
 To turn it on, sign up at balldontlie.io, copy your API key, then on the droplet run `sudo bash /opt/fumbull/deploy/setup-live.sh` and paste the key when asked.
 
+## Phone alerts
+
+Followers can turn on phone or desktop notifications from the Alerts card on Home. It's standard Web Push, so it's free and needs no account or outside service: Chrome, Edge, Firefox and Safari work, and on iPhone and iPad Fumbull has to be added to the Home Screen first (iOS 16.4 or later).
+
+- `web/push.js` subscribes the browser and sends the server only its push address, the followed player ids and the scoring format. `web/sw.js` shows the alerts.
+- `push/fumbull_push.py` runs on the droplet: `serve` is a small API on 127.0.0.1:8787 that Caddy exposes at `/push/`, and `notify` runs every minute to send alerts for injury status changes (a new game status, or missing practice in game week), big games once nflverse has them, and big games in progress from the live box scores (ALL-STAR plan). Subscriptions live in SQLite in `/var/lib/fumbull-push`.
+- The VAPID private key is made on the server and stays in `/etc/fumbull/push-vapid.pem`; it's never in the repo.
+
+To turn it on, run `sudo bash /opt/fumbull/deploy/setup-push.sh` on the droplet. Until then the phone alerts box stays hidden. Run it again after changes in `push/` to restart the service.
+
 ## Project layout
 
 ```
@@ -77,11 +90,18 @@ scripts/
   predict.py      the picks model
   check_data.py   sanity checks run before data goes live
   build_pages.py  pre-rendered player and team pages plus sitemap.xml (for search engines)
+  build_history.py  past seasons and careers since 1999
+push/
+  fumbull_push.py     phone alerts: API and sender (runs on the droplet)
 deploy/
   setup-droplet.sh    one-time droplet setup
+  setup-live.sh       live scores (BALLDONTLIE key and timer)
+  setup-push.sh       phone alerts (keys, services, Caddy /push/)
   Caddyfile.fumbull   the Caddy site block
 web/
   index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
+  history.js                    history pages (#history, #s-2007, #c-<id>), added through window.Fumbull
+  push.js, sw.js                phone alerts (subscribe button and service worker)
   data/                         built JSON the app loads
   player/, team/, players/, teams/, sitemap.xml   pre-rendered pages (generated, don't edit)
 .github/workflows/refresh-data.yml   daily data rebuild
