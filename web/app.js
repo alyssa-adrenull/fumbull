@@ -519,7 +519,7 @@ function fantasyView() {
     const list = D.players.filter(p => injState(p) && tfOk(p.team)).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).slice(0, 60);
     body = `${tfPicker()}<div class="card flush scroll"><h2>Injury report: fantasy-relevant players</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Status</th><th class="l">Injury</th><th class="l">Latest practice</th><th>Per game</th></tr></thead><tbody>
     ${list.map(p => `<tr><td class="l">${pLink(p)}</td><td>${esc(p.pos)}</td><td>${tLink(p.team)}</td><td>${injPill(p)}</td><td class="l">${esc(p.inj.injury || '–')}</td><td class="l">${esc(p.inj.practice || '–')} <span class="mute small">wk ${esc(p.inj.week)}</span></td><td>${f1(ppg(p))}</td></tr>`).join('')}</tbody></table>
-    <p class="note">From the official injury reports in nflverse. Game statuses for week ${wk} appear once teams file them, usually by Friday.</p></div>`;
+    <p class="note">From the official injury reports in nflverse. Game statuses for week ${wk} appear once teams file them, usually by Friday.</p></div>${slot('fantasyInj', tfOk)}`;
   } else {
     const ts = [...D.teams].sort((a, b) => a.id.localeCompare(b.id));
     const cell = (t, pos) => { const r = t.allowedRank[pos], a = Math.abs(r - 16.5) / 15.5, c = r > 16 ? 'var(--good)' : 'var(--bad)';
