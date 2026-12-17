@@ -20,7 +20,7 @@ function lastSeason(id) {
   const ix = Object.fromEntries(TR.cols.map((c, i) => [c, i + 2])), last = r[2].filter(x => x[0] === F.D.meta.season - 1).pop();
   if (!last || !last[ix.games]) return null;
   const std = last[ix.fantasy_points], ppr = last[ix.fantasy_points_ppr], rec = last[ix.receptions];
-  const fp = F.fmt === 'ppr' ? ppr : F.fmt === 'half' ? std + rec / 2 : std;
+  const fp = F.fpOf(std, ppr, rec, F.fmt === 'custom' ? Object.fromEntries(TR.cols.map(c => [c, last[ix[c]]])) : null, F.D.P[id]?.pos);
   return { g: last[ix.games], ppg: fp / last[ix.games] };
 }
 // simple age curve for next season (age next September)

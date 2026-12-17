@@ -16,7 +16,7 @@ const DEF = new Set(['DE', 'DT', 'NT', 'DL', 'LB', 'ILB', 'OLB', 'MLB', 'CB', 'S
 const grp = pos => DEF.has(pos) ? 'DEF' : ['QB', 'RB', 'WR', 'TE', 'K', 'P'].includes(pos) ? pos : pos === 'FB' ? 'RB' : 'Other';
 
 // fantasy points in the scoring chosen in the top bar
-const fpts = v => F.fmt === 'std' ? v.fantasy_points : F.fmt === 'half' ? v.fantasy_points + (v.receptions || 0) / 2 : v.fantasy_points_ppr;
+const fpts = (v, pos) => F.fpOf(v.fantasy_points || 0, v.fantasy_points_ppr || 0, v.receptions || 0, v, pos);
 const ratio = (a, b, k = 1, d = 1) => v => v[b] ? (v[a] / v[b] * k).toFixed(d) : '–';
 // stat groups: [id, label, columns, default sort, who it is for]. A column is [label, key or function, decimals]
 const CATS = [
