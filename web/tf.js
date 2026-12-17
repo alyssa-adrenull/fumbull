@@ -1,0 +1,57 @@
+/* Team filter for the static directory pages (/players/, /teams/).
+   Same picker as the app: a team dropdown plus AFC/NFC, division and team chips.
+   Items carry data-team="BUF"; boxes with data-tfbox hide when none of their items show.
+   The choice lives in the link (?div=afc-west&team=kc) so a filtered page can be shared. */
+(function () {
+  var mount = document.getElementById('tf');
+  if (!mount) return;
+  var teams = JSON.parse(mount.getAttribute('data-teams')).map(function (t) { return { id: t[0], name: t[1], conf: t[2], div: t[2] + ' ' + t[3] }; });
+  var T = {}; teams.forEach(function (t) { T[t.id] = t; });
+  var divs = teams.map(function (t) { return t.div; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
+  var slug = function (x) { return x.toLowerCase().replace(/\s+/g, '-'); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var TF = { div: '', team: '' };
+  var q = new URLSearchParams(location.search), d = (q.get('div') || '').toLowerCase(), tm = (q.get('team') || '').toUpperCase();
+  TF.div = (d === 'afc' || d === 'nfc') ? d.toUpperCase() : (divs.filter(function (x) { return slug(x) === d; })[0] || '');
+  TF.team = T[tm] ? tm : '';
+  if (TF.team && !TF.div) TF.div = T[TF.team].div;
+
+  function inDiv(t) { return TF.div.indexOf(' ') > -1 ? t.div === TF.div : t.conf === TF.div; }
+  function ok(id) { var t = T[id]; if (!t || (!TF.div && !TF.team)) return true; return TF.team ? id === TF.team : inDiv(t); }
+  function chip(attr, val, label, on, title) {
+    return '<button type="button" data-' + attr + '="' + esc(val) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '</button>';
+  }
+  function draw() {
+    var conf = TF.div.split(' ')[0];
+    var dv = conf ? divs.filter(function (x) { return x.indexOf(conf) === 0; }) : [];
+    var ts = TF.div ? teams.filter(inDiv).sort(function (a, b) { return a.id < b.id ? -1 : 1; }) : [];
+    var pick = '<label class="tfpick"><select id="tf-team" aria-label="Pick a team"><option value="">Pick a team…</option>' + divs.map(function (x) {
+      return '<optgroup label="' + esc(x) + '">' + teams.filter(function (t) { return t.div === x; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (t) {
+        return '<option value="' + t.id + '"' + (TF.team === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('') + '</select></label>';
+    mount.innerHTML = pick
+      + '<div class="seg">' + chip('tfdiv', '', 'All teams', !TF.div) + chip('tfdiv', 'AFC', 'AFC', conf === 'AFC') + chip('tfdiv', 'NFC', 'NFC', conf === 'NFC') + '</div>'
+      + (dv.length ? '<div class="seg">' + dv.map(function (x) { return chip('tfdiv', x, x.split(' ')[1], TF.div === x, x); }).join('') + '</div>' : '')
+      + (ts.length ? '<div class="seg tfteams">' + ts.map(function (t) { return chip('tfteam', t.id, t.id, TF.team === t.id, t.name); }).join('') + '</div>' : '');
+    var n = 0;
+    document.querySelectorAll('[data-team]').forEach(function (el) { var on = ok(el.getAttribute('data-team')); el.hidden = !on; if (on && el.hasAttribute('data-count')) n += +el.getAttribute('data-count'); });
+    document.querySelectorAll('[data-tfbox]').forEach(function (b) { b.hidden = !b.querySelector('[data-team]:not([hidden])'); });
+    var out = document.getElementById('tf-count'), unit = mount.getAttribute('data-unit') || 'players';
+    if (out) out.textContent = (TF.div || TF.team) ? 'Showing ' + n.toLocaleString() + ' ' + (n === 1 ? unit.replace(/s$/, '') : unit) + '.' : '';
+    var p = new URLSearchParams();
+    if (TF.div) p.set('div', slug(TF.div)); if (TF.team) p.set('team', TF.team.toLowerCase());
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+  }
+  mount.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-tfdiv')) { TF.div = b.getAttribute('data-tfdiv'); TF.team = ''; }
+    else if (b.hasAttribute('data-tfteam')) { var id = b.getAttribute('data-tfteam'); TF.team = TF.team === id ? '' : id; }
+    draw();
+  });
+  mount.addEventListener('change', function (e) {
+    if (e.target.id !== 'tf-team') return;
+    TF.team = e.target.value; if (TF.team) TF.div = T[TF.team].div; draw();
+  });
+  draw();
+})();
