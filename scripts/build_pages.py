@@ -338,7 +338,9 @@ def main():
 
     def tf_bar(unit, pos=None):
         pa = f' data-pos="{e(json.dumps(pos, separators=(",", ":")))}"' if pos else ""
-        return (f'<div class="tf" id="tf" role="group" aria-label="Filter by team" data-unit="{unit}" data-teams="{e(tf_teams)}"{pa}></div>'
+        sb = ('<label class="tfsearch"><input type="search" id="tf-q" aria-label="Search players by name" '
+              'placeholder="Search players by name…" autocomplete="off" spellcheck="false"></label>') if pos else ""
+        return (sb + f'<div class="tf" id="tf" role="group" aria-label="Filter by team" data-unit="{unit}" data-teams="{e(tf_teams)}"{pa}></div>'
                 '<p class="mute small" id="tf-count" aria-live="polite"></p><script src="/tf.js" defer></script>')
     divs = defaultdict(list)
     for t in teams:
