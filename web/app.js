@@ -143,9 +143,9 @@ function home() {
 // Season fantasy rankings and the way into every player page. (This used to be duplicated as a Rankings tab in the fantasy hub.)
 function playersView() {
   const q = ui.q.toLowerCase();
-  const rows = D.players.filter(p => (ui.pos === 'ALL' || p.pos === ui.pos) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q))
+  const rows = D.players.filter(p => (ui.pos === 'ALL' || p.pos === ui.pos) && tfOk(p.team) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q))
     .map(p => ({ p, tot: sum(p.wk, pts), pg: ppg(p), l3: lastN(p, 3), best: Math.max(...p.wk.map(pts)), g: games(p) }))
-    .filter(r => q || r.g >= 3);
+    .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
   return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p></div></section>
@@ -154,6 +154,7 @@ function playersView() {
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
       ${seg('pos', ['ALL', ...POS], ui.pos, 'Position')}
     </div>
+    ${tfPicker()}
     <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>G</th>${th('tot', 'Total')}${th('pg', 'Per game')}${th('l3', 'Last 3')}${th('best', 'Best week')}</tr></thead>
     <tbody>${rows.slice(0, 150).map((r, i) => `<tr class="${follow.has(r.p.id) ? 'me' : ''}"><td>${i + 1}</td><td class="l stk">${pLink(r.p)}${injPill(r.p)}</td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td><td>${f1(r.tot)}</td><td>${f1(r.pg)}</td><td class="${r.l3 > r.pg * 1.2 ? 'good' : r.l3 < r.pg * 0.8 ? 'bad' : ''}">${f1(r.l3)}</td><td>${f1(r.best)}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">No players match “${esc(ui.q)}”.</td></tr>`}</tbody></table></div>
     <p class="note">${FMT[fmt]} fantasy points; change scoring in the top bar. Last 3 is green when it beats the season average by 20%, red when it trails by 20%. Players with fewer than 3 games are hidden unless you search. Showing the top 150.</p>
@@ -419,7 +420,7 @@ function fantasyView() {
   const wk = D.meta.nextWeek, tabs = { league: SL ? 'My league' : 'Sleeper league', startsit: 'Start or sit', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade analyzer' };
   let body = '';
   const posSeg = seg('fpos', POS, ui.fpos, 'Position');
-  const pool = D.players.filter(p => p.pos === ui.fpos && p.wk.length >= 3);
+  const pool = D.players.filter(p => p.pos === ui.fpos && p.wk.length >= 3 && tfOk(p.team));
   if (ui.ftab === 'rank') ui.ftab = 'startsit'; // the old Rankings tab now lives on the Players page
   if (ui.ftab === 'league') {
     body = leagueTab();
@@ -434,7 +435,7 @@ function fantasyView() {
     } else verdict = `<p class="note">Type two names to get a call. The projection below explains the numbers.</p>`;
     body = `<div class="stack"><div class="card"><h2>Who should I start?</h2>${playerList('flist', D.players.filter(p => p.wk.length >= 2))}
       <div class="vs"><div>${pickerInput('ss-a', 'Player A', D.P[ui.a] ? pLabel(D.P[ui.a]) : '', 'flist', true)}${side(ui.a)}</div><div class="mid">vs</div><div>${pickerInput('ss-b', 'Player B', D.P[ui.b] ? pLabel(D.P[ui.b]) : '', 'flist', true)}${side(ui.b)}</div></div>${verdict}</div>
-    <div><div class="controls">${posSeg}</div><div class="card flush scroll"><h2>Week ${wk} projections: ${ui.fpos}</h2><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Team</th><th class="l">Matchup</th><th>Opp rank</th><th>Last 4</th><th>Proj</th></tr></thead><tbody>
+    <div><div class="controls">${posSeg}</div>${tfPicker()}<div class="card flush scroll"><h2>Week ${wk} projections: ${ui.fpos}</h2><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Team</th><th class="l">Matchup</th><th>Opp rank</th><th>Last 4</th><th>Proj</th></tr></thead><tbody>
     ${proj.map((x, i) => `<tr class="${follow.has(x.p.id) || slMine(x.p) ? 'me' : ''}"><td>${i + 1}</td><td class="l stk">${pLink(x.p)}${injPill(x.p)}${slMine(x.p) ? ' <span class="pill">Mine</span>' : ''}</td><td>${tLink(x.p.team)}</td><td class="l">${matchTxt(x.pr.g)}</td><td class="${x.pr.opp.allowedRank[ui.fpos] > 24 ? 'good' : x.pr.opp.allowedRank[ui.fpos] <= 8 ? 'bad' : ''}">${x.pr.opp.allowedRank[ui.fpos]}</td><td>${f1(lastN(x.p, 4))}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
     <p class="note">Projection: half the last 4 games, half the season average, nudged up to 15% by how many points the opponent allows to the position. Players ruled out get 0. Opp rank 1 is the toughest defense for the position, 32 the easiest. Season rankings are on the <a href="#players">Players</a> page.</p></div></div></div>`;
   } else if (ui.ftab === 'waivers') {
@@ -442,18 +443,18 @@ function fantasyView() {
     POS.forEach(pos => D.players.filter(p => p.pos === pos).sort((a, b) => sum(b.wk, 'ppr') - sum(a.wk, 'ppr')).forEach((p, i) => posRank[p.id] = i + 1));
     const starters = { QB: 14, RB: 30, WR: 40, TE: 14, K: 12, DEF: 12 };
     const lg = slState();
-    const cand = D.players.filter(p => (lg ? !slTaken(p) : posRank[p.id] > starters[p.pos]) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 1 && injState(p)?.cls !== 'out').map(p => {
+    const cand = D.players.filter(p => (lg ? !slTaken(p) : posRank[p.id] > starters[p.pos]) && tfOk(p.team) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 1 && injState(p)?.cls !== 'out').map(p => {
       const recent = p.wk.slice(-2), before = p.wk.slice(0, -2);
       const r = avg(recent.map(pts)), b = before.length ? avg(before.map(pts)) : 0;
       const sn = avg(usage(recent, 'snap').map(x => x.snap)) - (before.length ? avg(usage(before, 'snap').map(x => x.snap)) : 0);
       const ts = avg(recent.map(x => x.ts || 0)) - (before.length ? avg(before.map(x => x.ts || 0)) : 0);
       return { p, r, d: r - b, sn, ts, score: (r - b) + sn / 8 + ts * 40 + r / 3 };
     }).sort((a, b) => b.score - a.score).slice(0, 25);
-    body = `<div class="card flush scroll"><h2>${lg ? `Free agents in ${esc(SL.lname)}` : `Waiver risers for week ${wk}`}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
+    body = `${tfPicker()}<div class="card flush scroll"><h2>${lg ? `Free agents in ${esc(SL.lname)}` : `Waiver risers for week ${wk}`}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
     ${cand.map(x => `<tr><td class="l">${pLink(x.p)}${injPill(x.p)}</td><td>${esc(x.p.pos)}</td><td>${tLink(x.p.team)}</td><td><b>${f1(x.r)}</b></td><td class="${x.d > 0 ? 'good' : 'bad'}">${x.d > 0 ? '+' : ''}${f1(x.d)}</td><td class="${x.sn > 0 ? 'good' : ''}">${x.sn ? (x.sn > 0 ? '+' : '') + Math.round(x.sn) : '–'}</td><td class="${x.ts > 0 ? 'good' : ''}">${x.ts ? (x.ts > 0 ? '+' : '') + Math.round(x.ts * 100) + ' pts' : '–'}</td><td>${matchTxt(nextGame(x.p.team))}</td></tr>`).join('')}</tbody></table>
     <p class="note">${lg ? `Players nobody in ${esc(SL.lname)} has rostered,` : `Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs, ${starters.TE} TEs, ${starters.K} kickers and ${starters.DEF} defenses whose last two games beat their earlier form,`} ranked by points, snap share and target share gains. ${lg ? '' : 'Connect your Sleeper league in the first tab to see only players who are actually free.'}</p></div>`;
     // Streaming: kickers and defenses change hands weekly, so rank next week's best options outside the top 12 (or free in your league).
-    const stream = pos => D.players.filter(p => p.pos === pos && (lg ? !slTaken(p) : posRank[p.id] > starters[pos]))
+    const stream = pos => D.players.filter(p => p.pos === pos && tfOk(p.team) && (lg ? !slTaken(p) : posRank[p.id] > starters[pos]))
       .map(p => ({ p, pr: project(p) })).filter(x => !x.pr.bye && !x.pr.stale).sort((a, b) => b.pr.pts - a.pr.pts).slice(0, 6);
     body += `<div class="grid2 mt">${['DEF', 'K'].map(pos => `<div class="card flush scroll"><h2>Stream a ${pos === 'K' ? 'kicker' : 'defense'}</h2><table><thead><tr><th class="l">${pos === 'K' ? 'Kicker' : 'Defense'}</th><th class="l">Week ${wk}</th><th>Opp rank</th><th>Proj</th></tr></thead><tbody>${stream(pos).map(x => `<tr><td class="l">${pLink(x.p)}</td><td class="l">${matchTxt(x.pr.g)}</td><td>${x.pr.opp.allowedRank[pos]}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
       <p class="note">${lg ? 'Free in your league.' : `Outside the season's top ${starters[pos]}.`} Opp rank 32 is the matchup that gives up the most points to ${pos === 'K' ? 'kickers' : 'defenses'}.</p></div>`).join('')}</div>`;
@@ -462,8 +463,8 @@ function fantasyView() {
   } else if (ui.ftab === 'sched') {
     body = scheduleTab();
   } else if (ui.ftab === 'inj') {
-    const list = D.players.filter(p => injState(p)).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).slice(0, 60);
-    body = `<div class="card flush scroll"><h2>Injury report: fantasy-relevant players</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Status</th><th class="l">Injury</th><th class="l">Latest practice</th><th>Per game</th></tr></thead><tbody>
+    const list = D.players.filter(p => injState(p) && tfOk(p.team)).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).slice(0, 60);
+    body = `${tfPicker()}<div class="card flush scroll"><h2>Injury report: fantasy-relevant players</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Status</th><th class="l">Injury</th><th class="l">Latest practice</th><th>Per game</th></tr></thead><tbody>
     ${list.map(p => `<tr><td class="l">${pLink(p)}</td><td>${esc(p.pos)}</td><td>${tLink(p.team)}</td><td>${injPill(p)}</td><td class="l">${esc(p.inj.injury || '–')}</td><td class="l">${esc(p.inj.practice || '–')} <span class="mute small">wk ${esc(p.inj.week)}</span></td><td>${f1(ppg(p))}</td></tr>`).join('')}</tbody></table>
     <p class="note">From the official injury reports in nflverse. Game statuses for week ${wk} appear once teams file them, usually by Friday.</p></div>`;
   } else {
@@ -562,7 +563,7 @@ function statsView() {
   const teamMode = ui.smode !== 'players';
   let head, body, n = 0;
   if (!teamMode) {
-    const rows = SX.players.filter(p => ui.sgrp === 'ALL' || p.grp === ui.sgrp).map(p => {
+    const rows = SX.players.filter(p => (ui.sgrp === 'ALL' || p.grp === ui.sgrp) && tfOk(p.team)).map(p => {
       const vs = p.wk.map(w => w.v), g = vs.length;
       const val = s => { const x = agg(vs, s); return x != null && ui.spg && !isRate(s) ? x / g : x; };
       return { p, g, val, key: val(sortS) };
@@ -578,7 +579,7 @@ function statsView() {
     body = rows.slice(0, 100).map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#p-${esc(r.p.id)}">${esc(r.p.name)}</a></td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   } else {
     const side = ui.smode === 'allowed' ? 'opp' : 'tot';
-    const rows = D.teams.map(t => { const val = s => { const x = agg([t[side]], s); return x != null && ui.spg && !isRate(s) ? x / Math.max(1, t.gp) : x; }; return { t, val, key: val(sortS) ?? 0 }; });
+    const rows = D.teams.filter(t => tfOk(t.id)).map(t => { const val = s => { const x = agg([t[side]], s); return x != null && ui.spg && !isRate(s) ? x / Math.max(1, t.gp) : x; }; return { t, val, key: val(sortS) ?? 0 }; });
     rows.sort((a, b) => ui.sasc ? a.key - b.key : b.key - a.key);
     n = rows.length;
     head = `<th>#</th><th class="l stk">Team</th><th>G</th>`;
@@ -590,6 +591,7 @@ function statsView() {
       ${seg('smode', [['players', 'Players'], ['team', 'Team offense'], ['allowed', 'Team allowed']], ui.smode, 'Show')}
       ${seg('spg', [['0', 'Totals'], ['1', 'Per game']], ui.spg ? '1' : '0', 'Totals or per game')}
     </div>
+    ${tfPicker()}
     <div class="tabs">${cats.map(x => `<button data-scat="${x.id}" class="${x.id === c.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     ${teamMode ? '' : `<div class="controls">${seg('sgrp', ['ALL', ...GRPS], ui.sgrp, 'Position')}
       <label class="small">Min games <select id="smin">${[1, 3, 5, 8, 10].map(m => `<option ${ui.smin === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`}
@@ -674,12 +676,13 @@ function gameCard(g, { implied } = {}) {
 
 function gamesView() {
   const wk = ui.gwk || D.meta.lastWeek;
-  const list = allGames().filter(g => g.wk === wk).sort((a, b) => a.date.localeCompare(b.date));
+  const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => a.date.localeCompare(b.date));
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
-    ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty('No games this week', 'Pick another week above.')}
+    ${tfPicker()}
+    ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? 'That team has a bye this week, or pick another week above.' : 'Pick another week above.')}
   </div></section>`;
 }
 
@@ -1195,10 +1198,43 @@ function playoffsView() {
   </div></div></section>` : ''}`;
 }
 
+/* ---------- team filter: conference, division, team ----------
+   One picker shared by Players, Stats, the fantasy lists and Games. The choice lives in the link
+   (e.g. #players?div=afc-west&team=kc) so a filtered page can be shared. */
+const TF = { div: '', team: '' };
+const tfDivs = () => [...new Set(D.teams.map(t => t.conf + ' ' + t.div))].sort();
+const tfSlug = x => x.toLowerCase().replace(/\s+/g, '-');
+function tfRead(qs) {
+  const q = new URLSearchParams(qs || ''), d = (q.get('div') || '').toLowerCase(), t = (q.get('team') || '').toUpperCase();
+  TF.div = ['afc', 'nfc'].includes(d) ? d.toUpperCase() : tfDivs().find(x => tfSlug(x) === d) || '';
+  TF.team = D.T[t] ? t : '';
+  if (TF.team && !TF.div) TF.div = D.T[TF.team].conf + ' ' + D.T[TF.team].div;
+}
+function tfWrite() {
+  const [h] = location.hash.slice(1).split('?'), q = new URLSearchParams();
+  if (TF.div) q.set('div', tfSlug(TF.div)); if (TF.team) q.set('team', TF.team.toLowerCase());
+  history.replaceState(null, '', '#' + (h || 'home') + (q.toString() ? '?' + q : ''));
+}
+// Does a team pass the filter? Picking a team narrows to that team; a division or conference to its teams.
+const tfOk = id => { const t = D.T[id]; if (!t || (!TF.div && !TF.team)) return true; if (TF.team) return id === TF.team; return TF.div.includes(' ') ? t.conf + ' ' + t.div === TF.div : t.conf === TF.div; };
+const tfOn = () => !!(TF.div || TF.team);
+function tfPicker() {
+  const conf = TF.div.split(' ')[0];
+  const chip = (attr, val, label, on, title = '') => `<button data-${attr}="${esc(val)}" class="${on ? 'on' : ''}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</button>`;
+  const divs = conf ? tfDivs().filter(d => d.startsWith(conf)) : [];
+  const teams = TF.div ? D.teams.filter(t => (TF.div.includes(' ') ? t.conf + ' ' + t.div === TF.div : t.conf === TF.div)).sort((a, b) => a.id.localeCompare(b.id)) : [];
+  return `<div class="tf" role="group" aria-label="Filter by team">
+    <div class="seg">${chip('tfdiv', '', 'All teams', !TF.div)}${chip('tfdiv', 'AFC', 'AFC', conf === 'AFC')}${chip('tfdiv', 'NFC', 'NFC', conf === 'NFC')}</div>
+    ${divs.length ? `<div class="seg">${divs.map(d => chip('tfdiv', d, d.split(' ')[1], TF.div === d, d)).join('')}</div>` : ''}
+    ${teams.length ? `<div class="seg tfteams">${teams.map(t => chip('tfteam', t.id, t.id, TF.team === t.id, t.name)).join('')}</div>` : ''}
+  </div>`;
+}
+
 /* ---------- router ---------- */
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" onclick="location.reload()">Reload</button>')}</div></section>`; }
 function route(keepScroll) {
-  const h = location.hash.slice(1) || 'home';
+  const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
+  tfRead(qs);
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
   const waits = [], ext = FB.pages.find(x => x.match(h));
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
@@ -1259,6 +1295,8 @@ $('#view').addEventListener('click', e => {
   else if (d.slunlink) slUnlink();
   else if (d.slreload) { SLD.rosters = null; SLD.err = ''; }
   else if (d.tadd) { const [k, id] = d.tadd.split(':'); const t = ui.trade ||= { a: [], b: [] }; if (!t.a.includes(id) && !t.b.includes(id)) t[k].push(id); }
+  else if (d.tfdiv !== undefined) { TF.div = d.tfdiv; TF.team = ''; tfWrite(); }
+  else if (d.tfteam) { TF.team = TF.team === d.tfteam ? '' : d.tfteam; tfWrite(); }
   else if (d.tradeRm) { const [k, id] = d.tradeRm.split(':'); ui.trade[k] = ui.trade[k].filter(x => x !== id); }
   else if (d.cmode) { cmpState().mode = d.cmode; cmpState().cat = ''; }
   else if (d.cpg) cmpState().pg = d.cpg === '1';

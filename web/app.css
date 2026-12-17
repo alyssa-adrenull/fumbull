@@ -434,3 +434,7 @@ label.grow input{width:100%}
 .wf .seg{align-items:center}.wf .seg>span{padding:0 6px}
 .wf .seg button{min-width:64px}
 @media(max-width:600px){.pobar{display:none}}
+/* team filter */
+.tf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.tf .seg button{min-height:38px;padding:6px 12px}
+.tfteams button{min-width:52px}
