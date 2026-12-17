@@ -341,4 +341,7 @@ dump("players.json", plist)
 # draft picks and combine results for player pages (skipped if those raw files are missing)
 import build_bio  # noqa: E402
 build_bio.main()
+# last meetings for each upcoming game, for the matchup previews
+import build_h2h  # noqa: E402
+build_h2h.main(SEASON)
 print(f"season {SEASON}: through week {last_week}, next week {next_week}; {len(plist)} players, {len(teams)} teams")
