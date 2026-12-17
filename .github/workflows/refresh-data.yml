@@ -26,11 +26,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Keep a copy of the current data
+        run: cp -r web/data /tmp/prev-data
       - name: Download nflverse data
         run: bash scripts/fetch_data.sh "${{ inputs.season || '2026' }}"
       - name: Build web/data
         # Keeps the committed web/data/predictions.json so locked picks stay locked.
         run: python3 scripts/build_data.py "${{ inputs.season || '2026' }}"
+      - name: Check the new data (fails the run, so nothing broken is committed)
+        run: python3 scripts/check_data.py --prev /tmp/prev-data
       - name: Commit if anything changed
         run: |
           git config user.name "fumbull-bot"

@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Sanity checks for web/data before it goes live. Exits 1 if anything looks broken.
+
+Usage: python3 scripts/check_data.py [--prev DIR]
+  --prev DIR   a copy of web/data from before the rebuild. Used to check that locked
+               picks did not change and that the season did not go backwards.
+"""
+import json, math, os, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DATA = os.path.join(ROOT, "web", "data")
+errors, notes = [], []
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError) as e:
+        errors.append(f"{os.path.relpath(path, ROOT)}: can't read ({e})")
+        return None
+
+
+def check(cond, msg):
+    if not cond:
+        errors.append(msg)
+    return cond
+
+
+def finite(x):
+    return isinstance(x, (int, float)) and math.isfinite(x)
+
+
+prev = sys.argv[sys.argv.index("--prev") + 1] if "--prev" in sys.argv else None
+
+meta = load(os.path.join(DATA, "meta.json")) or {}
+teams = load(os.path.join(DATA, "teams.json")) or []
+players = load(os.path.join(DATA, "players.json")) or []
+stats = load(os.path.join(DATA, "stats.json")) or []
+catalog = load(os.path.join(DATA, "catalog.json")) or {}
+preds = load(os.path.join(DATA, "predictions.json")) or {}
+
+last = meta.get("lastWeek", 0)
+check(isinstance(meta.get("season"), int), "meta.json: season missing")
+check(1 <= last <= 18, f"meta.json: lastWeek {last} out of range")
+check(meta.get("nextWeek", 0) >= last, "meta.json: nextWeek is before lastWeek")
+
+check(len(teams) == 32, f"teams.json: {len(teams)} teams, expected 32")
+for t in teams:
+    played = [g for g in t.get("games", []) if "res" in g]
+    check(len(t.get("games", [])) == 17, f"teams.json: {t.get('id')} has {len(t.get('games', []))} games, expected 17")
+    check(t["w"] + t["l"] + t["t"] == len(played), f"teams.json: {t['id']} record doesn't match games played")
+    check(finite(t.get("offEpa")) and finite(t.get("defEpa")), f"teams.json: {t['id']} EPA is not a number")
+
+check(len(players) >= 300, f"players.json: only {len(players)} players")
+bad = [p["name"] for p in players if not p.get("wk") or not all(finite(w.get("ppr")) for w in p["wk"])]
+check(not bad, f"players.json: bad weekly data for {bad[:5]}")
+check(len(stats) >= 1000, f"stats.json: only {len(stats)} players")
+check(len(catalog.get("keys", [])) >= 100, "catalog.json: too few stat keys")
+nkeys = len(catalog.get("keys", []))
+check(all(int(i) < nkeys for p in stats[:200] for w in p["wk"] for i in w[2]), "stats.json: stat index outside the catalog")
+
+for wk in range(1, last + 1):
+    g = load(os.path.join(DATA, "games", f"week-{wk:02d}.json"))
+    if g is not None:
+        check(len(g) >= 10, f"games/week-{wk:02d}.json: only {len(g)} games")
+        check(all(len(x.get("plays", [])) > 80 for x in g.values()), f"games/week-{wk:02d}.json: a game has too few plays")
+
+games = preds.get("games", [])
+check(len(games) >= 100, f"predictions.json: only {len(games)} picks")
+
+if prev:
+    pm = load(os.path.join(prev, "meta.json")) or {}
+    check(last >= pm.get("lastWeek", 0), f"season went backwards: week {pm.get('lastWeek')} -> {last}")
+    pp = load(os.path.join(prev, "predictions.json")) or {}
+    now = {g["gid"]: g for g in games}
+    for g in pp.get("games", []):
+        if g.get("kind") != "locked":
+            continue
+        n = now.get(g["gid"])
+        if not check(n is not None, f"locked pick {g['gid']} disappeared"):
+            continue
+        for k in ("pick", "pred", "wp", "made"):
+            check(n.get(k) == g.get(k), f"locked pick {g['gid']} changed {k}: {g.get(k)} -> {n.get(k)}")
+    notes.append(f"compared with previous data (week {pm.get('lastWeek')})")
+
+print(f"Checked season {meta.get('season')} through week {last}: {len(teams)} teams, {len(players)} fantasy players, "
+      f"{len(stats)} players with stats, {len(games)} picks. " + " ".join(notes))
+if errors:
+    print(f"\n{len(errors)} problem(s):")
+    for e in errors:
+        print(" -", e)
+    sys.exit(1)
+print("All good.")
