@@ -3,6 +3,7 @@
 For each unplayed game in raw/games.csv (nfldata), the last 8 meetings between the two franchises since 1999,
 regular season and playoffs, plus the all-time series record over that span. Old abbreviations are mapped to
 today's franchises (OAK->LV, SD->LAC, STL->LA). Used by the matchup preview pages (web/preview.js).
+Also writes web/data/po.json: this season's playoff games, for the NFL bracket (web/bracket.js).
 """
 import csv
 import json
@@ -43,9 +44,14 @@ def main(season=None):
                 rec[g[3] if g[5] > g[6] else g[4]] += 1
         out[r["game_id"]] = {"rec": rec, "n": len(games), "first": games[0][0] if games else None,
                              "last": [g[:7] for g in games[-8:][::-1]]}
+    # this season's playoff games (scheduled or played), for the bracket on #playoffs
+    po = [[r["game_type"], r["game_id"], r["gameday"], r["gametime"], fr(r["away_team"]), fr(r["home_team"]),
+           None if r["away_score"] in ("", "NA") else int(r["away_score"]), None if r["home_score"] in ("", "NA") else int(r["home_score"])]
+          for r in rows if r["season"] == season and r["game_type"] in ("WC", "DIV", "CON", "SB")]
+    json.dump(po, open(os.path.join(ROOT, "web", "data", "po.json"), "w"), separators=(",", ":"))
     dst = os.path.join(ROOT, "web", "data", "h2h.json")
     json.dump(out, open(dst, "w"), separators=(",", ":"))
-    print(f"h2h: {len(out)} upcoming games, {os.path.getsize(dst) // 1024} KB")
+    print(f"h2h: {len(po)} playoff games, {len(out)} upcoming games, {os.path.getsize(dst) // 1024} KB")
 
 
 if __name__ == "__main__":
