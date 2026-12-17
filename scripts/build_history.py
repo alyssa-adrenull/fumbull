@@ -11,6 +11,7 @@ Downloads (cached in raw/history/, not committed):
 Writes web/data/history/ (loaded lazily by web/history.js, so the home page stays small):
   seasons.json          one line per season: champion, runner-up, MVP-style leaders
   season-<year>.json    standings, playoff results and every player's season line
+  weeks-<year>.json     every week of that season: scores and top performers
   index.json            every player since 1999 for search: id, name, position, years, last team
   careers/<xx>.json     career lines, split into 64 files by player id so a career page loads ~100 KB
 
@@ -170,6 +171,43 @@ def standings(season, games):
     return teams, playoffs
 
 
+# per-week stats kept for a week's top performers (fantasy order); names as in nflverse
+WEEK_COLS = ["fantasy_points_ppr", "fantasy_points", "receptions", "completions", "attempts", "passing_yards",
+             "passing_tds", "passing_interceptions", "carries", "rushing_yards", "rushing_tds", "targets",
+             "receiving_yards", "receiving_tds", "def_sacks", "def_interceptions", "def_tackles_solo",
+             "def_tackle_assists", "fg_made", "fg_att"]
+WEEK_LEADS = ["passing_yards", "rushing_yards", "receiving_yards", "def_sacks"]
+
+
+def weeks_file(season, games, week_rows):
+    """Every week of one season: scores and top performers, for the week picker on #s-<year>."""
+    sg = [g for g in games if g["season"] == str(season) and g["result"] != ""]
+    by_wk = defaultdict(list)
+    for r in week_rows:
+        if r["player_id"] and r["player_display_name"]:
+            by_wk[int(r["week"])].append(r)
+    out = []
+    for wk in sorted({int(g["week"]) for g in sg}):
+        gs = sorted((g for g in sg if int(g["week"]) == wk), key=lambda g: (g["gameday"], g["gametime"]))
+        kind = gs[0]["game_type"]
+        rows = by_wk.get(wk, [])
+        pick = sorted(rows, key=lambda r: -num(r["fantasy_points_ppr"]))[:15]
+        for c in WEEK_LEADS:
+            pick += sorted(rows, key=lambda r: -num(r[c]))[:5]
+        seen, top = set(), []
+        for r in pick:
+            if r["player_id"] in seen:
+                continue
+            seen.add(r["player_id"])
+            top.append([r["player_id"], r["player_display_name"], r["position"], old_id(r["team"], season),
+                        old_id(r["opponent_team"], season), *[num(r.get(c)) for c in WEEK_COLS]])
+        out.append({"wk": wk, "kind": kind,
+                    "games": [{"a": g["away_team"], "h": g["home_team"], "as": int(g["away_score"]), "hs": int(g["home_score"]),
+                               "ot": g["overtime"] == "1", "day": g["gameday"], "gid": g["game_id"]} for g in gs],
+                    "top": top})
+    return {"season": season, "cols": WEEK_COLS, "weeks": out}
+
+
 def main():
     today = datetime.date.today()
     # a season runs September to February: from March on, last year's season is finished
@@ -186,6 +224,9 @@ def main():
     for season in range(first, last + 1):
         reg = fetch(f"{REL}/stats_player/stats_player_reg_{season}.csv", f"reg_{season}.csv")
         post = fetch(f"{REL}/stats_player/stats_player_post_{season}.csv", f"post_{season}.csv")
+        weekly = fetch(f"{REL}/stats_player/stats_player_week_{season}.csv", f"week_{season}.csv")
+        dump(os.path.join(OUT, f"weeks-{season}.json"), weeks_file(season, games, weekly))
+        del weekly
         teams, playoffs = standings(season, games)
         rows, post_rows = [], []
         for r in reg:

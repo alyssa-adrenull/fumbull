@@ -636,3 +636,11 @@ tr.dk-x td{opacity:.45;text-decoration:line-through}
 .dk-ph{font-size:1.1rem}.dk-you{color:var(--good)}
 .dk-recs{padding-left:20px}.dk-recs li{margin:8px 0}.dk-recs .btn{min-height:34px;padding:4px 12px;margin-left:6px}
 @media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}.dk-sheet{border:0;box-shadow:none}.dk-pl{font-size:9pt;padding:1px 0}.dk-cols{grid-template-columns:repeat(4,1fr)!important}}
+
+/* history: week by week (web/history.js) */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.hgc{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-variant-numeric:tabular-nums;font-size:14px}
+.hgc div{display:flex;justify-content:space-between;gap:8px}
+.hgc .win{font-weight:700}
+.hgc small{display:block;text-align:right}
+#hweek .weeks button{width:auto;min-width:42px;padding:0 8px}
