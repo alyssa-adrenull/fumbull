@@ -151,7 +151,7 @@ function playersView() {
     .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p><p class="mt"><a class="btn" href="#trends">Trends: who's up and down vs past seasons →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p><p class="mt pl-links"><a class="btn" href="#trends">Trends: who's up and down vs past seasons →</a> <a class="btn" href="#trivia">🏈 Daily trivia: guess the player →</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
