@@ -72,7 +72,7 @@ function scoresView() {
     ${credit()}
   </div></section>`;
 }
-const nav = on => `<div class="seg mt" role="group" aria-label="College pages">${[['college', 'Scores'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']].map(([h, l]) => `<a class="${on === h ? 'on' : ''}" href="#${h}" ${on === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+const nav = on => `<div class="seg mt" role="group" aria-label="College pages">${[['college', 'Scores'], ['college-playoff', 'Playoff'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']].map(([h, l]) => `<a class="${on === h ? 'on' : ''}" href="#${h}" ${on === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
 const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? ', live scores every 2 minutes during games' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
 
 /* ---------- leaders ---------- */
@@ -180,11 +180,50 @@ function playerView(id) {
   </div></section>`;
 }
 
+/* ---------- College Football Playoff bracket (12 teams) ----------
+   Seeds: the 12 teams in the playoff (the 8 in first-round games plus the 4 with byes, the top of the CFP
+   ranking) ordered by CFP rank, conference champions from outside the rankings last. First round 5-12, 6-11,
+   7-10, 8-9 at the higher seed; quarterfinals 1, 2, 3, 4 against those winners; semifinals 1/4 side vs 2/3 side. */
+function cfpSeeds() {
+  const r1 = C.games.filter(g => /playoff first round/i.test(g.notes || '') && g.h && g.a);
+  if (r1.length !== 4) return null;
+  const inR1 = new Set(r1.flatMap(g => [g.h, g.a])), cfp = C.meta.ranks.cfp?.teams || [];
+  const byes = cfp.filter(x => !inR1.has(x[1])).slice(0, 4).map(x => x[1]);
+  const rk = id => cfp.find(x => x[1] === id)?.[0] ?? 99;
+  return { start: r1.map(g => g.date).sort()[0], seeds: [...byes, ...inR1].sort((a, b) => rk(a) - rk(b)) };
+}
+function cfpGame(a, b, start) { return a && b ? C.games.find(g => g.date >= start && ((g.h === a && g.a === b) || (g.h === b && g.a === a))) : null; }
+function cfpView() {
+  const S = cfpSeeds();
+  const head = `<section class="hero ink"><div class="wrap"><h1>College Football Playoff</h1><p>The 12-team bracket with scores, live during games. Seeds follow the committee's final ranking.</p>${nav('college-playoff')}</div></section>`;
+  if (!S) return head + `<section class="sec"><div class="wrap">${empty('No bracket yet', 'The bracket appears here once the playoff field is set in early December.')}</div></section>`;
+  const sd = S.seeds.map((id, i) => [i + 1, id]), seedOf = id => S.seeds.indexOf(id) + 1;
+  const res = (a, b) => { const g = cfpGame(a?.[1], b?.[1], S.start); if (!g) return { g: null, w: null };
+    const L = liveOf(g), hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, done = g.done;
+    return { g, L, sc: hp != null ? { [g.h]: hp, [g.a]: ap } : null, w: done ? (g.hp > g.ap ? g.h : g.a) : null }; };
+  const box = (a, b, label) => { const r = res(a, b), g = r.g;
+    const row = s => { if (!s) return `<div class="bk-r tbd"><b></b><span>TBD</span><i></i></div>`; const [seed, id] = s, t = C.T[id];
+      return `<div class="bk-r${r.w && r.w !== id ? ' lost' : ''}${r.w === id ? ' won' : ''}"><b>${seed}</b><span><a href="#college-t-${id}">${esc(t?.school || '?')}</a> <span class="mute small">${t ? recTxt(t) : ''}</span></span><i>${r.sc ? r.sc[id] ?? '' : ''}</i></div>`; };
+    const meta = g ? `${r.L ? `<span class="live">● ${esc(liveTxt(r.L))}</span>` : g.done ? 'Final' : esc(when(g))}${g.notes ? ' · ' + esc(g.notes.replace(/^College Football Playoff /i, '').replace(/ Game$/, '')) : ''}` : esc(label);
+    return { html: `<div class="bk-m">${row(a)}${row(b)}<div class="bk-meta">${meta}</div></div>`, w: r.w ? (r.w === a?.[1] ? a : b) : null }; };
+  const r1 = [[sd[4], sd[11]], [sd[5], sd[10]], [sd[6], sd[9]], [sd[7], sd[8]]].map(([a, b]) => box(a, b, 'First round'));
+  const qf = [[sd[0], r1[3].w], [sd[1], r1[2].w], [sd[2], r1[1].w], [sd[3], r1[0].w]].map(([a, b]) => box(a, b, 'Quarterfinal'));
+  const sf = [[qf[0].w, qf[3].w], [qf[1].w, qf[2].w]].map(([a, b]) => box(a, b, 'Semifinal'));
+  const fin = box(sf[0].w, sf[1].w, 'National championship');
+  const col = (t, list) => `<div class="bk-col"><h4>${t}</h4><div class="bk-body">${list.map(x => x.html).join('')}</div></div>`;
+  return head + `<section class="sec"><div class="wrap stack"><div class="card bk"><div class="bk-cols cfp">${col('First round', r1)}${col('Quarterfinals', qf)}${col('Semifinals', sf)}${col('Final', [fin])}</div>
+    ${fin.w ? `<p class="bk-champ">🏆 ${esc(C.T[fin.w[1]]?.school || '')}</p>` : ''}
+    <p class="note">Seeds 1 to 4 have first-round byes. First-round games are at the higher seed's stadium; later rounds are bowl games. Live scores refresh every 2 minutes during games. ${credit()}</p></div>
+    <div class="card flush scroll"><h2>The field</h2><table><thead><tr><th>Seed</th><th class="l">Team</th><th class="l">Conference</th><th>Record</th><th>CFP rank</th></tr></thead><tbody>${sd.map(([s, id]) => { const t = C.T[id]; return `<tr><td>${s}</td><td class="l">${tName(id)}</td><td class="l">${esc(t?.conf || '')}</td><td>${t ? recTxt(t) : ''}</td><td>${(C.meta.ranks.cfp?.teams || []).find(x => x[1] === id)?.[0] ?? '–'}</td></tr>`; }).join('')}</tbody></table></div>
+  </div></section>`;
+}
+
 /* ---------- routes, clicks, search ---------- */
 const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
 const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);
 F.pages.push(
   { match: h => h === 'college', nav: 'college', need, view: guard(scoresView) },
+  { match: h => h === 'college-playoff', nav: 'college', need, view: guard(cfpView) },
   { match: h => h === 'college-leaders', nav: 'college', need, view: guard(leadersView) },
   { match: h => h === 'college-standings', nav: 'college', need, view: guard(standingsView) },
   { match: h => /^college-t-\d+$/.test(h), nav: 'college', need, view: guard(h => teamView(+h.slice(10))) },
