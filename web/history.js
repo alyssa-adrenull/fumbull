@@ -88,7 +88,7 @@ function seasonView(y) {
     ${leaderTable(S, y)}
     <div><h2>Standings</h2><div class="grid4">${divs.map(d => {
       const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
-      return `<div class="card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.fr)}">${esc(t.name)}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
+      return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.fr)}" title="${esc(t.name)}">${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
     }).join('')}</div></div>
     ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
   </div></section>`;

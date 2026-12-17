@@ -89,6 +89,8 @@ const injPill = p => { const s = injState(p); return s ? ` <span class="pill ${s
 const star = p => `<button class="btn ${follow.has(p.id) ? 'on' : ''}" data-follow="${esc(p.id)}" aria-pressed="${follow.has(p.id)}">${follow.has(p.id) ? '★ Following' : '☆ Follow'}</button>`;
 // Segmented control: one button per value, sending data-<key>.
 const seg = (key, vals, cur, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${vals.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x === 'ALL' ? 'All' : x]; return `<button data-${key}="${esc(v)}" class="${String(cur) === String(v) ? 'on' : ''}" aria-pressed="${String(cur) === String(v)}">${esc(l)}</button>`; }).join('')}</div>`;
+// Team nickname for tight tables: "New York Giants" -> "Giants".
+const nick = name => /Football Team$/.test(name) ? 'Football Team' : name.split(' ').pop();
 const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
 const matchTxt = g => g ? `${g.home ? 'vs' : '@'} ${esc(g.opp)}` : 'Bye';
 const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
@@ -263,7 +265,7 @@ function teamsView() {
     <div class="card chart-card"><svg class="scatter" id="scatter" role="img" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
   <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2><a class="more" href="#playoffs">Playoff odds and simulator →</a></div><div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
-    return `<div class="card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.id)}" title="${esc(t.name)}">${esc(nick(t.name))}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
   }).join('')}</div></div></section>`;
 }
 

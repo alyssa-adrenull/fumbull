@@ -124,7 +124,19 @@ button,select,input{font:inherit;color:inherit}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--gap);align-items:start}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap);align-items:start}
-.stand td:first-child{white-space:normal}.stand th,.stand td{padding-left:6px;padding-right:6px}
+/* Division standings: nickname on one line, fixed number columns so nothing spills out of the card. */
+.stand{table-layout:fixed;font-size:14px}
+.stand th,.stand td{padding-left:5px;padding-right:0}
+.stand th:first-child,.stand td:first-child{padding-left:0}
+.stand th:last-child,.stand td:last-child{padding-right:0}
+.stand td:first-child{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.stand td:first-child a{text-decoration:none}.stand td:first-child a:hover{text-decoration:underline}
+.stand th:nth-child(2){width:50px}.stand th:nth-child(3){width:46px}.stand th:nth-child(4){width:54px}
+.card.stand-card{padding-left:16px;padding-right:16px}
+.stand td:nth-child(2){font-variant-numeric:normal}
+.stand th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.stand th:not(:first-child),.stand td:not(:first-child){padding-left:10px}
+.stand td:first-child .small{white-space:normal;font-weight:400}
 .grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:16px;align-items:start}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .head h2{margin:0}
@@ -178,6 +190,7 @@ td.wrapc{white-space:normal;min-width:260px;max-width:620px}
   tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}
   .card.flush{padding-left:10px;padding-right:10px}
   .card.flush>h2,.card.flush>.note,.card.flush>.head{padding:0 6px}
+  .card.flush .tabs{margin-left:-10px;margin-right:-10px;padding:0 10px 2px}
 }
 
 /* ---------- controls ---------- */
@@ -210,7 +223,7 @@ td.wrapc{white-space:normal;min-width:260px;max-width:620px}
 .weeks button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
 .weeks button:hover{border-color:var(--ink)}
 .weeks button.next{border-color:var(--amber)}
-.weeks button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.weeks button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 @media(max-width:700px){
   .tabs,.weeks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:0 16px 2px}
   .card .tabs{margin-left:-16px;margin-right:-16px}
