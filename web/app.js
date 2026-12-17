@@ -979,6 +979,26 @@ $('#view').addEventListener('input', e => {
   clearTimeout(qt);
   qt = setTimeout(() => { ui.q = e.target.value; route(true); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 150);
 });
+/* ---------- colour theme: match system (default), light or dark ---------- */
+const THEME_ICON = {
+  auto: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  light: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>'
+};
+const THEME_TXT = { auto: 'match system', light: 'light', dark: 'dark' };
+function setTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else { delete document.documentElement.dataset.theme; t = 'auto'; }
+  store.set('theme', t === 'auto' ? null : t);
+  const b = $('#theme'); if (!b) return;
+  const next = { auto: 'light', light: 'dark', dark: 'auto' }[t];
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${THEME_ICON[t]}</svg>`;
+  b.setAttribute('aria-label', `Colour theme: ${THEME_TXT[t]}. Switch to ${THEME_TXT[next]}`);
+  b.title = `Theme: ${THEME_TXT[t]}`;
+  b.dataset.next = next;
+}
+setTheme(store.get('theme', 'auto'));
+$('#theme')?.addEventListener('click', e => setTheme(e.currentTarget.dataset.next));
+
 const tip = $('#tip');
 addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; });
 addEventListener('pointermove', e => { if (!tip.hidden) { tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } });

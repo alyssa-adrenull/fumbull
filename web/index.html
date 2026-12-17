@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Fumbull is an NFL statistics web app built on open play-by-play data. Fans search any player or team, get alerts on followed players, see splits and rest-of-season schedules, compare two players or teams head to head, follow each game's drive chart, win probability and play by play, check Fumbull's picks and their track record, search players and teams, read every tracked stat from targets and catches to tackles and punts, weekly fantasy points, usage and EPA, compare matchups, and get start or sit calls, waiver risers and injury news. It looks like a sports stats site in rust, amber and ink, similar to a fantasy football companion or team stats dashboard.">
 <meta name="description" content="Free NFL stats, advanced analytics and fantasy tools: every player and team stat, game centre with win probability, start or sit, waiver risers and weekly picks.">
 <meta name="theme-color" content="#16181D">
+<script>try{var t=JSON.parse(localStorage.getItem('fumbull.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -29,7 +30,7 @@
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="mark" href="#home" aria-label="Fumbull home">fumbu<span>ll</span></a>
+    <a class="mark" href="#home" aria-label="Fumbull home"><img class="logo" src="icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
     <nav class="nav" aria-label="Main">
       <a href="#home" data-nav="home">Home <span id="alert-badge" class="nbadge" hidden></span></a>
       <a href="#games" data-nav="games">Games</a>
@@ -44,6 +45,7 @@
       <button class="sbtn" id="sbtn" type="button" aria-label="Search players and teams" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <div class="search"><input id="search" type="search" placeholder="Search players, teams" aria-label="Search players and teams" autocomplete="off"><div id="sresults" class="sres" role="listbox" hidden></div></div>
       <a class="support-badge" href="#support" data-support aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
+      <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
       <label class="fmt" title="Fantasy scoring"><span class="lbl">Scoring</span>
         <select id="fmt" aria-label="Fantasy scoring">
           <option value="ppr">PPR</option>
@@ -60,7 +62,7 @@
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="mark" href="#home">fumbu<span>ll</span></a>
+      <a class="mark" href="#home"><img class="logo" src="icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics and fantasy tools. <span id="built"></span></p>
     </div>
     <div>
