@@ -60,7 +60,7 @@ function historyView() {
       <p class="mute small sub">Regular season only, from nflverse play-by-play. Careers that started before ${S.first} only count from ${S.first}.</p>
       <div class="tabs">${Object.entries(ALLTIME).map(([k, l]) => `<button data-hcat="${k}" class="${hui.hcat === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="scroll"><table><thead><tr><th>#</th><th class="l">Player</th><th>Pos</th><th>${esc(ALLTIME[hui.hcat])}</th></tr></thead><tbody>
-      ${at.map((r, i) => `<tr><td>${i + 1}</td><td class="l"><a href="#c-${esc(r[0])}">${esc(r[1])}</a></td><td>${esc(r[2])}</td><td><b>${show([0, 0, hui.hcat === 'fantasy_points_ppr' || hui.hcat === 'def_sacks' ? 1 : 0], r[3])}</b></td></tr>`).join('')}</tbody></table></div></div>
+      ${at.map((r, i) => `<tr><td>${i + 1}</td><td class="l"><a href="#c-${esc(r[0])}">${F.nm(r[1])}</a></td><td>${esc(r[2])}</td><td><b>${show([0, 0, hui.hcat === 'fantasy_points_ppr' || hui.hcat === 'def_sacks' ? 1 : 0], r[3])}</b></td></tr>`).join('')}</tbody></table></div></div>
     <p class="note">History data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> season stats and <a href="https://github.com/nflverse/nfldata">nfldata</a> results. Built ${esc(S.built)}.</p>
   </div></section>`;
 }
@@ -123,7 +123,7 @@ function weekCard(y) {
     <div class="hgrid">${cur.games.map(game).join('')}</div>
     ${top.length ? `<h3 class="mt">Top performers</h3>
     <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th class="l">Game</th><th>${esc(F.FMT[F.fmt])}</th><th class="l">Line</th></tr></thead><tbody>
-    ${top.map((x, k) => `<tr><td>${k + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${esc(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td class="l nw">${tl(x.r[3])} vs ${tl(x.r[4])}</td><td><b>${f1(x.p)}</b></td><td class="l small">${esc(statLine(x.v))}</td></tr>`).join('')}</tbody></table></div>
+    ${top.map((x, k) => `<tr><td>${k + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${F.nm(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td class="l nw">${tl(x.r[3])} vs ${tl(x.r[4])}</td><td><b>${f1(x.p)}</b></td><td class="l small">${esc(statLine(x.v))}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">Fantasy points in ${esc(F.FMT[F.fmt])} scoring, set in the top bar. Players are taken from each week's fantasy leaders and yardage and sack leaders.</p>` : ''}
   </div>`;
 }
@@ -140,7 +140,7 @@ function leaderTable(S, y) {
     <div class="tabs">${CATS.map(c => `<button data-hscat="${c[0]}" class="${c === cat ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>
     <div class="controls">${F.seg('hspos', ['ALL', 'QB', 'RB', 'WR', 'TE', ['DEF', 'Defense'], 'K', 'P'], hui.spos, 'Position')}${F.seg('hspost', [['0', 'Regular season'], ['1', 'Playoffs']], hui.spost ? '1' : '0', 'Season part')}</div>
     <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>G</th>${cat[2].map((c, i) => `<th><button data-hssort="${i}" class="${i === si ? 'on' : ''}">${esc(c[0])}</button></th>`).join('')}</tr></thead>
-    <tbody>${list.slice(0, 100).map((x, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${esc(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td>${tl(x.r[3])}</td><td>${x.v.games}</td>${cat[2].map(c => `<td>${esc(show(c, val(c, x.v)))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${5 + cat[2].length}" class="empty">No players here.</td></tr>`}</tbody></table></div>
+    <tbody>${list.slice(0, 100).map((x, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${F.nm(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td>${tl(x.r[3])}</td><td>${x.v.games}</td>${cat[2].map(c => `<td>${esc(show(c, val(c, x.v)))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${5 + cat[2].length}" class="empty">No players here.</td></tr>`}</tbody></table></div>
     <p class="note">Top 100. ${hui.scat === 'fantasy' ? `${F.FMT[F.fmt]} scoring, set in the top bar. ` : ''}Click a column to sort. Team is the player's last team that season.</p></div>`;
 }
 

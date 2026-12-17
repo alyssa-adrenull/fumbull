@@ -109,7 +109,7 @@ function leadersView() {
     <div class="tabs">${Object.keys(C.players.cats).map(c => `<button data-cflcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
     <div class="controls">${confSel}${F.seg('cflpos', groups, cu.lpos, 'Position')}</div>
     <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}" aria-sort="${c[4] === sortKey ? (asc ? 'ascending' : 'descending') : 'none'}" title="Sort by ${esc(c[0])}">${esc(c[0])}${c[4] === sortKey ? (asc ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#college-p-${esc(r.p[0])}">${esc(r.p[1])}</a></td><td class="l">${tName(r.p[3])}</td><td>${esc(r.p[2])}</td>${cols.map(c => `<td class="${c[4] === sortKey ? 'b' : ''}">${show(c, r.v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 4}" class="mute">No players match.</td></tr>`}</tbody></table></div>
+    <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#college-p-${esc(r.p[0])}">${F.nm(r.p[1])}</a></td><td class="l">${tName(r.p[3])}</td><td>${esc(r.p[2])}</td>${cols.map(c => `<td class="${c[4] === sortKey ? 'b' : ''}">${show(c, r.v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 4}" class="mute">No players match.</td></tr>`}</tbody></table></div>
     ${credit()}
   </div></section>`;
 }
@@ -149,7 +149,7 @@ function teamView(id) {
   const keys = cat ? C.players.cats[cat] : [];
   const tbl = cat ? `<div class="tabs">${cats.map(c => `<button data-cftcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
     <div class="scroll"><table><thead><tr><th class="l stk">Player</th><th>Pos</th>${keys.map(k => `<th>${esc(ST_L[k] || k)}</th>`).join('')}</tr></thead><tbody>
-    ${roster.filter(p => p[4][cat]).sort((a, b) => (statObj(b, cat)[MAIN[cat]] || 0) - (statObj(a, cat)[MAIN[cat]] || 0)).map(p => `<tr><td class="l stk"><a href="#college-p-${esc(p[0])}">${esc(p[1])}</a></td><td>${esc(p[2])}</td>${p[4][cat].map(v => `<td>${v ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+    ${roster.filter(p => p[4][cat]).sort((a, b) => (statObj(b, cat)[MAIN[cat]] || 0) - (statObj(a, cat)[MAIN[cat]] || 0)).map(p => `<tr><td class="l stk"><a href="#college-p-${esc(p[0])}">${F.nm(p[1])}</a></td><td>${esc(p[2])}</td>${p[4][cat].map(v => `<td>${v ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const alumni = F.SX ? F.SX.players.filter(p => p.college && sameSchool(t.school, p.college) && p.wk.length) : null;
   return `<section class="hero"><div class="wrap"><a class="crumb" href="#college-standings">← College standings</a>
     <div class="ph"><div class="avatar tm" aria-hidden="true" style="${t.color ? `background:${esc(t.color)};color:#fff` : ''}">${esc(t.abbr || t.school.slice(0, 3))}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>

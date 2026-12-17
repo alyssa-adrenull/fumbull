@@ -68,7 +68,7 @@ const opts = () => byLabelMap ||= new Map(T.index.players.filter(r => ['QB', 'RB
 function cmp(g, t) {
   const arrow = (a, b, unit) => a === b ? '<span class="good">✓</span>' : `<span class="bad">${a < b ? '↑' : '↓'}</span> <span class="mute small">${a < b ? 'later' : 'earlier'}${unit || ''}</span>`;
   const more = (a, b) => Math.abs(a - b) < 1 ? '<span class="good">✓</span>' : `<span class="bad">${a < b ? '↑ more' : '↓ fewer'}</span>`;
-  return `<tr class="${g[0] === t[0] ? 'me' : ''}"><td class="l"><b>${esc(g[1])}</b></td><td>${g[2] === t[2] ? '<span class="good">✓</span>' : `<span class="bad">✗</span> ${esc(g[2])}`}</td><td>${g[3]} ${arrow(g[3], t[3])}</td><td>${g[4]} ${arrow(g[4], t[4])}</td><td>${esc(g[5])} ${g[5] === t[5] ? '<span class="good">✓</span>' : '<span class="bad">✗</span>'}</td><td>${n0(g[6])} ${more(g[6], t[6])}</td></tr>`;
+  return `<tr class="${g[0] === t[0] ? 'me' : ''}"><td class="l"><b>${F.nm(g[1])}</b></td><td>${g[2] === t[2] ? '<span class="good">✓</span>' : `<span class="bad">✗</span> ${esc(g[2])}`}</td><td>${g[3]} ${arrow(g[3], t[3])}</td><td>${g[4]} ${arrow(g[4], t[4])}</td><td>${esc(g[5])} ${g[5] === t[5] ? '<span class="good">✓</span>' : '<span class="bad">✗</span>'}</td><td>${n0(g[6])} ${more(g[6], t[6])}</td></tr>`;
 }
 const squares = (st, t) => st.g.map(id => id === t[0] ? '🟩' : '⬛').join('');
 

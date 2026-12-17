@@ -718,3 +718,6 @@ svg.flow text{font-size:12px;fill:var(--mute)}
 table.ms td{white-space:normal}
 table.trd td.l{white-space:normal}table.trd td:last-child{width:1%;padding-right:0}
 table.trd .nw{white-space:nowrap}
+/* Short player names in table cells on phones ("J. Allen"), full names elsewhere */
+.ns{display:none}
+@media(max-width:600px){td .nf{display:none}td .ns{display:inline}}

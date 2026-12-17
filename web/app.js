@@ -83,7 +83,11 @@ function seasonLine(p) {
 }
 
 /* ---------- small renderers ---------- */
-const pLink = p => `<a href="#p-${esc(p.id)}">${esc(p.name)}</a>`;
+// Player names: full everywhere, but table cells on phones show "J. Allen" (CSS swaps .nf/.ns under 600px).
+const shortName = n => { const w = String(n || '').trim().split(/\s+/); return w.length < 2 || / D\/ST$/.test(n) ? n : `${w[0][0]}. ${w.slice(1).join(' ')}`; };
+const nm = n => { const s = shortName(n); return s === n ? esc(n) : `<span class="nf">${esc(n)}</span><span class="ns" aria-hidden="true">${esc(s)}</span>`; };
+const pName = nm;
+const pLink = p => `<a href="#p-${esc(p.id)}">${p.pos === 'DEF' ? esc(p.name) : nm(p.name)}</a>`;
 const tLink = id => `<a href="#t-${esc(id)}">${esc(id)}</a>`;
 const injPill = p => { const s = injState(p); return s ? ` <span class="pill ${s.cls}" title="${esc(s.note || '')}">${esc(s.label)}</span>` : ''; };
 const star = p => `<button class="btn ${follow.has(p.id) ? 'on' : ''}" data-follow="${esc(p.id)}" aria-pressed="${follow.has(p.id)}">${follow.has(p.id) ? '★ Following' : '☆ Follow'}</button>`;
@@ -636,7 +640,7 @@ function statsView() {
       missed = SX.players.filter(p => nameHit(p.name) && !hits.some(r => r.p === p)).slice(0, 5);
     }
     head = `<th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>G</th>`;
-    body = (sq ? hits : rows.slice(0, 100)).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#p-${esc(r.p.id)}">${esc(r.p.name)}</a></td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
+    body = (sq ? hits : rows.slice(0, 100)).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#p-${esc(r.p.id)}">${nm(r.p.name)}</a></td><td>${esc(r.p.pos)}</td><td>${tLink(r.p.team)}</td><td>${r.g}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   } else {
     const side = ui.smode === 'allowed' ? 'opp' : 'tot';
     const rows = D.teams.filter(t => tfOk(t.id)).map(t => { const val = s => { const x = agg([t[side]], s); return x != null && ui.spg && !isRate(s) ? x / Math.max(1, t.gp) : x; }; return { t, val, key: val(sortS) ?? 0 }; });
@@ -687,7 +691,7 @@ const livePts = s => { const v = k => s[k] || 0, ppr = { ppr: 1, half: 0.5, std:
 const liveOfPlayer = id => liveRows().find(r => r.id === id);
 function liveBox(L, A, H) {
   if (!L.box?.length) return '';
-  const nm = r => r.id && D.P[r.id] ? pLink(D.P[r.id]) : r.id ? `<a href="#p-${esc(r.id)}">${esc(r.n)}</a>` : esc(r.n);
+  const nm = r => r.id && D.P[r.id] ? pLink(D.P[r.id]) : r.id ? `<a href="#p-${esc(r.id)}">${pName(r.n)}</a>` : esc(r.n);
   const sec = (title, has, cols, sort) => {
     const rows = L.box.filter(r => has(r.s)).sort((a, b) => sort(b.s) - sort(a.s));
     if (!rows.length) return '';
@@ -1234,7 +1238,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; },
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   matchTxt, POS, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   slEnsure: () => { if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
