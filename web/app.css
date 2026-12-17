@@ -187,8 +187,6 @@ td.wrapc{white-space:normal;min-width:260px;max-width:620px}
 .card.flush{padding-bottom:12px}
 @media(max-width:600px){
   table{font-size:14px}th,td{padding:8px 7px}
-  .scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
-  tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}
   .card.flush{padding-left:10px;padding-right:10px}
   .card.flush>h2,.card.flush>.note,.card.flush>.head{padding:0 6px}
   .card.flush .tabs{margin-left:-10px;margin-right:-10px;padding:0 10px 2px}
@@ -724,3 +722,8 @@ table.trd .nw{white-space:nowrap}
 /* Pinned table header copy (web/stickyhead.js) */
 .sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
 .sth table{margin:0}.sth th{background:var(--card)}
+/* Keep the name column in view when a wide table scrolls sideways (all screen sizes). Once the box is scrolled
+   sideways (.scrolled, set by stickyhead.js), a ::before strip covers the card's left padding so scrolled columns don't peek out beside the name. */
+.scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
+.scroll.scrolled .stk::before{content:"";position:absolute;top:0;bottom:-1px;left:-24px;width:24px;background:inherit}
+tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk{background:color-mix(in srgb,var(--amber) 14%,var(--card))}

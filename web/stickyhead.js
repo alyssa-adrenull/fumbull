@@ -35,10 +35,14 @@ function update() {
   const w = cur.wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
   cur.c.style.marginLeft = (cur.wrap === t ? 0 : tr.left - w.left + cur.wrap.scrollLeft) + 'px';
   box.style.top = t0 + 'px'; box.style.left = w.left + 'px'; box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
-  box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0;
+  box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
 }
 const queue = () => { raf ||= requestAnimationFrame(update); };
-addEventListener('scroll', queue, { passive: true, capture: true }); // capture also catches sideways scrolls inside .scroll boxes
+addEventListener('scroll', e => { // capture also catches sideways scrolls inside .scroll boxes
+  const s = e.target;
+  if (s.classList?.contains('scroll')) s.classList.toggle('scrolled', s.scrollLeft > 0);
+  queue();
+}, { passive: true, capture: true });
 addEventListener('resize', () => { cur = null; queue(); });
 addEventListener('hashchange', () => { cur = null; box.hidden = true; });
 new MutationObserver(() => { cur = null; queue(); }).observe(document.getElementById('view'), { childList: true, subtree: true });
