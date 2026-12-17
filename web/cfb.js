@@ -6,7 +6,7 @@
 const F = window.Fumbull;
 const { esc, f1, empty } = F;
 const C = { meta: null, teams: null, T: {}, games: null, players: null, P: {}, live: null, busy: null };
-const cu = { wk: null, conf: 'top', lcat: 'passing', lconf: '', lpos: 'ALL', lsort: null, tcat: '' };
+const cu = { wk: null, conf: 'top', lcat: 'passing', lconf: '', lpos: 'ALL', lsort: null, lasc: false, tcat: '' };
 const get = n => fetch('data/cfb/' + n, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); });
 const load = () => C.busy ||= Promise.all([get('meta.json'), get('teams.json'), get('games.json')]).then(([m, t, g]) => {
   C.meta = m; C.teams = t; C.games = g; for (const x of t) C.T[x.id] = x;
@@ -98,15 +98,17 @@ function leadersView() {
   const groups = ['ALL', 'QB', 'RB', 'WR', 'TE', 'DL', 'LB', 'DB', 'K', 'P'];
   let rows = C.players.players.filter(p => p[4][cat] && (!cu.lconf || C.T[p[3]]?.conf === cu.lconf) && (cu.lpos === 'ALL' || posGroup(p[2]) === cu.lpos))
     .map(p => ({ p, v: statObj(p, cat) })).filter(r => !sc[3] || sc[3](r.v));
-  rows.sort((a, b) => (sc[1](b.v) ?? -1e9) - (sc[1](a.v) ?? -1e9));
+  const asc = cu.lasc && sortKey === cu.lsort; // click the same column again to flip; players without a value stay at the bottom
+  rows = rows.filter(r => !asc || sc[1](r.v) != null);
+  rows.sort((a, b) => asc ? (sc[1](a.v) ?? 1e9) - (sc[1](b.v) ?? 1e9) : (sc[1](b.v) ?? -1e9) - (sc[1](a.v) ?? -1e9));
   rows = rows.slice(0, 100);
   const show = (c, v) => { const x = c[1](v); return x == null ? '–' : c[2] ? (+x).toFixed(c[2]) : Math.round(x).toLocaleString(); };
   const confSel = `<label class="tfpick"><select id="cf-lconf" aria-label="Conference"><option value="">All FBS</option>${confs().map(c => `<option ${cu.lconf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
-  return `<section class="hero ink"><div class="wrap"><h1>College stat leaders</h1><p>The top 100 FBS players in each category for ${C.meta.season}, regular season and bowls. Click a column to sort; rates need a minimum number of attempts.</p>${nav('college-leaders')}</div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>College stat leaders</h1><p>The top 100 FBS players in each category for ${C.meta.season}, regular season and bowls. Click a column to sort, and click it again to flip the order; rates need a minimum number of attempts.</p>${nav('college-leaders')}</div></section>
   <section class="sec"><div class="wrap stack">
     <div class="tabs">${Object.keys(C.players.cats).map(c => `<button data-cflcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
     <div class="controls">${confSel}${F.seg('cflpos', groups, cu.lpos, 'Position')}</div>
-    <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}">${esc(c[0])}</button></th>`).join('')}</tr></thead>
+    <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}" aria-sort="${c[4] === sortKey ? (asc ? 'ascending' : 'descending') : 'none'}" title="Sort by ${esc(c[0])}">${esc(c[0])}${c[4] === sortKey ? (asc ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#college-p-${esc(r.p[0])}">${esc(r.p[1])}</a></td><td class="l">${tName(r.p[3])}</td><td>${esc(r.p[2])}</td>${cols.map(c => `<td class="${c[4] === sortKey ? 'b' : ''}">${show(c, r.v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 4}" class="mute">No players match.</td></tr>`}</tbody></table></div>
     ${credit()}
   </div></section>`;
@@ -235,8 +237,8 @@ document.querySelector('#view').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.cfwk) cu.wk = d.cfwk;
-  else if (d.cflcat) { cu.lcat = d.cflcat; cu.lsort = null; }
-  else if (d.cflsort) cu.lsort = d.cflsort;
+  else if (d.cflcat) { cu.lcat = d.cflcat; cu.lsort = null; cu.lasc = false; }
+  else if (d.cflsort) { const cur = cu.lsort || MAIN[cu.lcat]; cu.lasc = d.cflsort === cur ? !cu.lasc : false; cu.lsort = d.cflsort; }
   else if (d.cflpos) cu.lpos = d.cflpos;
   else if (d.cftcat) cu.tcat = d.cftcat;
   else return;
