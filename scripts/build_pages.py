@@ -336,8 +336,9 @@ def main():
     # [data-team] items that don't match; without JavaScript the full list still shows.
     tf_teams = json.dumps([[t["id"], t["name"], t["conf"], t["div"]] for t in teams], separators=(",", ":"))
 
-    def tf_bar(unit):
-        return (f'<div class="tf" id="tf" role="group" aria-label="Filter by team" data-unit="{unit}" data-teams="{e(tf_teams)}"></div>'
+    def tf_bar(unit, pos=None):
+        pa = f' data-pos="{e(json.dumps(pos, separators=(",", ":")))}"' if pos else ""
+        return (f'<div class="tf" id="tf" role="group" aria-label="Filter by team" data-unit="{unit}" data-teams="{e(tf_teams)}"{pa}></div>'
                 '<p class="mute small" id="tf-count" aria-live="polite"></p><script src="/tf.js" defer></script>')
     divs = defaultdict(list)
     for t in teams:
@@ -354,8 +355,8 @@ def main():
         f'<section class="hero ink"><div class="wrap"><h1>NFL teams</h1><p>All 32 teams, {season} season through week {last}.</p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>'))
     plist = "".join(
-        f'<div class="card" data-team="{t["id"]}" data-count="{len(roster.get(t["id"], []))}"><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
-        + "".join(f'<li><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
+        f'<div class="card" data-tfbox><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
+        + "".join(f'<li data-team="{t["id"]}" data-pos="{e(p["grp"])}" data-count="1"><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
                   for p in sorted(roster.get(t["id"], []), key=lambda x: (order.index(x["grp"]) if x["grp"] in order else 99, x["name"])))
         + "</ul></div>" for t in sorted(teams, key=lambda x: x["name"]))
     (WEB / "players").mkdir(exist_ok=True)
@@ -364,7 +365,7 @@ def main():
         f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking and fantasy points.",
         "/players/",
         f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p></div></section>'
-        f'<section class="sec"><div class="wrap">{tf_bar("players")}<div class="grid-dir">{plist}</div></div></section>'))
+        f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>'))
 
     built = meta.get("built", "")[:10]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
