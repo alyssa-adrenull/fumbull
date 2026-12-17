@@ -103,6 +103,8 @@ All NFL data comes from the [nflverse](https://github.com/nflverse) project. Hug
 
 - [nflverse-data](https://github.com/nflverse/nflverse-data): play-by-play, weekly player and team stats, snap counts, injury reports and player info. nflverse data is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe: schedule, results and betting lines.
+- nflverse weekly rosters: Sleeper player ids, used to match a connected Sleeper league's rosters.
+- [Sleeper](https://docs.sleeper.com/): league sync in the fantasy hub. Visitors' browsers call Sleeper's free public API directly; Fumbull stores nothing on a server.
 - [BALLDONTLIE](https://www.balldontlie.io): live scores during games (fumbull.com only).
 - FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
 
