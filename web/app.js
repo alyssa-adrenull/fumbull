@@ -613,6 +613,40 @@ function teamStatBlock(t) {
   </div>`;
 }
 
+/* Saved views for Stats: name a combination of category, sort, totals/per game, players/teams, position,
+   min games and team filter, and get it back in one click. Kept in this browser's local storage only
+   (fumbull.statviews, no cookies, never sent anywhere). The starred view opens when you come to Stats
+   with no filters in the link. "Clear saved views" deletes them all. */
+const SV_KEYS = ['scat', 'ssort', 'sasc', 'spg', 'smode', 'sgrp', 'smin'];
+let svViews = store.get('statviews', []), svArm = false, svDone = false;
+const svSave = () => store.set('statviews', svViews);
+const svNow = () => ({ ...Object.fromEntries(SV_KEYS.map(k => [k, ui[k]])), div: TF.div, team: TF.team });
+const svSame = (a, b) => [...SV_KEYS, 'div', 'team'].every(k => (a[k] ?? '') === (b[k] ?? ''));
+function svName(v) {
+  const c = SX.cats.find(x => x.id === v.scat) || SX.cats[0], st = c.stats.find(x => x.k === v.ssort) || c.stats.find(x => !x.t);
+  return [c.label, st ? st.l + (v.sasc ? ' (low first)' : '') : '', v.smode === 'players' ? (v.sgrp !== 'ALL' ? v.sgrp : '') : v.smode === 'allowed' ? 'Team allowed' : 'Team offense',
+    v.spg ? 'Per game' : '', v.smode === 'players' && v.smin > 1 ? `${v.smin}+ games` : '', v.team || v.div].filter(Boolean).join(' · ');
+}
+function svApply(v) {
+  for (const k of SV_KEYS) if (k in v) ui[k] = v[k];
+  TF.div = v.div || ''; TF.team = v.team || ''; TF.q = '';
+  tfWrite(); route(true);
+}
+// first visit to Stats in this page load: open the starred view, unless the link already says what to show
+function svOpenDefault(qs) {
+  if (svDone) return; svDone = true;
+  const d = svViews.find(v => v.def);
+  if (d && !qs) { for (const k of SV_KEYS) if (k in d.s) ui[k] = d.s[k]; TF.div = d.s.div || ''; TF.team = d.s.team || ''; tfWrite(); }
+}
+function svBar() {
+  const now = svNow(), cur = svViews.findIndex(v => svSame(v.s, now));
+  const chips = svViews.map((v, i) => `<span class="sv-chip${i === cur ? ' on' : ''}"><button class="sv-go" data-svgo="${i}" aria-pressed="${i === cur}" title="Open this view">${esc(v.n)}</button><button class="sv-ic" data-svdef="${i}" aria-pressed="${!!v.def}" title="${v.def ? 'Opens when you come to Stats (click to stop)' : 'Open this view whenever you come to Stats'}" aria-label="${v.def ? 'Stop opening' : 'Open'} ${esc(v.n)} by default">${v.def ? '★' : '☆'}</button><button class="sv-ic" data-svdel="${i}" title="Delete this view" aria-label="Delete ${esc(v.n)}">×</button></span>`).join('');
+  return `<div class="sv"><span class="sv-l">Saved views</span>${chips || '<span class="mute small">None yet. Set up the table the way you like it, then save it here.</span>'}
+    ${cur < 0 ? `<button class="btn ghost sv-add" data-svadd>＋ Save this view</button>` : ''}
+    ${svViews.length ? `<button class="btn ghost sv-clear" data-svclear>${svArm ? 'Click again to delete all saved views' : 'Clear saved views'}</button>` : ''}
+    <span class="sv-n mute small">Saved in this browser only, no cookies. ☆ makes a view open by default.</span></div>`;
+}
+
 function statsView() {
   const cats = SX.cats;
   const c = cats.find(c => c.id === ui.scat) || cats[0];
@@ -658,6 +692,7 @@ function statsView() {
       ${seg('spg', [['0', 'Totals'], ['1', 'Per game']], ui.spg ? '1' : '0', 'Totals or per game')}
     </div>
     ${tfPicker()}
+    ${svBar()}
     <label class="tfsearch"><span class="vh">Find a ${teamMode ? 'team' : 'player'}</span><input id="sq" type="search" value="${esc(TF.q)}" placeholder="Find a ${teamMode ? 'team' : 'player'} by name" autocomplete="off" aria-describedby="sq-n"></label>
     <div class="tabs">${cats.map(x => `<button data-scat="${x.id}" class="${x.id === c.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     ${teamMode ? '' : `<div class="controls">${seg('sgrp', ['ALL', ...GRPS], ui.sgrp, 'Position')}
@@ -1587,6 +1622,7 @@ function route(keepScroll) {
   const waits = [], ext = FB.pages.find(x => x.match(h));
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
+  if (h === 'stats' && SX && !svDone) { svOpenDefault(qs); return route(keepScroll); }
   if ((h === 'picks' || h === 'playoffs' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
   if (h === 'trends' && !TR) waits.push(trLoad());
@@ -1682,6 +1718,17 @@ $('#view').addEventListener('input', e => {
   sqt = setTimeout(() => { TF.q = e.target.value.slice(0, 60); tfWrite(); route(true); const q = $('#sq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 150);
 });
 $('#view').addEventListener('click', e => { if (e.target.closest('[data-sqclear]')) { TF.q = ''; tfWrite(); route(true); } });
+$('#view').addEventListener('click', e => {
+  const b = e.target.closest('[data-svgo],[data-svdef],[data-svdel],[data-svadd],[data-svclear]'); if (!b) return;
+  const d = b.dataset, i = +(d.svgo ?? d.svdef ?? d.svdel ?? -1);
+  if (!('svclear' in d)) svArm = false;
+  if (d.svgo != null) return svApply(svViews[i].s);
+  if (d.svadd != null) { const s = svNow(); svViews.push({ n: svName(s), s, def: !svViews.length }); }
+  else if (d.svdef != null) { const on = !svViews[i].def; svViews.forEach(v => { v.def = false; }); svViews[i].def = on; }
+  else if (d.svdel != null) svViews.splice(i, 1);
+  else if (d.svclear != null) { if (!svArm) { svArm = true; route(true); return; } svArm = false; svViews = []; store.set('statviews', []); try { localStorage.removeItem('fumbull.statviews'); } catch {} route(true); return; }
+  svSave(); route(true);
+});
 $('#view').addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   clearTimeout(qt);
