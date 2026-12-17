@@ -578,3 +578,15 @@ button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;te
 .pv-angles{margin:0;padding-left:20px}.pv-angles li{margin:6px 0}
 .pill.good{background:color-mix(in srgb,#2E7D4F 18%,transparent);color:inherit}
 .pv-k{margin:6px 0 4px;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.pv-recs{margin:4px 0;font-weight:600;opacity:.85}
+/* draft kit (draftkit.js) */
+tr.dk-x td{opacity:.45;text-decoration:line-through}
+.dk-t{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:6px;font-weight:800;font-size:.8rem;color:#fff;background:#0A8AA0}
+.dk-t.t2{background:#1E6C7B}.dk-t.t3{background:#7448A8}.dk-t.t4{background:#B86E00}.dk-t.t5{background:#5E6B70}.dk-t.t6{background:#8A9599}
+.dk-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.dk-cols.two{grid-template-columns:repeat(2,1fr);margin-top:14px}
+@media(max-width:900px){.dk-cols{grid-template-columns:repeat(2,1fr)}}
+.dk-col h3{margin:0 0 6px}.dk-th{margin:10px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.dk-pl{display:flex;justify-content:space-between;gap:6px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:5px 2px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer}
+.dk-pl small{color:var(--mute);white-space:nowrap}.dk-pl.x span{text-decoration:line-through;opacity:.45}
+.dk-ph{font-size:1.1rem}.dk-you{color:var(--good)}
+.dk-recs{padding-left:20px}.dk-recs li{margin:8px 0}.dk-recs .btn{min-height:34px;padding:4px 12px;margin-left:6px}
+@media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}.dk-sheet{border:0;box-shadow:none}.dk-pl{font-size:9pt;padding:1px 0}.dk-cols{grid-template-columns:repeat(4,1fr)!important}}
