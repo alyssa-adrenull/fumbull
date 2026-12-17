@@ -1085,8 +1085,48 @@ function percentileRows(p) {
 /* ---------- trade analyzer ---------- */
 const FANTASY_END = 17;
 const rosValue = p => Array.from({ length: Math.max(0, FANTASY_END - D.meta.nextWeek + 1) }, (_, i) => project(p, D.meta.nextWeek + i, true));
+// Lineup impact: best weekly lineup (same greedy fill as the Sleeper tab) summed over the rest of the season.
+const TR_SLOTS = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'], TR_POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
+function rosLineup(ids, cache) {
+  const ps = ids.map(id => D.P[id]).filter(Boolean), rv = p => cache[p.id] ||= rosValue(p);
+  const slots = ((SL?.slots || []).filter(x => SLOT_OK[x]).length ? SL.slots.filter(x => SLOT_OK[x]) : TR_SLOTS).slice().sort((a, b) => SLOT_OK[a].length - SLOT_OK[b].length);
+  let tot = 0; const byPos = {};
+  const weeks = ps.length ? rv(ps[0]).map(x => x.wk) : [];
+  weeks.forEach((wk, i) => {
+    const used = new Set();
+    for (const slot of slots) {
+      const best = ps.filter(p => !used.has(p.id) && SLOT_OK[slot].includes(p.pos)).map(p => ({ p, pts: rv(p)[i]?.pts || 0 })).sort((a, b) => b.pts - a.pts)[0];
+      if (!best) continue;
+      used.add(best.p.id); tot += best.pts;
+      if (SLOT_OK[slot].length === 1) byPos[best.p.pos] = (byPos[best.p.pos] || 0) + best.pts; // fixed slots only, so flex doesn't blur position strength
+    }
+  });
+  return { tot, byPos };
+}
+function tradeImpact(lg, t, other) {
+  if (!lg?.mine) return `<div class="card mt"><h3>Lineup impact and thin spots</h3><p class="mute">Connect your Sleeper league to see how your weekly starting lineup changes after the trade, and which positions each team is thin at.</p><button class="btn" data-ftab="league">Connect Sleeper</button></div>`;
+  if (!t.a.length && !t.b.length) return '';
+  const cache = {}, mineIds = lg.ids(lg.mine), otherIds = other ? lg.ids(other) : [];
+  const after = (ids, out, inn) => ids.filter(id => !out.includes(id)).concat(inn.filter(id => !ids.includes(id)));
+  const theirsOk = other && t.b.every(id => otherIds.includes(id)) && t.a.every(id => mineIds.includes(id));
+  const all = lg.teams.concat(lg.mine).map(r => ({ r, ids: lg.ids(r) }));
+  const base = new Map(all.map(x => [x.r, rosLineup(x.ids, cache)]));
+  const meB = base.get(lg.mine), meA = rosLineup(after(mineIds, t.a, t.b), cache);
+  const thB = theirsOk ? base.get(other) : null, thA = theirsOk ? rosLineup(after(otherIds, t.b, t.a), cache) : null;
+  const rank = (who, pos, v) => 1 + all.filter(x => x.r !== who && (base.get(x.r).byPos[pos] || 0) > v).length;
+  const n = all.length, thin = r => r > n * 2 / 3;
+  const posRows = (who, B, A) => TR_POS.map(pos => {
+    const b = rank(who, pos, B.byPos[pos] || 0), a = rank(who, pos, A.byPos[pos] || 0);
+    return `<tr><td class="l">${pos === 'DEF' ? 'D/ST' : pos}</td><td>${ord(b)}${thin(b) ? ' <span class="pill out">Thin</span>' : ''}</td><td>${ord(a)}${thin(a) ? ' <span class="pill out">Thin</span>' : ''}</td><td>${a < b ? '<span class="good">Better</span>' : a > b ? '<span class="bad">Worse</span>' : '<span class="mute">Same</span>'}</td></tr>`;
+  }).join('');
+  const delta = (B, A) => { const d = A.tot - B.tot; return `<p class="verdict small">${Math.abs(d) < 1 ? 'Starting lineup barely changes' : d > 0 ? `Starting lineup gains ${f1(d)} points` : `Starting lineup loses ${f1(-d)} points`} over weeks ${D.meta.nextWeek}-${FANTASY_END} (${f1(B.tot)} → ${f1(A.tot)}).</p>`; };
+  const card = (title, who, B, A) => `<div class="card flush scroll"><h3>${esc(title)}</h3>${delta(B, A)}<table><thead><tr><th class="l">Position</th><th>Starters now</th><th>After trade</th><th></th></tr></thead><tbody>${posRows(who, B, A)}</tbody></table></div>`;
+  return `<h2 class="mt">Lineup impact and thin spots</h2><div class="grid2">${card(`You (${lg.name(lg.mine)})`, lg.mine, meB, meA)}${theirsOk ? card(lg.name(other), other, thB, thA) : `<div class="card"><h3>${esc(other ? lg.name(other) : 'Their side')}</h3><p class="mute">Add players only from your roster to "You give" and from ${esc(other ? lg.name(other) : 'their')} roster to "You get" to see their side too.</p></div>`}</div>
+    <p class="note">Each week's best lineup from the same projections, using your league's starting slots, added up through week ${FANTASY_END}. Bench players only count when they'd start. Position ranks compare each team's starters at that position with the other ${n - 1} teams in ${esc(SL.lname)} (1st is best). Thin means bottom third.</p>`;
+}
 function tradeTab() {
   const t = ui.trade ||= { a: [], b: [] };
+  if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); }
   const opts = D.players.filter(p => p.wk.length >= 2).sort((a, b) => b.tot - a.tot);
   const side = k => {
     const ps = t[k].map(id => D.P[id]).filter(Boolean), tot = sum(ps, p => sum(rosValue(p), 'pts'));
@@ -1111,7 +1151,7 @@ function tradeTab() {
       <div class="card"><h3><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${r.roster_id}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h3><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
   }
   return `${playerList('trade-list', opts)}${chips}
-    <div class="grid2">${A.html}${B.html}</div>${verdict}
+    <div class="grid2">${A.html}${B.html}</div>${verdict}${tradeImpact(lg, t, lg?.mine ? lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0] : null)}
     <p class="note">Rest-of-season value through week ${FANTASY_END}, using the same weekly projection as start or sit, with each week's opponent and byes. Players ruled out lose this week only. ${FMT[fmt]} scoring.</p>`;
 }
 function tradeAdd(k, v) {
@@ -1505,6 +1545,7 @@ function route(keepScroll) {
   else if (gid) { html = gameView(gid); nav = 'games'; }
   else if (h === 'playoffs') { html = playoffsView(); nav = 'teams'; }
   else if (h === 'trends') { html = trendsView(); nav = 'players'; }
+  else if (h === 'trade') { ui.ftab = 'trade'; html = fantasyView(); nav = 'fantasy'; }
   else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, trends: trendsView, support: supportView, compare: compareView }[h] || notFound)();
   const y = scrollY;
   $('#view').innerHTML = html;
@@ -1518,6 +1559,8 @@ function route(keepScroll) {
   const name = $('#view h1')?.textContent;
   document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull';
 }
+
+FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade analyzer', s: 'Rest-of-season trade values and lineup impact' }] : []);
 
 /* ---------- events ---------- */
 addEventListener('hashchange', () => { ui.pcat = ''; ui.gq = 0; route(false); });
@@ -1535,7 +1578,7 @@ $('#view').addEventListener('click', e => {
   else if (d.trvs) ui.trvs = d.trvs;
   else if (d.trpos) ui.trpos = d.trpos;
   else if (d.sort) ui.sort = d.sort;
-  else if (d.ftab) ui.ftab = d.ftab;
+  else if (d.ftab) { ui.ftab = d.ftab; const h = location.hash.split('?')[0]; if (h === '#trade' || h === '#fantasy') history.replaceState(null, '', d.ftab === 'trade' ? '#trade' : '#fantasy'); }
   else if (d.fpos) ui.fpos = d.fpos;
   else if (d.pcat) ui.pcat = d.pcat;
   else if (d.tcat) ui.tcat = d.tcat;
