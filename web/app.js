@@ -150,7 +150,7 @@ function playersView() {
     .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p><p class="mt"><a class="btn" href="#trends">Trends: who's up and down vs past seasons →</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
@@ -211,6 +211,7 @@ function playerView(id) {
       <div class="card"><h2>${usageTitle} by week</h2>${bars(usageVals, weeks.map(String), { aria: usageTitle + ' by week', fmt: v => isQB || isK || isDEF ? String(v) : v + '%', none: 'no data' })}<p class="note">${isK ? 'Field goal tries per game. More tries means more chances to score.' : isDEF ? 'Points the opponent scored. Fewer is better for a fantasy defense.' : isQB ? 'Attempts per game.' : 'Share of the offense’s snaps, from nflverse snap counts.'}</p></div>
     </div>
     ${trendCard(p, weeks, byWk)}
+    ${seasonsCard(p)}
     ${effCard(p, s)}
     ${splitsCard(p)}
     ${sp ? statBlock(sp, log) : `<div class="card"><h2>Game log</h2>${log}</div>`}
@@ -228,9 +229,9 @@ function trendCard(p, weeks, byWk) {
     if (ea == null) return '';
     return `<div class="grid2">
       <div class="card"><h2>Passing EPA by week</h2>${lineChart({ aria: `${p.name} passing expected points added by week`, x, tipX, zero: true, fmt: v => sgn(v, 1), series: [{ name: 'Passing EPA', vals: ep }], ref: { v: ea, label: `Avg ${sgn(ea, 1)}` } })}
-        <p class="note">Expected points added on his passing plays. Above 0 means the passing game added points beyond what the down, distance and field position expected.</p></div>
+        <p class="note">Expected points added on passing plays. Above 0 means the passing game added points beyond what the down, distance and field position expected.</p></div>
       ${ca != null ? `<div class="card"><h2>Completion % over expected</h2>${lineChart({ aria: `${p.name} completion percentage over expected by week`, x, tipX, zero: true, fmt: v => sgn(v, 1), series: [{ name: 'CPOE', vals: cp }], ref: { v: ca, label: `Avg ${sgn(ca, 1)}` } })}
-        <p class="note">How much more (or less) often his passes were caught than expected, given how hard each throw was.</p></div>` : ''}
+        <p class="note">How much more (or less) often passes were caught than expected, given how hard each throw was.</p></div>` : ''}
     </div>`;
   }
   if (!['RB', 'WR', 'TE'].includes(p.pos)) return '';
@@ -241,7 +242,7 @@ function trendCard(p, weeks, byWk) {
   ].filter(se => se.vals.some(v => v));
   if (!series.length) return '';
   return `<div class="card"><h2>Usage trends</h2>${lineChart({ aria: `${p.name} snap share, target share and air-yard share by week`, x, tipX, zero: series.some(se => se.vals.some(v => v < 0)), yMin: 0, fmt: pc, series })}
-    <p class="note">Snap share: the share of his team's offensive plays he was on the field for. Target share: the share of team targets thrown his way. Air-yard share: his share of the team's yards thrown downfield. Rising lines usually come before bigger fantasy weeks.</p></div>`;
+    <p class="note">Snap share: the share of the team's offensive plays the player was on the field for. Target share: the share of team targets thrown their way. Air-yard share: their share of the team's yards thrown downfield. Rising lines usually come before bigger fantasy weeks.</p></div>`;
 }
 // Efficiency and usage: each number with where it ranks among the position. Falls back to plain numbers
 // for players with too few games to rank.
@@ -1315,6 +1316,74 @@ function divBars(rows, o = {}) {
     ${o.legend ? `<div class="dvleg"><span>← ${esc(o.legend[0])}</span><span>${esc(o.legend[1])} →</span></div>` : ''}`;
 }
 
+/* ---------- trends: this season against each player's past seasons ----------
+   Past seasons come from data/history/trends.json (scripts/build_trends.py, from the history build);
+   this season comes from players.json. Per-game numbers so part seasons compare fairly. */
+let TR = null, trBusy = null;
+const trLoad = () => trBusy ||= fetch('data/history/trends.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { TR = d || { players: {}, cols: [] }; return TR; });
+const trPast = id => {
+  const r = TR?.players[id]; if (!r) return [];
+  const ix = Object.fromEntries(TR.cols.map((c, i) => [c, i + 2]));
+  return r[2].filter(x => x[0] < D.meta.season).map(x => {
+    const g = x[ix.games] || 0, std = x[ix.fantasy_points], ppr = x[ix.fantasy_points_ppr], rec = x[ix.receptions];
+    const fp = fmt === 'ppr' ? ppr : fmt === 'half' ? std + rec / 2 : std;
+    return { season: x[0], team: x[1], g, fp, ppg: g ? fp / g : 0, tgt: x[ix.targets], car: x[ix.carries], att: x[ix.attempts] };
+  });
+};
+// touches per game: what a player gets to do. QBs: dropbacks and runs; RBs: carries and targets; WR/TE: targets.
+const trTouch = (pos, x) => pos === 'QB' ? (x.att || 0) + (x.car || 0) : pos === 'RB' ? (x.car || 0) + (x.tgt || 0) : x.tgt || 0;
+const trNow = p => { const g = games(p); return { season: D.meta.season, team: p.team, g, fp: sum(p.wk, pts), ppg: ppg(p), tgt: sum(p.wk, 'tgt'), car: sum(p.wk, 'car'), att: sum(p.wk, 'att'), now: true }; };
+function trBase(past, vs) {
+  const ok = past.filter(x => x.g >= 4);
+  if (!ok.length) return null;
+  if (vs === 'last') { const l = ok[ok.length - 1]; return l.season >= D.meta.season - 2 ? { ppg: l.ppg, tpg: null, x: l, label: String(l.season) } : null; }
+  const g = sum(ok, 'g');
+  return { ppg: sum(ok, 'fp') / g, g, x: null, label: ok.length === 1 ? String(ok[0].season) : `${ok[0].season}–${String(ok[ok.length - 1].season).slice(2)}` };
+}
+function trSpark(seasons) {
+  const v = seasons.map(s => s.ppg), mx = Math.max(1, ...v), w = 96, h = 26, n = v.length;
+  if (n < 2) return '';
+  const X = i => 3 + i / (n - 1) * (w - 6), Y = x => h - 3 - x / mx * (h - 6);
+  return `<svg class="tspark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${v.map((x, i) => `${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(' ')}"/><circle cx="${X(n - 1)}" cy="${Y(v[n - 1])}" r="3"/></svg>`;
+}
+function trendsView() {
+  const vs = ui.trvs || 'career', pos = ui.trpos || 'ALL';
+  const rows = D.players.filter(p => SKILL.includes(p.pos) && (pos === 'ALL' || p.pos === pos) && tfOk(p.team) && games(p) >= 4).map(p => {
+    const past = trPast(p.id), base = trBase(past, vs); if (!base) return null;
+    const now = trNow(p), ok = past.filter(x => x.g >= 4), cmp = vs === 'last' ? [base.x] : ok;
+    const tNow = trTouch(p.pos, now) / now.g, tThen = sum(cmp, x => trTouch(p.pos, x)) / Math.max(1, sum(cmp, 'g'));
+    return { p, now, base, d: now.ppg - base.ppg, tNow, tThen, arc: [...past, now] };
+  }).filter(Boolean);
+  const up = [...rows].sort((a, b) => b.d - a.d).filter(r => r.d > 0).slice(0, 20), down = [...rows].sort((a, b) => a.d - b.d).filter(r => r.d < 0).slice(0, 20);
+  const mx = Math.max(1, ...rows.map(r => Math.abs(r.d)));
+  const thenTh = vs === 'last' ? 'Last season' : 'Career';
+  const tbl = list => list.length ? `<div class="scroll"><table class="trt"><thead><tr><th class="l stk">Player</th><th>Pos</th><th>This season</th><th>${thenTh}</th><th class="l">Change</th><th>Touches/g</th><th class="l">Seasons</th></tr></thead><tbody>
+    ${list.map(r => `<tr><td class="l stk">${pLink(r.p)}${injPill(r.p)}<div class="mute small">${tLink(r.p.team)} · ${r.now.g} games</div></td><td>${esc(r.p.pos)}</td><td><b>${f1(r.now.ppg)}</b></td><td>${f1(r.base.ppg)}<div class="mute small">${esc(r.base.label)}</div></td>
+      <td class="l"><span class="tchg ${r.d >= 0 ? 'p' : 'n'}"><i style="width:${Math.max(3, Math.abs(r.d) / mx * 100)}%"></i><b>${sgn(r.d, 1)}</b></span></td>
+      <td data-tip="Touches per game: ${r.p.pos === 'QB' ? 'pass attempts plus carries' : r.p.pos === 'RB' ? 'carries plus targets' : 'targets'}. ${thenTh}: ${f1(r.tThen)}">${f1(r.tNow)} <span class="mute small">${r.tNow >= r.tThen ? '▲' : '▼'} ${f1(Math.abs(r.tNow - r.tThen))}</span></td>
+      <td class="l" data-tip="${esc(r.arc.map(s => `${s.season}: ${f1(s.ppg)}`).join(' · '))}">${trSpark(r.arc)}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="mute">Nobody here yet with these filters.</p>`;
+  return `<section class="hero ink"><div class="wrap"><h1>Trends</h1><p>Who's playing above or below their usual level? Each player's ${FMT[fmt]} points per game this season against ${vs === 'last' ? 'last season' : 'their career before this season'}, with how much work they're getting. Past seasons go back to ${TR.first}.</p>
+    <div class="controls mt">${seg('trvs', [['career', 'vs career average'], ['last', 'vs last season']], vs, 'Compare with')}${seg('trpos', ['ALL', ...SKILL], pos, 'Position')}</div></div></section>
+  <section class="sec"><div class="wrap stack">
+    ${tfPicker()}
+    <div class="card"><h2>Rising</h2><p class="mute small">Scoring more per game than ${vs === 'last' ? 'last season' : 'their career average'}.</p>${tbl(up)}</div>
+    <div class="card"><h2>Falling</h2><p class="mute small">Scoring less per game than ${vs === 'last' ? 'last season' : 'their career average'}.</p>${tbl(down)}</div>
+    <p class="note">At least 4 games this season, compared with seasons of 4 or more games. Rookies and players without past seasons aren't listed. Touches per game shows whether a change comes from more work or better work. Hover a sparkline for each season's points per game.</p>
+  </div></section>`;
+}
+// Player page card: points per game by season, this season included, against the career average before it.
+function seasonsCard(p) {
+  if (!SKILL.includes(p.pos)) return '';
+  if (!TR) { trLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + p.id) route(true); }); return ''; }
+  const past = trPast(p.id).filter(x => x.g), arc = [...past, trNow(p)];
+  if (arc.length < 2) return '';
+  const base = trBase(past, 'career'), d = base ? arc[arc.length - 1].ppg - base.ppg : null;
+  return `<div class="card"><div class="head"><h2>Season by season</h2><a class="more" href="#c-${esc(p.id)}">Full career →</a></div>
+    ${lineChart({ aria: `${p.name} ${FMT[fmt]} points per game by season`, xName: 'Season', x: arc.map(s => "'" + String(s.season).slice(2)), tipX: i => `${arc[i].season}${arc[i].now ? ' so far' : ''}, ${arc[i].team}, ${arc[i].g} games`, yMin: 0, fmt: f1,
+      series: [{ name: `${FMT[fmt]} points per game`, vals: arc.map(s => s.ppg) }], ref: base ? { v: base.ppg, label: `Career avg ${f1(base.ppg)}` } : null })}
+    <p class="note">${base ? `This season: ${f1(arc[arc.length - 1].ppg)} per game, ${d >= 0 ? `${f1(d)} above` : `${f1(-d)} below`} the career average before it (${f1(base.ppg)} over ${base.g} games). ` : ''}<a href="#trends">See who's trending →</a></p></div>`;
+}
 /* ---------- team filter: conference, division, team ----------
    One picker shared by Players, Stats, the fantasy lists and Games. The choice lives in the link
    (e.g. #players?div=afc-west&team=kc) so a filtered page can be shared. */
@@ -1360,6 +1429,7 @@ function route(keepScroll) {
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
   if ((h === 'picks' || h === 'playoffs' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
+  if (h === 'trends' && !TR) waits.push(trLoad());
   if (waits.length) {
     $('#view').innerHTML = loadingHTML('Loading…');
     Promise.all(waits).then(() => route(keepScroll)).catch(loadFail);
@@ -1371,7 +1441,8 @@ function route(keepScroll) {
   else if (h.startsWith('t-')) { html = teamView(h.slice(2)); nav = 'teams'; }
   else if (gid) { html = gameView(gid); nav = 'games'; }
   else if (h === 'playoffs') { html = playoffsView(); nav = 'teams'; }
-  else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, support: supportView, compare: compareView }[h] || notFound)();
+  else if (h === 'trends') { html = trendsView(); nav = 'players'; }
+  else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, trends: trendsView, support: supportView, compare: compareView }[h] || notFound)();
   const y = scrollY;
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === nav; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -1398,6 +1469,8 @@ $('#view').addEventListener('click', e => {
   if (d.share) { openShare(d.share === 'cmp' ? cmpShare : playerShare(d.share)); return; }
   if (d.follow) { follow.has(d.follow) ? follow.delete(d.follow) : follow.add(d.follow); store.set('follow', [...follow]); updBadge(); }
   else if (d.pos) ui.pos = d.pos;
+  else if (d.trvs) ui.trvs = d.trvs;
+  else if (d.trpos) ui.trpos = d.trpos;
   else if (d.sort) ui.sort = d.sort;
   else if (d.ftab) ui.ftab = d.ftab;
   else if (d.fpos) ui.fpos = d.fpos;
