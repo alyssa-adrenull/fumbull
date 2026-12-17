@@ -35,7 +35,8 @@ TEAMS = {
     "ARI": ("Arizona Cardinals", "NFC", "West"), "LA": ("Los Angeles Rams", "NFC", "West"),
     "SF": ("San Francisco 49ers", "NFC", "West"), "SEA": ("Seattle Seahawks", "NFC", "West"),
 }
-SKILL = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE"}
+SKILL = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE", "K": "K"}
+FPOS = ("QB", "RB", "WR", "TE", "K", "DEF")  # fantasy positions
 
 
 def rows(name):
@@ -106,27 +107,40 @@ for k, v in list(inj.items()):
 players = {}
 allowed = defaultdict(lambda: defaultdict(float))  # defense -> pos -> PPR allowed
 allowed_games = defaultdict(set)
+def kicker_week(r):
+    """Standard kicker scoring: FG 0-39 yds 3, 40-49 4, 50+ 5, PAT 1, missed FG or PAT -1."""
+    fg_short = num(r["fg_made_0_19"]) + num(r["fg_made_20_29"]) + num(r["fg_made_30_39"])
+    fg40, fg50 = num(r["fg_made_40_49"]), num(r["fg_made_50_59"]) + num(r["fg_made_60_"])
+    pts = round(3 * fg_short + 4 * fg40 + 5 * fg50 + num(r["pat_made"]) - num(r["fg_missed"]) - num(r["pat_missed"]), 1)
+    return {"ppr": pts, "half": pts, "std": pts, "fgm": num(r["fg_made"]), "fga": num(r["fg_att"]), "fg40": fg40, "fg50": fg50,
+            "fglng": num(r["fg_long"]), "xpm": num(r["pat_made"]), "xpa": num(r["pat_att"])}
+
+
 for r in rows("stats_player_week.csv"):
     pos = SKILL.get(r["position"])
-    if not pos:
+    if not pos or r.get("season_type", "REG") != "REG":
         continue
     pid, wk = r["player_id"], int(r["week"])
     std = num(r["fantasy_points"], 1)
     ppr = num(r["fantasy_points_ppr"], 1)
     rec = num(r["receptions"])
     att, sk = num(r["attempts"]), num(r["sacks_suffered"])
-    w = {
-        "wk": wk, "opp": r["opponent_team"], "ppr": ppr, "half": round(std + rec / 2, 1), "std": std,
-        "cmp": num(r["completions"]), "att": att, "pyd": num(r["passing_yards"]), "ptd": num(r["passing_tds"]),
-        "int": num(r["passing_interceptions"]), "sk": sk, "pepa": num(r["passing_epa"], 2),
-        "cpoe": num(r["passing_cpoe"], 1),
-        "car": num(r["carries"]), "ryd": num(r["rushing_yards"]), "rtd": num(r["rushing_tds"]),
-        "repa": num(r["rushing_epa"], 2),
-        "tgt": num(r["targets"]), "rec": rec, "yd": num(r["receiving_yards"]), "td": num(r["receiving_tds"]),
-        "cepa": num(r["receiving_epa"], 2), "ts": num(r["target_share"], 3), "ays": num(r["air_yards_share"], 3),
-        "ay": num(r["receiving_air_yards"]), "yac": num(r["receiving_yards_after_catch"]),
-        "fl": num(r["fumbles_lost_total"]), "snap": snaps.get((pid, wk)),
-    }
+    if pos == "K":
+        w = {"wk": wk, "opp": r["opponent_team"], **kicker_week(r)}
+        ppr = w["ppr"]
+    else:
+        w = {
+            "wk": wk, "opp": r["opponent_team"], "ppr": ppr, "half": round(std + rec / 2, 1), "std": std,
+            "cmp": num(r["completions"]), "att": att, "pyd": num(r["passing_yards"]), "ptd": num(r["passing_tds"]),
+            "int": num(r["passing_interceptions"]), "sk": sk, "pepa": num(r["passing_epa"], 2),
+            "cpoe": num(r["passing_cpoe"], 1),
+            "car": num(r["carries"]), "ryd": num(r["rushing_yards"]), "rtd": num(r["rushing_tds"]),
+            "repa": num(r["rushing_epa"], 2),
+            "tgt": num(r["targets"]), "rec": rec, "yd": num(r["receiving_yards"]), "td": num(r["receiving_tds"]),
+            "cepa": num(r["receiving_epa"], 2), "ts": num(r["target_share"], 3), "ays": num(r["air_yards_share"], 3),
+            "ay": num(r["receiving_air_yards"]), "yac": num(r["receiving_yards_after_catch"]),
+            "fl": num(r["fumbles_lost_total"]), "snap": snaps.get((pid, wk)),
+        }
     w = {k: v for k, v in w.items() if v not in (0, None) or k in ("wk", "ppr")}
     p = players.get(pid)
     if not p:
@@ -162,6 +176,36 @@ tstats = defaultdict(dict)
 for r in rows("stats_team_week.csv"):
     if r["season_type"] == "REG":
         tstats[r["team"]][int(r["week"])] = r
+
+# ---------- team defenses (D/ST) as fantasy "players" ----------
+# Standard scoring: sack 1, interception 2, fumble recovery 2, safety 2, blocked punt or FG 2,
+# defensive or special teams TD 6, plus points allowed: 0 -> 10, 1-6 -> 7, 7-13 -> 4, 14-20 -> 1,
+# 21-27 -> 0, 28-34 -> -1, 35+ -> -4. Ids are "DEF-<team>"; Sleeper uses the team code (LAR for the Rams).
+SLEEPER_TEAM = {"LA": "LAR"}
+
+def pa_points(pa):
+    return 10 if pa == 0 else 7 if pa <= 6 else 4 if pa <= 13 else 1 if pa <= 20 else 0 if pa <= 27 else -1 if pa <= 34 else -4
+
+for t, (name, _, _) in TEAMS.items():
+    wks = []
+    for g in played:
+        if t not in (g["home_team"], g["away_team"]):
+            continue
+        home, wk = g["home_team"] == t, int(g["week"])
+        opp, pa = (g["away_team"], num(g["away_score"])) if home else (g["home_team"], num(g["home_score"]))
+        r = tstats[t].get(wk, {})
+        w = {"wk": wk, "opp": opp, "dsk": num(r.get("def_sacks")), "dint": num(r.get("def_interceptions")),
+             "fr": num(r.get("fumble_recovery_opp")), "sfty": num(r.get("def_safeties")),
+             "blk": num(r.get("def_punt_blocks")) + num(r.get("def_fg_blocks")),
+             "dtd": num(r.get("def_tds")) + num(r.get("special_teams_tds")), "pa": pa}
+        pts = round(w["dsk"] + 2 * (w["dint"] + w["fr"] + w["sfty"] + w["blk"]) + 6 * w["dtd"] + pa_points(pa), 1)
+        w.update(ppr=pts, half=pts, std=pts)
+        wks.append({k: v for k, v in w.items() if v not in (0, None) or k in ("wk", "opp", "ppr", "half", "std", "pa")})
+        allowed[opp]["DEF"] += pts
+    wks.sort(key=lambda x: x["wk"])
+    plist.append({"id": "DEF-" + t, "name": f"{name} D/ST", "pos": "DEF", "team": t, "wk": wks,
+                  "tot": round(sum(x["ppr"] for x in wks), 1), "sl": SLEEPER_TEAM.get(t, t)})
+plist.sort(key=lambda p: -p["tot"])
 
 def plays(r):
     return num(r["attempts"]) + num(r["sacks_suffered"]) + num(r["carries"])
@@ -199,13 +243,13 @@ for t, (name, conf, div) in TEAMS.items():
         "defEpa": round(sum(epa(r) for r in opp_rows) / dp, 3),
         "passRate": round(passes / op, 3),
         "ypg": round(sum(num(r["passing_yards"]) + num(r["rushing_yards"]) for r in own.values()) / max(len(own), 1), 1),
-        "allowed": {k: round(allowed[t][k] / g_count, 1) for k in ("QB", "RB", "WR", "TE")},
+        "allowed": {k: round(allowed[t][k] / g_count, 1) for k in FPOS},
         "games": sched,
     })
 for key, rev in (("offEpa", True), ("defEpa", False)):
     for i, t in enumerate(sorted(teams, key=lambda t: t[key], reverse=rev)):
         t[key + "Rank"] = i + 1
-for pos in ("QB", "RB", "WR", "TE"):  # rank 1 = toughest matchup (fewest points allowed)
+for pos in FPOS:  # rank 1 = toughest matchup (fewest points allowed)
     for i, t in enumerate(sorted(teams, key=lambda t: t["allowed"][pos])):
         t.setdefault("allowedRank", {})[pos] = i + 1
 
