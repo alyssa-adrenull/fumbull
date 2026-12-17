@@ -1,0 +1,73 @@
+/* Fantasy playoff planner (#planner): weeks 15 to 17, when most fantasy leagues crown a champion.
+   Players ranked by projected points across the playoff weeks (with each week's matchup), the
+   handcuff RB behind every lead back, and kicker and defense streamers for each week. Uses the same
+   weekly projection as start or sit. With a Sleeper league connected it marks your players and only
+   suggests free agents. */
+{
+const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const PO = [15, 16, 17];
+const S = { pos: 'ALL', only: 'all' };
+const weeks = () => PO.filter(w => w >= F.D.meta.nextWeek);
+
+function rosTag(p, lg) {
+  if (!lg?.mine) return '';
+  return F.slMine(p) ? '<span class="pill good">Yours</span>' : F.slTaken(p) ? '<span class="mute small">Rostered</span>' : '<span class="pill">Free</span>';
+}
+function proj(p, ws) {
+  const r = ws.map(wk => F.project(p, wk, true));
+  return { r, tot: F.sum(r, 'pts') };
+}
+function targets(ws, lg) {
+  const D = F.D, pace = p => F.ppg(p) * ws.length;
+  let ps = D.players.filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && p.wk.length >= 4 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out' && (S.pos === 'ALL' || p.pos === S.pos));
+  if (lg?.mine && S.only === 'free') ps = ps.filter(p => !F.slTaken(p));
+  if (lg?.mine && S.only === 'mine') ps = ps.filter(p => F.slMine(p));
+  const rows = ps.map(p => ({ p, ...proj(p, ws) })).map(x => ({ ...x, edge: x.tot - pace(x.p) })).sort((a, b) => b.tot - a.tot).slice(0, 25);
+  const seg = F.seg('plpos', ['ALL', 'QB', 'RB', 'WR', 'TE'], S.pos, 'Position');
+  const own = lg?.mine ? F.seg('plonly', [['all', 'Everyone'], ['mine', 'My team'], ['free', 'Free agents']], S.only, 'Show') : '';
+  return `<div class="controls">${seg}${own}</div>
+  <div class="card flush scroll"><h2>Best playoff schedules</h2><table><thead><tr><th class="l">Player</th>${ws.map(w => `<th>Week ${w}</th>`).join('')}<th>Playoff total</th><th>vs season pace</th>${lg?.mine ? '<th></th>' : ''}</tr></thead><tbody>
+  ${rows.map(x => `<tr class="${F.slMine(x.p) ? 'me' : ''}"><td class="l">${F.pLink(x.p)}${F.injPill(x.p)} <span class="mute small">${esc(x.p.pos)} ${esc(x.p.team)}</span></td>${x.r.map(r => `<td>${r.bye ? '<span class="mute">Bye</span>' : `<span class="small mute">${F.matchTxt(r.g)}</span> ${F.f1(r.pts)}`}</td>`).join('')}<td><b>${F.f1(x.tot)}</b></td><td><span class="${x.edge >= 0 ? 'good' : 'bad'}">${F.sgn(x.edge, 1)}</span></td>${lg?.mine ? `<td>${rosTag(x.p, lg)}</td>` : ''}</tr>`).join('')}</tbody></table>
+  <p class="note">Projected ${F.FMT[F.fmt]} points for weeks ${ws.join(', ')} with each week's opponent. "vs season pace" is the playoff projection minus his points a game this season times ${ws.length}: positive means the matchups help.</p></div>`;
+}
+function handcuffs(ws, lg) {
+  const D = F.D, last = D.meta.lastWeek, recent = w => w.wk > last - 4;
+  const rows = D.teams.map(t => {
+    const rbs = D.players.filter(p => p.team === t.id && p.pos === 'RB').map(p => ({ p, car: F.sum(p.wk.filter(recent), 'car') })).filter(x => x.car > 0).sort((a, b) => b.car - a.car);
+    const all = F.sum(rbs, 'car');
+    if (rbs.length < 2 || !all) return null;
+    const [a, b] = rbs;
+    return { t, a, b, share: b.car / all, aShare: a.car / all, aTot: proj(a.p, ws).tot, bTot: proj(b.p, ws).tot };
+  }).filter(Boolean).sort((x, y) => y.aTot - x.aTot);
+  return `<div class="card flush scroll"><h2>Handcuffs</h2><table><thead><tr><th class="l">Lead back</th><th>Playoff proj</th><th class="l">Handcuff</th><th>Carry share</th><th>Playoff proj</th>${lg?.mine ? '<th></th>' : ''}</tr></thead><tbody>
+  ${rows.map(r => `<tr class="${F.slMine(r.a.p) ? 'me' : ''}"><td class="l">${F.pLink(r.a.p)}${F.injPill(r.a.p)} <span class="mute small">${esc(r.t.id)} · ${Math.round(r.aShare * 100)}% of carries</span></td><td>${F.f1(r.aTot)}</td><td class="l">${F.pLink(r.b.p)}${F.injPill(r.b.p)}</td><td>${Math.round(r.share * 100)}%</td><td>${F.f1(r.bTot)}</td>${lg?.mine ? `<td>${rosTag(r.b.p, lg)}</td>` : ''}</tr>`).join('')}</tbody></table>
+  <p class="note">The back with the second-most carries over the last four weeks on each team, sorted by how much the lead back is projected to score in the playoffs: the higher up, the more a handcuff protects. A handcuff's own projection is what he scores in his current role; if the starter goes down, expect a lot more.</p></div>`;
+}
+function streamers(ws, lg) {
+  const D = F.D, top = { K: 12, DEF: 12 };
+  const rankOf = pos => { const r = {}; D.players.filter(p => p.pos === pos).sort((a, b) => b.tot - a.tot).forEach((p, i) => { r[p.id] = i + 1; }); return r; };
+  const card = pos => {
+    const rk = rankOf(pos), pool = D.players.filter(p => p.pos === pos && (lg?.mine ? !F.slTaken(p) : rk[p.id] > top[pos]));
+    return `<div class="card flush scroll"><h2>Stream a ${pos === 'K' ? 'kicker' : 'defense'}</h2><table><thead><tr><th class="l">Week</th><th class="l">${pos === 'K' ? 'Kicker' : 'Defense'}</th><th class="l">Matchup</th><th>Proj</th></tr></thead><tbody>
+    ${ws.map(wk => pool.map(p => ({ p, r: F.project(p, wk, true) })).filter(x => !x.r.bye).sort((a, b) => b.r.pts - a.r.pts).slice(0, 3).map((x, i) => `<tr><td class="l">${i ? '' : `<b>Week ${wk}</b>`}</td><td class="l">${F.pLink(x.p)}</td><td class="l">${F.matchTxt(x.r.g)}</td><td><b>${F.f1(x.r.pts)}</b></td></tr>`).join('')).join('')}</tbody></table>
+    <p class="note">${lg?.mine ? `Free in ${esc(F.SL.lname)}.` : `Outside the season's top ${top[pos]}.`} Best three per week by matchup.</p></div>`;
+  };
+  return `<div class="grid2">${card('K')}${card('DEF')}</div>`;
+}
+function view() {
+  const ws = weeks(), lg = F.slState();
+  if (F.SL && !lg) F.slEnsure();
+  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Fantasy playoff planner</h1><p>Most leagues are decided in weeks 15, 16 and 17. Find the players with the friendliest playoff schedules, the handcuffs worth stashing, and a kicker and defense for every week, in ${F.FMT[F.fmt]} scoring.${lg?.mine ? ` Showing ${esc(F.SL.lname)}: your players are highlighted and streamers are free agents.` : ' <a href="#fantasy">Connect your Sleeper league</a> in the Fantasy hub to mark your players and see only free agents.'}</p></div></section>`;
+  if (!ws.length) return `${hero}<section class="sec"><div class="wrap"><div class="card"><p>The ${F.D.meta.season} fantasy playoffs are over. The planner comes back next December.</p></div></div></section>`;
+  return `${hero}<section class="sec"><div class="wrap stack">${targets(ws, lg)}${handcuffs(ws, lg)}${streamers(ws, lg)}
+    <p class="note">Also see the <a href="#fantasy">Schedule tab</a> for every team's matchups by position.</p></div></section>`;
+}
+document.addEventListener('click', e => {
+  if (!location.hash.startsWith('#planner')) return;
+  const b = e.target.closest('[data-plpos],[data-plonly]'); if (!b) return;
+  if (b.dataset.plpos) S.pos = b.dataset.plpos; else S.only = b.dataset.plonly;
+  F.route(true);
+});
+F.pages.push({ id: 'planner', match: h => h === 'planner', nav: 'fantasy', view });
+F.search.push(q => /playoff planner|fantasy playoff|handcuff|stream|planner/.test(q) ? [{ href: '#planner', l: 'Fantasy playoff planner', s: 'Weeks 15-17 schedules, handcuffs, streamers' }] : []);
+}
