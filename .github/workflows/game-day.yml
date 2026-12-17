@@ -1,0 +1,55 @@
+name: Game-day scores
+
+# Every 5 minutes during NFL game windows (times in UTC; ET is UTC-5 in season).
+# Thursday night, Saturday (late season), Sunday and Monday night.
+# Outside a live window, or when nflverse's schedule hasn't changed, the run stops in seconds.
+on:
+  schedule:
+    - cron: "*/5 0-5 * * 5"        # Thu night
+    - cron: "*/5 17-23 * * 0,6"    # Sat and Sun afternoon/evening
+    - cron: "*/5 0-5 * * 0,1,2"    # Sat, Sun and Mon night
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  scores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Has the schedule changed?
+        id: changed
+        run: |
+          curl -fsSL -o /tmp/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          new=$(sha256sum /tmp/games.csv | cut -d' ' -f1)
+          old=$(python3 -c "import json;print(json.load(open('web/data/meta.json')).get('gamesHash',''))")
+          live=$(python3 scripts/game_window.py /tmp/games.csv && echo yes || echo no)
+          echo "new=$new old=$old live=$live"
+          if [ "$new" != "$old" ] && [ "$live" = "yes" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.changed.outputs.run == 'yes'
+        with:
+          python-version: "3.12"
+      - name: Rebuild
+        if: steps.changed.outputs.run == 'yes'
+        run: |
+          cp -r web/data /tmp/prev-data
+          bash scripts/fetch_data.sh 2026
+          python3 scripts/build_data.py 2026
+          python3 scripts/check_data.py --prev /tmp/prev-data
+      - name: Commit
+        if: steps.changed.outputs.run == 'yes'
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data
+          if git diff --cached --quiet; then echo "No data changes."; else
+            git commit -m "Game-day scores ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git pull --rebase origin main && git push
+          fi

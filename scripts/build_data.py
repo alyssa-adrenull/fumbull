@@ -4,7 +4,7 @@
 Usage: python3 scripts/build_data.py [season]
 Run scripts/fetch_data.sh first.
 """
-import csv, json, sys, os, datetime
+import csv, json, sys, os, datetime, hashlib
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from catalog import CATALOG, HIDDEN  # noqa: E402
@@ -271,6 +271,8 @@ meta = {
     "season": int(SEASON), "lastWeek": last_week, "nextWeek": next_week,
     "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     "source": "nflverse (nflverse-data and nfldata), CC-BY 4.0 / open data",
+    # lets the game-day workflow skip a rebuild when the schedule (scores) hasn't changed
+    "gamesHash": hashlib.sha256(open(os.path.join(RAW, "games.csv"), "rb").read()).hexdigest(),
 }
 dump("meta.json", meta)
 dump("players.json", plist)
