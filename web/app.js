@@ -1143,7 +1143,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd) };
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
@@ -1241,15 +1241,18 @@ function poRun() {
   const S = poSetup(games), ix = S.ix;
   const played = games.filter(g => g.done).map(g => g.hs === g.as ? [ix[g.h], ix[g.a], true] : g.hs > g.as ? [ix[g.h], ix[g.a]] : [ix[g.a], ix[g.h]]);
   const left = games.filter(g => !g.done), base = poRecords(S, played);
-  const C = Object.fromEntries(D.teams.map(t => [t.id, { po: 0, div: 0, top: 0, w: 0 }]));
+  const C = Object.fromEntries(D.teams.map(t => [t.id, { po: 0, div: 0, top: 0, w: 0, nw: 0, pw: 0, nl: 0, pl: 0 }]));
+  // each team's next game, to split its playoff odds by a win or a loss there ("what each team needs")
+  const nextK = Object.fromEntries(D.teams.map(t => [t.id, left.map((g, k) => [g, k]).filter(([g]) => g.h === t.id || g.a === t.id).sort((a, b) => a[0].date.localeCompare(b[0].date))[0]?.[1]]));
   for (let i = 0; i < PO.N; i++) {
     const res = left.map(g => { const f = PO.wf[g.gid]; return (f ? f === g.h : rnd() < g.ph) ? [ix[g.h], ix[g.a]] : [ix[g.a], ix[g.h]]; });
-    const Q = poRecords(S, res, base), seeds = poSeed(S, Q, rnd);
-    Object.values(seeds).forEach(list => list.forEach((id, k) => { if (k < 7) C[id].po++; if (k < 4) C[id].div++; if (k === 0) C[id].top++; }));
+    const Q = poRecords(S, res, base), seeds = poSeed(S, Q, rnd), inPo = new Set();
+    Object.values(seeds).forEach(list => list.forEach((id, k) => { if (k < 7) { C[id].po++; inPo.add(id); } if (k < 4) C[id].div++; if (k === 0) C[id].top++; }));
+    for (const id in nextK) { const k = nextK[id]; if (k == null) continue; const c = C[id], won = res[k][0] === ix[id] && !res[k][2]; if (won) { c.nw++; if (inPo.has(id)) c.pw++; } else { c.nl++; if (inPo.has(id)) c.pl++; } }
     S.ids.forEach((id, j) => C[id].w += Q.R[9 * j] + Q.R[9 * j + 2] / 2);
   }
   const now = poSeed(S, base, () => 0.5, 5);
-  PO.cache = { C, now, left, n: PO.N }; PO.key = key;
+  PO.cache = { C, now, left, n: PO.N, nextK }; PO.key = key;
   return PO.cache;
 }
 
@@ -1271,6 +1274,7 @@ function playoffsView() {
   const btn = (g, side) => { const id = side === 'a' ? g.a : g.h, on = PO.wf[g.gid] === id; return `<button class="${on ? 'on' : ''}" data-wf="${g.gid}|${id}" aria-pressed="${on}">${esc(id)}${on ? ' ✓' : ''}</button>`; };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Playoff picture</h1>
     <p>Every remaining game played out ${n.toLocaleString()} times with the Fumbull rating model. Pick winners below to see how the odds change.</p></div></section>
+  ${slot('playoffsTop')}
   <section class="sec"><div class="wrap grid2">${bracket('AFC')}${bracket('NFC')}</div></section>
   <section class="sec"><div class="wrap stack">${confTable('AFC')}${confTable('NFC')}</div>
     <div class="wrap"><p class="note">Playoffs, Division and No. 1 seed: share of simulations. Now: the seed each team would get today. Proj. wins: average final wins across the simulations. Tiebreakers follow the NFL's order in simplified form (head-to-head, division, common games, conference, strength of victory and schedule, then a coin toss).</p></div></section>
