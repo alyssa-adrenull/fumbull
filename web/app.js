@@ -237,7 +237,7 @@ function teamsView() {
   const divs = [...new Set(D.teams.map(t => t.conf + ' ' + t.div))];
   return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its dashboard.</p>
     <div class="card chart-card"><svg class="scatter" id="scatter" role="img" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
-  <section class="sec"><div class="wrap"><h2>Standings</h2><div class="grid4">${divs.map(d => {
+  <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2><a class="more" href="#playoffs">Playoff odds and simulator →</a></div><div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
     return `<div class="card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
   }).join('')}</div></div></section>`;
@@ -902,6 +902,141 @@ const empty = (title, text, action = '') => `<div class="empty"><b>${esc(title)}
 const loadingHTML = (txt = 'Loading the latest NFL numbers…') => `<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>${esc(txt)}</div>`;
 const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not found', 'That link doesn\'t match a player, team or game. Try the search box, or start from the home page.', '<a class="btn" href="#home">Back home</a>')}</div></section>`;
 
+/* ---------- playoff picture and simulator ----------
+   
+   Plays out every remaining regular-season game thousands of times with the Fumbull rating model
+   (the same one behind #picks), seeds each conference with the NFL's format (4 division winners,
+   3 wild cards) and a simplified version of the NFL tiebreakers, and counts how often each team
+   gets in. "What if" picks lock a game's winner and re-run the odds. */
+
+const PO = { N: 5000, wf: {}, cache: null, key: '' };
+
+// Win chance for the home team, from predictions.json ratings: Phi((home - away + 1.5) / 13.5).
+const phiN = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+function poGames() {
+  const R = Object.fromEntries((PR?.ratings || []).map(r => [r.team, r.r]));
+  return allGames().filter(g => g.wk <= 18).map(g => ({ gid: g.gid, wk: g.wk, h: g.homeT, a: g.awayT, date: g.date,
+    done: g.res != null, hs: g.pf, as: g.pa, ph: phiN(((R[g.homeT] || 0) - (R[g.awayT] || 0) + 1.5) / 13.5) }));
+}
+
+// Records live in flat typed arrays indexed by team, so thousands of simulated seasons stay fast.
+// The schedule (who plays whom) is fixed; only results change from one simulation to the next.
+function poSetup(games) {
+  const ids = D.teams.map(t => t.id), ix = Object.fromEntries(ids.map((id, i) => [id, i])), n = ids.length;
+  const div = D.teams.map(t => t.conf + ' ' + t.div), conf = D.teams.map(t => t.conf);
+  const opp = ids.map(() => []);
+  games.forEach(g => { opp[ix[g.h]].push(ix[g.a]); opp[ix[g.a]].push(ix[g.h]); });
+  return { ids, ix, n, div, conf, opp };
+}
+// R: [w, l, t, dw, dl, dt, cw, cl, ct] per team (9n), H: [w, l, t] per ordered pair (3n²).
+function poRecords(S, results, base) {
+  const n = S.n, R = new Float64Array(9 * n), H = new Int16Array(3 * n * n);
+  if (base) { R.set(base.R); H.set(base.H); }
+  for (const [x, y, tie] of results) {
+    const sd = S.div[x] === S.div[y], sc = S.conf[x] === S.conf[y];
+    if (tie) { for (const z of [x, y]) { R[9 * z + 2]++; if (sd) R[9 * z + 5]++; if (sc) R[9 * z + 8]++; } H[3 * (x * n + y) + 2]++; H[3 * (y * n + x) + 2]++; continue; }
+    R[9 * x]++; R[9 * y + 1]++; H[3 * (x * n + y)]++; H[3 * (y * n + x) + 1]++;
+    if (sd) { R[9 * x + 3]++; R[9 * y + 4]++; } if (sc) { R[9 * x + 6]++; R[9 * y + 7]++; }
+  }
+  return { R, H };
+}
+const wpct = (w, l, t) => (w + l + t) ? (w + t / 2) / (w + l + t) : 0;
+const poPctOf = (Q, i, o = 0) => wpct(Q.R[9 * i + o], Q.R[9 * i + o + 1], Q.R[9 * i + o + 2]);
+
+// Simplified NFL tiebreakers: head-to-head, division record (division ties), common games,
+// conference record, strength of victory, strength of schedule, then a coin flip.
+function poBreak(S, Q, ids, isDiv, rnd) {
+  const n = S.n, H = Q.H;
+  const vs = (i, list) => { let w = 0, l = 0, t = 0; list.forEach(o => { if (o !== i) { const k = 3 * (i * n + o); w += H[k]; l += H[k + 1]; t += H[k + 2]; } }); return wpct(w, l, t); };
+  const allPlayed = isDiv || ids.every(a => ids.every(b => a === b || S.opp[a].includes(b)));
+  let common = null;
+  const commonOpp = () => common ??= [...new Set(S.opp[ids[0]])].filter(o => ids.every(i => S.opp[i].includes(o)));
+  const sov = i => { let s = 0, c = 0; for (let o = 0; o < n; o++) { const w = H[3 * (i * n + o)]; if (w) { s += w * poPctOf(Q, o); c += w; } } return c ? s / c : 0; };
+  const sos = i => avg(S.opp[i].map(o => poPctOf(Q, o)));
+  const steps = [...(allPlayed ? [i => vs(i, ids)] : []), ...(isDiv ? [i => poPctOf(Q, i, 3)] : []),
+    i => isDiv || commonOpp().length >= 4 ? vs(i, commonOpp()) : 0, i => poPctOf(Q, i, 6), sov, sos, () => rnd()];
+  let set = ids;
+  for (const f of steps) {
+    const v = set.map(f), best = Math.max(...v), next = set.filter((_, k) => v[k] >= best - 1e-9);
+    if (next.length === 1) return next[0];
+    if (next.length < set.length) return poBreak(S, Q, next, isDiv, rnd); // NFL rule: start over with fewer teams
+  }
+  return set[0];
+}
+// Order teams best first (only the first k places), breaking ties one pick at a time.
+function poRank(S, Q, list, isDiv, rnd, k = list.length) {
+  const out = [], left = [...list];
+  while (left.length && out.length < k) {
+    const p = left.map(i => poPctOf(Q, i)), best = Math.max(...p);
+    let tied = left.filter((_, j) => p[j] >= best - 1e-9);
+    if (!isDiv && tied.length > 1) { // wild card: keep only the best team from each division first
+      const byDiv = {}; tied.forEach(i => (byDiv[S.div[i]] ??= []).push(i));
+      tied = Object.values(byDiv).map(g => g.length > 1 ? poBreak(S, Q, g, true, rnd) : g[0]);
+    }
+    const pick = tied.length > 1 ? poBreak(S, Q, tied, isDiv, rnd) : tied[0];
+    out.push(pick); left.splice(left.indexOf(pick), 1);
+  }
+  return out;
+}
+// Seeds for each conference: 4 division winners, then k wild cards (3 make it; more for the "first out" list).
+function poSeed(S, Q, rnd, k = 3) {
+  const seeds = {};
+  ['AFC', 'NFC'].forEach(c => {
+    const all = S.ids.map((_, i) => i).filter(i => S.conf[i] === c), divs = [...new Set(all.map(i => S.div[i]))];
+    const winners = divs.map(d => poRank(S, Q, all.filter(i => S.div[i] === d), true, rnd, 1)[0]);
+    seeds[c] = [...poRank(S, Q, winners, false, rnd), ...poRank(S, Q, all.filter(i => !winners.includes(i)), false, rnd, k)].map(i => S.ids[i]);
+  });
+  return seeds;
+}
+
+function poRun() {
+  const games = poGames(), key = JSON.stringify(PO.wf) + (PR?.built || '');
+  if (PO.cache && PO.key === key) return PO.cache;
+  let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; // seeded, so odds don't jitter between renders
+  const S = poSetup(games), ix = S.ix;
+  const played = games.filter(g => g.done).map(g => g.hs === g.as ? [ix[g.h], ix[g.a], true] : g.hs > g.as ? [ix[g.h], ix[g.a]] : [ix[g.a], ix[g.h]]);
+  const left = games.filter(g => !g.done), base = poRecords(S, played);
+  const C = Object.fromEntries(D.teams.map(t => [t.id, { po: 0, div: 0, top: 0, w: 0 }]));
+  for (let i = 0; i < PO.N; i++) {
+    const res = left.map(g => { const f = PO.wf[g.gid]; return (f ? f === g.h : rnd() < g.ph) ? [ix[g.h], ix[g.a]] : [ix[g.a], ix[g.h]]; });
+    const Q = poRecords(S, res, base), seeds = poSeed(S, Q, rnd);
+    Object.values(seeds).forEach(list => list.forEach((id, k) => { if (k < 7) C[id].po++; if (k < 4) C[id].div++; if (k === 0) C[id].top++; }));
+    S.ids.forEach((id, j) => C[id].w += Q.R[9 * j] + Q.R[9 * j + 2] / 2);
+  }
+  const now = poSeed(S, base, () => 0.5, 5);
+  PO.cache = { C, now, left, n: PO.N }; PO.key = key;
+  return PO.cache;
+}
+
+const poPct = (x, n) => { const p = x / n * 100; return x === n ? '>99.9%' : p > 99 ? '>99%' : p === 0 ? '–' : p < 1 ? '<1%' : Math.round(p) + '%'; };
+function playoffsView() {
+  const { C, now, left, n } = poRun();
+  const picked = Object.keys(PO.wf).length;
+  const confTable = c => {
+    const ts = D.teams.filter(t => t.conf === c).sort((a, b) => C[b.id].po - C[a.id].po || C[b.id].div - C[a.id].div || C[b.id].w - C[a.id].w);
+    return `<div class="card flush scroll"><h2>${c}</h2><table><thead><tr><th class="l">Team</th><th>Playoffs</th><th>Division</th><th>No. 1 seed</th><th>Now</th><th>Proj. wins</th></tr></thead><tbody>${ts.map(t => {
+      const s = now[c].indexOf(t.id), p = C[t.id].po / n;
+      return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a> <span class="mute small">${rec(t)}</span></td><td><span class="pobar"><i style="width:${p * 100}%"></i></span><b>${poPct(C[t.id].po, n)}</b></td><td>${poPct(C[t.id].div, n)}</td><td>${poPct(C[t.id].top, n)}</td><td>${s >= 0 && s < 7 ? `<b>${s + 1}</b>` : '<span class="mute">–</span>'}</td><td>${f1(C[t.id].w / n)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  };
+  const bracket = c => `<div class="card"><h3>${c} if the season ended today</h3><ol class="seeds">${now[c].slice(0, 7).map((id, k) => `<li><b>${k + 1}</b> <a href="#t-${esc(id)}">${esc(D.T[id].name)}</a> <span class="mute small">${rec(D.T[id])}${k < 4 ? ', division leader' : ', wild card'}${k === 0 ? ', bye' : ''}</span></li>`).join('')}</ol>
+    <p class="note">First out: ${now[c].slice(7, 9).map(id => `<a href="#t-${esc(id)}">${esc(id)}</a>`).join(', ')}</p></div>`;
+  const weeks = [...new Set(left.map(g => g.wk))].sort((a, b) => a - b);
+  const wk = weeks.includes(ui.powk) ? ui.powk : weeks[0];
+  const btn = (g, side) => { const id = side === 'a' ? g.a : g.h, on = PO.wf[g.gid] === id; return `<button class="${on ? 'on' : ''}" data-wf="${g.gid}|${id}" aria-pressed="${on}">${esc(id)}${on ? ' ✓' : ''}</button>`; };
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Playoff picture</h1>
+    <p>Every remaining game played out ${n.toLocaleString()} times with the Fumbull rating model. Pick winners below to see how the odds change.</p></div></section>
+  <section class="sec"><div class="wrap grid2">${bracket('AFC')}${bracket('NFC')}</div></section>
+  <section class="sec"><div class="wrap stack">${confTable('AFC')}${confTable('NFC')}</div>
+    <div class="wrap"><p class="note">Playoffs, Division and No. 1 seed: share of simulations. Now: the seed each team would get today. Proj. wins: average final wins across the simulations. Tiebreakers follow the NFL's order in simplified form (head-to-head, division, common games, conference, strength of victory and schedule, then a coin toss).</p></div></section>
+  ${weeks.length ? `<section class="sec"><div class="wrap"><div class="card"><div class="head"><h2>What if?</h2>${picked ? `<button class="btn" data-wfclear="1">Clear ${picked} pick${picked > 1 ? 's' : ''}</button>` : ''}</div>
+    <p class="mute small">Tap a team to make it win that game. Tap again to undo. Games you leave alone use the model's odds.</p>
+    <div class="tabs">${weeks.map(w => `<button data-powk="${w}" class="${w === wk ? 'on' : ''}">Week ${w}</button>`).join('')}</div>
+    <div class="wfgrid">${left.filter(g => g.wk === wk).sort((a, b) => a.date.localeCompare(b.date)).map(g => `<div class="wf"><span class="mute small">${dateTxt(g.date)} · ${esc(g.h)} ${Math.round(g.ph * 100)}%</span><div class="seg">${btn(g, 'a')}<span class="mute">at</span>${btn(g, 'h')}</div></div>`).join('')}</div>
+  </div></div></section>` : ''}`;
+}
+
 /* ---------- router ---------- */
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" onclick="location.reload()">Reload</button>')}</div></section>`; }
 function route(keepScroll) {
@@ -909,7 +1044,7 @@ function route(keepScroll) {
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
   const waits = [];
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
-  if ((h === 'picks' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
+  if ((h === 'picks' || h === 'playoffs' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
   if (waits.length) {
     $('#view').innerHTML = loadingHTML('Loading…');
@@ -920,7 +1055,8 @@ function route(keepScroll) {
   if (h.startsWith('p-')) { const id = h.slice(2); html = D.P[id] ? playerView(id) : genericPlayerView(id); nav = D.P[id] ? 'players' : 'stats'; }
   else if (h.startsWith('t-')) { html = teamView(h.slice(2)); nav = 'teams'; }
   else if (gid) { html = gameView(gid); nav = 'games'; }
-  else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, support: supportView, compare: compareView }[h] || notFound)();
+  else if (h === 'playoffs') { html = playoffsView(); nav = 'teams'; }
+  else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, support: supportView, compare: compareView }[h] || notFound)();
   const y = scrollY;
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === nav; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -995,5 +1131,14 @@ function updBadge() { const n = D && follow.size ? alertsFor().length : 0, b = $
 const sro = new ResizeObserver(() => { drawScatter(); drawWP(); }); sro.observe(document.body);
 
 document.querySelectorAll('[data-support]').forEach(a => { if (SUPPORT_URL) { a.href = SUPPORT_URL; a.target = '_blank'; a.rel = 'noopener'; } });
+$('#view').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.wf) { const [gid, id] = d.wf.split('|'); PO.wf[gid] === id ? delete PO.wf[gid] : PO.wf[gid] = id; }
+  else if (d.wfclear) PO.wf = {};
+  else if (d.powk) ui.powk = +d.powk;
+  else return;
+  route(true);
+});
 load().then(() => { route(false); updBadge(); }).catch(loadFail);
 }
