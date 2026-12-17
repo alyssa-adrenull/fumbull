@@ -4,7 +4,7 @@
 
 Fumbull is a static web app: no server, no accounts, no paywall. Everything runs in the browser from JSON files built from open NFL data.
 
-Live site: coming soon on Fumbull's own domain.
+Live site: https://fumbull.com
 
 ## What's in it
 
@@ -19,7 +19,11 @@ Live site: coming soon on Fumbull's own domain.
 
 ## Hosting
 
-`web/` is plain static files, so any web server can serve it: point the site's root at `web/`.
+`web/` is plain static files. fumbull.com is served by Caddy on a DigitalOcean droplet:
+
+- `deploy/setup-droplet.sh` is the one-time setup (run as root on the droplet). It clones this repo to `/opt/fumbull`, adds the site from `deploy/Caddyfile.fumbull` to the existing Caddyfile (backing it up, and restoring it if Caddy rejects the change), and installs a systemd timer that runs `git pull` every 10 minutes.
+- `.github/workflows/refresh-data.yml` rebuilds `web/data/` from nflverse every day at 12:41 UTC and commits any changes. The droplet picks them up on its next pull. You can also run it by hand from the Actions tab.
+- DNS: A records for `fumbull.com` and `www.fumbull.com` pointing at the droplet. Caddy gets the HTTPS certificates by itself.
 
 ## Run it locally
 
@@ -51,9 +55,13 @@ scripts/
   catalog.py      the list of every stat and how it is totalled
   pbp.py          play-by-play, game centre files and play-level stats
   predict.py      the picks model
+deploy/
+  setup-droplet.sh    one-time droplet setup
+  Caddyfile.fumbull   the Caddy site block
 web/
   index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
   data/                         built JSON the app loads
+.github/workflows/refresh-data.yml   daily data rebuild
 ```
 
 ## How the numbers are made
