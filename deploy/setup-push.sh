@@ -10,17 +10,19 @@
 #   1. Installs pywebpush in its own Python virtualenv (/opt/fumbull-push/venv).
 #   2. Makes a VAPID key pair. The private key stays in /etc/fumbull/push-vapid.pem
 #      (readable by root and the fumbull user only) and never goes in the repo.
-#   3. Installs two systemd units: fumbull-push (the small API on 127.0.0.1:8787)
+#   3. Picks a free local port (8797 or the next free one; other apps on the droplet
+#      keep theirs) and saves it in /etc/fumbull/push.env.
+#   4. Installs two systemd units: fumbull-push (the small API on 127.0.0.1:<port>)
 #      and fumbull-push-notify.timer (checks for alerts to send every minute).
-#   4. Adds "reverse_proxy /push/* 127.0.0.1:8787" to the fumbull.com block in the
-#      Caddyfile (backed up first; restored if Caddy rejects it).
+#   5. Points "reverse_proxy /push/* 127.0.0.1:<port>" in the fumbull.com block of the
+#      Caddyfile at that port (backed up first; restored if Caddy rejects it).
 set -euo pipefail
 
 DIR="/opt/fumbull"
 VENV="/opt/fumbull-push/venv"
 KEY="/etc/fumbull/push-vapid.pem"
 CADDYFILE="/etc/caddy/Caddyfile"
-LINE="reverse_proxy /push/* 127.0.0.1:8787"
+PORTF="/etc/fumbull/push.env"
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
@@ -40,9 +42,24 @@ mkdir -p /etc/fumbull
 chown root:fumbull "$KEY"; chmod 640 "$KEY"
 echo "Public key: $(FUMBULL_PUSH_KEY=$KEY "$VENV/bin/python" "$DIR/push/fumbull_push.py" pubkey)"
 
+say "Picking a free local port"
+systemctl stop fumbull-push.service 2>/dev/null || true
+taken() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
+OLD=""; [ -f "$PORTF" ] && OLD="$(sed -n 's/^FUMBULL_PUSH_PORT=//p' "$PORTF")"
+PORT=""
+for p in $OLD 8797 8798 8799 8807 8817 8827 8837 8847; do
+  taken "$p" || { PORT="$p"; break; }
+done
+[ -n "$PORT" ] || die "No free port found. Tell Claude."
+printf 'FUMBULL_PUSH_PORT=%s\n' "$PORT" > "$PORTF"
+chown root:fumbull "$PORTF"; chmod 640 "$PORTF"
+echo "Using 127.0.0.1:$PORT"
+LINE="reverse_proxy /push/* 127.0.0.1:$PORT"
+
 say "Installing the systemd units"
 COMMON="User=fumbull
 Group=fumbull
+EnvironmentFile=$PORTF
 Environment=FUMBULL_PUSH_KEY=$KEY
 Environment=FUMBULL_PUSH_DB=/var/lib/fumbull-push/push.db
 Environment=FUMBULL_DATA=$DIR/web/data
@@ -54,7 +71,7 @@ ProtectHome=true
 PrivateTmp=true"
 cat > /etc/systemd/system/fumbull-push.service <<UNIT
 [Unit]
-Description=Fumbull phone alerts API (127.0.0.1:8787, served at fumbull.com/push/)
+Description=Fumbull phone alerts API (127.0.0.1:$PORT, served at fumbull.com/push/)
 After=network-online.target
 Wants=network-online.target
 
@@ -103,7 +120,12 @@ else
   grep -qE '^fumbull\.com[[:space:]]*\{' "$CADDYFILE" || die "Couldn't find the 'fumbull.com {' block in $CADDYFILE. Tell Claude how it looks."
   BACKUP="$CADDYFILE.bak.$(date +%Y%m%d%H%M%S)"
   cp "$CADDYFILE" "$BACKUP"
-  sed -i -E "/^fumbull\.com[[:space:]]*\{/a\\	$LINE" "$CADDYFILE"
+  if grep -qE 'reverse_proxy /push/\* 127\.0\.0\.1:[0-9]+' "$CADDYFILE"; then
+    # an earlier run used another port: only that line changes
+    sed -i -E "s#reverse_proxy /push/\* 127\.0\.0\.1:[0-9]+#$LINE#" "$CADDYFILE"
+  else
+    sed -i -E "/^fumbull\.com[[:space:]]*\{/a\\	$LINE" "$CADDYFILE"
+  fi
   if ! caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>&1; then
     cp "$BACKUP" "$CADDYFILE"
     die "Caddy rejected the change, so the original was restored from $BACKUP. Nothing else changed in Caddy."
@@ -114,7 +136,7 @@ fi
 
 say "Checking"
 sleep 2
-if curl -fsS --max-time 5 http://127.0.0.1:8787/push/key >/dev/null && curl -fsS --max-time 10 https://fumbull.com/push/key >/dev/null; then
+if curl -fsS --max-time 5 "http://127.0.0.1:$PORT/push/key" | grep -q '"key"' && curl -fsS --max-time 10 https://fumbull.com/push/key | grep -q '"key"'; then
   echo "Phone alerts are on. Open https://fumbull.com, follow a player, and tap 'Turn on phone alerts' in the Alerts card on Home."
 else
   echo "Something isn't answering yet. Look at: journalctl -u fumbull-push -n 30"

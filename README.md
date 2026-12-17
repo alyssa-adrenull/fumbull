@@ -74,7 +74,7 @@ To turn it on, sign up at balldontlie.io, copy your API key, then on the droplet
 Followers can turn on phone or desktop notifications from the Alerts card on Home. It's standard Web Push, so it's free and needs no account or outside service: Chrome, Edge, Firefox and Safari work, and on iPhone and iPad Fumbull has to be added to the Home Screen first (iOS 16.4 or later).
 
 - `web/push.js` subscribes the browser and sends the server only its push address, the followed player ids and the scoring format. `web/sw.js` shows the alerts.
-- `push/fumbull_push.py` runs on the droplet: `serve` is a small API on 127.0.0.1:8787 that Caddy exposes at `/push/`, and `notify` runs every minute to send alerts for injury status changes (a new game status, or missing practice in game week), big games once nflverse has them, and big games in progress from the live box scores (ALL-STAR plan). Subscriptions live in SQLite in `/var/lib/fumbull-push`.
+- `push/fumbull_push.py` runs on the droplet: `serve` is a small API on a local port (8797, or the next free one, saved in `/etc/fumbull/push.env`) that Caddy exposes at `/push/`, and `notify` runs every minute to send alerts for injury status changes (a new game status, or missing practice in game week), big games once nflverse has them, and big games in progress from the live box scores (ALL-STAR plan). Subscriptions live in SQLite in `/var/lib/fumbull-push`.
 - The VAPID private key is made on the server and stays in `/etc/fumbull/push-vapid.pem`; it's never in the repo.
 
 To turn it on, run `sudo bash /opt/fumbull/deploy/setup-push.sh` on the droplet. Until then the phone alerts box stays hidden. Run it again after changes in `push/` to restart the service.

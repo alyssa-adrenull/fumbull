@@ -4,7 +4,7 @@
 Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
 
   keys PATH   make a VAPID key pair; the private key goes to PATH (kept on the server only)
-  serve       a small API on 127.0.0.1:8787 that Caddy exposes at https://fumbull.com/push/
+  serve       a small API on 127.0.0.1:8797 (or the port in FUMBULL_PUSH_PORT) that Caddy exposes at https://fumbull.com/push/
                 GET  /push/key          the public VAPID key the browser subscribes with
                 POST /push/subscribe    {"sub": PushSubscription, "players": [ids], "fmt": "ppr"|"half"|"std"}
                 POST /push/unsubscribe  {"endpoint": "..."}
@@ -33,7 +33,7 @@ DATA = os.environ.get("FUMBULL_DATA", os.path.join(ROOT, "web", "data"))
 KEY = os.environ.get("FUMBULL_PUSH_KEY", "/etc/fumbull/push-vapid.pem")
 DB = os.environ.get("FUMBULL_PUSH_DB", "/var/lib/fumbull-push/push.db")
 SITE = "https://fumbull.com"
-PORT = int(os.environ.get("FUMBULL_PUSH_PORT", "8787"))
+PORT = int(os.environ.get("FUMBULL_PUSH_PORT", "8797"))
 # Only real browser push services, so the server never sends requests anywhere else.
 PUSH_HOSTS = re.compile(r"^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com"
                         r"|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$")
