@@ -21,4 +21,5 @@
   document.getElementById('theme')?.addEventListener('click', e => set(e.currentTarget.dataset.next));
   const nv = document.querySelector('.nav'), on = nv?.querySelector('a.on');
   if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2;
+  const tb = document.createElement('script'); tb.src = '/tabbar.js'; document.body.append(tb); // phone bottom menu
 })();
