@@ -270,7 +270,7 @@ function effCard(p, s) {
   }
   const rows = percentileRows(p);
   if (rows.length) return `<div class="card"><h2>Efficiency and usage</h2><p class="mute small sub">How ${esc(p.name.split(' ').slice(-1)[0])} ranks among ${esc(p.pos)}s. 100 is the best.</p>
-    <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><em>${esc(r.shown)}</em><span class="pt"><i style="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i></span><b>${r.pc}</b></div>`).join('')}</div>
+    <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><em>${esc(r.shown)}</em><span class="pt"><i style="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i></span><b>${r.pc}</b></div>`).join('')}</div>
     <p class="note">Percentile among ${esc(p.pos)}s with 4 or more games. Rates only count players with at least a quarter of the leader's volume. For interceptions and sacks, fewer is better.</p></div>`;
   const isQB = p.pos === 'QB', isRB = p.pos === 'RB';
   const eff = isQB ? [
@@ -1359,7 +1359,7 @@ function draftCard(id, college) {
   if (!facts.length && !rows.length) return '';
   return `<div class="card"><h2>College, draft and combine</h2><div class="bfacts">${facts.join('')}</div>
     ${rows.length ? `<h3 class="mt">${b.cyr ? b.cyr + ' ' : ''}NFL combine</h3><div class="pcts">${rows.map(([k, l, f]) => { const p = pc[k];
-      return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i style="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
+      return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i style="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
       <p class="note">The number on the right is the percentile among ${esc(b.cpos)}s at the combine since 2000: 100 is the best. Drills the player skipped aren't shown.</p>` : ''}
   </div>`;
 }
@@ -1588,7 +1588,7 @@ $('#view').addEventListener('input', e => {
   qt = setTimeout(() => { ui.q = e.target.value; route(true); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 150);
 });
 /* ---------- shareable stat cards: drawn on a canvas in the browser, shared or saved as a PNG ---------- */
-const SC = { ink: '#0E2F36', card: '#15414A', line: '#2B5A63', teal: '#1E6C7B', teal2: '#5FB8C6', amber: '#E39B2D', cream: '#F4F2EC', mute: '#A9BEC2' };
+const SC = { ink: '#0E2F36', card: '#15414A', line: '#2B5A63', teal: '#1E6C7B', teal2: '#5FB8C6', amber: '#C9533A', amberT: '#E0907F', cream: '#F4F2EC', mute: '#A9BEC2' };
 let shareData = null; // what the open page can share: { kind, file, draw(ctx) }
 let shareLogo = null;
 const loadLogo = () => shareLogo ??= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icon-192.png'; });
@@ -1607,7 +1607,7 @@ function cardFrame(ctx, logo, kicker) {
   ctx.font = `800 38px ${RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('fumbu', 136, 80);
   const w = ctx.measureText('fumbu').width; ctx.fillStyle = SC.amber; ctx.fillText('ll', 136 + w, 80);
   ctx.font = `600 15px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText('NEVER FUMBLE THE STATS', 137, 102);
-  ctx.textAlign = 'right'; ctx.font = `700 18px ${INT}`; ctx.fillStyle = SC.amber; ctx.fillText(kicker.toUpperCase(), W - 60, 80);
+  ctx.textAlign = 'right'; ctx.font = `700 18px ${INT}`; ctx.fillStyle = SC.amberT; ctx.fillText(kicker.toUpperCase(), W - 60, 80);
   ctx.font = `600 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText('Free NFL stats and fantasy tools', W - 60, H - 38);
   ctx.textAlign = 'left'; ctx.font = `800 24px ${RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('fumbull.com', 60, H - 38);
 }
