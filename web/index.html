@@ -26,12 +26,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<link rel="preload" href="data/meta.json" as="fetch" crossorigin>
+<link rel="preload" href="data/teams.json" as="fetch" crossorigin>
+<link rel="preload" href="data/players.json" as="fetch" crossorigin>
 </head>
 <body>
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="mark" href="#home" aria-label="Fumbull home"><img class="logo" src="icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+    <a class="mark" href="#home"><img class="logo" src="icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
     <nav class="nav" aria-label="Main">
       <a href="#home" data-nav="home">Home <span id="alert-badge" class="nbadge" hidden></span></a>
       <a href="#games" data-nav="games">Games</a>

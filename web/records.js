@@ -15,7 +15,7 @@ const what = i => i.kind === 'record'
   : `${n0(i.target)} ${i.kind === 'career' ? 'career' : 'season'} ${i.label}`;
 const when = i => i.kind === 'record' ? `On pace for ${n0(i.pace)} with ${i.games_left} game${i.games_left === 1 ? '' : 's'} left` : i.eta === 'week' ? `Needs ${n0(i.need)}, averages ${F.f1(i.rate)} a game` : `Needs ${n0(i.need)}: about ${games(i)} game${games(i) === 1 ? '' : 's'} at his pace, ${i.games_left} left`;
 const row = (i, name = true) => `<tr><td class="l">${name ? `<a href="#p-${esc(i.id)}">${F.nm(i.name)}</a> <span class="mute small">${esc(i.pos)} ${esc(i.team)}</span>` : ''}</td><td class="l">${i.kind === 'record' ? '🏆 ' : ''}${what(i)}</td><td><span class="ms-bar"><i style="width:${Math.min(100, i.cur / i.target * 100).toFixed(1)}%"></i></span> ${n0(i.cur)}</td><td class="l small">${when(i)}</td></tr>`;
-const table = (rows, name = true) => `<table class="ms"><thead><tr><th class="l">${name ? 'Player' : ''}</th><th class="l">Milestone</th><th>So far</th><th class="l">Outlook</th></tr></thead><tbody>${rows.map(i => row(i, name)).join('')}</tbody></table>`;
+const table = (rows, name = true) => `<table class="ms"><thead><tr><th class="l">${name ? 'Player' : '<span class="vh">Player</span>'}</th><th class="l">Milestone</th><th>So far</th><th class="l">Outlook</th></tr></thead><tbody>${rows.map(i => row(i, name)).join('')}</tbody></table>`;
 
 function view() {
   const its = M.items.filter(i => S.pos === 'ALL' || i.pos === S.pos);

@@ -49,7 +49,7 @@ function leagueView() {
 function zones(t, L) {
   const lens = [['deep', 'Deep (15+ air yards)'], ['short', 'Short']], locs = ['left', 'middle', 'right'];
   const cell = (len, loc) => { const k = `z_${len}_${loc}`, e = v(t, k + '_epa'), le = v(L, k + '_epa'), cnt = n(t, k + '_epa');
-    const d = e != null && le != null ? e - le : 0, a = Math.min(1, Math.abs(d) / 0.35) * 40;
+    const d = e != null && le != null ? e - le : 0, a = Math.min(1, Math.abs(d) / 0.35) * 22;
     const bg = cnt >= 8 && a >= 4 ? ` style="background:color-mix(in srgb, ${d > 0 ? 'var(--bad, #B4412B)' : 'var(--bar)'} ${a.toFixed(0)}%, transparent)"` : '';
     return `<td${bg} title="${cnt} throws. League EPA ${E(le)}"><b>${E(e)}</b><small>${P(v(t, k + '_cmp'))} caught · ${D1(v(t, k + '_ypa'))} yds/att</small><small>${cnt} throws</small></td>`; };
   return `<table class="tdgrid dfz"><thead><tr><th class="l">EPA per throw</th>${locs.map(l => `<th>${l[0].toUpperCase() + l.slice(1)}</th>`).join('')}</tr></thead><tbody>${lens.map(([len, l]) => `<tr><th class="l">${l}</th>${locs.map(loc => cell(len, loc)).join('')}</tr>`).join('')}</tbody></table>`;
