@@ -130,7 +130,8 @@ function home() {
     </div>
   </div></section>
   <section class="sec"><div class="wrap stack">
-    ${slot('home')}<div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
+    ${slot('home')}
+    <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${follow.size ? alertsCard() : ''}
@@ -343,7 +344,7 @@ function teamView(id) {
   const divRank = D.teams.filter(x => x.conf === t.conf && x.div === t.div).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa)).findIndex(x => x.id === id) + 1;
   return `<section class="hero"><div class="wrap">
     <a class="crumb" href="#teams">← All teams</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts"><button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
+    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts">${slot('teamActs', t)}<button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
     <div class="figs">
       <div class="fig"><b>${sgn(t.offEpa)}</b><span>Offense EPA per play</span><small>${ord(t.offEpaRank)} in the NFL</small></div>
       <div class="fig"><b>${sgn(t.defEpa)}</b><span>Defense EPA per play allowed</span><small>${ord(t.defEpaRank)} in the NFL (lower is better)</small></div>
@@ -527,7 +528,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Season rankings are on the <a href="#players">Players</a> page.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Season rankings are on the <a href="#players">Players</a> page.</p><p><a class="btn" href="#draft">${D.meta.season + 1} draft kit: early rankings, cheat sheet, mock draft</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -731,7 +732,8 @@ function gameCard(g, { implied } = {}) {
     : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
-  return `<a class="game glink" href="${gHash(g.gid)}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
+  const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
+  return `<a class="game glink" href="${href}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
@@ -761,7 +763,7 @@ function gameView(gid) {
     const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b></div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b></div></div>
       <p class="note">Live score, updated every few seconds. ${L.hq.some(x => x != null) ? `By quarter: ${esc(A)} ${L.aq.filter(x => x != null).join('-')}, ${esc(H)} ${L.hq.filter(x => x != null).join('-')}.` : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1><p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
+      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a></p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
     ${L ? liveBox(L, A, H) : ''}
@@ -1139,7 +1141,9 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c), share: sd => openShare(sd) };
+  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
+  // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd) };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
@@ -1466,7 +1470,7 @@ function tfPicker() {
   const teams = TF.div ? D.teams.filter(t => (TF.div.includes(' ') ? t.conf + ' ' + t.div === TF.div : t.conf === TF.div)).sort((a, b) => a.id.localeCompare(b.id)) : [];
   const pick = `<label class="tfpick"><select id="tf-team" aria-label="Pick a team"><option value="">Pick a team…</option>${tfDivs().map(d => `<optgroup label="${esc(d)}">${D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}" ${TF.team === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   return `<div class="tf" role="group" aria-label="Filter by team">
-    ${pick}
+    ${pick}${slot('tfExtra', TF)}
     <div class="seg">${chip('tfdiv', '', 'All teams', !TF.div)}${chip('tfdiv', 'AFC', 'AFC', conf === 'AFC')}${chip('tfdiv', 'NFC', 'NFC', conf === 'NFC')}</div>
     ${divs.length ? `<div class="seg">${divs.map(d => chip('tfdiv', d, d.split(' ')[1], TF.div === d, d)).join('')}</div>` : ''}
     ${teams.length ? `<div class="seg tfteams">${teams.map(t => chip('tfteam', t.id, t.id, TF.team === t.id, t.name)).join('')}</div>` : ''}

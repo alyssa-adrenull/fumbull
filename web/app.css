@@ -600,3 +600,39 @@ button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;te
 .weeks a.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .stack>.rc-banner{margin:0}
 @media(max-width:700px){.rc-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rc-game{padding:8px 10px}.rc-meta{flex-direction:column}.rc-side b{font-size:18px}}
+/* my team (myteam.js) */
+.hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.myteam{padding:0;overflow:hidden;border-top:6px solid var(--tc)}
+.mt-band{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:18px 20px;background:var(--tc);color:var(--tf)}
+.mt-band h2{margin:2px 0 4px;font-size:1.6rem}.mt-band h2 a{color:inherit;text-decoration:none}
+.mt-band p{margin:0;opacity:.9}
+.mt-k{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.mt-band .btn.ghost{background:transparent;color:var(--tf);border-color:currentColor}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 24px;padding:18px 20px}
+.mt-grid h3{margin:0 0 8px}.mt-grid .head{display:flex;justify-content:space-between;align-items:baseline}
+.mt-list{list-style:none;margin:0;padding:0}.mt-list li{padding:6px 0;border-bottom:1px solid var(--line)}
+.mt-div{width:100%}.mt-div tr.me td{font-weight:700;background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.mt-pick{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.mt-pick h2{margin:0 0 4px}.mt-pick p{margin:0}
+.mt-pick select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+/* matchup previews (preview.js) */
+.pv-rk{font-size:.78em;color:var(--mute);font-weight:600}.pv-rk.good{color:var(--good,#2E7D4F)}.pv-rk.bad{color:var(--bad,#B4412B)}
+.pv-clash h3{margin:0 0 10px;font-size:1rem}.pv-clash p{margin:8px 0 0;font-weight:600}
+.pv-vs{display:flex;align-items:center;gap:12px}.pv-vs>div{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pv-vs b{display:block;font-size:1.5rem}.pv-vs span{display:block;font-weight:600}.pv-vs small{color:var(--mute)}.pv-vs i{font-style:normal;color:var(--mute);font-weight:700}
+.pv-form{display:flex;gap:6px;margin:0 0 8px}.pv-r{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;font-weight:800;background:var(--line)}
+.pv-r.w{background:#1E6C7B;color:#fff}.pv-r.l{background:#B4412B;color:#fff}
+.pv-angles{margin:0;padding-left:20px}.pv-angles li{margin:6px 0}
+.pill.good{background:color-mix(in srgb,#2E7D4F 18%,transparent);color:inherit}
+.pv-k{margin:6px 0 4px;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.pv-recs{margin:4px 0;font-weight:600;opacity:.85}
+/* draft kit (draftkit.js) */
+tr.dk-x td{opacity:.45;text-decoration:line-through}
+.dk-t{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:6px;font-weight:800;font-size:.8rem;color:#fff;background:#0A8AA0}
+.dk-t.t2{background:#1E6C7B}.dk-t.t3{background:#7448A8}.dk-t.t4{background:#B86E00}.dk-t.t5{background:#5E6B70}.dk-t.t6{background:#8A9599}
+.dk-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.dk-cols.two{grid-template-columns:repeat(2,1fr);margin-top:14px}
+@media(max-width:900px){.dk-cols{grid-template-columns:repeat(2,1fr)}}
+.dk-col h3{margin:0 0 6px}.dk-th{margin:10px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.dk-pl{display:flex;justify-content:space-between;gap:6px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:5px 2px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer}
+.dk-pl small{color:var(--mute);white-space:nowrap}.dk-pl.x span{text-decoration:line-through;opacity:.45}
+.dk-ph{font-size:1.1rem}.dk-you{color:var(--good)}
+.dk-recs{padding-left:20px}.dk-recs li{margin:8px 0}.dk-recs .btn{min-height:34px;padding:4px 12px;margin-left:6px}
+@media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}.dk-sheet{border:0;box-shadow:none}.dk-pl{font-size:9pt;padding:1px 0}.dk-cols{grid-template-columns:repeat(4,1fr)!important}}
