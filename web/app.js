@@ -732,7 +732,8 @@ function gameCard(g, { implied } = {}) {
     : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
-  return `<a class="game glink" href="${gHash(g.gid)}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
+  const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
+  return `<a class="game glink" href="${href}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
@@ -762,7 +763,7 @@ function gameView(gid) {
     const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b></div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b></div></div>
       <p class="note">Live score, updated every few seconds. ${L.hq.some(x => x != null) ? `By quarter: ${esc(A)} ${L.aq.filter(x => x != null).join('-')}, ${esc(H)} ${L.hq.filter(x => x != null).join('-')}.` : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1><p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
+      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a></p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
     ${L ? liveBox(L, A, H) : ''}
