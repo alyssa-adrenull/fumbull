@@ -379,3 +379,10 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot-grid{display:grid;grid-template-columns:1.1fr 1.6fr 1.1fr;gap:28px;align-items:start}
 .foot-support .support-badge{margin-bottom:8px;color:var(--inkc)}
 @media(max-width:800px){.foot-grid{grid-template-columns:1fr;gap:14px}}
+
+/* ---------- share card dialog ---------- */
+.acts.end{justify-content:flex-end}
+.share-modal{position:fixed;inset:0;z-index:60;background:rgba(10,11,14,.72);display:grid;place-items:center;padding:16px}
+.share-box{background:var(--card);color:var(--ink);border-radius:var(--r);padding:20px;max-width:760px;width:100%;max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.share-box img{display:block;width:100%;height:auto;border-radius:10px;margin:0 0 14px;border:1px solid var(--line)}
+.share-box .note{min-height:1.4em;margin-top:10px}
