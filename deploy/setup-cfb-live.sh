@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turns on live college football scores: a systemd timer that checks every 30 seconds; scripts/cfb_live.py only calls the API every 5 minutes while games are on.
+# Turns on live college football scores: a systemd timer that checks every 30 seconds; scripts/cfb_live.py only calls the API every 2 minutes while games are on.
 # The script only calls CollegeFootballData's /scoreboard while an FBS game is on, and spaces the calls
 # so the month stays under CFB_LIVE_CAP (default 3,800), leaving room for the weekly data build.
 # It writes web/data/cfb/live.json, which the College pages re-read every 30 seconds during games.
@@ -44,7 +44,7 @@ ExecStart=/usr/bin/python3 $DIR/scripts/cfb_live.py
 UNIT
 cat > /etc/systemd/system/fumbull-cfb-live.timer <<UNIT
 [Unit]
-Description=Check for live college scores (API called every 5 minutes during games)
+Description=Check for live college scores (API called every 2 minutes during games)
 
 [Timer]
 OnBootSec=1min

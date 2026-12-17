@@ -5,14 +5,14 @@ CollegeFootballData's /scoreboard (one call covers every FBS game) when a game i
 calls so the month stays under a cap:
 
     interval = time left in this month's game windows / calls left under the cap
-    (clamped to 5 minutes by default, so one call every 5 minutes; CFB_LIVE_MIN / CFB_LIVE_MAX in seconds)
+    (every 2 minutes, stretching up to 5 only if the month runs heavy; CFB_LIVE_MIN / CFB_LIVE_MAX in seconds)
 
 A game window is kickoff to kickoff + 4 h, from web/data/cfb/games.json; windows that overlap count
 once, and finished games drop out. With the default cap of 3,800 calls a month (leaving room under a
 5,000-call plan for the weekly data build), the 5-minute floor is what sets the pace: a busy November
 (about 110 window hours) is about 1,320 calls; the cap only matters if the floor is lowered.
 
-Env: CFBD_API_KEY (required), CFB_LIVE_CAP (default 3800), CFB_LIVE_MIN (300), CFB_LIVE_MAX (300). --force calls once regardless.
+Env: CFBD_API_KEY (required), CFB_LIVE_CAP (default 3800), CFB_LIVE_MIN (120), CFB_LIVE_MAX (300). --force calls once regardless.
 """
 import datetime as dt
 import json
@@ -28,7 +28,7 @@ STATE = os.path.join(DIR, ".live-state.json")
 OUT = os.path.join(DIR, "live.json")
 API = "https://api.collegefootballdata.com/scoreboard?classification=fbs"
 WINDOW = 4 * 3600
-MIN_GAP = int(os.environ.get("CFB_LIVE_MIN", 300))
+MIN_GAP = int(os.environ.get("CFB_LIVE_MIN", 120))
 MAX_GAP = max(MIN_GAP, int(os.environ.get("CFB_LIVE_MAX", 300)))
 
 
