@@ -130,6 +130,7 @@ function home() {
     </div>
   </div></section>
   <section class="sec"><div class="wrap stack">
+    ${slot('home')}
     <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
@@ -343,7 +344,7 @@ function teamView(id) {
   const divRank = D.teams.filter(x => x.conf === t.conf && x.div === t.div).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa)).findIndex(x => x.id === id) + 1;
   return `<section class="hero"><div class="wrap">
     <a class="crumb" href="#teams">← All teams</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts"><button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
+    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts">${slot('teamActs', t)}<button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
     <div class="figs">
       <div class="fig"><b>${sgn(t.offEpa)}</b><span>Offense EPA per play</span><small>${ord(t.offEpaRank)} in the NFL</small></div>
       <div class="fig"><b>${sgn(t.defEpa)}</b><span>Defense EPA per play allowed</span><small>${ord(t.defEpaRank)} in the NFL (lower is better)</small></div>
@@ -1139,7 +1140,9 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c) };
+  lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
+  // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 
 /* ---------- playoff picture and simulator ----------
@@ -1466,7 +1469,7 @@ function tfPicker() {
   const teams = TF.div ? D.teams.filter(t => (TF.div.includes(' ') ? t.conf + ' ' + t.div === TF.div : t.conf === TF.div)).sort((a, b) => a.id.localeCompare(b.id)) : [];
   const pick = `<label class="tfpick"><select id="tf-team" aria-label="Pick a team"><option value="">Pick a team…</option>${tfDivs().map(d => `<optgroup label="${esc(d)}">${D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}" ${TF.team === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   return `<div class="tf" role="group" aria-label="Filter by team">
-    ${pick}
+    ${pick}${slot('tfExtra', TF)}
     <div class="seg">${chip('tfdiv', '', 'All teams', !TF.div)}${chip('tfdiv', 'AFC', 'AFC', conf === 'AFC')}${chip('tfdiv', 'NFC', 'NFC', conf === 'NFC')}</div>
     ${divs.length ? `<div class="seg">${divs.map(d => chip('tfdiv', d, d.split(' ')[1], TF.div === d, d)).join('')}</div>` : ''}
     ${teams.length ? `<div class="seg tfteams">${teams.map(t => chip('tfteam', t.id, t.id, TF.team === t.id, t.name)).join('')}</div>` : ''}

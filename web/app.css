@@ -554,3 +554,17 @@ a.chip:hover{border-color:var(--accent)}
 tr.hl td{background:color-mix(in srgb,var(--amber) 14%,transparent)}
 button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
 [data-theme="dark"] button.link{color:#5FB8C6}
+/* my team (myteam.js) */
+.hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.myteam{padding:0;overflow:hidden;border-top:6px solid var(--tc)}
+.mt-band{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:18px 20px;background:var(--tc);color:var(--tf)}
+.mt-band h2{margin:2px 0 4px;font-size:1.6rem}.mt-band h2 a{color:inherit;text-decoration:none}
+.mt-band p{margin:0;opacity:.9}
+.mt-k{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.mt-band .btn.ghost{background:transparent;color:var(--tf);border-color:currentColor}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 24px;padding:18px 20px}
+.mt-grid h3{margin:0 0 8px}.mt-grid .head{display:flex;justify-content:space-between;align-items:baseline}
+.mt-list{list-style:none;margin:0;padding:0}.mt-list li{padding:6px 0;border-bottom:1px solid var(--line)}
+.mt-div{width:100%}.mt-div tr.me td{font-weight:700;background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.mt-pick{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.mt-pick h2{margin:0 0 4px}.mt-pick p{margin:0}
+.mt-pick select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
