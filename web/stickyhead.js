@@ -1,0 +1,54 @@
+/* Sticky table headers: while a long table scrolls under the site header, a copy of its header row
+   stays pinned just below the site header, follows the table's sideways scroll, and goes away once
+   the table has scrolled past. Clicks on the copy (sorting, "?" glossary buttons) go to the real
+   header. Works for every table on every page, including add-on pages, with no per-table code. */
+{
+const box = document.createElement('div');
+box.className = 'sth scroll'; box.hidden = true; box.setAttribute('aria-hidden', 'true');
+document.body.appendChild(box);
+let cur = null, clone = null, raf = 0;
+const top = () => document.querySelector('.top')?.getBoundingClientRect().bottom || 0;
+const pick = t0 => {
+  for (const t of document.querySelectorAll('#view table')) {
+    const th = t.tHead; if (!th || t.rows.length < 8 || !t.offsetParent) continue;
+    const r = t.getBoundingClientRect(), h = th.getBoundingClientRect().height;
+    if (r.top < t0 && r.bottom > t0 + h * 2) return t;
+  }
+  return null;
+};
+function build(t) {
+  const wrap = t.closest('.scroll') || t, c = document.createElement('table');
+  c.className = t.className; c.style.width = t.getBoundingClientRect().width + 'px'; c.style.tableLayout = 'fixed';
+  const head = t.tHead.cloneNode(true);
+  head.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  const src = t.tHead.rows[0].cells, dst = head.rows[0].cells;
+  for (let i = 0; i < src.length; i++) dst[i].style.width = src[i].getBoundingClientRect().width + 'px';
+  c.appendChild(head); box.replaceChildren(c);
+  box.classList.toggle('in-card', !!t.closest('.card'));
+  return { t, wrap, c };
+}
+function update() {
+  raf = 0;
+  const t0 = top(), t = pick(t0);
+  if (!t) { box.hidden = true; cur = null; return; }
+  if (!cur || cur.t !== t || !box.contains(cur.c) || cur.sig !== t.tHead.textContent + t.getBoundingClientRect().width) { cur = build(t); cur.sig = t.tHead.textContent + t.getBoundingClientRect().width; }
+  const w = cur.wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
+  cur.c.style.marginLeft = (cur.wrap === t ? 0 : tr.left - w.left + cur.wrap.scrollLeft) + 'px';
+  box.style.top = t0 + 'px'; box.style.left = w.left + 'px'; box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
+  box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0;
+}
+const queue = () => { raf ||= requestAnimationFrame(update); };
+addEventListener('scroll', queue, { passive: true, capture: true }); // capture also catches sideways scrolls inside .scroll boxes
+addEventListener('resize', () => { cur = null; queue(); });
+addEventListener('hashchange', () => { cur = null; box.hidden = true; });
+new MutationObserver(() => { cur = null; queue(); }).observe(document.getElementById('view'), { childList: true, subtree: true });
+// Clicks on the pinned copy act on the real header: same cell, same element inside it.
+box.addEventListener('click', e => {
+  if (!cur) return;
+  const cell = e.target.closest('th'); if (!cell) return;
+  const i = [...cell.parentElement.cells].indexOf(cell), real = cur.t.tHead.rows[0].cells[i]; if (!real) return;
+  const all = [...cell.querySelectorAll('*')], k = all.indexOf(e.target);
+  const target = k >= 0 ? real.querySelectorAll('*')[k] : real;
+  (target?.closest('button,a') || target?.querySelector?.('button') || real.querySelector('button') || real).click();
+});
+}
