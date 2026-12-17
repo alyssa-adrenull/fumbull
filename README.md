@@ -52,9 +52,14 @@ python3 scripts/build_data.py 2026  # writes web/data/*.json
 
 ## Live scores
 
-On game days the droplet fetches live scores from the [BALLDONTLIE](https://www.balldontlie.io) NFL API every 30 seconds (`scripts/live_scores.py`, installed as a systemd timer by `deploy/setup-live.sh`). It writes `web/data/live.json`, which isn't tracked in git, and the site re-reads it every 30 seconds while a game is on. The API key stays on the server in `/etc/fumbull/live.env`.
+Fumbull uses two data sources and stays free. [nflverse](https://github.com/nflverse) is the record: history, play-by-play metrics, the game centre and the daily rebuild. [BALLDONTLIE](https://www.balldontlie.io) fills in while games are on.
 
-The free tier covers scores, quarter scores and game status only, not live player stats. It allows 5 requests a minute and this uses 2, and only on days with a game. Player stats and the full game centre still arrive with the nflverse data after each game.
+On game days the droplet runs `scripts/live_scores.py` every 15 seconds (a systemd timer installed by `deploy/setup-live.sh`). It writes `web/data/live.json`, which isn't tracked in git, and the site re-reads it every 15 seconds while a game is on. The API key stays on the server in `/etc/fumbull/live.env`.
+
+- Free plan (5 requests a minute): scores, quarter scores and game status, fetched every 30 seconds.
+- ALL-STAR plan ($9.99 a month, 60 requests a minute): adds live player box scores every 15 seconds, shown on the game page with live fantasy points, and live points for followed players on the home page.
+
+The script works out the plan by itself. If the stats endpoint says no, it sticks to scores and asks again every 10 minutes. Once nflverse posts a game's final data, that takes over.
 
 To turn it on, sign up at balldontlie.io, copy your API key, then on the droplet run `sudo bash /opt/fumbull/deploy/setup-live.sh` and paste the key when asked.
 

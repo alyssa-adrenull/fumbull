@@ -295,7 +295,8 @@ a.glink:hover{border-color:var(--accent)}
 .game .at{font-style:normal;color:var(--mute);margin-right:4px;font-size:14px}
 .gfoot{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 .gfoot b{color:var(--ink)}
-.gfoot .live{color:var(--accent);font-weight:700}
+.gfoot .live,b.live,span.live{color:var(--accent);font-weight:700}
+h3.bx{margin:18px 0 4px;padding:0 10px}
 /* the home slate swipes sideways on phones instead of stacking 16 cards */
 @media(max-width:700px){
   .games.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
