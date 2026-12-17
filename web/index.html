@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
     <a class="mark" href="#home" aria-label="Fumbull home">fumbu<span>ll</span></a>
@@ -38,25 +39,36 @@
       <a href="#fantasy" data-nav="fantasy">Fantasy</a>
       <a href="#picks" data-nav="picks">Picks</a>
     </nav>
-    <div class="search"><input id="search" type="search" placeholder="Search players and teams" aria-label="Search players and teams" autocomplete="off"><div id="sresults" class="sres" role="listbox" hidden></div></div>
-    <a class="support-badge" href="#support" data-support>♥ Support</a>
-    <label class="fmt">Scoring
-      <select id="fmt">
-        <option value="ppr">PPR</option>
-        <option value="half">Half PPR</option>
-        <option value="std">Standard</option>
-      </select>
-    </label>
+    <div class="tools">
+      <button class="sbtn" id="sbtn" type="button" aria-label="Search players and teams" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <div class="search"><input id="search" type="search" placeholder="Search players, teams" aria-label="Search players and teams" autocomplete="off"><div id="sresults" class="sres" role="listbox" hidden></div></div>
+      <a class="support-badge" href="#support" data-support aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
+      <label class="fmt" title="Fantasy scoring"><span class="lbl">Scoring</span>
+        <select id="fmt" aria-label="Fantasy scoring">
+          <option value="ppr">PPR</option>
+          <option value="half">Half PPR</option>
+          <option value="std">Standard</option>
+        </select>
+      </label>
+    </div>
   </div>
 </header>
 <main id="view" class="view" tabindex="-1">
-  <div class="wrap loading" id="loading">Loading the latest NFL numbers…</div>
+  <div class="wrap loading" id="loading" role="status"><span class="spin" aria-hidden="true"></span>Loading the latest NFL numbers…</div>
 </main>
 <footer class="foot">
-  <div class="wrap">
-    <p><b>fumbull</b>. Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data (player and team stats, snap counts, injury reports, schedule and lines). <span id="built"></span></p>
-    <p><a class="support-badge foot-badge" href="#support" data-support>♥ Support Fumbull</a> Fumbull is free. If it helps you, you can chip in to keep it that way.</p>
-    <p>Fumbull projections and waiver picks come from a simple in-house formula, not from a betting or ranking service. Not affiliated with the NFL or any team.</p>
+  <div class="wrap foot-grid">
+    <div>
+      <a class="mark" href="#home">fumbu<span>ll</span></a>
+      <p>Free NFL stats, analytics and fantasy tools. <span id="built"></span></p>
+    </div>
+    <div>
+      <p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data (player and team stats, snap counts, injury reports, schedule and lines). Projections, waiver picks and game picks come from simple in-house formulas, not a betting or ranking service. Not affiliated with the NFL or any team.</p>
+    </div>
+    <div class="foot-support">
+      <a class="support-badge" href="#support" data-support><span aria-hidden="true">♥</span> Support Fumbull</a>
+      <p>Fumbull is free. If it helps you, you can chip in to keep it that way.</p>
+    </div>
   </div>
 </footer>
 <div id="tip" class="tip" role="tooltip" hidden></div>
