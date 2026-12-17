@@ -636,3 +636,28 @@ tr.dk-x td{opacity:.45;text-decoration:line-through}
 .dk-ph{font-size:1.1rem}.dk-you{color:var(--good)}
 .dk-recs{padding-left:20px}.dk-recs li{margin:8px 0}.dk-recs .btn{min-height:34px;padding:4px 12px;margin-left:6px}
 @media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}.dk-sheet{border:0;box-shadow:none}.dk-pl{font-size:9pt;padding:1px 0}.dk-cols{grid-template-columns:repeat(4,1fr)!important}}
+/* stat glossary (scripts/build_glossary.py, web/gq.js) */
+.gq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border-radius:50%;border:1px solid currentColor;font:700 10px/1 Inter,system-ui,sans-serif;text-decoration:none!important;color:var(--mute);opacity:.75;vertical-align:1px;text-transform:none;letter-spacing:0;position:relative;cursor:help}
+.gq::after{content:"";position:absolute;inset:-8px}
+.gq:hover,.gq:focus-visible{opacity:1;color:var(--accent)}
+.hero .gq,.fig .gq{color:inherit}
+h2 .gq,h3 .gq{vertical-align:3px}
+.gq-pop{position:absolute;z-index:60;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(14,47,54,.22);font-size:14px;line-height:1.45}
+.gq-pop b{font-family:var(--display);font-size:15px}
+.gq-pop p{margin:4px 0 8px}
+.gq-pop a{color:var(--accent);font-weight:600}
+.gl-toc{display:flex;flex-wrap:wrap;gap:6px 4px;margin:0 0 8px;font-weight:600}
+.gl-toc a{color:var(--accent);text-decoration:none}
+.gl-group{margin-top:28px}
+.gl-group>h2{font-size:24px}
+.gl-group>.gl-term,.gl-group{scroll-margin-top:130px}
+.gl-group{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;align-items:start}
+.gl-group>h2{grid-column:1/-1;margin:0}
+.gl-term{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;scroll-margin-top:130px}
+.gl-term h3{font-size:18px}
+.gl-term h3 a{text-decoration:none}
+.gl-term p{max-width:75ch}
+.gl-sum{font-weight:600}
+.gl-ex{background:var(--soft);border-left:3px solid var(--amber);padding:8px 12px;border-radius:6px}
+.gl-term.hl,.gl-term:target{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+@media(max-width:700px){p>a.btn{white-space:normal;text-align:center}}
