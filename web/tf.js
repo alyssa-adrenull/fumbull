@@ -19,6 +19,12 @@
   if (TF.team && !TF.div) TF.div = T[TF.team].div;
   var qp = (q.get('pos') || '').toLowerCase();
   TF.pos = POS.filter(function (x) { return x.toLowerCase() === qp; })[0] || '';
+  var norm = function (x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); };
+  var box = document.getElementById('tf-q');
+  TF.q = norm(q.get('q') || '');
+  if (box) box.value = q.get('q') || '';
+  var items = [].slice.call(document.querySelectorAll('[data-team]'));
+  items.forEach(function (el) { var a = el.querySelector('a'); el._n = el.hasAttribute('data-pos') && a ? norm(a.textContent) : ''; });
 
   function inDiv(t) { return TF.div.indexOf(' ') > -1 ? t.div === TF.div : t.conf === TF.div; }
   function ok(id) { var t = T[id]; if (!t || (!TF.div && !TF.team)) return true; return TF.team ? id === TF.team : inDiv(t); }
@@ -40,12 +46,17 @@
       + (ts.length ? '<div class="seg tfteams">' + ts.map(function (t) { return chip('tfteam', t.id, t.id, TF.team === t.id, t.name); }).join('') + '</div>' : '')
       + (POS.length ? '<div class="tfpos" role="group" aria-label="Filter by position"><div class="seg">' + chip('tfpos', '', 'All positions', !TF.pos) + POS.map(function (x) { return chip('tfpos', x, x, TF.pos === x, POS_NAME[x] || x); }).join('') + '</div></div>' : '');
     var n = 0;
-    document.querySelectorAll('[data-team]').forEach(function (el) { var on = ok(el.getAttribute('data-team')) && (!TF.pos || !el.hasAttribute('data-pos') || el.getAttribute('data-pos') === TF.pos); el.hidden = !on; if (on && el.hasAttribute('data-count')) n += +el.getAttribute('data-count'); });
+    items.forEach(function (el) { var on = ok(el.getAttribute('data-team')) && (!TF.pos || !el.hasAttribute('data-pos') || el.getAttribute('data-pos') === TF.pos) && (!TF.q || !el._n || el._n.indexOf(TF.q) > -1); el.hidden = !on; if (on && el.hasAttribute('data-count')) n += +el.getAttribute('data-count'); });
     document.querySelectorAll('[data-tfbox]').forEach(function (b) { b.hidden = !b.querySelector('[data-team]:not([hidden])'); });
     var out = document.getElementById('tf-count'), unit = mount.getAttribute('data-unit') || 'players';
-    if (out) out.textContent = (TF.div || TF.team || TF.pos) ? 'Showing ' + n.toLocaleString() + ' ' + (n === 1 ? unit.replace(/s$/, '') : unit) + '.' : '';
+    if (out) {
+      var word = n === 1 ? unit.replace(/s$/, '') : unit;
+      out.textContent = !(TF.div || TF.team || TF.pos || TF.q) ? ''
+        : n ? 'Showing ' + n.toLocaleString() + ' ' + word + '.'
+        : 'No ' + unit + ' match' + (TF.q ? ' \u201c' + box.value.trim() + '\u201d' : '') + '. Try another name or clear a filter.';
+    }
     var p = new URLSearchParams();
-    if (TF.div) p.set('div', slug(TF.div)); if (TF.team) p.set('team', TF.team.toLowerCase()); if (TF.pos) p.set('pos', TF.pos.toLowerCase());
+    if (TF.div) p.set('div', slug(TF.div)); if (TF.team) p.set('team', TF.team.toLowerCase()); if (TF.pos) p.set('pos', TF.pos.toLowerCase()); if (TF.q && box) p.set('q', box.value.trim());
     history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
   mount.addEventListener('click', function (e) {
@@ -55,6 +66,7 @@
     else if (b.hasAttribute('data-tfteam')) { var id = b.getAttribute('data-tfteam'); TF.team = TF.team === id ? '' : id; }
     draw();
   });
+  if (box) box.addEventListener('input', function () { TF.q = norm(box.value); draw(); });
   mount.addEventListener('change', function (e) {
     if (e.target.id !== 'tf-team') return;
     TF.team = e.target.value; if (TF.team) TF.div = T[TF.team].div; draw();
