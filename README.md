@@ -111,6 +111,7 @@ web/
 
 Projections, waiver picks and game picks are simple in-house formulas, not betting or ranking services:
 
+- **Kickers and team defenses (D/ST)**: standard scoring, the same in every format. Kickers: FG 0-39 yards 3, 40-49 4, 50+ 5, extra point 1, misses -1. D/ST: sack 1; interception, fumble recovery, safety or blocked punt/FG 2; defensive or special teams TD 6; points allowed 0 → 10, 1-6 → 7, 7-13 → 4, 14-20 → 1, 21-27 → 0, 28-34 → -1, 35+ → -4.
 - **Projection**: half last-4-game average, half season average, adjusted by the opponent's points allowed to the position (capped at ±15%). Ruled-out players get 0.
 - **Waiver risers**: players outside the top 14 QB / 30 RB / 40 WR / 14 TE whose last two games beat their earlier form.
 - **Picks**: a margin rating per team built from past results.

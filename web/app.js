@@ -19,7 +19,9 @@ const store = {
 // Support link: Fumbull's Ko-fi page. The header and footer badges open it directly; #support explains it.
 const SUPPORT_URL = 'https://ko-fi.com/fumbull';
 const FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard' };
-const POS = ['QB', 'RB', 'WR', 'TE'];
+const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']; // fantasy positions; DEF is a team defense (D/ST)
+const SKILL = POS.slice(0, 4);
+const POS_NAME = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end', K: 'kicker', DEF: 'team defense' };
 let fmt = store.get('fmt', 'ppr');
 let follow = new Set(store.get('follow', []));
 let D = null; // data
@@ -146,7 +148,7 @@ function playersView() {
     .filter(r => q || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver and tight end. Click a name for weekly splits, usage, efficiency and every stat.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
@@ -180,12 +182,15 @@ function playerView(id) {
   const weeks = Array.from({ length: D.meta.lastWeek }, (_, i) => i + 1);
   const byWk = Object.fromEntries(p.wk.map(w => [w.wk, w]));
   const posRank = D.players.filter(x => x.pos === p.pos).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).findIndex(x => x.id === p.id) + 1;
-  const isQB = p.pos === 'QB', isRB = p.pos === 'RB';
+  const isQB = p.pos === 'QB', isRB = p.pos === 'RB', isK = p.pos === 'K', isDEF = p.pos === 'DEF';
   const rush = w => w.car ? `${w.car} for ${w.ryd || 0}` : '–';
-  const cols = isQB
+  const cols = isK ? [['FG', w => `${w.fgm || 0}/${w.fga || 0}`], ['40-49', w => w.fg40 || 0], ['50+', w => w.fg50 || 0], ['Long', w => w.fglng || '–'], ['XP', w => `${w.xpm || 0}/${w.xpa || 0}`]]
+    : isDEF ? [['Pts allowed', w => w.pa ?? '–'], ['Sacks', w => w.dsk || 0], ['INT', w => w.dint || 0], ['Fum rec', w => w.fr || 0], ['TD', w => w.dtd || 0], ['Safety', w => w.sfty || 0], ['Blocks', w => w.blk || 0]]
+    : isQB
     ? [['Cmp/Att', w => w.att ? `${w.cmp || 0}/${w.att}` : '–'], ['Pass yds', w => w.pyd || 0], ['TD', w => w.ptd || 0], ['INT', w => w.int || 0], ['EPA', w => w.pepa != null ? sgn(w.pepa, 1) : '–'], ['CPOE', w => w.cpoe != null ? sgn(w.cpoe, 1) : '–'], ['Rushing', rush]]
     : [['Snap %', w => w.snap ?? '–'], ['Rushing', rush], ['Tgt', w => w.tgt || 0], ['Tgt %', w => w.ts ? pct(w.ts) : '–'], ['Rec', w => w.rec || 0], ['Rec yds', w => w.yd || 0], ['TD', w => (w.rtd || 0) + (w.td || 0)]];
-  const usageVals = weeks.map(k => byWk[k] ? (isQB ? (byWk[k].att || 0) : (byWk[k].snap ?? null)) : null);
+  const usageVals = weeks.map(k => byWk[k] ? (isK ? (byWk[k].fga || 0) : isDEF ? (byWk[k].pa ?? null) : isQB ? (byWk[k].att || 0) : (byWk[k].snap ?? null)) : null);
+  const usageTitle = isK ? 'Field goal attempts' : isDEF ? 'Points allowed' : isQB ? 'Pass attempts' : 'Snap share';
   const l3 = lastN(p, 3);
   const figs = `<div class="figs">
       <div class="fig"><b>${f1(s.pts)}</b><span>${FMT[fmt]} points</span><small>${esc(p.pos)}${posRank} this season</small></div>
@@ -200,7 +205,7 @@ function playerView(id) {
   <section class="sec"><div class="wrap stack">
     <div class="grid2">
       <div class="card"><h2>${FMT[fmt]} points by week</h2>${bars(weeks.map(k => byWk[k] ? pts(byWk[k]) : null), weeks.map(String), { aria: 'Fantasy points by week', none: 'did not play' })}<p class="note">Grey stubs are byes or missed games.</p></div>
-      <div class="card"><h2>${isQB ? 'Pass attempts' : 'Snap share'} by week</h2>${bars(usageVals, weeks.map(String), { aria: 'Usage by week', fmt: v => isQB ? String(v) : v + '%', none: 'no data' })}<p class="note">${isQB ? 'Attempts per game.' : 'Share of the offense’s snaps, from nflverse snap counts.'}</p></div>
+      <div class="card"><h2>${usageTitle} by week</h2>${bars(usageVals, weeks.map(String), { aria: usageTitle + ' by week', fmt: v => isQB || isK || isDEF ? String(v) : v + '%', none: 'no data' })}<p class="note">${isK ? 'Field goal tries per game. More tries means more chances to score.' : isDEF ? 'Points the opponent scored. Fewer is better for a fantasy defense.' : isQB ? 'Attempts per game.' : 'Share of the offense’s snaps, from nflverse snap counts.'}</p></div>
     </div>
     ${effCard(p, s)}
     ${splitsCard(p)}
@@ -211,6 +216,24 @@ function playerView(id) {
 // Efficiency and usage: each number with where it ranks among the position. Falls back to plain numbers
 // for players with too few games to rank.
 function effCard(p, s) {
+  if (p.pos === 'K' || p.pos === 'DEF') {
+    const w = p.wk, g = Math.max(1, w.length);
+    const eff = p.pos === 'K' ? [
+      ['Field goals', `${sum(w, 'fgm')} of ${sum(w, 'fga')}`, sum(w, 'fga') ? pct(sum(w, 'fgm') / sum(w, 'fga')) + ' made' : ''],
+      ['From 50+', sum(w, 'fg50'), `${sum(w, 'fg40')} more from 40-49`],
+      ['Longest', Math.max(0, ...w.map(x => x.fglng || 0)) || '–', 'yards'],
+      ['Extra points', `${sum(w, 'xpm')} of ${sum(w, 'xpa')}`, ''],
+      ['FG tries per game', f1(sum(w, 'fga') / g), 'Volume drives kicker scoring'],
+    ] : [
+      ['Points allowed', f1(sum(w, 'pa') / g), 'per game'],
+      ['Sacks', sum(w, 'dsk'), `${f1(sum(w, 'dsk') / g)} per game`],
+      ['Takeaways', sum(w, 'dint') + sum(w, 'fr'), `${sum(w, 'dint')} INT, ${sum(w, 'fr')} fumbles`],
+      ['TDs', sum(w, 'dtd'), 'defense and special teams'],
+      ['Safeties and blocks', sum(w, 'sfty') + sum(w, 'blk'), ''],
+    ];
+    return `<div class="card"><h2>${p.pos === 'K' ? 'Kicking' : 'Defense'} profile</h2><div class="kv">${eff.map(([k, v, n]) => `<div><span>${k}</span><b>${esc(v)}</b><small>${esc(n)}</small></div>`).join('')}</div>
+      <p class="note">${p.pos === 'K' ? 'Scoring: field goals of 0-39 yards 3, 40-49 4, 50+ 5, extra points 1, misses -1.' : 'Scoring: sack 1, interception, fumble recovery, safety or blocked kick 2, touchdown 6, plus points allowed (0: 10, 1-6: 7, 7-13: 4, 14-20: 1, 21-27: 0, 28-34: -1, 35+: -4).'} Same in every format.</p></div>`;
+  }
   const rows = percentileRows(p);
   if (rows.length) return `<div class="card"><h2>Efficiency and usage</h2><p class="mute small sub">How ${esc(p.name.split(' ').slice(-1)[0])} ranks among ${esc(p.pos)}s. 100 is the best.</p>
     <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><em>${esc(r.shown)}</em><span class="pt"><i style="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i></span><b>${r.pc}</b></div>`).join('')}</div>
@@ -352,7 +375,7 @@ function slState() {
 const slTaken = p => { const s = slState(); return !!(s && p.sl && s.taken.has(p.sl)); };
 const slMine = p => { const s = slState(); return !!(s?.mine && p.sl && (s.mine.players || []).includes(p.sl)); };
 // Best lineup from projections, slot by slot: fixed positions first, then the flex spots.
-const SLOT_OK = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], FLEX: ['RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'], REC_FLEX: ['WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'] };
+const SLOT_OK = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], FLEX: ['RB', 'WR', 'TE'], WRRB_FLEX: ['RB', 'WR'], REC_FLEX: ['WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'], K: ['K'], DEF: ['DEF'] };
 function slLineup(s) {
   const roster = (s.mine.players || []).map(id => s.M[id]).filter(Boolean).map(p => ({ p, pr: project(p) }));
   const slots = (SL.slots || []).filter(x => SLOT_OK[x]).sort((a, b) => SLOT_OK[a].length - SLOT_OK[b].length);
@@ -389,7 +412,7 @@ function leagueTab() {
     </div>
     <div class="card flush scroll"><h2>Best lineup for week ${wk}</h2><table><thead><tr><th class="l">Slot</th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${lineup.map(x => row(x.slot.replace('WRRB_FLEX', 'W/R').replace('REC_FLEX', 'W/T').replace('SUPER_FLEX', 'SF'), x.x)).join('')}</tbody></table></div>
     <div class="card flush scroll"><h2>Bench</h2><table><thead><tr><th class="l"></th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${bench.map(x => row('BN', x)).join('')}</tbody></table>
-      <p class="note">Same weekly projection as Start or sit. ${other ? `${other} roster spot${other > 1 ? 's' : ''} (kickers, defenses or players we don't track) aren't shown. ` : ''}Waivers now only list players free in your league, and the trade analyzer can pull from any roster.</p></div></div>`;
+      <p class="note">Same weekly projection as Start or sit. ${other ? `${other} roster spot${other > 1 ? 's' : ''} (individual defenders or players we don't track) aren't shown. ` : ''}Waivers now only list players free in your league, and the trade analyzer can pull from any roster.</p></div></div>`;
 }
 
 function fantasyView() {
@@ -417,7 +440,7 @@ function fantasyView() {
   } else if (ui.ftab === 'waivers') {
     const posRank = {};
     POS.forEach(pos => D.players.filter(p => p.pos === pos).sort((a, b) => sum(b.wk, 'ppr') - sum(a.wk, 'ppr')).forEach((p, i) => posRank[p.id] = i + 1));
-    const starters = { QB: 14, RB: 30, WR: 40, TE: 14 };
+    const starters = { QB: 14, RB: 30, WR: 40, TE: 14, K: 12, DEF: 12 };
     const lg = slState();
     const cand = D.players.filter(p => (lg ? !slTaken(p) : posRank[p.id] > starters[p.pos]) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 1 && injState(p)?.cls !== 'out').map(p => {
       const recent = p.wk.slice(-2), before = p.wk.slice(0, -2);
@@ -428,7 +451,12 @@ function fantasyView() {
     }).sort((a, b) => b.score - a.score).slice(0, 25);
     body = `<div class="card flush scroll"><h2>${lg ? `Free agents in ${esc(SL.lname)}` : `Waiver risers for week ${wk}`}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Team</th><th>Last 2 avg</th><th>Change</th><th>Snap % change</th><th>Target share change</th><th>Week ${wk}</th></tr></thead><tbody>
     ${cand.map(x => `<tr><td class="l">${pLink(x.p)}${injPill(x.p)}</td><td>${esc(x.p.pos)}</td><td>${tLink(x.p.team)}</td><td><b>${f1(x.r)}</b></td><td class="${x.d > 0 ? 'good' : 'bad'}">${x.d > 0 ? '+' : ''}${f1(x.d)}</td><td class="${x.sn > 0 ? 'good' : ''}">${x.sn ? (x.sn > 0 ? '+' : '') + Math.round(x.sn) : '–'}</td><td class="${x.ts > 0 ? 'good' : ''}">${x.ts ? (x.ts > 0 ? '+' : '') + Math.round(x.ts * 100) + ' pts' : '–'}</td><td>${matchTxt(nextGame(x.p.team))}</td></tr>`).join('')}</tbody></table>
-    <p class="note">${lg ? `Players nobody in ${esc(SL.lname)} has rostered,` : `Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs and ${starters.TE} TEs whose last two games beat their earlier form,`} ranked by points, snap share and target share gains. ${lg ? '' : 'Connect your Sleeper league in the first tab to see only players who are actually free.'}</p></div>`;
+    <p class="note">${lg ? `Players nobody in ${esc(SL.lname)} has rostered,` : `Players outside the season's top ${starters.QB} QBs, ${starters.RB} RBs, ${starters.WR} WRs, ${starters.TE} TEs, ${starters.K} kickers and ${starters.DEF} defenses whose last two games beat their earlier form,`} ranked by points, snap share and target share gains. ${lg ? '' : 'Connect your Sleeper league in the first tab to see only players who are actually free.'}</p></div>`;
+    // Streaming: kickers and defenses change hands weekly, so rank next week's best options outside the top 12 (or free in your league).
+    const stream = pos => D.players.filter(p => p.pos === pos && (lg ? !slTaken(p) : posRank[p.id] > starters[pos]))
+      .map(p => ({ p, pr: project(p) })).filter(x => !x.pr.bye && !x.pr.stale).sort((a, b) => b.pr.pts - a.pr.pts).slice(0, 6);
+    body += `<div class="grid2 mt">${['DEF', 'K'].map(pos => `<div class="card flush scroll"><h2>Stream a ${pos === 'K' ? 'kicker' : 'defense'}</h2><table><thead><tr><th class="l">${pos === 'K' ? 'Kicker' : 'Defense'}</th><th class="l">Week ${wk}</th><th>Opp rank</th><th>Proj</th></tr></thead><tbody>${stream(pos).map(x => `<tr><td class="l">${pLink(x.p)}</td><td class="l">${matchTxt(x.pr.g)}</td><td>${x.pr.opp.allowedRank[pos]}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
+      <p class="note">${lg ? 'Free in your league.' : `Outside the season's top ${starters[pos]}.`} Opp rank 32 is the matchup that gives up the most points to ${pos === 'K' ? 'kickers' : 'defenses'}.</p></div>`).join('')}</div>`;
   } else if (ui.ftab === 'trade') {
     body = tradeTab();
   } else if (ui.ftab === 'sched') {
@@ -804,7 +832,7 @@ function compareView() {
   if (pmode) {
     const A = byName[c.a], B = byName[c.b];
     if (!A || !B) {
-      const sugg = POS.map(pos => D.players.filter(p => p.pos === pos).sort((a, b) => b.tot - a.tot).slice(0, 2)).filter(x => x.length === 2);
+      const sugg = SKILL.map(pos => D.players.filter(p => p.pos === pos).sort((a, b) => b.tot - a.tot).slice(0, 2)).filter(x => x.length === 2);
       return head + `<section class="sec"><div class="wrap">${empty('Pick two players', 'Type names in the boxes above, or start with one of these. The Compare button on any player page fills in the first one.',
         `<div class="acts">${sugg.map(([x, y]) => `<button class="btn" data-cpair="${esc(pLabel(x))}|${esc(pLabel(y))}">${esc(x.name)} vs ${esc(y.name)}</button>`).join('')}</div>`)}</div></section>`;
     }
@@ -868,12 +896,15 @@ function splitsCard(p) {
   const isQB = p.pos === 'QB', isRB = p.pos === 'RB';
   const groups = [['Season', ws], ['Home', ws.filter(x => x.home === true)], ['Away', ws.filter(x => x.home === false)], ['In wins', ws.filter(x => x.res === 'W')], ['In losses', ws.filter(x => x.res === 'L')],
     ['Vs division', ws.filter(x => x.div)], ['Vs others', ws.filter(x => !x.div)], ['Last 4 games', ws.slice(-4)], [`Weeks 1-${Math.ceil(D.meta.lastWeek / 2)}`, ws.filter(x => x.w.wk <= Math.ceil(D.meta.lastWeek / 2))], [`Weeks ${Math.ceil(D.meta.lastWeek / 2) + 1}-${D.meta.lastWeek}`, ws.filter(x => x.w.wk > Math.ceil(D.meta.lastWeek / 2))]].filter(g => g[1].length);
-  const cols = isQB ? [['Pass yds', w => w.pyd], ['Pass TD', w => w.ptd], ['INT', w => w.int], ['Rush yds', w => w.ryd]]
+  const noSnap = p.pos === 'K' || p.pos === 'DEF';
+  const cols = p.pos === 'K' ? [['FG made', w => w.fgm], ['FG tries', w => w.fga], ['50+ made', w => w.fg50], ['XP made', w => w.xpm]]
+    : p.pos === 'DEF' ? [['Pts allowed', w => w.pa], ['Sacks', w => w.dsk], ['Takeaways', w => (w.dint || 0) + (w.fr || 0)], ['TD', w => w.dtd]]
+    : isQB ? [['Pass yds', w => w.pyd], ['Pass TD', w => w.ptd], ['INT', w => w.int], ['Rush yds', w => w.ryd]]
     : isRB ? [['Carries', w => w.car], ['Rush yds', w => w.ryd], ['Catches', w => w.rec], ['Rec yds', w => w.yd], ['TD', w => (w.rtd || 0) + (w.td || 0)]]
     : [['Targets', w => w.tgt], ['Catches', w => w.rec], ['Rec yds', w => w.yd], ['TD', w => (w.td || 0) + (w.rtd || 0)]];
   const base = avg(ws.map(x => pts(x.w)));
-  return `<div class="card"><h2>Splits</h2><div class="scroll"><table><thead><tr><th class="l">Split</th><th>G</th><th>${FMT[fmt]} per game</th>${cols.map(c => `<th>${c[0]} per game</th>`).join('')}<th>Snap %</th></tr></thead><tbody>
-  ${groups.map(([l, g]) => { const a = avg(g.map(x => pts(x.w))); return `<tr><td class="l">${l}</td><td>${g.length}</td><td class="${l !== 'Season' && a > base * 1.15 ? 'good' : l !== 'Season' && a < base * 0.85 ? 'bad' : ''}"><b>${f1(a)}</b></td>${cols.map(c => `<td>${f1(avg(g.map(x => c[1](x.w) || 0)))}</td>`).join('')}<td>${(s => s.length ? Math.round(avg(s)) + '%' : '–')(g.map(x => x.w.snap).filter(v => v != null))}</td></tr>`; }).join('')}
+  return `<div class="card"><h2>Splits</h2><div class="scroll"><table><thead><tr><th class="l">Split</th><th>G</th><th>${FMT[fmt]} per game</th>${cols.map(c => `<th>${c[0]} per game</th>`).join('')}${noSnap ? '' : '<th>Snap %</th>'}</tr></thead><tbody>
+  ${groups.map(([l, g]) => { const a = avg(g.map(x => pts(x.w))); return `<tr><td class="l">${l}</td><td>${g.length}</td><td class="${l !== 'Season' && a > base * 1.15 ? 'good' : l !== 'Season' && a < base * 0.85 ? 'bad' : ''}"><b>${f1(a)}</b></td>${cols.map(c => `<td>${f1(avg(g.map(x => c[1](x.w) || 0)))}</td>`).join('')}${noSnap ? '' : `<td>${(s => s.length ? Math.round(avg(s)) + '%' : '–')(g.map(x => x.w.snap).filter(v => v != null))}</td>`}</tr>`; }).join('')}
   </tbody></table></div><p class="note">Green and red mark splits at least 15% above or below the season average.</p></div>`;
 }
 
