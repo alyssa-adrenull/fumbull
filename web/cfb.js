@@ -29,7 +29,7 @@ async function liveLoad() {
     if (changed && /^college/.test(location.hash.slice(1))) F.route(true);
   } catch (e) { /* not set up yet */ }
 }
-setInterval(() => { if (C.games && liveWindow()) liveLoad(); }, 30e3);
+setInterval(() => { if (C.games && liveWindow()) liveLoad(); }, 60e3);
 const liveOf = g => { const L = C.live?.games?.[g.id]; return L && (L.st === 'in_progress' || (L.st === 'completed' && !g.done)) ? L : null; };
 const liveTxt = L => L.st === 'completed' ? 'Final' : `${L.q > 4 ? 'OT' : 'Q' + (L.q || 1)} ${L.clock || ''}`.trim();
 
@@ -60,7 +60,7 @@ function scoresView() {
   const pollName = C.meta.ranks.cfp ? 'College Football Playoff rankings' : 'AP Top 25';
   const confSel = `<label class="tfpick"><select id="cf-conf" aria-label="Which games">${[['top', 'Top 25 games'], ['all', 'All FBS games'], ...confs().map(c => [c, c])].map(([v, l]) => `<option value="${esc(v)}" ${cu.conf === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   return `<section class="hero ink"><div class="wrap"><h1>College football, ${C.meta.season}</h1>
-    <p>Every FBS game, ${C.live ? 'with live scores during games' : 'with final scores'}, plus stat leaders, conference standings and team pages. ${live ? `<b class="live">● ${live} game${live > 1 ? 's' : ''} live now</b>` : ''}</p>
+    <p>Every FBS game, ${C.live ? 'with live scores during games' : 'with final scores'}, plus stat leaders, conference standings and team pages. ${live ? `<b class="live">● ${live} game${live > 1 ? 's' : ''} live now</b> <span class="mute">Scores refresh every 5 to 10 minutes${C.live.updated ? `, last at ${new Date(C.live.updated).toLocaleTimeString(undefined, { ...ET, hour: 'numeric', minute: '2-digit' })} ET` : ''}.</span>` : ''}</p>
     ${nav('college')}</div></section>
   <section class="sec"><div class="wrap stack">
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-cfwk="${w}" class="${w === wk ? 'on' : ''}${w === 'bowls' ? ' wide' : ''}" aria-pressed="${w === wk}">${w === 'bowls' ? 'Bowls' : w}</button>`).join('')}</div>${confSel}</div>
@@ -73,7 +73,7 @@ function scoresView() {
   </div></section>`;
 }
 const nav = on => `<div class="seg mt" role="group" aria-label="College pages">${[['college', 'Scores'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']].map(([h, l]) => `<a class="${on === h ? 'on' : ''}" href="#${h}" ${on === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
-const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? ', live scores during games' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
+const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? ', live scores every 5 to 10 minutes during games' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
 
 /* ---------- leaders ---------- */
 const CAT_L = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting', kickReturns: 'Kick returns', puntReturns: 'Punt returns' };
