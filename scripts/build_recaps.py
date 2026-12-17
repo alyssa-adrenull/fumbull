@@ -431,7 +431,7 @@ def share_png(r, T, path):
         print("Pillow not installed: skipping recap share images.", file=sys.stderr)
         return False
     W, H = 1200, 630
-    ink, card, cream, mute, amber, teal2 = "#0E2F36", "#15414A", "#F4F2EC", "#A9BEC2", "#E39B2D", "#5FB8C6"
+    ink, card, cream, mute, amber, teal2 = "#0E2F36", "#15414A", "#F4F2EC", "#A9BEC2", "#C9533A", "#5FB8C6"
     im = Image.new("RGB", (W, H), ink)
     d = ImageDraw.Draw(im)
 
