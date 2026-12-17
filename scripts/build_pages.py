@@ -162,7 +162,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
     <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -201,6 +201,29 @@ def college_card(col, pid):
             f'Regular season and bowl games, from {e(str(col.get("first", "")))} on.</p></div>')
 
 
+def assign_slugs(players):
+    """Stable, unique slugs: the plain name, then name-position, then name-position-id digits.
+    Shared with build_recaps.py so recap pages link to the same /player/<slug>/ pages."""
+    by_name = defaultdict(list)
+    for p in players:
+        by_name[slugify(p["name"])].append(p)
+    for base, ps in by_name.items():
+        ps.sort(key=lambda x: x["id"])
+        for i, p in enumerate(ps):
+            if i == 0:
+                p["slug"] = base
+            else:
+                alt = f"{base}-{p['pos'].lower() or 'x'}"
+                p["slug"] = alt if all(q.get("slug") != alt for q in ps) else f"{alt}-{re.sub(r'[^0-9]', '', p['id'])[-4:]}"
+    return {p["id"]: p["slug"] for p in players}
+
+
+def player_slugs():
+    """id -> slug for every player that gets a page (same filter as main())."""
+    return assign_slugs([{"id": p["id"], "name": p["name"], "pos": p.get("pos") or ""} for p in load("stats.json")
+                         if p.get("id") and p.get("name") and p.get("wk")])
+
+
 def figs(items):
     return '<div class="figs">' + "".join(
         f'<div class="fig"><b>{e(v)}</b><span>{e(l)}</span>{f"<small>{e(sm)}</small>" if sm else ""}</div>' for l, v, sm in items) + "</div>"
@@ -224,18 +247,7 @@ def main():
             continue
         players.append({**p, "wk": wk})
 
-    # stable, unique slugs: the plain name, then name-position, then name-position-id digits
-    by_name = defaultdict(list)
-    for p in players:
-        by_name[slugify(p["name"])].append(p)
-    for base, ps in by_name.items():
-        ps.sort(key=lambda x: x["id"])
-        for i, p in enumerate(ps):
-            if i == 0:
-                p["slug"] = base
-            else:
-                alt = f"{base}-{p['pos'].lower() or 'x'}"
-                p["slug"] = alt if all(q.get("slug") != alt for q in ps) else f"{alt}-{re.sub(r'[^0-9]', '', p['id'])[-4:]}"
+    assign_slugs(players)
 
     out_p, out_t = WEB / "player", WEB / "team"
     for d in (out_p, out_t):
@@ -246,6 +258,12 @@ def main():
     ppr = stat_by_key.get("fantasy_points_ppr")
     col = load("college.json") if (DATA / "college.json").exists() else {"players": {}, "cats": {}}
     urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly")]
+    # weekly recaps (scripts/build_recaps.py writes the pages; listed here so the sitemap stays in one place)
+    rix = DATA / "recaps" / "index.json"
+    if rix.exists():
+        r = json.loads(rix.read_text())
+        urls.append(("/recap/", "weekly"))
+        urls += [(f"/recap/{r['season']}-w{w['week']:02d}/", "monthly") for w in r["weeks"]]
     roster = defaultdict(list)
 
     for p in players:
