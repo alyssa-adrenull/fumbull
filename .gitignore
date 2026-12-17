@@ -7,3 +7,4 @@ __pycache__/
 .env.*
 web/data/live.json
 web/data/.live.*
+web/data/.live-state.json

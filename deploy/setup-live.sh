@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns on live scores for fumbull.com: a systemd timer that runs scripts/live_scores.py
-# every 30 seconds. It calls BALLDONTLIE only on game days and writes web/data/live.json,
-# which the site re-reads every 30 seconds while games are on.
+# every 15 seconds (30 on the free plan). It calls BALLDONTLIE only on game days and writes web/data/live.json,
+# which the site re-reads every 15 seconds (30 on the free plan) while games are on.
 #
 # Run once on the droplet, after setup-droplet.sh:
 #   sudo bash /opt/fumbull/deploy/setup-live.sh
@@ -42,11 +42,11 @@ ExecStart=/usr/bin/python3 $DIR/scripts/live_scores.py
 UNIT
 cat > /etc/systemd/system/fumbull-live.timer <<UNIT
 [Unit]
-Description=Fetch live NFL scores for Fumbull every 30 seconds
+Description=Fetch live NFL scores for Fumbull every 15 seconds (30 on the free plan)
 
 [Timer]
 OnBootSec=1min
-OnUnitActiveSec=30s
+OnUnitActiveSec=15s
 AccuracySec=5s
 
 [Install]
@@ -58,7 +58,7 @@ systemctl enable --now fumbull-live.timer
 echo "Testing the key with one request now..."
 set -a; . "$ENVF"; set +a
 if sudo -u fumbull --preserve-env=BDL_API_KEY python3 "$DIR/scripts/live_scores.py" --force; then
-  echo "Live scores are on. https://fumbull.com/data/live.json updates every 30 seconds on game days."
+  echo "Live scores are on. https://fumbull.com/data/live.json updates every 15 seconds (30 on the free plan) on game days."
 else
   echo "The test request failed (see above). Check the key, then run: sudo NEW_KEY=1 bash $DIR/deploy/setup-live.sh"
 fi
