@@ -43,7 +43,10 @@ Needs `bash`, `curl` and Python 3 (standard library only).
 ```sh
 scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (not committed)
 python3 scripts/build_data.py 2026  # writes web/data/*.json
+python3 scripts/build_pages.py      # pre-renders player and team pages and the sitemap
 ```
+
+`scripts/build_pages.py` writes plain HTML pages that search engines can read without JavaScript: `web/player/<name>/` for every player with a stat this season, `web/team/<abbr>/` for each team, the `web/players/` and `web/teams/` directories, and `web/sitemap.xml`. Each page links into the app for the interactive views. The daily Action runs it and commits the result.
 
 `scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
 
@@ -86,6 +89,7 @@ scripts/
   pbp.py          play-by-play, game centre files and play-level stats
   predict.py      the picks model
   check_data.py   sanity checks run before data goes live
+  build_pages.py  pre-rendered player and team pages plus sitemap.xml (for search engines)
   build_history.py  past seasons and careers since 1999
 push/
   fumbull_push.py     phone alerts: API and sender (runs on the droplet)
@@ -99,6 +103,7 @@ web/
   history.js                    history pages (#history, #s-2007, #c-<id>), added through window.Fumbull
   push.js, sw.js                phone alerts (subscribe button and service worker)
   data/                         built JSON the app loads
+  player/, team/, players/, teams/, sitemap.xml   pre-rendered pages (generated, don't edit)
 .github/workflows/refresh-data.yml   daily data rebuild
 ```
 
@@ -118,6 +123,8 @@ All NFL data comes from the [nflverse](https://github.com/nflverse) project. Hug
 
 - [nflverse-data](https://github.com/nflverse/nflverse-data): play-by-play, weekly player and team stats, snap counts, injury reports and player info. nflverse data is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe: schedule, results and betting lines.
+- nflverse weekly rosters: Sleeper player ids, used to match a connected Sleeper league's rosters.
+- [Sleeper](https://docs.sleeper.com/): league sync in the fantasy hub. Visitors' browsers call Sleeper's free public API directly; Fumbull stores nothing on a server.
 - [BALLDONTLIE](https://www.balldontlie.io): live scores during games (fumbull.com only).
 - FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
 
