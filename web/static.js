@@ -1,0 +1,24 @@
+/* Header behaviour for the pre-rendered pages (players, teams, privacy): theme toggle and nav centring.
+   Mirrors setTheme in app.js and uses the same localStorage key, so the choice carries across. */
+(() => {
+  const ICON = {
+    auto: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    light: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>'
+  };
+  const TXT = { auto: 'match system', light: 'light', dark: 'dark' };
+  const get = () => { try { return JSON.parse(localStorage.getItem('fumbull.theme')) || 'auto'; } catch { return 'auto'; } };
+  function set(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else { delete document.documentElement.dataset.theme; t = 'auto'; }
+    try { localStorage.setItem('fumbull.theme', JSON.stringify(t === 'auto' ? null : t)); } catch {}
+    const b = document.getElementById('theme'); if (!b) return;
+    const next = { auto: 'light', light: 'dark', dark: 'auto' }[t];
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${ICON[t]}</svg>`;
+    b.setAttribute('aria-label', `Colour theme: ${TXT[t]}. Switch to ${TXT[next]}`);
+    b.title = `Theme: ${TXT[t]}`; b.dataset.next = next;
+  }
+  set(get());
+  document.getElementById('theme')?.addEventListener('click', e => set(e.currentTarget.dataset.next));
+  const nv = document.querySelector('.nav'), on = nv?.querySelector('a.on');
+  if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2;
+})();

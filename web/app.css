@@ -40,7 +40,7 @@ button,select,input{font:inherit;color:inherit}
 .skip:focus{left:8px}
 
 /* ---------- header ---------- */
-.top{background:var(--deep);color:var(--cream);position:sticky;top:0;z-index:10;box-shadow:0 1px 0 #000}
+.top{background:var(--deep);color:var(--cream);position:sticky;top:0;z-index:10;box-shadow:0 1px 0 rgba(244,242,236,.16)}
 .bar{display:flex;align-items:center;gap:18px;min-height:62px}
 .mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--cream);flex:none}
 .mark .logo{width:38px;height:38px;border-radius:10px;flex:none;display:block}
@@ -497,3 +497,22 @@ svg.lc rect.hit{fill:transparent}
 .dvr .dt i.p{background:var(--c0)}.dvr .dt i.n{background:var(--c1)}
 .dvleg{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:8px 0 0;padding:0 66px 0 52px;max-width:760px;box-sizing:border-box}
 @media(max-width:600px){svg.lc{height:210px}}
+/* ---------- phones in portrait: bigger tap targets, roomier header ---------- */
+@media (max-width:700px), (pointer:coarse){
+  .crumb,.more{display:inline-block;padding:9px 0;margin-top:-9px;margin-bottom:3px}
+  .more{margin:-9px 0}
+  th button{padding:8px 0}
+  .hrow a,.score a{display:inline-block;padding:7px 0;margin:-7px 0}
+  .plist{gap:0}
+  .plist li a{display:inline-block;padding:6px 0}
+}
+@media (max-width:400px){
+  .bar{gap:0 10px}
+  .tools{gap:5px}
+  .mark{gap:7px}
+  .mark .logo{width:32px;height:32px;border-radius:9px}
+  .mark .name{font-size:22px}
+  .sbtn,.theme{width:38px;height:38px;flex:none}
+  .top .support-badge{width:38px;height:38px}
+  .fmt select{max-width:70px;padding:6px 4px 6px 8px;min-height:38px}
+}

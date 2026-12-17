@@ -106,8 +106,13 @@ POS_WORD = {"QB": "quarterback", "RB": "running back", "WR": "wide receiver", "T
             "K": "kicker", "P": "punter", "LS": "long snapper"}
 
 
-def page(title, desc, path, body, jsonld=None, og_type="website"):
+NAV = [("/#home", "Home", ""), ("/#games", "Games", ""), ("/players/", "Players", "players"), ("/teams/", "Teams", "teams"),
+       ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", "")]
+
+
+def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
     url = SITE + path
+    nav = "".join(f'<a href="{h}"{' class="on" aria-current="page"' if section and k == section else ''}>{t}</a>' for h, t, k in NAV)
     ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>\n" for x in (jsonld or []))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -140,8 +145,13 @@ def page(title, desc, path, body, jsonld=None, og_type="website"):
   <div class="wrap bar">
     <a class="mark" href="/" aria-label="Fumbull home"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
     <nav class="nav" aria-label="Main">
-      <a href="/#home">Home</a><a href="/#games">Games</a><a href="/players/">Players</a><a href="/teams/">Teams</a><a href="/#stats">Stats</a><a href="/#compare">Compare</a><a href="/#fantasy">Fantasy</a><a href="/#picks">Picks</a>
+      {nav}
     </nav>
+    <div class="tools">
+      <a class="theme" href="/players/" aria-label="Search players" title="Search players"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+      <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
+      <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    </div>
   </div>
 </header>
 <main id="view" class="view">
@@ -155,6 +165,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website"):
     <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/privacy/">Privacy</a></p></div>
   </div>
 </footer>
+<script src="/static.js"></script>
 </body>
 </html>
 """
@@ -278,7 +289,7 @@ def main():
                   {"@type": "ListItem", "position": 2, "name": p["name"], "item": f"{SITE}/player/{p['slug']}/"}]}]
         d = out_p / p["slug"]
         d.mkdir()
-        (d / "index.html").write_text(page(title, desc, f"/player/{p['slug']}/", body, ld, "profile"))
+        (d / "index.html").write_text(page(title, desc, f"/player/{p['slug']}/", body, ld, "profile", section="players"))
         urls.append((f"/player/{p['slug']}/", "weekly"))
         roster[p["team"]].append(p)
 
@@ -328,7 +339,7 @@ def main():
                "memberOf": {"@type": "SportsOrganization", "name": "NFL"}, "url": f"{SITE}/team/{tid}/"}]
         d = out_t / tid
         d.mkdir()
-        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld))
+        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld, section="teams"))
         urls.append((f"/team/{tid}/", "daily"))
 
     # ---------- directories ----------
@@ -355,7 +366,7 @@ def main():
         f"Stats, schedules, results and rosters for all 32 NFL teams in {season}, through week {last}. Free on Fumbull.",
         "/teams/",
         f'<section class="hero ink"><div class="wrap"><h1>NFL teams</h1><p>All 32 teams, {season} season through week {last}.</p></div></section>'
-        f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>'))
+        f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>', section="teams"))
     plist = "".join(
         f'<div class="card" data-tfbox><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
         + "".join(f'<li data-team="{t["id"]}" data-pos="{e(p["grp"])}" data-count="1"><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
@@ -367,7 +378,7 @@ def main():
         f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking and fantasy points.",
         "/players/",
         f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p></div></section>'
-        f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>'))
+        f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>', section="players"))
 
     built = meta.get("built", "")[:10]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

@@ -1375,6 +1375,7 @@ function route(keepScroll) {
   const y = scrollY;
   $('#view').innerHTML = html;
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === nav; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; } // keep the current page's tab centred when the nav scrolls on phones
   const navOn = $('.nav a.on'), navEl = $('.nav'); // keep the current page visible in the scrolling mobile nav
   if (navOn && navEl.scrollWidth > navEl.clientWidth) navEl.scrollTo({ left: navOn.offsetLeft - navEl.clientWidth / 2 + navOn.offsetWidth / 2 });
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
