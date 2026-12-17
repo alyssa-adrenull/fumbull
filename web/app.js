@@ -16,8 +16,8 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('fumbull.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('fumbull.' + k, JSON.stringify(v)); } catch {} }
 };
-// Support link: set to the real page (Ko-fi, Buy Me a Coffee...) when Aly shares it. Empty shows the in-app support page.
-const SUPPORT_URL = '';
+// Support link: Fumbull's Ko-fi page. The header and footer badges open it directly; #support explains it.
+const SUPPORT_URL = 'https://ko-fi.com/fumbull';
 const FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard' };
 const POS = ['QB', 'RB', 'WR', 'TE'];
 let fmt = store.get('fmt', 'ppr');
@@ -1010,9 +1010,9 @@ function tradeAdd(k, v) {
 
 function supportView() {
   return `<section class="hero"><div class="wrap"><h1>Fumbull is free. Help keep it that way.</h1>
-    <p>No paywall, no ads in the way. If Fumbull helps you win your league or settle an argument, you can chip in to cover data, hosting and new features.</p>
-    <p class="mt">${SUPPORT_URL ? `<a class="btn support" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">♥ Support Fumbull</a>` : '<span class="btn support" aria-disabled="true">♥ Support link coming soon</span>'}</p></div></section>
-  <section class="sec"><div class="wrap"><div class="card"><h2>Where support goes</h2><p>Keeping the stats fresh every week, building alerts for the players you follow, and adding a live game centre. Fumbull stays free for everyone either way.</p></div></div></section>`;
+    <p>No paywall, no ads in the way. If Fumbull helps you win your league or settle an argument, you can chip in on Ko-fi to cover data, hosting and new features. One-off tips or monthly, whatever suits you.</p>
+    <p class="mt">${SUPPORT_URL ? `<a class="btn support" href="${esc(SUPPORT_URL)}" target="_blank" rel="noopener">♥ Support Fumbull on Ko-fi</a>` : '<span class="btn support" aria-disabled="true">♥ Support link coming soon</span>'}</p></div></section>
+  <section class="sec"><div class="wrap"><div class="card"><h2>Where support goes</h2><p>Keeping the stats fresh every week, paying for live scores and player stats on game days, and building new tools like league sync and alerts. Fumbull stays free for everyone either way.</p></div></div></section>`;
 }
 
 // One look for every empty state: a title, a line of help and an optional action.
