@@ -127,11 +127,13 @@ All NFL data comes from the [nflverse](https://github.com/nflverse) project. Hug
 - nflverse weekly rosters: Sleeper player ids, used to match a connected Sleeper league's rosters.
 - [Sleeper](https://docs.sleeper.com/): league sync in the fantasy hub. Visitors' browsers call Sleeper's free public API directly; Fumbull stores nothing on a server.
 - [BALLDONTLIE](https://www.balldontlie.io): live scores during games (fumbull.com only).
+- nflverse draft picks and NFL combine results: the "College, draft and combine" card on player pages (`scripts/build_bio.py`).
+- [CollegeFootballData.com](https://collegefootballdata.com): college stat lines on player pages. `scripts/build_college.py` needs a free API key in the repository secret `CFBD_API_KEY`. `.github/workflows/college-stats.yml` runs it once a year after the draft (May 15) or by hand, and does nothing without the key. About 15 requests a run, well inside the free tier. Data provided by CollegeFootballData.com; not official NCAA data.
 - FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
 
 The play-level stats (EPA, win probability, CPOE and friends) come from the [nflfastR](https://github.com/nflverse/nflfastR) models.
 
-Fumbull is not affiliated with or endorsed by the NFL, its teams, nflverse or BALLDONTLIE. Live scores are not official league data.
+Fumbull is not affiliated with or endorsed by the NFL, the NCAA, its teams, nflverse, CollegeFootballData.com or BALLDONTLIE. Live scores are not official league data.
 
 ## Support
 
