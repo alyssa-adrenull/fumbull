@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""Pre-render search-friendly pages for every player and team, plus the sitemap.
+
+Reads web/data/*.json (built by build_data.py) and writes plain HTML that search
+engines can read without running JavaScript:
+
+  web/player/<slug>/index.html   one per player with a stat this season
+  web/team/<abbr>/index.html     one per team
+  web/players/index.html         every player, by team
+  web/teams/index.html           every team, by division
+  web/sitemap.xml                all of the above plus the app home
+
+Each page links into the full app (/#p-<id>, /#t-<abbr>) for splits,
+projections, compare and share cards. Run after build_data.py:
+
+  python3 scripts/build_pages.py
+"""
+import html
+import json
+import re
+import shutil
+import sys
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+SITE = "https://fumbull.com"
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+DATA = WEB / "data"
+
+e = html.escape
+
+
+def load(name):
+    return json.loads((DATA / name).read_text())
+
+
+def slugify(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    s = s.lower().replace("'", "").replace("’", "")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "player"
+
+
+# ---------- stat maths (mirrors agg/showStat in web/app.js) ----------
+def lin(terms, v):
+    return sum((v.get(k) or 0) * c for k, c in terms)
+
+
+def agg(vs, s):
+    if s.get("t"):
+        return "; ".join(str(v[s["k"]]) for v in vs if v.get(s["k"])) or None
+    if s.get("n"):
+        n = sum(lin(s["n"], v) for v in vs)
+        if not s.get("dn"):
+            return n
+        dn = sum(lin(s["dn"], v) for v in vs)
+        return n / dn if dn else None
+    have = [v[s["k"]] for v in vs if v.get(s["k"]) is not None]
+    a = s.get("a")
+    if a == "max":
+        return max(have) if have else None
+    if a == "avg":
+        return sum(have) / len(have) if have else None
+    if a == "w":
+        w = sum(v.get(s["by"]) or 0 for v in vs)
+        return sum((v.get(s["k"]) or 0) * (v.get(s["by"]) or 0) for v in vs) / w if w else None
+    return sum(v.get(s["k"]) or 0 for v in vs)
+
+
+def show(s, x):
+    if x is None or x == "":
+        return "–"
+    if s.get("t"):
+        return str(x)
+    if s.get("pct"):
+        return f"{x * 100:.{s.get('d', 1)}f}%"
+    if s.get("d") is not None:
+        return f"{x:.{s['d']}f}"
+    x = round(x * 100) / 100
+    if float(x).is_integer():
+        return f"{int(x):,}"
+    return f"{x:,.2f}".rstrip("0").rstrip(".")
+
+
+def nonzero(x):
+    return x is not None and x != 0 and x != ""
+
+
+# Headline numbers per position group, for the page's top tiles and description.
+HEAD = {
+    "QB": ["passing_yards", "passing_tds", "passing_interceptions", "rushing_yards"],
+    "RB": ["rushing_yards", "rushing_tds", "receptions", "receiving_yards"],
+    "WR": ["receptions", "receiving_yards", "receiving_tds", "targets"],
+    "TE": ["receptions", "receiving_yards", "receiving_tds", "targets"],
+    "DL": ["tackles", "def_sacks", "def_tackles_for_loss", "def_qb_hits"],
+    "LB": ["tackles", "def_sacks", "def_tackles_for_loss", "def_interceptions"],
+    "DB": ["tackles", "def_interceptions", "def_pass_defended", "def_fumbles_forced"],
+    "K": ["fg_made", "fg_att", "fg_pct", "fg_long"],
+    "P": ["pt_att", "pt_avg", "pt_net", "pt_inside_20"],
+}
+PREF = {"QB": "passing", "RB": "rushing", "WR": "receiving", "TE": "receiving", "DL": "defense",
+        "LB": "defense", "DB": "defense", "K": "kicking", "P": "punting"}
+POS_WORD = {"QB": "quarterback", "RB": "running back", "WR": "wide receiver", "TE": "tight end",
+            "OL": "offensive lineman", "DL": "defensive lineman", "LB": "linebacker", "DB": "defensive back",
+            "K": "kicker", "P": "punter", "LS": "long snapper"}
+
+
+def page(title, desc, path, body, jsonld=None, og_type="website"):
+    url = SITE + path
+    ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>\n" for x in (jsonld or []))
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{url}">
+<meta name="theme-color" content="#16181D">
+<script>try{{var t=JSON.parse(localStorage.getItem('fumbull.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="Fumbull">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+{ld}</head>
+<body class="static">
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="mark" href="/" aria-label="Fumbull home"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#home">Home</a><a href="/#games">Games</a><a href="/players/">Players</a><a href="/teams/">Teams</a><a href="/#stats">Stats</a><a href="/#compare">Compare</a><a href="/#fantasy">Fantasy</a><a href="/#picks">Picks</a>
+    </nav>
+  </div>
+</header>
+<main id="view" class="view">
+{body}
+</main>
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+      <p>Free NFL stats, analytics and fantasy tools.</p></div>
+    <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team.</p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a></p></div>
+  </div>
+</footer>
+</body>
+</html>
+"""
+
+
+def figs(items):
+    return '<div class="figs">' + "".join(
+        f'<div class="fig"><b>{e(v)}</b><span>{e(l)}</span>{f"<small>{e(sm)}</small>" if sm else ""}</div>' for l, v, sm in items) + "</div>"
+
+
+def main():
+    meta, teams, cat = load("meta.json"), load("teams.json"), load("catalog.json")
+    raw = load("stats.json")
+    season, last = meta["season"], meta["lastWeek"]
+    keys = cat["keys"]
+    cats = cat["cats"]
+    stat_by_key = {s["k"]: s for c in cats for s in c["stats"]}
+    T = {t["id"]: t for t in teams}
+
+    players = []
+    for p in raw:
+        if not p.get("id") or not p.get("name"):
+            continue
+        wk = [(w, opp, {keys[int(i)]: v for i, v in s.items()}) for w, opp, s in p["wk"]]
+        if not wk:
+            continue
+        players.append({**p, "wk": wk})
+
+    # stable, unique slugs: the plain name, then name-position, then name-position-id digits
+    by_name = defaultdict(list)
+    for p in players:
+        by_name[slugify(p["name"])].append(p)
+    for base, ps in by_name.items():
+        ps.sort(key=lambda x: x["id"])
+        for i, p in enumerate(ps):
+            if i == 0:
+                p["slug"] = base
+            else:
+                alt = f"{base}-{p['pos'].lower() or 'x'}"
+                p["slug"] = alt if all(q.get("slug") != alt for q in ps) else f"{alt}-{re.sub(r'[^0-9]', '', p['id'])[-4:]}"
+
+    out_p, out_t = WEB / "player", WEB / "team"
+    for d in (out_p, out_t):
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir(parents=True)
+
+    ppr = stat_by_key.get("fantasy_points_ppr")
+    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily")]
+    roster = defaultdict(list)
+
+    for p in players:
+        vs = [s for _, _, s in p["wk"]]
+        grp, team = p["grp"], T.get(p["team"])
+        tname = team["name"] if team else p["team"]
+        g = len(vs)
+        heads = [(stat_by_key[k], agg(vs, stat_by_key[k])) for k in HEAD.get(grp, []) if k in stat_by_key]
+        heads = [(s, x) for s, x in heads if x is not None]
+        fp = agg(vs, ppr) if ppr else None
+        pos_word = POS_WORD.get(p["pos"], p["pos"] or "player")
+        line = ", ".join(f"{show(s, x)} {s['l'].lower()}" for s, x in heads[:3])
+        desc = (f"{p['name']} {season} stats: {line + ' ' if line else ''}in {g} game{'s' if g != 1 else ''} for the {tname}"
+                f"{f', {fp:.1f} PPR fantasy points' if nonzero(fp) and grp in ('QB', 'RB', 'WR', 'TE') else ''}. "
+                f"Game log and every stat, free on Fumbull.")
+        title = f"{p['name']} Stats {season}: {p['pos']}, {tname} | Fumbull"
+        facts = [f"{e(p['pos'])}{' #' + e(str(p['jersey'])) if p.get('jersey') else ''}, <a href=\"/team/{e(p['team'].lower())}/\">{e(tname)}</a>"]
+        if p.get("ht"):
+            ht = int(float(p["ht"]))
+            facts.append(f"{ht // 12}′{ht % 12}″{', ' + e(str(p['wt'])) + ' lb' if p.get('wt') else ''}")
+        if p.get("college"):
+            facts.append(e(p["college"]))
+        tiles = [(s["l"], show(s, x), "") for s, x in heads]
+        if nonzero(fp) and grp in ("QB", "RB", "WR", "TE"):
+            tiles = tiles[:3] + [("PPR fantasy points", f"{fp:.1f}", f"{fp / g:.1f} per game")]
+        # every stat, season totals
+        blocks = []
+        for c in cats:
+            ss = [s for s in c["stats"] if not s.get("t") and nonzero(agg(vs, s))]
+            if not ss:
+                continue
+            kv = "".join(f"<div><span>{e(s['l'])}</span><b>{e(show(s, agg(vs, s)))}</b></div>" for s in ss)
+            blocks.append(f'<div class="card"><h2>{e(c["label"])}</h2><div class="kv">{kv}</div></div>')
+        # game log in the player's main category
+        main_cat = next((c for c in cats if c["id"] == PREF.get(grp)), None)
+        if not main_cat or not any(nonzero(agg(vs, s)) for s in main_cat["stats"] if not s.get("t")):
+            main_cat = next((c for c in cats if c["id"] not in ("snaps",) and any(nonzero(agg(vs, s)) for s in c["stats"] if not s.get("t"))), None)
+        log = ""
+        if main_cat:
+            cols = [s for s in main_cat["stats"] if not s.get("t") and any(nonzero(agg([v], s)) for v in vs)][:9]
+            if ppr and grp in ("QB", "RB", "WR", "TE"):
+                cols = [ppr] + cols[:8]
+            head = "".join(f"<th>{e(s['l'])}</th>" for s in cols)
+            rows = "".join(
+                f'<tr><td class="l">{w}</td><td class="l"><a href="/team/{e(o.lower())}/">{e(o)}</a></td>'
+                + "".join(f"<td>{e(show(s, agg([v], s)))}</td>" for s in cols) + "</tr>"
+                for w, o, v in p["wk"])
+            tot = "".join(f"<td><b>{e(show(s, agg(vs, s)))}</b></td>" for s in cols)
+            log = (f'<div class="card"><h2>{season} game log: {e(main_cat["label"].lower())}</h2><div class="scroll"><table>'
+                   f'<thead><tr><th class="l">Week</th><th class="l">Opp</th>{head}</tr></thead><tbody>{rows}'
+                   f'<tr class="tot"><td class="l"><b>Season</b></td><td></td>{tot}</tr></tbody></table></div></div>')
+        initials = "".join(x[0] for x in p["name"].split()[:2])
+        body = f"""<section class="hero"><div class="wrap">
+  <a class="crumb" href="/players/">← All players</a>
+  <div class="ph"><div class="avatar" aria-hidden="true">{e(initials)}</div>
+    <div class="who-t"><h1>{e(p['name'])} stats</h1><div class="facts">{''.join(f'<span>{f}</span>' for f in facts)}</div></div>
+    <div class="acts"><a class="btn" href="/#p-{e(p['id'])}">Open in Fumbull</a></div></div>
+  {figs(tiles) if tiles else ''}
+</div></section>
+<section class="sec"><div class="wrap stack">
+  <p class="lead">{e(p['name'])} is a {e(pos_word)} for the {e(tname)}. Here are {e(p['name'])}’s {season} NFL stats through week {last}, {g} game{'s' if g != 1 else ''} played.
+  For weekly fantasy points, splits, percentile ranks, projections and a head-to-head compare, <a href="/#p-{e(p['id'])}">open {e(p['name'])} in the Fumbull app</a>.</p>
+  {log}
+  {''.join(blocks)}
+</div></section>"""
+        ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{SITE}/player/{p['slug']}/",
+               "mainEntity": {"@type": "Person", "name": p["name"], "jobTitle": f"NFL {pos_word}",
+                              **({"affiliation": {"@type": "SportsTeam", "name": tname, "sport": "American football",
+                                                  "url": f"{SITE}/team/{p['team'].lower()}/"}} if team else {})}},
+              {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1, "name": "Players", "item": f"{SITE}/players/"},
+                  {"@type": "ListItem", "position": 2, "name": p["name"], "item": f"{SITE}/player/{p['slug']}/"}]}]
+        d = out_p / p["slug"]
+        d.mkdir()
+        (d / "index.html").write_text(page(title, desc, f"/player/{p['slug']}/", body, ld, "profile"))
+        urls.append((f"/player/{p['slug']}/", "weekly"))
+        roster[p["team"]].append(p)
+
+    # ---------- teams ----------
+    tcats = [c for c in cats if c["id"] not in ("snaps", "fantasy")]
+    for t in teams:
+        tid = t["id"].lower()
+        rec = f"{t['w']}-{t['l']}{'-' + str(t['t']) if t['t'] else ''}"
+        diff = t["pf"] - t["pa"]
+        sched = "".join(
+            f'<tr><td class="l">{g["wk"]}</td><td class="l">{g["date"]}</td><td class="l">{"vs" if g["home"] else "@"} '
+            f'<a href="/team/{e(g["opp"].lower())}/">{e(T[g["opp"]]["name"] if g["opp"] in T else g["opp"])}</a></td>'
+            f'<td>{(g["res"] + " " + str(g["pf"]) + "-" + str(g["pa"])) if g.get("res") else "–"}</td></tr>'
+            for g in t["games"])
+        groups = defaultdict(list)
+        for p in roster.get(t["id"], []):
+            groups[p["grp"]].append(p)
+        order = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "DB", "K", "P", "LS", "Other"]
+        ros = "".join(
+            f'<div><h3>{e(gname)}</h3><ul class="plist">'
+            + "".join(f'<li><a href="/player/{p["slug"]}/">{e(p["name"])}</a></li>' for p in sorted(groups[gname], key=lambda x: x["name"]))
+            + "</ul></div>" for gname in order if groups.get(gname))
+        blocks = []
+        for c in tcats:
+            ss = [s for s in c["stats"] if not s.get("t") and s.get("a") not in ("avg", "w", "max") and nonzero(agg([t["tot"]], s))]
+            if not ss:
+                continue
+            kv = "".join(f"<div><span>{e(s['l'])}</span><b>{e(show(s, agg([t['tot']], s)))}</b><small>{e(show(s, agg([t['opp']], s)))} allowed</small></div>" for s in ss)
+            blocks.append(f'<div class="card"><h2>{e(c["label"])}</h2><div class="kv">{kv}</div></div>')
+        desc = (f"{t['name']} {season} stats: {rec} record, {t['pf']} points scored and {t['pa']} allowed through week {last}. "
+                f"Schedule, results, roster and every team stat, free on Fumbull.")
+        title = f"{t['name']} Stats {season}: Record, Schedule, Roster | Fumbull"
+        body = f"""<section class="hero ink"><div class="wrap">
+  <a class="crumb" href="/teams/">← All teams</a>
+  <div class="ph"><div class="avatar tm" aria-hidden="true">{e(t['id'])}</div>
+    <div class="who-t"><h1>{e(t['name'])} stats</h1><div class="facts"><span>{e(t['conf'])} {e(t['div'])}</span><span>{season} season, through week {last}</span></div></div>
+    <div class="acts"><a class="btn" href="/#t-{e(t['id'])}">Open in Fumbull</a></div></div>
+  {figs([("Record", rec, ""), ("Points scored", str(t['pf']), f"{t['pf'] / max(1, t['gp']):.1f} per game"), ("Points allowed", str(t['pa']), f"{t['pa'] / max(1, t['gp']):.1f} per game"), ("Point differential", f"{diff:+d}", "")])}
+</div></section>
+<section class="sec"><div class="wrap stack">
+  <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups and a head-to-head compare, <a href="/#t-{e(t['id'])}">open the {e(t['name'])} in the Fumbull app</a>.</p>
+  <div class="card"><h2>{season} schedule and results</h2><div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th>Result</th></tr></thead><tbody>{sched}</tbody></table></div></div>
+  {''.join(blocks)}
+  <div class="card"><h2>Players with a stat this season</h2><div class="roster">{ros}</div></div>
+</div></section>"""
+        ld = [{"@context": "https://schema.org", "@type": "SportsTeam", "name": t["name"], "sport": "American football",
+               "memberOf": {"@type": "SportsOrganization", "name": "NFL"}, "url": f"{SITE}/team/{tid}/"}]
+        d = out_t / tid
+        d.mkdir()
+        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld))
+        urls.append((f"/team/{tid}/", "daily"))
+
+    # ---------- directories ----------
+    divs = defaultdict(list)
+    for t in teams:
+        divs[f"{t['conf']} {t['div']}"].append(t)
+    tlist = "".join(
+        f'<div class="card"><h2>{e(dv)}</h2><ul class="plist">'
+        + "".join(f'<li><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a> <span class="mute">{t["w"]}-{t["l"]}{"-" + str(t["t"]) if t["t"] else ""}</span></li>' for t in sorted(ts, key=lambda x: (-x["w"], x["l"])))
+        + "</ul></div>" for dv, ts in sorted(divs.items()))
+    (WEB / "teams").mkdir(exist_ok=True)
+    (WEB / "teams" / "index.html").write_text(page(
+        f"NFL Team Stats {season}: All 32 Teams | Fumbull",
+        f"Stats, schedules, results and rosters for all 32 NFL teams in {season}, through week {last}. Free on Fumbull.",
+        "/teams/",
+        f'<section class="hero ink"><div class="wrap"><h1>NFL teams</h1><p>All 32 teams, {season} season through week {last}.</p></div></section>'
+        f'<section class="sec"><div class="wrap"><div class="grid-dir">{tlist}</div></div></section>'))
+    plist = "".join(
+        f'<div class="card"><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
+        + "".join(f'<li><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
+                  for p in sorted(roster.get(t["id"], []), key=lambda x: (order.index(x["grp"]) if x["grp"] in order else 99, x["name"])))
+        + "</ul></div>" for t in sorted(teams, key=lambda x: x["name"]))
+    (WEB / "players").mkdir(exist_ok=True)
+    (WEB / "players" / "index.html").write_text(page(
+        f"NFL Player Stats {season}: Every Player by Team | Fumbull",
+        f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking and fantasy points.",
+        "/players/",
+        f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p></div></section>'
+        f'<section class="sec"><div class="wrap"><div class="grid-dir">{plist}</div></div></section>'))
+
+    built = meta.get("built", "")[:10]
+    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    sm += [f"  <url><loc>{SITE}{u}</loc>{f'<lastmod>{built}</lastmod>' if built else ''}<changefreq>{cf}</changefreq></url>" for u, cf in urls]
+    sm.append("</urlset>")
+    (WEB / "sitemap.xml").write_text("\n".join(sm) + "\n")
+    print(f"Wrote {len(players)} player pages, {len(teams)} team pages, sitemap with {len(urls)} URLs.", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

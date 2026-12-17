@@ -168,7 +168,7 @@ function playerHero(p, { crumb, follow: canFollow, figs = '' }) {
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div>
       <div class="who-t"><h1>${esc(p.name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>
         ${st ? `<p class="injline"><span class="pill ${st.cls}">${esc(st.label)}</span> ${esc(inj.injury || 'Injury report')}${inj.practice ? `. Latest practice: ${esc(inj.practice)}` : ''}${inj.lastStatus ? `. Week ${D.meta.lastWeek} status: ${esc(inj.lastStatus)}` : ''}.</p>` : ''}</div>
-      <div class="acts">${canFollow ? star(p) : ''}<button class="btn" data-cmp-p="${esc(p.id)}">Compare</button></div></div>
+      <div class="acts">${canFollow ? star(p) : ''}<button class="btn" data-cmp-p="${esc(p.id)}">Compare</button>${shareBtn(p.id)}</div></div>
     ${figs}
   </div></section>`;
 }
@@ -783,6 +783,15 @@ function cmpRows(stats, va, vb, ga, gb, pg) {
     return `<tr><td class="${better < 0 ? 'win' : ''}">${esc(shown(a))}</td><td class="mid"><div class="tug"><span><i class="ta" style="width:${Math.abs(a || 0) / mx * 100}%"></i></span><span><i class="tb" style="width:${Math.abs(b || 0) / mx * 100}%"></i></span></div><span class="lab">${esc(s.l)}</span></td><td class="${better > 0 ? 'win' : ''} l">${esc(shown(b))}</td></tr>`;
   }).join('');
 }
+// Same numbers as cmpRows, as plain data for the share card.
+function cmpData(stats, va, vb, ga, gb, pg) {
+  return stats.map(s => {
+    let a = va(s), b = vb(s);
+    if (pg && !isRate(s)) { a = a == null ? a : a / ga; b = b == null ? b : b / gb; }
+    const sh = pg && !isRate(s) ? { ...s, d: s.d ?? 1 } : s;
+    return { l: s.l + (pg && !isRate(s) ? ' per game' : ''), a: showStat(sh, a), b: showStat(sh, b), better: a == null || b == null || a === b ? 0 : (a > b) !== LOWER.has(s.k) ? -1 : 1 };
+  });
+}
 function compareView() {
   const c = cmpState(), pmode = c.mode === 'players';
   const byName = Object.fromEntries(SX.players.map(p => [pLabel(p), p]));
@@ -807,8 +816,14 @@ function compareView() {
     const fp = (p, k) => { const w = p.wk.find(x => x.wk === k); return w ? agg([w.v], SX.cats.find(x => x.id === 'fantasy').stats.find(s => s.k === FANT_KEY[fmt])) : null; };
     const fa = weeks.map(k => fp(A, k)), fb = weeks.map(k => fp(B, k)), mx = Math.max(1, ...fa, ...fb);
     const card = (p, cls) => { const pr = D.P[p.id] ? project(D.P[p.id]) : null; return `<div class="card who ${cls}"><h3><a href="#p-${esc(p.id)}">${esc(p.name)}</a>${D.P[p.id] ? injPill(D.P[p.id]) : ''}</h3><p class="mute small">${esc(p.pos)}, ${esc(D.T[p.team]?.name || p.team)} · ${p.wk.length} games</p>${pr && !pr.bye ? `<p class="small">Week ${D.meta.nextWeek}: ${matchTxt(pr.g)}${pr.stale ? ', no projection (hasn\'t played lately)' : `, projected <b>${f1(pr.pts)}</b>`}</p>` : pr?.bye ? `<p class="small">Bye in week ${D.meta.nextWeek}</p>` : ''}</div>`; };
+    const fs = SX.cats.find(x => x.id === 'fantasy')?.stats.find(s => s.k === FANT_KEY[fmt]);
+    const frow = fs ? cmpData([{ ...fs, l: `${FMT[fmt]} points` }], s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg) : [];
+    cmpShare = compareShare({ kicker: `${seasonKicker()}${c.pg ? ' · per game' : ''}`,
+      a: { name: A.name, sub: `${A.pos}, ${D.T[A.team]?.name || A.team}` }, b: { name: B.name, sub: `${B.pos}, ${D.T[B.team]?.name || B.team}` },
+      rows: [...(frow[0] && (frow[0].a !== '–' || frow[0].b !== '–') ? frow : []), ...cmpData(stats, s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg)] });
     return head + `<section class="sec"><div class="wrap stack">
       <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
+      <div class="acts end">${shareBtn('cmp', 'Share this matchup')}</div>
       ${fa.some(x => x) || fb.some(x => x) ? `<div class="card"><h2>${FMT[fmt]} points by week</h2><div class="legend"><span><i class="ta"></i>${esc(A.name)}</span><span><i class="tb"></i>${esc(B.name)}</span></div>
         <div class="bars2">${weeks.map((k, i) => `<div class="c" data-tip="Week ${k}: ${esc(A.name)} ${fa[i] == null ? 'no game' : f1(fa[i])}, ${esc(B.name)} ${fb[i] == null ? 'no game' : f1(fb[i])}"><i class="ta" style="height:${(fa[i] || 0) / mx * 100}%"></i><i class="tb" style="height:${(fb[i] || 0) / mx * 100}%"></i></div>`).join('')}</div>
         <div class="axis">${weeks.map(k => `<span>${k}</span>`).join('')}</div></div>` : ''}
@@ -830,8 +845,12 @@ function compareView() {
   const rating = t => PR?.ratings.find(r => r.team === t.id)?.r;
   const meet = A.games.filter(g => g.opp === B.id);
   const card = (t, cls) => `<div class="card who ${cls}"><h3><a href="#t-${esc(t.id)}">${esc(t.name)}</a></h3><p class="mute small">${rec(t)} · ${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa} point differential${rating(t) != null ? ` · power rating ${rating(t) > 0 ? '+' : ''}${f1(rating(t))}` : ''}</p></div>`;
+  cmpShare = compareShare({ kicker: `${seasonKicker()} · ${side === 'opp' ? 'allowed' : 'offense'}${c.pg ? ' per game' : ''}`,
+    a: { name: A.name, sub: `${rec(A)} · ${cat.label}` }, b: { name: B.name, sub: `${rec(B)} · ${cat.label}` },
+    rows: cmpData(stats, s => agg([A[side]], s), s => agg([B[side]], s), A.gp, B.gp, c.pg) });
   return head + `<section class="sec"><div class="wrap stack">
     <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
+    <div class="acts end">${shareBtn('cmp', 'Share this matchup')}</div>
     ${meet.length ? `<p class="note">They meet ${meet.map(g => g.res ? `in week ${g.wk} (<a href="${gHash(g.gid)}">${esc(A.id)} ${g.pf}-${g.pa} ${g.res === 'W' ? 'win' : g.res === 'L' ? 'loss' : 'tie'}</a>)` : `in week ${g.wk} (<a href="${gHash(g.gid)}">preview</a>)`).join(' and ')}.</p>` : ''}
     <div class="card"><div class="controls">${seg('cside', [['tot', 'Their offense'], ['opp', 'What they allow']], side, 'Side')}</div>
     <div class="tabs">${cats.map(x => `<button data-ccat="${x.id}" class="${x.id === cat.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
@@ -1174,6 +1193,7 @@ $('#view').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.seen) { markSeen(); route(true); updBadge(); return; }
+  if (d.share) { openShare(d.share === 'cmp' ? cmpShare : playerShare(d.share)); return; }
   if (d.follow) { follow.has(d.follow) ? follow.delete(d.follow) : follow.add(d.follow); store.set('follow', [...follow]); updBadge(); }
   else if (d.pos) ui.pos = d.pos;
   else if (d.sort) ui.sort = d.sort;
@@ -1219,6 +1239,170 @@ $('#view').addEventListener('input', e => {
   clearTimeout(qt);
   qt = setTimeout(() => { ui.q = e.target.value; route(true); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 150);
 });
+/* ---------- shareable stat cards: drawn on a canvas in the browser, shared or saved as a PNG ---------- */
+const SC = { ink: '#16181D', card: '#22252C', line: '#30343D', rust: '#B4412B', rust2: '#E2674E', amber: '#E39B2D', cream: '#F4F2EC', mute: '#A9A69E' };
+let shareData = null; // what the open page can share: { kind, file, draw(ctx) }
+let shareLogo = null;
+const loadLogo = () => shareLogo ??= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icon-192.png'; });
+const fileSlug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function fitFont(ctx, txt, weight, size, family, maxW, min = 20) {
+  for (; size > min; size -= 2) { ctx.font = `${weight} ${size}px ${family}`; if (ctx.measureText(txt).width <= maxW) break; }
+  return size;
+}
+const RUB = 'Rubik, Inter, system-ui, sans-serif', INT = 'Inter, system-ui, sans-serif';
+function cardFrame(ctx, logo, kicker) {
+  const W = 1200, H = 630;
+  ctx.fillStyle = SC.ink; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = SC.rust; ctx.fillRect(0, H - 10, W, 10);
+  if (logo) { ctx.save(); ctx.beginPath(); ctx.roundRect(60, 44, 60, 60, 14); ctx.clip(); ctx.drawImage(logo, 60, 44, 60, 60); ctx.restore(); }
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.font = `800 38px ${RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('fumbu', 136, 80);
+  const w = ctx.measureText('fumbu').width; ctx.fillStyle = SC.amber; ctx.fillText('ll', 136 + w, 80);
+  ctx.font = `600 15px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText('NEVER FUMBLE THE STATS', 137, 102);
+  ctx.textAlign = 'right'; ctx.font = `700 18px ${INT}`; ctx.fillStyle = SC.amber; ctx.fillText(kicker.toUpperCase(), W - 60, 80);
+  ctx.font = `600 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText('Free NFL stats and fantasy tools', W - 60, H - 38);
+  ctx.textAlign = 'left'; ctx.font = `800 24px ${RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('fumbull.com', 60, H - 38);
+}
+const seasonKicker = () => `${D.meta.season} season · through week ${D.meta.lastWeek}`;
+const nfmt = v => v == null ? '–' : typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1)) : String(v);
+
+// Player card: the season stat line for their position, fantasy totals and points by week.
+function playerShare(id) {
+  const fp = D.P[id], sp = SX?.byId[id], p = fp || sp;
+  if (!p) return null;
+  let tiles = [], fant = null, weekly = null;
+  if (fp) {
+    const s = seasonLine(fp);
+    tiles = {
+      QB: [['Pass yards', s.pyd], ['Pass TD', s.ptd], ['INT', s.int], ['Rush yards', s.ryd]],
+      RB: [['Rush yards', s.ryd], ['Rush TD', s.rtd], ['Receptions', s.rec], ['Scrimmage yds', s.ryd + s.yd]],
+    }[fp.pos] || [['Receptions', s.rec], ['Rec yards', s.yd], ['Rec TD', s.td], ['Targets', s.tgt]];
+    const rank = D.players.filter(x => x.pos === fp.pos).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).findIndex(x => x.id === fp.id) + 1;
+    fant = { pts: s.pts, ppg: s.ppg, rank: `${fp.pos}${rank}` };
+    const byWk = Object.fromEntries(fp.wk.map(w => [w.wk, pts(w)]));
+    weekly = Array.from({ length: D.meta.lastWeek }, (_, i) => byWk[i + 1] ?? null);
+  } else {
+    const vs = sp.wk.map(w => w.v);
+    const pref = { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'punting' }[sp.grp] || 'defense';
+    const cat = SX.cats.find(c => c.id === pref && catHas(c, vs)) || SX.cats.find(c => c.id !== 'snaps' && catHas(c, vs));
+    tiles = (cat?.stats || []).filter(s => !s.t && !isRate(s)).map(s => [s.l, agg(vs, s)]).filter(([, v]) => v).slice(0, 4);
+  }
+  const team = D.T[p.team]?.name || p.team, games = p.wk.length;
+  return {
+    file: `fumbull-${fileSlug(p.name)}.png`, title: `${p.name} on Fumbull`,
+    draw(ctx, logo) {
+      cardFrame(ctx, logo, seasonKicker());
+      const sz = fitFont(ctx, p.name, 800, 76, RUB, 1080, 40);
+      ctx.fillStyle = SC.cream; ctx.fillText(p.name, 60, 206);
+      ctx.font = `500 26px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText(`${p.pos} · ${team} · ${games} game${games === 1 ? '' : 's'}`, 60, 206 + Math.max(42, sz * 0.62));
+      const n = Math.max(1, tiles.length), gap = 20, tw = (1080 - gap * (n - 1)) / n, ty = 290;
+      tiles.forEach(([l, v], i) => {
+        const x = 60 + i * (tw + gap);
+        ctx.fillStyle = SC.card; ctx.beginPath(); ctx.roundRect(x, ty, tw, 136, 18); ctx.fill();
+        fitFont(ctx, nfmt(v), 800, 58, RUB, tw - 48); ctx.fillStyle = SC.cream; ctx.fillText(nfmt(v), x + 24, ty + 78);
+        fitFont(ctx, l, 600, 22, INT, tw - 48, 14); ctx.fillStyle = SC.mute; ctx.fillText(l, x + 24, ty + 112);
+      });
+      if (fant) {
+        const y = 520;
+        ctx.font = `800 52px ${RUB}`; ctx.fillStyle = SC.amber; const a = f1(fant.pts); ctx.fillText(a, 60, y);
+        let x = 60 + ctx.measureText(a).width + 12;
+        ctx.font = `600 22px ${INT}`; ctx.fillStyle = SC.cream; ctx.fillText(`${FMT[fmt]} points`, x, y - 22);
+        ctx.fillStyle = SC.mute; ctx.fillText(`${f1(fant.ppg)} per game · ${fant.rank} this season`, x, y + 2);
+        // points by week
+        const bx = 640, bw = 500, bh = 76, by = y + 4, mx = Math.max(1, ...weekly.filter(v => v != null)), cw = bw / weekly.length;
+        weekly.forEach((v, i) => {
+          const h = v == null ? 4 : Math.max(4, v / mx * bh);
+          ctx.fillStyle = v == null ? SC.line : SC.rust2; ctx.beginPath(); ctx.roundRect(bx + i * cw + cw * 0.15, by - h, cw * 0.7, h, 3); ctx.fill();
+        });
+        ctx.font = `600 14px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'right'; ctx.fillText('Points by week', bx + bw, by - bh - 10); ctx.textAlign = 'left';
+      }
+    }
+  };
+}
+
+// Compare card: two names and the rows the compare page shows, better number highlighted.
+function compareShare(c) {
+  return {
+    file: `fumbull-${fileSlug(c.a.name)}-vs-${fileSlug(c.b.name)}.png`, title: `${c.a.name} vs ${c.b.name} on Fumbull`,
+    draw(ctx, logo) {
+      cardFrame(ctx, logo, c.kicker);
+      const half = 470;
+      fitFont(ctx, c.a.name, 800, 50, RUB, half, 26); ctx.fillStyle = SC.cream; ctx.textAlign = 'left'; ctx.fillText(c.a.name, 60, 186);
+      fitFont(ctx, c.b.name, 800, 50, RUB, half, 26); ctx.textAlign = 'right'; ctx.fillText(c.b.name, 1140, 186);
+      ctx.font = `800 30px ${RUB}`; ctx.fillStyle = SC.amber; ctx.textAlign = 'center'; ctx.fillText('vs', 600, 182);
+      ctx.font = `500 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'left'; ctx.fillText(c.a.sub, 60, 218); ctx.textAlign = 'right'; ctx.fillText(c.b.sub, 1140, 218);
+      ctx.fillStyle = SC.rust2; ctx.fillRect(60, 232, 120, 5); ctx.fillStyle = SC.cream; ctx.fillRect(1020, 232, 120, 5);
+      const rows = c.rows.slice(0, 5), rh = 52;
+      rows.forEach((r, i) => {
+        const y = 288 + i * rh;
+        if (i) { ctx.fillStyle = SC.line; ctx.fillRect(60, y - rh + 14, 1080, 1); }
+        ctx.textAlign = 'center'; fitFont(ctx, r.l, 600, 21, INT, 420, 14); ctx.fillStyle = SC.mute; ctx.fillText(r.l, 600, y);
+        ctx.font = `800 34px ${RUB}`;
+        ctx.textAlign = 'left'; ctx.fillStyle = r.better < 0 ? SC.amber : SC.cream; ctx.fillText(r.a, 60, y + 4);
+        ctx.textAlign = 'right'; ctx.fillStyle = r.better > 0 ? SC.amber : SC.cream; ctx.fillText(r.b, 1140, y + 4);
+        if (r.better) { ctx.fillStyle = SC.amber; ctx.beginPath(); ctx.arc(r.better < 0 ? 44 : 1156, y - 7, 5, 0, 7); ctx.fill(); }
+      });
+      ctx.textAlign = 'left';
+    }
+  };
+}
+
+async function renderShare(sd) {
+  await Promise.all([document.fonts?.load(`800 40px Rubik`), document.fonts?.load(`600 20px Inter`), document.fonts?.load(`500 20px Inter`)].map(p => p?.catch?.(() => {})));
+  const logo = await loadLogo();
+  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630;
+  const ctx = cv.getContext('2d'); sd.draw(ctx, logo);
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+async function openShare(sd) {
+  if (!sd) return;
+  const blob = await renderShare(sd), url = URL.createObjectURL(blob), file = new File([blob], sd.file, { type: 'image/png' });
+  const canShare = !!navigator.canShare?.({ files: [file] }), canCopy = !!(window.ClipboardItem && navigator.clipboard?.write);
+  const m = document.createElement('div');
+  m.className = 'share-modal';
+  m.innerHTML = `<div class="share-box" role="dialog" aria-modal="true" aria-labelledby="share-h">
+    <h2 id="share-h">Share this card</h2>
+    <img src="${url}" alt="${esc(sd.title)}: stat card image" width="1200" height="630">
+    <div class="acts">${canShare ? '<button class="btn on" data-sh="share">Share…</button>' : ''}<button class="btn ${canShare ? '' : 'on'}" data-sh="dl">Download image</button>${canCopy ? '<button class="btn" data-sh="copy">Copy image</button>' : ''}<button class="btn" data-sh="close">Close</button></div>
+    <p class="note" role="status" id="share-st"></p></div>`;
+  const prev = document.activeElement;
+  const close = () => { m.remove(); URL.revokeObjectURL(url); removeEventListener('keydown', key); prev?.focus?.(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  addEventListener('keydown', key);
+  m.addEventListener('click', async e => {
+    if (e.target === m) return close();
+    const k = e.target.closest('[data-sh]')?.dataset.sh, st = m.querySelector('#share-st');
+    if (k === 'close') close();
+    else if (k === 'dl') { const a = document.createElement('a'); a.href = url; a.download = sd.file; a.click(); st.textContent = 'Saved.'; }
+    else if (k === 'copy') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); st.textContent = 'Copied. Paste it into any post or chat.'; } catch { st.textContent = 'Your browser blocked copying. Try Download instead.'; } }
+    else if (k === 'share') { try { await navigator.share({ files: [file], title: sd.title, text: `${sd.title} · https://fumbull.com/` }); } catch {} }
+  });
+  document.body.append(m);
+  m.querySelector('[data-sh]').focus();
+}
+const shareBtn = (key, label = 'Share card') => `<button class="btn" data-share="${esc(key)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(label)}</button>`;
+let cmpShare = null; // set by compareView for the pair on screen
+
+/* ---------- colour theme: match system (default), light or dark ---------- */
+const THEME_ICON = {
+  auto: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  light: '<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  dark: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/>'
+};
+const THEME_TXT = { auto: 'match system', light: 'light', dark: 'dark' };
+function setTheme(t) {
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; else { delete document.documentElement.dataset.theme; t = 'auto'; }
+  store.set('theme', t === 'auto' ? null : t);
+  const b = $('#theme'); if (!b) return;
+  const next = { auto: 'light', light: 'dark', dark: 'auto' }[t];
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${THEME_ICON[t]}</svg>`;
+  b.setAttribute('aria-label', `Colour theme: ${THEME_TXT[t]}. Switch to ${THEME_TXT[next]}`);
+  b.title = `Theme: ${THEME_TXT[t]}`;
+  b.dataset.next = next;
+}
+setTheme(store.get('theme', 'auto'));
+$('#theme')?.addEventListener('click', e => setTheme(e.currentTarget.dataset.next));
+
 const tip = $('#tip');
 addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; });
 addEventListener('pointermove', e => { if (!tip.hidden) { tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } });
