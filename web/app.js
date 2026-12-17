@@ -1255,7 +1255,7 @@ $('#view').addEventListener('input', e => {
   qt = setTimeout(() => { ui.q = e.target.value; route(true); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 150);
 });
 /* ---------- shareable stat cards: drawn on a canvas in the browser, shared or saved as a PNG ---------- */
-const SC = { ink: '#16181D', card: '#22252C', line: '#30343D', rust: '#B4412B', rust2: '#E2674E', amber: '#E39B2D', cream: '#F4F2EC', mute: '#A9A69E' };
+const SC = { ink: '#0E2F36', card: '#15414A', line: '#2B5A63', teal: '#1E6C7B', teal2: '#5FB8C6', amber: '#E39B2D', cream: '#F4F2EC', mute: '#A9BEC2' };
 let shareData = null; // what the open page can share: { kind, file, draw(ctx) }
 let shareLogo = null;
 const loadLogo = () => shareLogo ??= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icon-192.png'; });
@@ -1268,7 +1268,7 @@ const RUB = 'Rubik, Inter, system-ui, sans-serif', INT = 'Inter, system-ui, sans
 function cardFrame(ctx, logo, kicker) {
   const W = 1200, H = 630;
   ctx.fillStyle = SC.ink; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = SC.rust; ctx.fillRect(0, H - 10, W, 10);
+  ctx.fillStyle = SC.amber; ctx.fillRect(0, H - 10, W, 10);
   if (logo) { ctx.save(); ctx.beginPath(); ctx.roundRect(60, 44, 60, 60, 14); ctx.clip(); ctx.drawImage(logo, 60, 44, 60, 60); ctx.restore(); }
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   ctx.font = `800 38px ${RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('fumbu', 136, 80);
@@ -1327,7 +1327,7 @@ function playerShare(id) {
         const bx = 640, bw = 500, bh = 76, by = y + 4, mx = Math.max(1, ...weekly.filter(v => v != null)), cw = bw / weekly.length;
         weekly.forEach((v, i) => {
           const h = v == null ? 4 : Math.max(4, v / mx * bh);
-          ctx.fillStyle = v == null ? SC.line : SC.rust2; ctx.beginPath(); ctx.roundRect(bx + i * cw + cw * 0.15, by - h, cw * 0.7, h, 3); ctx.fill();
+          ctx.fillStyle = v == null ? SC.line : SC.teal2; ctx.beginPath(); ctx.roundRect(bx + i * cw + cw * 0.15, by - h, cw * 0.7, h, 3); ctx.fill();
         });
         ctx.font = `600 14px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'right'; ctx.fillText('Points by week', bx + bw, by - bh - 10); ctx.textAlign = 'left';
       }
@@ -1346,7 +1346,7 @@ function compareShare(c) {
       fitFont(ctx, c.b.name, 800, 50, RUB, half, 26); ctx.textAlign = 'right'; ctx.fillText(c.b.name, 1140, 186);
       ctx.font = `800 30px ${RUB}`; ctx.fillStyle = SC.amber; ctx.textAlign = 'center'; ctx.fillText('vs', 600, 182);
       ctx.font = `500 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'left'; ctx.fillText(c.a.sub, 60, 218); ctx.textAlign = 'right'; ctx.fillText(c.b.sub, 1140, 218);
-      ctx.fillStyle = SC.rust2; ctx.fillRect(60, 232, 120, 5); ctx.fillStyle = SC.cream; ctx.fillRect(1020, 232, 120, 5);
+      ctx.fillStyle = SC.teal2; ctx.fillRect(60, 232, 120, 5); ctx.fillStyle = SC.cream; ctx.fillRect(1020, 232, 120, 5);
       const rows = c.rows.slice(0, 5), rh = 52;
       rows.forEach((r, i) => {
         const y = 288 + i * rh;

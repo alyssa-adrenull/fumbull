@@ -117,7 +117,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website"):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#16181D">
+<meta name="theme-color" content="#0E2F36">
 <script>try{{var t=JSON.parse(localStorage.getItem('fumbull.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
