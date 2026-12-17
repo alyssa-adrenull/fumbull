@@ -350,7 +350,8 @@ def main():
     def tf_bar(unit, pos=None):
         pa = f' data-pos="{e(json.dumps(pos, separators=(",", ":")))}"' if pos else ""
         sb = ('<label class="tfsearch"><input type="search" id="tf-q" aria-label="Search players by name" '
-              'placeholder="Search players by name…" autocomplete="off" spellcheck="false"></label>') if pos else ""
+              'placeholder="Search players by name…" autocomplete="off" spellcheck="false"></label>'
+              '<div class="tfcol" id="tf-col"></div>') if pos else ""
         return (sb + f'<div class="tf" id="tf" role="group" aria-label="Filter by team" data-unit="{unit}" data-teams="{e(tf_teams)}"{pa}></div>'
                 '<p class="mute small" id="tf-count" aria-live="polite"></p><script src="/tf.js" defer></script>')
     divs = defaultdict(list)
@@ -369,7 +370,7 @@ def main():
         f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>', section="teams"))
     plist = "".join(
         f'<div class="card" data-tfbox><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
-        + "".join(f'<li data-team="{t["id"]}" data-pos="{e(p["grp"])}" data-count="1"><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
+        + "".join(f'<li data-team="{t["id"]}" data-pos="{e(p["grp"])}" data-col="{e((p.get("college") or "").replace("; ", ";"))}" data-count="1"><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
                   for p in sorted(roster.get(t["id"], []), key=lambda x: (order.index(x["grp"]) if x["grp"] in order else 99, x["name"])))
         + "</ul></div>" for t in sorted(teams, key=lambda x: x["name"]))
     (WEB / "players").mkdir(exist_ok=True)

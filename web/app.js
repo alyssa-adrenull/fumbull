@@ -212,6 +212,7 @@ function playerView(id) {
     </div>
     ${trendCard(p, weeks, byWk)}
     ${seasonsCard(p)}
+    ${draftCard(p.id, p.college)}
     ${effCard(p, s)}
     ${splitsCard(p)}
     ${sp ? statBlock(sp, log) : `<div class="card"><h2>Game log</h2>${log}</div>`}
@@ -587,7 +588,7 @@ function statBlock(sp, log) {
 function genericPlayerView(id) {
   const sp = SX.byId[id];
   if (!sp) return notFound();
-  return `${playerHero(sp, { crumb: ['#stats', 'Stats'], figs: '' })}<section class="sec"><div class="wrap">${statBlock(sp) || empty('No stats yet', 'This player has not recorded a stat this season.')}</div></section>`;
+  return `${playerHero(sp, { crumb: ['#stats', 'Stats'], figs: '' })}<section class="sec"><div class="wrap stack">${draftCard(id, sp.college)}${statBlock(sp) || empty('No stats yet', 'This player has not recorded a stat this season.')}</div></section>`;
 }
 
 function teamStatBlock(t) {
@@ -1322,6 +1323,26 @@ function divBars(rows, o = {}) {
     ${o.legend ? `<div class="dvleg"><span>← ${esc(o.legend[0])}</span><span>${esc(o.legend[1])} →</span></div>` : ''}`;
 }
 
+/* ---------- draft and combine (data/bio.json from scripts/build_bio.py, nflverse) ---------- */
+let BIO = null, bioBusy = null;
+const bioLoad = () => bioBusy ||= fetch('data/bio.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (BIO = d));
+const CMB = [['forty', '40-yard dash', v => v.toFixed(2) + ' s'], ['vertical', 'Vertical jump', v => v + '″'], ['broad_jump', 'Broad jump', v => `${Math.floor(v / 12)}′${v % 12}″`],
+  ['bench', 'Bench press', v => v + ' reps'], ['cone', '3-cone drill', v => v.toFixed(2) + ' s'], ['shuttle', 'Shuttle', v => v.toFixed(2) + ' s']];
+function draftCard(id, college) {
+  if (!BIO) { bioLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + id) route(true); }); return ''; }
+  const b = BIO[id]; if (!b && !college) return '';
+  const dr = b?.dr, c = b?.cmb || {}, pc = b?.pc || {};
+  const rows = CMB.filter(([k]) => c[k] != null);
+  const draft = dr ? `${dr[0]} draft, round ${dr[1]}, pick ${dr[2]}${D.T[dr[3]] ? ` by the ${esc(D.T[dr[3]].name)}` : dr[3] ? ` (${esc(dr[3])})` : ''}` : b?.cyr ? `Undrafted in ${b.cyr}` : '';
+  const facts = [college && `<span><b>College</b> ${esc(college)}</span>`, draft && `<span><b>Draft</b> ${draft}</span>`,
+    c.ht && `<span><b>Combine size</b> ${Math.floor(c.ht / 12)}′${c.ht % 12}″${c.wt ? `, ${c.wt} lb` : ''}</span>`].filter(Boolean);
+  if (!facts.length && !rows.length) return '';
+  return `<div class="card"><h2>College, draft and combine</h2><div class="bfacts">${facts.join('')}</div>
+    ${rows.length ? `<h3 class="mt">${b.cyr ? b.cyr + ' ' : ''}NFL combine</h3><div class="pcts">${rows.map(([k, l, f]) => { const p = pc[k];
+      return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i style="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
+      <p class="note">The number on the right is the percentile among ${esc(b.cpos)}s at the combine since 2000: 100 is the best. Drills the player skipped aren't shown.</p>` : ''}
+  </div>`;
+}
 /* ---------- trends: this season against each player's past seasons ----------
    Past seasons come from data/history/trends.json (scripts/build_trends.py, from the history build);
    this season comes from players.json. Per-game numbers so part seasons compare fairly. */

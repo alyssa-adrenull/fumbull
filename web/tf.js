@@ -21,6 +21,15 @@
   TF.pos = POS.filter(function (x) { return x.toLowerCase() === qp; })[0] || '';
   var norm = function (x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ').trim(); };
   var box = document.getElementById('tf-q');
+  // college picker: built once from the rows (data-col, several schools split by ';')
+  var colBox = document.getElementById('tf-col'), colCount = {};
+  [].forEach.call(document.querySelectorAll('[data-col]'), function (el) { el.getAttribute('data-col').split(';').forEach(function (c) { if (c) colCount[c] = (colCount[c] || 0) + 1; }); });
+  TF.col = q.get('college') || '';
+  if (colBox) {
+    colBox.innerHTML = '<select id="tf-colsel" aria-label="Filter by college"><option value="">Any college</option>' + Object.keys(colCount).sort().map(function (c) {
+      return '<option value="' + esc(c) + '"' + (TF.col === c ? ' selected' : '') + '>' + esc(c) + ' (' + colCount[c] + ')</option>'; }).join('') + '</select>';
+    colBox.addEventListener('change', function (e) { TF.col = e.target.value; draw(); });
+  }
   TF.q = norm(q.get('q') || '');
   if (box) box.value = q.get('q') || '';
   var items = [].slice.call(document.querySelectorAll('[data-team]'));
@@ -46,17 +55,17 @@
       + (ts.length ? '<div class="seg tfteams">' + ts.map(function (t) { return chip('tfteam', t.id, t.id, TF.team === t.id, t.name); }).join('') + '</div>' : '')
       + (POS.length ? '<div class="tfpos" role="group" aria-label="Filter by position"><div class="seg">' + chip('tfpos', '', 'All positions', !TF.pos) + POS.map(function (x) { return chip('tfpos', x, x, TF.pos === x, POS_NAME[x] || x); }).join('') + '</div></div>' : '');
     var n = 0;
-    items.forEach(function (el) { var on = ok(el.getAttribute('data-team')) && (!TF.pos || !el.hasAttribute('data-pos') || el.getAttribute('data-pos') === TF.pos) && (!TF.q || !el._n || el._n.indexOf(TF.q) > -1); el.hidden = !on; if (on && el.hasAttribute('data-count')) n += +el.getAttribute('data-count'); });
+    items.forEach(function (el) { var on = ok(el.getAttribute('data-team')) && (!TF.pos || !el.hasAttribute('data-pos') || el.getAttribute('data-pos') === TF.pos) && (!TF.q || !el._n || el._n.indexOf(TF.q) > -1) && (!TF.col || !el.hasAttribute('data-col') || el.getAttribute('data-col').split(';').indexOf(TF.col) > -1); el.hidden = !on; if (on && el.hasAttribute('data-count')) n += +el.getAttribute('data-count'); });
     document.querySelectorAll('[data-tfbox]').forEach(function (b) { b.hidden = !b.querySelector('[data-team]:not([hidden])'); });
     var out = document.getElementById('tf-count'), unit = mount.getAttribute('data-unit') || 'players';
     if (out) {
       var word = n === 1 ? unit.replace(/s$/, '') : unit;
-      out.textContent = !(TF.div || TF.team || TF.pos || TF.q) ? ''
+      out.textContent = !(TF.div || TF.team || TF.pos || TF.q || TF.col) ? ''
         : n ? 'Showing ' + n.toLocaleString() + ' ' + word + '.'
         : 'No ' + unit + ' match' + (TF.q ? ' \u201c' + box.value.trim() + '\u201d' : '') + '. Try another name or clear a filter.';
     }
     var p = new URLSearchParams();
-    if (TF.div) p.set('div', slug(TF.div)); if (TF.team) p.set('team', TF.team.toLowerCase()); if (TF.pos) p.set('pos', TF.pos.toLowerCase()); if (TF.q && box) p.set('q', box.value.trim());
+    if (TF.div) p.set('div', slug(TF.div)); if (TF.team) p.set('team', TF.team.toLowerCase()); if (TF.pos) p.set('pos', TF.pos.toLowerCase()); if (TF.q && box) p.set('q', box.value.trim()); if (TF.col) p.set('college', TF.col);
     history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
   }
   mount.addEventListener('click', function (e) {
