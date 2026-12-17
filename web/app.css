@@ -710,3 +710,5 @@ svg.flow text{font-size:12px;fill:var(--mute)}
 .tv-dist{display:grid;gap:4px;margin-top:12px}.tv-dist div{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:center;font-size:13px}
 .tv-dist i{display:block;background:var(--bar);color:light-dark(#fff,#0E2F36);font-style:normal;font-weight:700;text-align:right;padding:1px 6px;border-radius:0 4px 4px 0;min-width:22px;box-sizing:border-box}
 .tv-home{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-decoration:none;color:var(--ink);border-left:4px solid var(--amber);margin-bottom:16px}.tv-home b{font:800 18px var(--display)}.tv-home span{color:var(--mute)}.tv-home .tv-go{margin-left:auto;color:var(--accent);font-weight:700}
+/* Plays like (player similarity) */
+.sim-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.sim-bar i{display:block;height:100%;background:var(--bar);border-radius:3px}

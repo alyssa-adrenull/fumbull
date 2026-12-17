@@ -213,6 +213,7 @@ function playerView(id) {
     </div>
     ${trendCard(p, weeks, byWk)}
     ${seasonsCard(p)}
+    ${slot('player', p)}
     ${draftCard(p.id, p.college)}
     ${collegeCard(p.id)}
     ${effCard(p, s)}
