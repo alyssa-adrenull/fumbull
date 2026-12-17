@@ -7,7 +7,7 @@ const { esc, f1, empty } = F;
 const getJSON = async n => { const r = await fetch('data/history/' + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
 const once = {};
 const get = n => once[n] ||= getJSON(n).catch(e => { delete once[n]; throw e; });
-const H = { seasons: null, season: {}, index: null, shard: {} };
+const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {} };
 const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team page
 const tl = id => `<a href="#t-${esc(FR[id] || id)}">${esc(id)}</a>`;
 const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; }; // same as scripts/build_history.py
@@ -34,10 +34,10 @@ const sortNum = x => typeof x === 'string' ? (x === '–' ? -1e9 : +x) : x ?? -1
 const hasCat = (cat, v) => cat[2].some(c => typeof c[1] === 'string' && c[1] !== 'games' && v[c[1]]) || (cat[0] === 'fantasy' && fpts(v) > 0);
 const LEADS = { passing_yards: 'Passing yards', rushing_yards: 'Rushing yards', receiving_yards: 'Receiving yards', def_sacks: 'Sacks', fantasy_points_ppr: 'PPR points' };
 const ALLTIME = { fantasy_points_ppr: 'PPR points', passing_yards: 'Passing yards', passing_tds: 'Passing TDs', rushing_yards: 'Rushing yards', rushing_tds: 'Rushing TDs', receiving_yards: 'Receiving yards', receptions: 'Receptions', receiving_tds: 'Receiving TDs', def_sacks: 'Sacks', def_interceptions: 'Interceptions', fg_made: 'Field goals' };
-const hui = { hcat: 'fantasy_points_ppr', scat: 'fantasy', spos: 'ALL', ssort: null, sasc: false, spost: false, ccat: '' };
+const hui = { hcat: 'fantasy_points_ppr', scat: 'fantasy', spos: 'ALL', ssort: null, sasc: false, spost: false, ccat: '', wk: {} };
 
 async function loadSeasons() { H.seasons ||= await get('seasons.json'); }
-async function loadSeason(y) { await loadSeasons(); H.season[y] ||= await get(`season-${y}.json`); }
+async function loadSeason(y) { await loadSeasons(); [H.season[y], H.weeks[y]] = await Promise.all([H.season[y] || get(`season-${y}.json`), H.weeks[y] || get(`weeks-${y}.json`).catch(() => null)]); }
 async function loadIndex() { H.index ||= await get('index.json'); return H.index; }
 async function loadCareer(id) {
   const k = String(shardOf(id)).padStart(2, '0');
@@ -85,6 +85,7 @@ function seasonView(y) {
     <div class="figs">${Object.entries(LEADS).slice(0, 4).map(([k, l]) => { const x = meta.leaders[k]; return x ? `<div class="fig"><b>${show([0, 0, k === 'def_sacks' ? 1 : 0], x[3])}</b><span>${esc(l)}</span><small><a href="#c-${esc(x[0])}">${esc(x[1])}</a>, ${esc(x[2])}</small></div>` : ''; }).join('')}</div>
   </div></section>
   <section class="sec"><div class="wrap stack">
+    ${weekCard(y)}
     ${leaderTable(S, y)}
     <div><h2>Standings</h2><div class="grid4">${divs.map(d => {
       const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
@@ -92,6 +93,39 @@ function seasonView(y) {
     }).join('')}</div></div>
     ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
   </div></section>`;
+}
+
+/* week by week: scores and top performers for one week of a past season */
+const RDS = { WC: 'WC', DIV: 'Div', CON: 'Conf', SB: 'SB' };
+const RDL = { WC: 'Wild card round', DIV: 'Divisional round', CON: 'Conference title games', SB: 'Super Bowl' };
+function statLine(v) {
+  const n = (x, l) => x ? `${Math.round(x * 10) / 10} ${l}` : '';
+  const parts = [];
+  if (v.attempts) parts.push([`${v.completions}/${v.attempts}`, n(v.passing_yards, 'yds'), n(v.passing_tds, 'TD'), n(v.passing_interceptions, 'INT')].filter(Boolean).join(', '));
+  if (v.carries) parts.push([`${v.carries} car`, `${v.rushing_yards} yds`, n(v.rushing_tds, 'TD')].filter(Boolean).join(', '));
+  if (v.targets || v.receptions) parts.push([`${v.receptions} rec`, `${v.receiving_yards} yds`, n(v.receiving_tds, 'TD')].filter(Boolean).join(', '));
+  if (v.def_sacks || v.def_interceptions || v.def_tackles_solo) parts.push([n(v.def_tackles_solo + v.def_tackle_assists, 'tkl'), n(v.def_sacks, 'sacks'), n(v.def_interceptions, 'INT')].filter(Boolean).join(', '));
+  if (v.fg_att) parts.push(`${v.fg_made}/${v.fg_att} FG`);
+  return parts.filter(Boolean).join(' · ');
+}
+function weekCard(y) {
+  const W = H.weeks[y];
+  if (!W || !W.weeks.length) return '';
+  const list = W.weeks, cur = list.find(w => w.wk === hui.wk[y]) || list[0], i = list.indexOf(cur);
+  const label = w => w.kind === 'REG' ? String(w.wk) : RDS[w.kind] || w.kind;
+  const title = cur.kind === 'REG' ? `Week ${cur.wk}` : RDL[cur.kind] || cur.kind;
+  const game = g => { const aw = g.as > g.hs; return `<div class="hgc"><div class="${aw ? 'win' : ''}">${tl(g.a)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${tl(g.h)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</div>`; };
+  const top = cur.top.map(r => ({ r, v: toObj(W.cols, r.slice(5)) })).map(x => ({ ...x, p: fpts(x.v) })).sort((a, b) => b.p - a.p).slice(0, 12);
+  return `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
+      <div class="acts"><button class="btn sm" data-hwk="${list[i - 1]?.wk ?? ''}" ${i ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-hwk="${list[i + 1]?.wk ?? ''}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
+    <div class="weeks" role="group" aria-label="Week">${list.map(w => `<button data-hwk="${w.wk}" class="${w === cur ? 'on' : ''}" aria-pressed="${w === cur}" title="${w.kind === 'REG' ? 'Week ' + w.wk : RDL[w.kind]}">${label(w)}</button>`).join('')}</div>
+    <h3 class="mt">${esc(title)} scores</h3>
+    <div class="hgrid">${cur.games.map(game).join('')}</div>
+    ${top.length ? `<h3 class="mt">Top performers</h3>
+    <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th class="l">Game</th><th>${esc(F.FMT[F.fmt])}</th><th class="l">Line</th></tr></thead><tbody>
+    ${top.map((x, k) => `<tr><td>${k + 1}</td><td class="l stk"><a href="#c-${esc(x.r[0])}">${esc(x.r[1])}</a></td><td>${esc(x.r[2])}</td><td class="l nw">${tl(x.r[3])} vs ${tl(x.r[4])}</td><td><b>${f1(x.p)}</b></td><td class="l small">${esc(statLine(x.v))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Fantasy points in ${esc(F.FMT[F.fmt])} scoring, set in the top bar. Players are taken from each week's fantasy leaders and yardage and sack leaders.</p>` : ''}
+  </div>`;
 }
 
 function leaderTable(S, y) {
@@ -194,7 +228,7 @@ F.slots.team = [t => {
 /* ---------- pages, search and clicks ---------- */
 F.pages.push(
   { match: h => h === 'history', nav: 'history', need: () => H.seasons ? null : loadSeasons(), view: historyView },
-  { match: h => /^s-\d{4}$/.test(h), nav: 'history', need: h => H.season[+h.slice(2)] || !/^\d{4}$/.test(h.slice(2)) ? null : loadSeason(+h.slice(2)).catch(() => loadSeasons()), view: h => seasonView(+h.slice(2)) },
+  { match: h => /^s-\d{4}$/.test(h), nav: 'history', need: h => (H.season[+h.slice(2)] && H.weeks[+h.slice(2)] !== undefined) || !/^\d{4}$/.test(h.slice(2)) ? null : loadSeason(+h.slice(2)).catch(() => loadSeasons()), view: h => seasonView(+h.slice(2)) },
   { match: h => h.startsWith('c-'), nav: 'players', need: h => { const id = h.slice(2), k = String(shardOf(id)).padStart(2, '0'); return H.shard[k] && H.seasons && F.SX ? null : loadCareer(id); }, view: h => careerView(h.slice(2)) },
 );
 // header search: players from past seasons (today's players are already listed by app.js and open their current page)
@@ -212,6 +246,7 @@ document.querySelector('#view').addEventListener('click', e => {
   else if (d.hspost) hui.spost = d.hspost === '1';
   else if (d.hssort) { const i = +d.hssort; hui.sasc = hui.ssort === i ? !hui.sasc : false; hui.ssort = i; }
   else if (d.hccat) hui.ccat = d.hccat;
+  else if (d.hwk) { const y = +(location.hash.match(/^#s-(\d{4})/) || [])[1]; if (!y || !d.hwk) return; hui.wk[y] = +d.hwk; }
   else return;
   F.route(true);
 });

@@ -18,7 +18,7 @@ Live site: https://fumbull.com
 - **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
 - **Percentiles**: where each QB, RB, WR and TE ranks among their position on the numbers that matter.
 - **Trade analyzer**: rest-of-season projected points for both sides of a fantasy trade.
-- **History since 1999**: every season's standings, playoff results, Super Bowl and leaders (#history, #s-2007), all-time leaders, a franchise record on each team page, and a career page for every player since 1999 (#c-<player id>), with this season added from the daily build.
+- **History since 1999**: every season's standings, playoff results, Super Bowl and leaders (#history, #s-2007), week by week scores and top performers, all-time leaders, a franchise record on each team page, and a career page for every player since 1999 (#c-<player id>), with this season added from the daily build.
 
 ## Hosting
 
