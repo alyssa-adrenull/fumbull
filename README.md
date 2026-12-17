@@ -44,6 +44,8 @@ scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (no
 python3 scripts/build_data.py 2026  # writes web/data/*.json
 ```
 
+`scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
+
 `scripts/pbp.py` turns play-by-play into one file per week under `web/data/games/`, and `scripts/predict.py` writes `web/data/predictions.json`.
 
 **Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
@@ -57,6 +59,7 @@ scripts/
   catalog.py      the list of every stat and how it is totalled
   pbp.py          play-by-play, game centre files and play-level stats
   predict.py      the picks model
+  check_data.py   sanity checks run before data goes live
 deploy/
   setup-droplet.sh    one-time droplet setup
   Caddyfile.fumbull   the Caddy site block
