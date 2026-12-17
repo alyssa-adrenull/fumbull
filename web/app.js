@@ -213,6 +213,7 @@ function playerView(id) {
     ${trendCard(p, weeks, byWk)}
     ${seasonsCard(p)}
     ${draftCard(p.id, p.college)}
+    ${collegeCard(p.id)}
     ${effCard(p, s)}
     ${splitsCard(p)}
     ${sp ? statBlock(sp, log) : `<div class="card"><h2>Game log</h2>${log}</div>`}
@@ -588,7 +589,7 @@ function statBlock(sp, log) {
 function genericPlayerView(id) {
   const sp = SX.byId[id];
   if (!sp) return notFound();
-  return `${playerHero(sp, { crumb: ['#stats', 'Stats'], figs: '' })}<section class="sec"><div class="wrap stack">${draftCard(id, sp.college)}${statBlock(sp) || empty('No stats yet', 'This player has not recorded a stat this season.')}</div></section>`;
+  return `${playerHero(sp, { crumb: ['#stats', 'Stats'], figs: '' })}<section class="sec"><div class="wrap stack">${draftCard(id, sp.college)}${collegeCard(id)}${statBlock(sp) || empty('No stats yet', 'This player has not recorded a stat this season.')}</div></section>`;
 }
 
 function teamStatBlock(t) {
@@ -1342,6 +1343,21 @@ function draftCard(id, college) {
       return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i style="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--amber)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
       <p class="note">The number on the right is the percentile among ${esc(b.cpos)}s at the combine since 2000: 100 is the best. Drills the player skipped aren't shown.</p>` : ''}
   </div>`;
+}
+/* ---------- college stat lines (data/college.json, CollegeFootballData.com via scripts/build_college.py) ---------- */
+let COL = null, colBusy = null;
+const colLoad = () => colBusy ||= fetch('data/college.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => (COL = d || { players: {}, cats: {} }));
+const COL_CAT = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting' };
+const COL_ST = { COMPLETIONS: 'Cmp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', CAR: 'Car', REC: 'Rec', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', PD: 'PD', FGM: 'FGM', FGA: 'FGA', XPM: 'XPM', XPA: 'XPA', LONG: 'Long', NO: 'Punts' };
+function collegeCard(id) {
+  if (!COL) { colLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + id) route(true); }); return ''; }
+  const rows = COL.players[id]; if (!rows?.length) return '';
+  const cats = Object.keys(COL.cats).filter(c => rows.some(r => r[2][c]));
+  const tbl = c => { const cols = COL.cats[c].filter(k => rows.some(r => r[2][c]?.[k] != null));
+    return `<h3 class="mt">${esc(COL_CAT[c] || c)}</h3><div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">School</th>${cols.map(k => `<th>${esc(COL_ST[k] || k)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.filter(r => r[2][c]).map(r => `<tr><td class="l">${r[0]}</td><td class="l">${esc(r[1])}</td>${cols.map(k => `<td>${r[2][c][k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; };
+  return `<div class="card"><h2>College stats</h2>${cats.map(tbl).join('')}
+    <p class="note">College stats: data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>. Not official NCAA data. Regular season and bowl games, from ${COL.first} on.</p></div>`;
 }
 /* ---------- trends: this season against each player's past seasons ----------
    Past seasons come from data/history/trends.json (scripts/build_trends.py, from the history build);

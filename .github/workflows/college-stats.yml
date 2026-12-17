@@ -1,0 +1,46 @@
+name: College stats
+
+# College stat lines for today's NFL players (web/data/college.json) from CollegeFootballData.com.
+# Needs the repository secret CFBD_API_KEY (free key from https://collegefootballdata.com/key).
+# Without it the job does nothing. Runs once a year after the draft, or by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "23 14 15 5 *"
+  workflow_dispatch:
+    inputs:
+      first:
+        description: "First college season"
+        required: false
+        default: "2012"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  college:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build web/data/college.json
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+        run: python3 scripts/build_college.py ${{ inputs.first || '2012' }}
+      - name: Commit if anything changed
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/college.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update college stats ($(date -u +%Y-%m-%d))"
+            git pull --rebase
+            git push
+          fi
