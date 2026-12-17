@@ -748,3 +748,5 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tdsplit span{font-size:13px;color:var(--mute)}.tdsplit b{font-size:22px}.tdsplit small{font-size:12px}
 @media(max-width:600px){.tdbar{grid-template-columns:96px 1fr auto;gap:8px}}
 .tdsort.up::after{content:" ↑"}
+/* rookie tracker (web/rookies.js) */
+.rkbar{padding:3px 0}.rkbar.me .tdtrack i{background:var(--amber)}.rkbar.me .l,.rkbar.me .r{color:var(--amber)}
