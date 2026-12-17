@@ -59,7 +59,7 @@ function needs(R) {
   const locked = F.D.teams.filter(t => C[t.id].po === n).map(t => F.tLink(t.id)), gone = F.D.teams.filter(t => C[t.id].po === 0).map(t => F.tLink(t.id));
   return `<div class="card flush scroll"><h2>What each team needs</h2>
     <p class="sub mute small">Playoff odds if each team wins or loses its next game, from the same simulations. Teams already in or out in every simulation are listed below the table.</p>
-    <table><thead><tr><th class="l">Team</th><th>Now</th><th class="l">Next game</th><th>If they win</th><th>If they lose</th><th class="l"></th></tr></thead><tbody>${rows.map(r => {
+    <table><thead><tr><th class="l">Team</th><th>Now</th><th class="l">Next game</th><th>If they win</th><th>If they lose</th><th class="l"><span class="vh">Stakes</span></th></tr></thead><tbody>${rows.map(r => {
       const g = left[nextK[r.t.id]], opp = g.h === r.t.id ? g.a : g.h;
       return `<tr><td class="l"><a href="#t-${r.t.id}">${esc(r.t.name)}</a> <span class="mute small">${F.rec(r.t)}</span></td><td><b>${F.poPct(r.c.po, n)}</b></td><td class="l">Wk ${g.wk} ${g.h === r.t.id ? 'vs' : '@'} ${F.tLink(opp)}</td><td class="good">${r.c.nw ? pct(r.c.pw, r.c.nw) + '%' : '–'}</td><td class="bad">${r.c.nl ? pct(r.c.pl, r.c.nl) + '%' : '–'}</td><td class="l">${tag(r)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">${locked.length ? `In the playoffs in every simulation: ${locked.join(', ')}. ` : ''}${gone.length ? `Out in every simulation: ${gone.join(', ')}. ` : ''}Simulations aren't proofs: "every simulation" means ${n.toLocaleString()} out of ${n.toLocaleString()}, not a mathematical clinch, and ties count as losses here.</p></div>`;

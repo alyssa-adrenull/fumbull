@@ -144,7 +144,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="mark" href="/" aria-label="Fumbull home"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+    <a class="mark" href="/"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
     <nav class="nav" aria-label="Main">
       {nav}
     </nav>

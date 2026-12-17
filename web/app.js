@@ -324,7 +324,7 @@ function teamsView() {
   // The team filter narrows the standings to a conference or division; a picked team shows its division, highlighted.
   const divs = [...new Set(D.teams.map(t => t.conf + ' ' + t.div))].filter(d => !tfOn() || (TF.team ? D.T[TF.team].conf + ' ' + D.T[TF.team].div === d : D.teams.some(t => t.conf + ' ' + t.div === d && tfOk(t.id))));
   return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its dashboard.</p><p class="mt pl-links"><a class="btn" href="#playoffs">📈 Playoff odds and simulator →</a> <a class="btn" href="#h2h">⚔️ Head-to-head history →</a> <a class="btn" href="#tendencies">📋 Play-calling tendencies →</a> <a class="btn" href="#defense">🛡️ Defense deep dive →</a></p>
-    <div class="card chart-card"><svg class="scatter" id="scatter" role="img" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
+    <div class="card chart-card"><svg class="scatter" id="scatter" role="group" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
   <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2></div>${tfPicker()}${TF.team ? `<p class="mt0"><a class="btn" href="#t-${esc(TF.team)}">Open the ${esc(D.T[TF.team].name)} page →</a></p>` : ''}<div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
     return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr class="${TF.team === t.id ? 'me' : ''}"><td><a href="#t-${esc(t.id)}" title="${esc(t.name)}">${esc(nick(t.name))}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -849,6 +849,7 @@ function gameView(gid) {
   const playRow = x => { const opp = x[2] === H ? A : H, sc = x[6] && /touchdown|field goal is good|safety/i.test(x[10]) && !/no good|nullified|reversed/i.test(x[10]);
     return `<tr class="${sc ? 'me' : ''}"><td class="l">${x[0] > 4 ? 'OT' : 'Q' + x[0]} ${esc(x[1])}</td><td class="l">${esc(x[2] || '')}</td><td class="l">${esc(ddTxt(x[3], x[4]))}${x[5] != null && x[3] ? ` at ${esc(spot(x[5], x[2], opp))}` : ''}</td><td class="l wrapc">${esc(x[10])}</td><td>${x[8] ? sgn(x[8], 1) : ''}</td><td>${x[9] != null ? Math.round(x[9] * 100) + '%' : ''}</td></tr>`; };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
+    <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
     <div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
     <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p></div></section>
   <section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
@@ -1246,7 +1247,7 @@ function tradeTab() {
   const opts = D.players.filter(p => p.wk.length >= 2).sort((a, b) => b.tot - a.tot);
   const side = k => {
     const ps = t[k].map(id => D.P[id]).filter(Boolean), tot = sum(ps, p => sum(rosValue(p), 'pts'));
-    return { ps, tot, html: `<div class="card"><h3>${k === 'a' ? 'You give' : 'You get'}</h3>
+    return { ps, tot, html: `<div class="card"><h2>${k === 'a' ? 'You give' : 'You get'}</h2>
       ${pickerInput('trade-' + k, 'Add a player', '', 'trade-list', true)}
       ${ps.length ? `<table class="trd"><thead><tr><th class="l">Player</th><th>Weeks ${D.meta.nextWeek}-${FANTASY_END}</th><th></th></tr></thead><tbody>${ps.map(p => { const r = rosValue(p); return `<tr><td class="l">${pLink(p)}${injPill(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span><div class="small mute">${r.map(x => `<span class="nw">${x.bye ? `wk ${x.wk} bye` : `wk ${x.wk} ${matchTxt(x.g)} ${f1(x.pts)}`}</span>`).join(' · ')}</div></td><td><b>${f1(sum(r, 'pts'))}</b></td><td><button class="btn sm" data-trade-rm="${k}:${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="mute small">No players yet. Type a name above.</p>'}
       ${ps.length ? `<p class="verdict small">Total: ${f1(tot)} projected points</p>` : ''}</div>` };
@@ -1263,8 +1264,8 @@ function tradeTab() {
   if (lg?.mine) {
     const other = lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0];
     const chip = (k, id) => { const p = D.P[id]; return p && !t.a.includes(id) && !t.b.includes(id) ? `<button class="chip" data-tadd="${k}:${esc(id)}">${esc(p.name)} <span class="mute">${esc(p.pos)}</span></button>` : ''; };
-    chips = `<div class="grid2" style="margin-bottom:var(--gap)"><div class="card"><h3>Your roster</h3><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
-      <div class="card"><h3><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${r.roster_id}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h3><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
+    chips = `<div class="grid2" style="margin-bottom:var(--gap)"><div class="card"><h2>Your roster</h2><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
+      <div class="card"><h2><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${r.roster_id}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h2><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
   }
   return `${playerList('trade-list', opts)}${chips}
     <div class="grid2">${A.html}${B.html}</div>${verdict}${tradeImpact(lg, t, lg?.mine ? lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0] : null)}

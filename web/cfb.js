@@ -108,7 +108,7 @@ function leadersView() {
   <section class="sec"><div class="wrap stack">
     <div class="tabs">${Object.keys(C.players.cats).map(c => `<button data-cflcat="${c}" class="${c === cat ? 'on' : ''}">${esc(CAT_L[c] || c)}</button>`).join('')}</div>
     <div class="controls">${confSel}${F.seg('cflpos', groups, cu.lpos, 'Position')}</div>
-    <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}" aria-sort="${c[4] === sortKey ? (asc ? 'ascending' : 'descending') : 'none'}" title="Sort by ${esc(c[0])}">${esc(c[0])}${c[4] === sortKey ? (asc ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
+    <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Team</th><th>Pos</th>${cols.map(c => `<th aria-sort="${c[4] === sortKey ? (asc ? 'ascending' : 'descending') : 'none'}"><button data-cflsort="${esc(c[4])}" class="${c[4] === sortKey ? 'on' : ''}" title="Sort by ${esc(c[0])}">${esc(c[0])}${c[4] === sortKey ? (asc ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk"><a href="#college-p-${esc(r.p[0])}">${F.nm(r.p[1])}</a></td><td class="l">${tName(r.p[3])}</td><td>${esc(r.p[2])}</td>${cols.map(c => `<td class="${c[4] === sortKey ? 'b' : ''}">${show(c, r.v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 4}" class="mute">No players match.</td></tr>`}</tbody></table></div>
     ${credit()}
   </div></section>`;
