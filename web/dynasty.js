@@ -60,7 +60,7 @@ const drTxt = dr => dr ? `${dr[0]} round ${dr[1]}, pick ${dr[2]}` : 'Undrafted';
 function valuesTab() {
   const list = values().filter(r => S.pos === 'ALL' || r.pos === S.pos).slice(0, 200);
   return `<div class="controls">${F.seg('dynpos', ['ALL', ...POS], S.pos, 'Position')}</div>
-  <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>Age</th><th>Value</th><th class="l">Value bar</th><th>${F.D.meta.season + 1} proj</th></tr></thead><tbody>
+  <div class="card flush scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th>Team</th><th>Age</th><th>Dynasty value</th><th class="l"><span class="vh">Value bar</span></th><th>${F.D.meta.season + 1} proj</th></tr></thead><tbody>
   ${list.map(r => `<tr><td>${S.pos === 'ALL' ? r.rank : r.prank}</td><td class="l stk">${F.pLink(r.p)}${r.rookie ? ' <span class="pill">Rookie</span>' : ''}</td><td>${r.pos}${r.prank}</td><td>${F.tLink(r.p.team)}</td><td>${r.age}</td><td><b>${F.f1(r.v)}</b></td><td class="l"><span class="pobar dyn"><i style="width:${r.v}%"></i></span></td><td>${Math.round(r.y1)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">Dynasty value, 0 to 100: points above a replacement-level starter over the next three seasons, weighted toward the nearest season, with an age curve (younger players grow a little, and each position declines past its usual peak: RB 26, WR 29, TE 30, QB 35). Scoring follows the top bar. Use it as a trade value chart: add up both sides and compare.</p>`;
 }

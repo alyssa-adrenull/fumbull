@@ -221,6 +221,16 @@ TERMS = [
      "Used in the draft kit to compare positions fairly. Replacement level is roughly the best player left on waivers once every team in "
      "your league has filled its starters. A QB projected 350 when replacement QBs score 290 has a VOR of 60.",
      "A RB projected 260 with replacement at 150 (VOR 110) beats a QB projected 350 with replacement at 290 (VOR 60).", ["Value", "VOR"]),
+    ("dynasty-value", "Dynasty value", "fantasy", "A 0 to 100 score for a player's worth over the next three seasons, for dynasty and keeper trades.",
+     "Fumbull projects each of the next three seasons from recent points per game with an age curve (young players grow a little, and each "
+     "position declines past its usual peak: RB 26, WR 29, TE 30, QB 35), subtracts a replacement-level starter, weights the seasons 1, 0.75 "
+     "and 0.55, and scales the best player to 100. Rookies with few games lean on where they were drafted. Add up both sides of a trade to compare.",
+     "A 24-year-old WR and a 30-year-old RB with the same points this year: the WR keeps more value in years two and three, so he rates higher.",
+     ["Dynasty value", "Trade value chart"]),
+    ("rounds-saved", "Rounds saved (keepers)", "fantasy", "How many rounds earlier a keeper would go in a draft than the round it costs to keep him.",
+     "A keeper is worth it when his cost is later than where he'd be drafted. Fumbull compares the round you pay with where he ranks in a "
+     "12-team draft for next season. Three or more rounds saved is a clear keep; zero or less means you could draft him for the same price.",
+     "Keeping a player for a 6th-round pick when he'd go in round 2 saves 4 rounds.", ["Rounds saved", "Keeper calculator"]),
     ("tiers", "Tiers", "fantasy", "Groups of players with similar value, used to plan a draft.",
      "Tiers break where the projected value drops off. If your tier is nearly gone, take one of the last in it; if there are plenty left, "
      "you can wait and fill another position.", "Five RBs are left in tier 2 and one TE in tier 1: take the TE.", ["Tier", "Rankings and tiers"]),
