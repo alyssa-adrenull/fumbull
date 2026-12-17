@@ -44,6 +44,7 @@ Needs `bash`, `curl` and Python 3 (standard library only).
 scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (not committed)
 python3 scripts/build_data.py 2026  # writes web/data/*.json
 python3 scripts/build_recaps.py     # weekly recaps and share images (needs Pillow)
+python3 scripts/build_glossary.py   # stat glossary: web/glossary/ and data/glossary.json
 python3 scripts/build_pages.py      # pre-renders player and team pages and the sitemap
 ```
 
@@ -94,6 +95,7 @@ scripts/
   check_data.py   sanity checks run before data goes live
   build_pages.py  pre-rendered player and team pages plus sitemap.xml (for search engines)
   build_recaps.py weekly recaps: pages, share images, data for #recap
+  build_glossary.py the stat glossary (all definitions live here; web/gq.js adds the "?" links)
   build_history.py  past seasons and careers since 1999
 push/
   fumbull_push.py     phone alerts: API and sender (runs on the droplet)
