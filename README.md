@@ -13,7 +13,7 @@ Live site: https://fumbull.com
 - **Players and teams**: profiles with every tracked stat (about 150, all positions including defense, kickers and punters), EPA, CPOE, usage and snap shares, plus team dashboards and standings.
 - **Stats**: leaderboards for any stat, for players or teams, including advanced numbers like success rate, PROE, third down and red zone.
 - **Compare**: two players or two teams side by side.
-- **Fantasy**: start/sit, rankings, waiver risers, injuries and matchups, with PPR, half PPR and standard scoring.
+- **Fantasy**: start/sit, waiver risers, injuries, matchups, rest-of-season schedule and a trade analyzer, with PPR, half PPR and standard scoring. Season rankings live on the Players page.
 - **Picks**: weekly game picks from a simple margin-rating model, with a backtest record.
 - **Search and splits**: find any player or team fast, and see weekly splits, usage and efficiency.
 - **Percentiles**: where each QB, RB, WR and TE ranks among their position on the numbers that matter.
