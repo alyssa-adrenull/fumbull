@@ -1223,7 +1223,9 @@ function tfPicker() {
   const chip = (attr, val, label, on, title = '') => `<button data-${attr}="${esc(val)}" class="${on ? 'on' : ''}" aria-pressed="${on}"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</button>`;
   const divs = conf ? tfDivs().filter(d => d.startsWith(conf)) : [];
   const teams = TF.div ? D.teams.filter(t => (TF.div.includes(' ') ? t.conf + ' ' + t.div === TF.div : t.conf === TF.div)).sort((a, b) => a.id.localeCompare(b.id)) : [];
+  const pick = `<label class="tfpick"><select id="tf-team" aria-label="Pick a team"><option value="">Pick a team…</option>${tfDivs().map(d => `<optgroup label="${esc(d)}">${D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}" ${TF.team === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
   return `<div class="tf" role="group" aria-label="Filter by team">
+    ${pick}
     <div class="seg">${chip('tfdiv', '', 'All teams', !TF.div)}${chip('tfdiv', 'AFC', 'AFC', conf === 'AFC')}${chip('tfdiv', 'NFC', 'NFC', conf === 'NFC')}</div>
     ${divs.length ? `<div class="seg">${divs.map(d => chip('tfdiv', d, d.split(' ')[1], TF.div === d, d)).join('')}</div>` : ''}
     ${teams.length ? `<div class="seg tfteams">${teams.map(t => chip('tfteam', t.id, t.id, TF.team === t.id, t.name)).join('')}</div>` : ''}
@@ -1312,6 +1314,7 @@ $('#view').addEventListener('change', e => {
   if (e.target.id === 'trade-a' || e.target.id === 'trade-b') { if (tradeAdd(e.target.id.slice(-1), e.target.value)) route(true); return; }
   if (/^cmp-(pa|pb|ta|tb)$/.test(e.target.id)) { const k = { 'cmp-pa': 'a', 'cmp-pb': 'b', 'cmp-ta': 'ta', 'cmp-tb': 'tb' }[e.target.id]; cmpState()[k] = e.target.value; route(true); return; }
   if (e.target.id === 'pwk') { ui.pwk = e.target.value; route(true); return; }
+  if (e.target.id === 'tf-team') { const t = D.T[e.target.value]; TF.team = t ? t.id : ''; TF.div = t ? t.conf + ' ' + t.div : ''; tfWrite(); route(true); return; }
   if (e.target.id === 'sl-team') { ui.slTeam = e.target.value; route(true); return; }
   if (e.target.id === 'smin') { ui.smin = +e.target.value; route(true); return; }
   if (e.target.id === 'ss-a' || e.target.id === 'ss-b') { const p = byLabel(D.players, e.target.value); if (p || !e.target.value) { ui[e.target.id.slice(3)] = p ? p.id : ''; route(true); } }
