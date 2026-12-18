@@ -56,12 +56,18 @@ const VH = {};
 function histChart(p, vh) {
   if (!vh) return '';
   const base = ['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr', red = base + (F.sf() ? '_sf' : '');
-  const ser = [['Dynasty', vh.dyn], [`Redraft (${F.FMT[base]}${F.sf() ? ', superflex' : ''})`, vh[red]]].filter(([, a]) => a?.length);
-  const days = [...new Set(ser.flatMap(([, a]) => a.map(x => x[0])).concat(vh.last ? [vh.last] : []))].sort();
+  const ser = [['Dynasty', vh.dyn], ['Dynasty, estimated', vh.dyn_dp], [`Redraft (${F.FMT[base]}${F.sf() ? ', superflex' : ''})`, vh[red]]].filter(([, a]) => a?.length);
+  let days = [...new Set(ser.flatMap(([, a]) => a.map(x => x[0])).concat(vh.last ? [vh.last] : []))].sort();
   if (days.length < 2) return '<p class="small mute">A value history chart appears here once a second day of values is saved.</p>';
-  const fill = a => { let i = 0, cur = null; return days.map(d => { while (i < a.length && a[i][0] <= d) cur = a[i++][1]; return cur; }); };
-  const lab = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return `<h3>Value history</h3>${F.lineChart({ aria: `${p.name} Dynasty Dealer value over time`, xName: 'Date', x: days.map(lab), tipX: i => lab(days[i]), yMin: 0, fmt: v => Math.round(v).toLocaleString('en-US'), series: ser.map(([name, a]) => ({ name, vals: fill(a) })) })}`;
+  // long histories: one point a week so the spacing matches time (plus the latest day)
+  const t = d => Date.parse(d + 'T12:00:00Z'), long = t(days.at(-1)) - t(days[0]) > 120 * 864e5;
+  if (long) { const out = []; for (let x = t(days[0]); x < t(days.at(-1)); x += 7 * 864e5) out.push(new Date(x).toISOString().slice(0, 10)); days = [...out, days.at(-1)]; }
+  const firstReal = vh.dyn?.[0]?.[0];
+  const fill = (a, est) => { let i = 0, cur = null; return days.map(d => { while (i < a.length && a[i][0] <= d) cur = a[i++][1]; return est && firstReal && d >= firstReal ? null : cur; }); };
+  const lab = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', long ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' });
+  const est = !!vh.dyn_dp?.length;
+  return `<h3>Value history</h3>${F.lineChart({ aria: `${p.name} market value over time`, xName: 'Date', x: days.map(lab), tipX: i => new Date(days[i] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), yMin: 0, labelW: long ? 70 : 48, noDots: days.length > 30, fmt: v => Math.round(v).toLocaleString('en-US'), series: ser.map(([name, a]) => ({ name, vals: fill(a, name === 'Dynasty, estimated') })) })}
+    ${est ? `<p class="small mute">Dynasty, estimated: weekly values from <a href="https://github.com/dynastyprocess/data" rel="noopener">DynastyProcess</a> (expert rankings), converted to Dynasty Dealer's scale, until Dynasty Dealer values start${firstReal ? ' on ' + new Date(firstReal + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}. A jump where the lines meet is the two sources disagreeing, not a real move.</p>` : ''}`;
 }
 (F.slots.player ||= []).push(p => {
   if (!['QB', 'RB', 'WR', 'TE', 'K'].includes(p.pos)) return '';

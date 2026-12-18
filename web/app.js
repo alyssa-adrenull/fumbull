@@ -1554,7 +1554,7 @@ function drawCharts() {
     const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
     const pad = { l: 46, r: ends ? 18 + 7.4 * Math.max(...o.series.map(x => x.name.length)) : 14, t: 12, b: 26 };
     const X = i => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : i / (n - 1) * (W - pad.l - pad.r)), Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
-    const step = n > 1 ? (W - pad.l - pad.r) / (n - 1) : W, every = Math.ceil(28 / step);
+    const step = n > 1 ? (W - pad.l - pad.r) / (n - 1) : W, every = Math.ceil((o.labelW || 28) / step);
     const path = vals => vals.map((v, i) => v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
     // end labels: last value of each series, nudged apart vertically
     const lab = ends ? o.series.map((s, i) => { const j = s.vals.map((v, k) => v == null ? -1 : k).filter(k => k >= 0).pop(); return { i, y: j == null ? null : Y(s.vals[j]), name: s.name }; }).filter(l => l.y != null).sort((a, b) => a.y - b.y) : [];
@@ -1562,7 +1562,7 @@ function drawCharts() {
     svg.innerHTML = `${ticks.map(t => `<line class="${t === 0 && o.zero ? 'z' : 'g'}" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${pad.l - 6}" y="${Y(t) + 4}" text-anchor="end">${esc(f(t))}</text>`).join('')}
       ${o.x.map((x, i) => i % every ? '' : `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(x)}</text>`).join('')}
       ${o.ref ? `<line class="ref" x1="${pad.l}" x2="${W - pad.r}" y1="${Y(o.ref.v)}" y2="${Y(o.ref.v)}"/><text class="reft" x="${W - pad.r}" y="${Y(o.ref.v) - 5}" text-anchor="end">${esc(o.ref.label)}</text>` : ''}
-      ${o.series.map((s, i) => `<path class="s${i}" d="${path(s.vals)}"/>${s.vals.map((v, k) => v == null ? '' : `<circle class="s${i}" cx="${X(k)}" cy="${Y(v)}" r="4"/>`).join('')}`).join('')}
+      ${o.series.map((s, i) => `<path class="s${i}" d="${path(s.vals)}"/>${s.vals.map((v, k) => v == null || (o.noDots && (s.vals[k - 1] != null || s.vals[k + 1] != null)) ? '' : `<circle class="s${i}" cx="${X(k)}" cy="${Y(v)}" r="4"/>`).join('')}`).join('')}
       ${lab.map(l => `<text class="end s${l.i}t" x="${W - pad.r + 10}" y="${l.y + 4}">${esc(l.name)}</text>`).join('')}
       <line class="cx" y1="${pad.t}" y2="${H - pad.b}" visibility="hidden"/>
       ${o.x.map((x, i) => `<rect class="hit" data-i="${i}" x="${X(i) - step / 2}" y="0" width="${step}" height="${H}"/>`).join('')}`;

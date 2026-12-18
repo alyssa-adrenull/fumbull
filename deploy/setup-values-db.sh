@@ -2,6 +2,7 @@
 # Keeps Dynasty Dealer values forever in a SQLite database on the droplet (scripts/values_db.py) and
 # exports per-player history files (web/data/vh/) for the value history charts on player pages.
 # Runs once a day at 14:30 UTC, after the daily data refresh has landed on the droplet. No keys needed.
+# The first run also backfills estimated weekly dynasty values since 2019 from DynastyProcess (scripts/backfill_dp.py).
 #
 # Run once on the droplet:
 #   sudo bash /opt/fumbull/deploy/setup-values-db.sh
@@ -44,4 +45,7 @@ systemctl enable --now fumbull-values.timer
 
 echo "Loading today's values and the history kept so far..."
 sudo -u fumbull VALUES_DB="$DBDIR/values.db" python3 "$DIR/scripts/values_db.py" --seed
+echo "Backfilling estimated dynasty history from DynastyProcess (back to 2019, takes a couple of minutes)..."
+command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git; }
+sudo -u fumbull VALUES_DB="$DBDIR/values.db" python3 "$DIR/scripts/backfill_dp.py" || echo "Backfill failed (see above); the daily saving still works. Run it again with: sudo bash $DIR/deploy/setup-values-db.sh"
 echo "Done. The database is $DBDIR/values.db and grows by one day each afternoon."
