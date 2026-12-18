@@ -10,7 +10,7 @@ let cur = null, raf = 0;
 const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
 const pick = t0 => {
   for (const t of document.querySelectorAll('#view table')) {
-    const th = t.tHead; if (!th || t.rows.length < 8 || !t.offsetParent) continue;
+    const th = t.tHead; if (!th || t.rows.length < 8 || !t.offsetParent || t.closest('details:not([open])') || t.checkVisibility?.() === false) continue;
     const r = t.getBoundingClientRect(), h = th.getBoundingClientRect().height;
     if (r.top < t0 && r.bottom > t0 + h * 2) return t;
   }
