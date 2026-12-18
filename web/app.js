@@ -562,7 +562,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#movers">📈 Waiver value tracker →</a> <a class="btn" href="#byes">🗓️ Bye week planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -856,7 +856,7 @@ function gameView(gid) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
     <div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
-    <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p></div></section>
+    <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p></div></section>${slot('gameReplay', g, A, H)}
   <section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
     <div class="lcleg flowleg"><span><i class="s0"></i>${esc(D.T[H].name)}</span><span><i class="s1"></i>${esc(D.T[A].name)}</span></div>
     <h3 class="flowh">Score</h3><svg class="wp flow" id="flowchart" role="img" aria-label="Score of both teams through the game"></svg>

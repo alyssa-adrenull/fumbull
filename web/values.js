@@ -28,6 +28,12 @@ F.mvChange = (k, n) => {
   return (now - then) * s / 100;
 };
 F.mvDays = () => Hh?.days.length || 0;
+// redraft (PPR, 1QB) value change over the last n days, from the "r" history
+F.mvRedChange = (k, n) => {
+  const a = Hh?.r?.[k]; if (!a || a.length < 2) return null;
+  const i = Math.max(0, a.length - 1 - n), then = a[i], now = a[a.length - 1];
+  return then == null || now == null ? null : (now - then) / 100;
+};
 // everyone and everything with a dynasty value: our players, incoming rookies and other unmatched players, and picks
 F.mvAssets = () => {
   if (!V) return [];
