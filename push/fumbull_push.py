@@ -6,12 +6,15 @@ Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
   keys PATH   make a VAPID key pair; the private key goes to PATH (kept on the server only)
   serve       a small API on 127.0.0.1:8797 (or the port in FUMBULL_PUSH_PORT) that Caddy exposes at https://fumbull.com/push/
                 GET  /push/key          the public VAPID key the browser subscribes with
-                POST /push/subscribe    {"sub": PushSubscription, "players": [ids], "fmt": "ppr"|"half"|"std"}
+                POST /push/subscribe    {"sub": PushSubscription, "players": [ids], "fmt": "ppr"|"half"|"std",
+                                         "digest": true|false, "team": "BUF"|""}
                 POST /push/unsubscribe  {"endpoint": "..."}
                 POST /push/test         {"endpoint": "..."} sends one test alert
   notify      looks at web/data (players.json, live.json) and sends alerts for followed players:
                 injury status changes, big games (final, from nflverse) and big games in progress
                 (live box scores, BALLDONTLIE ALL-STAR plan). Run every minute by a systemd timer.
+                Also sends the weekly digest (opt-in) once a week is complete in meta.json, between
+                8 AM and 9 PM Eastern: top scorers among followed players and My team's result.
 
 Settings (environment): FUMBULL_PUSH_KEY (private key path), FUMBULL_PUSH_DB (SQLite path),
 FUMBULL_DATA (web/data folder). Subscriptions are only the browser's push endpoint and keys plus the
@@ -48,7 +51,7 @@ def log(*a):
 
 
 # ---------- storage ----------
-def db():
+def db(migrate=False):
     os.makedirs(os.path.dirname(DB), exist_ok=True)
     c = sqlite3.connect(DB, timeout=10)
     c.execute("PRAGMA journal_mode=WAL")
@@ -57,6 +60,13 @@ def db():
                                        created INTEGER, updated INTEGER);
       CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
     """)
+    # Weekly digest columns. Only the API server adds them (at start), because an older API process still
+    # running would otherwise break on the wider table; the digest waits until they exist.
+    for col in ("digest INTEGER DEFAULT 0", "team TEXT DEFAULT ''") if migrate else ():
+        try:
+            c.execute("ALTER TABLE subs ADD COLUMN " + col)
+        except sqlite3.OperationalError:
+            pass
     return c
 
 
@@ -189,13 +199,16 @@ class API(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "bad keys"})
         players = [p for p in data.get("players", []) if isinstance(p, str) and PID.match(p)][:MAX_PLAYERS]
         fmt = data.get("fmt") if data.get("fmt") in FMTS else "ppr"
+        digest = 1 if data.get("digest") is True else 0
+        team = data.get("team") if isinstance(data.get("team"), str) and re.fullmatch(r"[A-Z]{2,3}", data.get("team")) else ""
         now = int(time.time())
         new = not c.execute("SELECT 1 FROM subs WHERE endpoint=?", (endpoint,)).fetchone()
         if new and c.execute("SELECT COUNT(*) FROM subs").fetchone()[0] >= MAX_SUBS:
             return self.reply(503, {"error": "full"})
-        c.execute("""INSERT INTO subs VALUES (?,?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET
-                     p256dh=excluded.p256dh, auth=excluded.auth, players=excluded.players, fmt=excluded.fmt, updated=excluded.updated""",
-                  (endpoint, p256dh, auth, json.dumps(players), fmt, now, now))
+        c.execute("""INSERT INTO subs (endpoint,p256dh,auth,players,fmt,created,updated,digest,team) VALUES (?,?,?,?,?,?,?,?,?)
+                     ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, players=excluded.players,
+                     fmt=excluded.fmt, updated=excluded.updated, digest=excluded.digest, team=excluded.team""",
+                  (endpoint, p256dh, auth, json.dumps(players), fmt, now, now, digest, team))
         c.commit()
         if new:
             send(c, (endpoint, p256dh, auth), {"title": "Phone alerts are on 🐂", "body": f"Fumbull will tell you about injuries and big games for your {len(players)} followed player{'s' if len(players) != 1 else ''}.", "url": SITE + "/#home", "tag": "welcome"})
@@ -205,7 +218,7 @@ class API(BaseHTTPRequestHandler):
 def serve():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), API)
     srv.pub = public_key()
-    db().close()
+    db(migrate=True).close()
     log(f"fumbull-push listening on 127.0.0.1:{PORT}")
     srv.serve_forever()
 
@@ -313,6 +326,58 @@ def events(c, meta, players, live):
     return first, out, put
 
 
+def digest_msg(week, ids, fmt, team, by_id, teams):
+    """The short weekly digest for one subscription, or None when there's nothing to say."""
+    rows = []
+    for pid in ids:
+        p = by_id.get(pid)
+        w = next((x for x in (p or {}).get("wk") or [] if x["wk"] == week), None)
+        if w:
+            rows.append((wk_pts(w, fmt), p["name"]))
+    rows.sort(reverse=True)
+    parts = []
+    t = teams.get(team) if team else None
+    g = next((x for x in (t or {}).get("games") or [] if x["wk"] == week and x.get("res")), None)
+    if g:
+        word = {"W": "beat", "L": "lost to", "T": "tied"}[g["res"]]
+        parts.append(f"{t['name'].split(' ')[-1]} {word} {g['opp']} {g['pf']}-{g['pa']} ({t['w']}-{t['l']}{'-' + str(t['t']) if t.get('t') else ''}).")
+    if rows:
+        top = ", ".join(f"{n.split(' ')[-1]} {x:.1f}" for x, n in rows[:4])
+        parts.append(f"Top scorers: {top}." + (f" {len(rows)} of your players played." if len(rows) > 4 else ""))
+    if not parts:
+        return None
+    return {"title": f"Your week {week} digest 🐂", "body": " ".join(parts), "url": f"{SITE}/#digest-{week}", "tag": f"digest-{week}"}
+
+
+def digest(c, meta, players):
+    """Once per finished week (meta.lastWeek going up), push the digest to subscriptions that asked for it.
+    Waits for daytime in the US Eastern time zone so nobody is woken up."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    week = (meta or {}).get("lastWeek") or 0
+    if "digest" not in [r[1] for r in c.execute("PRAGMA table_info(subs)")]:
+        return 0  # the API server hasn't been restarted with this version yet
+    row = c.execute("SELECT v FROM state WHERE k='digest:week'").fetchone()
+    if row is None or not week:
+        c.execute("INSERT INTO state VALUES ('digest:week', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (str(week),))
+        c.commit()
+        return 0
+    if week <= int(row[0] or 0) or not 8 <= datetime.now(ZoneInfo("America/New_York")).hour < 21:
+        return 0
+    c.execute("UPDATE state SET v=? WHERE k='digest:week'", (str(week),))  # mark first: a crash mid-way never sends twice
+    c.commit()
+    by_id = {p["id"]: p for p in players}
+    teams = {t["id"]: t for t in (load("teams.json") or [])}
+    sent = 0
+    for s in c.execute("SELECT endpoint,p256dh,auth,players,fmt,team FROM subs WHERE digest=1").fetchall():
+        msg = digest_msg(week, json.loads(s[3] or "[]"), s[4] or "ppr", s[5] or "", by_id, teams)
+        if msg:
+            send(c, s, msg)
+            sent += 1
+    log(f"weekly digest for week {week}: sent {sent}")
+    return sent
+
+
 def notify():
     meta, players, live = load("meta.json"), load("players.json"), load("live.json")
     if not players:
@@ -343,6 +408,10 @@ def notify():
     for k, v in put.items():
         c.execute("INSERT INTO state VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
     c.commit()
+    try:
+        digest(c, meta, players)
+    except Exception as e:  # never let the digest stop the alerts
+        log("digest error", str(e)[:200])
     c.close()
     if sent or first:
         log(f"{'seeded state' if first else ''} sent {sent} alerts to {len(subs)} subscriptions")

@@ -23,5 +23,6 @@
   if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2;
   const sb = document.getElementById('sbtn'); // phones: the search box opens from the icon, like in the app
   sb?.addEventListener('click', () => { const open = document.body.classList.toggle('sopen'); sb.setAttribute('aria-expanded', open); if (open) document.getElementById('search')?.focus(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); // offline copy (web/sw.js)
   const tb = document.createElement('script'); tb.src = '/tabbar.js'; document.body.append(tb); // phone bottom menu
 })();

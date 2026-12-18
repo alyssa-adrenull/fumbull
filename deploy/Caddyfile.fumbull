@@ -15,10 +15,12 @@ fumbull.com {
 	header @code Cache-Control "no-cache"
 
 	# Security headers. The page may only run Fumbull's own scripts (plus the one-line theme
-	# script in every page, allowed by its hash), talk to Fumbull and Sleeper, and can't be framed.
+	# script in every page, allowed by its hash), talk to Fumbull and Sleeper, and can't be framed
+	# by other sites (it can frame its own embed cards, for the #embed preview).
 	# If the theme script in the pages ever changes, its sha256 hash below must change with it
 	# (scripts/check_csp.py prints the right value).
-	header {
+	@site not path /embed/*
+	header @site {
 		-Server
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
@@ -26,6 +28,18 @@ fumbull.com {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-u3tG45fiG4LpY+tHryKB6t39YTCXyfHR41mPsVKDeQw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.sleeper.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	}
+
+	# Embed cards (web/embed/) are made to be shown inside other sites, so only they may be framed by
+	# anyone. They still run only Fumbull's own scripts and only talk to Fumbull.
+	@embed path /embed/*
+	header @embed {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors *"
 	}
 }
 

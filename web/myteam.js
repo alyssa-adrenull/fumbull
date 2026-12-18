@@ -8,7 +8,7 @@ const TCOL = { BUF: '#00338D', MIA: '#008E97', NE: '#002244', NYJ: '#003F2D', BA
 // Text on the team colour: white unless the colour is light (Saints gold), then near-black.
 const ink = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#16181D' : '#fff'; };
 const mine = () => { const id = F.store.get('myteam', ''); return F.D?.T[id] ? id : ''; };
-const setMine = id => { F.store.set('myteam', id || ''); if (!id) F.store.set('myteamSkip', false); F.route(true); };
+const setMine = id => { F.store.set('myteam', id || ''); if (!id) F.store.set('myteamSkip', false); F.route(true); dispatchEvent(new CustomEvent('fumbull:follow', { detail: [...F.follow] })); }; // push.js re-sends the subscription (weekly digest uses My team)
 F.myTeam = mine;
 F.teamColor = id => TCOL[id] || '#1E6C7B';
 F.teamInk = id => ink(TCOL[id] || '#1E6C7B');
