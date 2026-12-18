@@ -8,6 +8,8 @@ from expert rankings, so they're converted to Dynasty Dealer's level using today
   calibration  players valued by both today; their DynastyProcess superflex values (value_2qb) and Dynasty Dealer
                dynasty values are each sorted, and a value converts to the Dynasty Dealer value at the same rank
                (a quantile map, linear between points, scaled proportionally above the top and below the bottom).
+  blended    each player's estimate is then scaled so their last estimated week meets their first Dynasty Dealer
+             value, so the lines join without a jump; the scaling fades out over the year before (BLEND_DAYS).
   stored as    list "dyn_dp" in vals, only for weeks before Dynasty Dealer's first saved day, so the chart can mark
                it as an estimate. Dynasty Dealer keeps saving the real numbers ("dyn") every day from then on.
 
@@ -17,6 +19,7 @@ Sleeper ids). Runs on the droplet (needs git and network), once:
   python3 scripts/backfill_dp.py            clones/updates the repo into $DP_DIR (default next to the database)
 """
 import bisect
+from datetime import date
 import csv
 import io
 import json
@@ -45,6 +48,14 @@ def num(x):
         return float(x)
     except (TypeError, ValueError):
         return None
+
+
+BLEND_DAYS = 365  # how far back the per-player adjustment reaches, fading to none
+BLEND_GAP = 60    # only blend players whose last estimate is this close to Dynasty Dealer's first day
+
+
+def days_between(a, b):
+    return (date.fromisoformat(b) - date.fromisoformat(a)).days
 
 
 def main():
@@ -105,7 +116,7 @@ def main():
     db = vdb.connect()
     first_dd = db.execute("SELECT MIN(day) FROM vals WHERE list = 'dyn'").fetchone()[0] or (V.get("updated") or "")[:10]
     log = git("log", "--reverse", "--format=%H %ad", "--date=short", head, "--", "files/values.csv").split("\n")
-    weeks = n = 0
+    weekly = []
     for line in filter(None, log):
         rev, day = line.split()
         rows = rows_at(rev, "files/values.csv")
@@ -119,11 +130,32 @@ def main():
             k, v = key_of(r), conv(val(r))
             if k and v is not None:
                 m[k] = v
+        weekly.append((day, m))
+
+    # Blend into Dynasty Dealer: each player's estimate is scaled so its last week meets their first Dynasty Dealer
+    # value, with the adjustment fading out over the year before (older weeks stay on the plain rank map).
+    first = dict(db.execute("""SELECT v.key, v.value FROM vals v JOIN (SELECT key, MIN(day) d FROM vals WHERE list = 'dyn'
+                               AND value IS NOT NULL GROUP BY key) f ON v.key = f.key AND v.day = f.d WHERE v.list = 'dyn'"""))
+    last_est = {}
+    for day, m in weekly:
+        for k, v in m.items():
+            last_est[k] = (day, v)
+    ratio = {}
+    for k, (day, v) in last_est.items():
+        if k in first and v and days_between(day, first_dd) <= BLEND_GAP:
+            ratio[k] = min(max(first[k] / v, 0.2), 5)
+
+    db.execute("DELETE FROM vals WHERE list = 'dyn_dp'")
+    weeks = n = 0
+    for day, m in weekly:
+        w = max(0.0, 1 - days_between(day, first_dd) / BLEND_DAYS)
+        if w:
+            m = {k: round(v * (1 + (ratio[k] - 1) * w)) if k in ratio else v for k, v in m.items()}
         n += vdb.store(db, day, {"dyn_dp": m})
         weeks += 1
     db.commit()
     per = vdb.export(db, (V.get("updated") or "")[:10])
-    print(f"DynastyProcess backfill: {weeks} weeks before {first_dd}, {n} rows, calibrated on {len(pairs)} players; exported {len(per)} players")
+    print(f"DynastyProcess backfill: {weeks} weeks before {first_dd}, {n} rows, calibrated on {len(pairs)} players, blended {len(ratio)}; exported {len(per)} players")
 
 
 if __name__ == "__main__":
