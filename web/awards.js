@@ -61,7 +61,7 @@ function card([id, title, list, how]) {
   const show = S.all[id] ? list : list.slice(0, 6), lead = list[0];
   const who = x => x.p ? `${F.pLink(x.p)} <span class="mute small">${esc(x.p.pos)} ${esc(x.p.team)}</span>` : `<a href="#p-${esc(x.r[0])}">${F.nm(x.r[1])}</a> <span class="mute small">${esc(x.r[2])} ${esc(x.r[3])}</span>`;
   return `<div class="card flush scroll aw" id="aw-${id}"><div class="head"><h2>${esc(title)}</h2>${lead ? `<span class="mute small">Favourite: <b>${esc((lead.p || {}).name || lead.r[1])}</b></span>` : ''}</div>
-    <table><thead><tr><th>#</th><th class="l">Player</th><th>Chance</th><th class="l">Case</th></tr></thead><tbody>${show.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${who(x)}</td><td><span class="aw-bar"><i style="width:${(x.c * 100).toFixed(1)}%"></i></span> <b>${x.c >= 0.995 ? '>99' : x.c < 0.005 ? '<1' : Math.round(x.c * 100)}%</b></td><td class="l small">${x.why}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Not enough games yet.</td></tr>'}</tbody></table>
+    <table><thead><tr><th>#</th><th class="l">Player</th><th>Chance</th><th class="l">Case</th></tr></thead><tbody>${show.map((x, i) => `<tr><td>${i + 1}</td><td class="l">${who(x)}</td><td><span class="aw-bar"><i data-s="width:${(x.c * 100).toFixed(1)}%"></i></span> <b>${x.c >= 0.995 ? '>99' : x.c < 0.005 ? '<1' : Math.round(x.c * 100)}%</b></td><td class="l small">${x.why}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Not enough games yet.</td></tr>'}</tbody></table>
     ${list.length > 6 ? `<p class="note"><button class="btn ghost" data-awall="${id}">${S.all[id] ? 'Show the top 6' : 'Show the top 12'}</button></p>` : ''}
     <p class="note">How it's scored: ${esc(how)}</p></div>`;
 }

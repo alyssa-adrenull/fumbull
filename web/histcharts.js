@@ -15,7 +15,7 @@ const pct = (n, d) => d ? Math.round(n / d * 100) : null;
 const loading = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap"><p class="mute">Loading…</p></div></section>`;
 const missing = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap">${F.empty('Not available yet', 'This data is built with the next daily refresh.')}</div></section>`;
 const q = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
-const bar = (v, max, cls = '') => `<span class="tv-bar${cls}"><i style="--w:${max ? Math.max(0, v / max * 100).toFixed(1) : 0}%"></i></span>`;
+const bar = (v, max, cls = '') => `<span class="tv-bar${cls}"><i data-s="--w:${max ? Math.max(0, v / max * 100).toFixed(1) : 0}%"></i></span>`;
 
 /* ---------- age curves ---------- */
 function acView() {
@@ -71,7 +71,7 @@ function csView() {
   return `<section class="hero ink"><div class="wrap"><h1>Weekly consistency</h1><p>The spread of each player's weekly scores this season, not just the average. A narrow bar is a steady floor; a wide one is boom or bust.</p></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${F.seg('cspos', FP, pos, 'Position')}</div>
   <div class="card flush scroll"><h2>${pos}s: weekly range</h2><table class="cst"><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Typical week (20th to 80th percentile)</th><th>Avg</th><th>Floor</th><th>Ceiling</th><th>Boom</th><th>Bust</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk">${F.pLink(r.p)}</td><td class="l"><span class="cs-track" aria-hidden="true"><i class="cs-rng" style="left:${X(r.lo)}%;width:${(X(r.hi) - X(r.lo)).toFixed(1)}%"></i><i class="cs-avg" style="left:${X(r.avg)}%"></i></span></td><td><b>${F.f1(r.avg)}</b></td><td>${F.f1(r.lo)}</td><td>${F.f1(r.hi)}</td><td>${r.boom}%</td><td>${r.bust}%</td></tr>`).join('')}</tbody></table>
+  ${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk">${F.pLink(r.p)}</td><td class="l"><span class="cs-track" aria-hidden="true"><i class="cs-rng" data-s="left:${X(r.lo)}%;width:${(X(r.hi) - X(r.lo)).toFixed(1)}%"></i><i class="cs-avg" data-s="left:${X(r.avg)}%"></i></span></td><td><b>${F.f1(r.avg)}</b></td><td>${F.f1(r.lo)}</td><td>${F.f1(r.hi)}</td><td>${r.boom}%</td><td>${r.bust}%</td></tr>`).join('')}</tbody></table>
   <p class="note">${fmtName()} points, players with 6+ games, ranked by average. Floor and ceiling are the 20th and 80th percentile weeks. Boom = ${bm}+ points, bust = under ${bs} (PPR-scale lines).</p></div></div></section>`;
 }
 

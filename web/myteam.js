@@ -28,7 +28,7 @@ function card(id) {
   const key = ['QB', 'RB', 'WR', 'TE'].map(pos => roster.filter(p => p.pos === pos).sort((a, b) => F.sum(b.wk, F.pts) - F.sum(a.wk, F.pts))[0]).filter(Boolean);
   const hurt = roster.filter(p => F.injState(p)).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 8);
   const pv = next && next.res == null && F.pages.some(x => x.id === 'preview') ? `<a class="more" href="#preview-${next.gid.replace(/_/g, '-')}">Matchup preview</a>` : '';
-  return `<div class="card myteam" style="--tc:${col};--tf:${fg}">
+  return `<div class="card myteam" data-s="--tc:${col};--tf:${fg}">
     <div class="mt-band"><div><span class="mt-k">My team</span><h2><a href="#t-${id}">${esc(t.name)}</a></h2><p>${F.rec(t)} · ${F.ord(t.offEpaRank)} offense, ${F.ord(t.defEpaRank)} defense by EPA${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
       <button class="btn ghost" data-myteam="" title="Stop showing ${esc(t.name)} first">Change team</button></div>
     <div class="mt-grid">

@@ -84,7 +84,7 @@ function view() {
       <table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Season</th><th class="l">Draft</th><th>G</th><th>PPR pts</th><th>${YD[S.best]}</th><th>TD</th><th>Finished with</th></tr></thead><tbody>${best.map((r, i) => `<tr class="${r.cur ? 'me' : ''}"><td>${i + 1}</td><td class="l">${link(r)} <span class="mute small">${esc(r.team)}</span></td><td class="l">${r.season}</td><td class="l small">${esc(r.draft)}</td><td>${r.g}</td><td><b>${F.f1(r.ppr)}</b></td><td>${n0(r.yds)}</td><td>${r.td}</td><td>${r.cur ? '<span class="mute small">this season</span>' : F.f1(r.fin)}</td></tr>`).join('')}</tbody></table>
       <p class="note">Highlighted rows are this year's rookies. "Finished with" is that rookie's whole regular season in PPR points.</p></div>
     <div class="card"><h2>Class strength through week ${wk}</h2><p class="mute small">Fantasy points of each class's 10 best QB, RB, WR, and TE rookies at this point of the season.</p>
-      ${cl.map(([s, v]) => `<div class="tdbar rkbar${s === R.season ? ' me' : ''}"><span class="l">${s === R.season ? `<b>${s}</b>` : `<a href="#s-${s}">${s}</a>`}</span><span class="tdtrack"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="r"><b>${n0(v)}</b></span></div>`).join('')}</div>
+      ${cl.map(([s, v]) => `<div class="tdbar rkbar${s === R.season ? ' me' : ''}"><span class="l">${s === R.season ? `<b>${s}</b>` : `<a href="#s-${s}">${s}</a>`}</span><span class="tdtrack"><i data-s="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="r"><b>${n0(v)}</b></span></div>`).join('')}</div>
   </div></section>`;
 }
 

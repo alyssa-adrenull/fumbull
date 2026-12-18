@@ -151,7 +151,7 @@ function teamView(id) {
     ${roster.filter(p => p[4][cat]).sort((a, b) => (statObj(b, cat)[MAIN[cat]] || 0) - (statObj(a, cat)[MAIN[cat]] || 0)).map(p => `<tr><td class="l stk"><a href="#college-p-${esc(p[0])}">${F.nm(p[1])}</a></td><td>${esc(p[2])}</td>${p[4][cat].map(v => `<td>${v ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const alumni = F.SX ? F.SX.players.filter(p => p.college && sameSchool(t.school, p.college) && p.wk.length) : null;
   return `<section class="hero"><div class="wrap"><a class="crumb" href="#college-standings">← College standings</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true" style="${t.color ? `background:${esc(t.color)};color:#fff` : ''}">${esc(t.abbr || t.school.slice(0, 3))}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>
+    <div class="ph"><div class="avatar tm" aria-hidden="true" data-s="${t.color ? `background:${esc(t.color)};color:#fff` : ''}">${esc(t.abbr || t.school.slice(0, 3))}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>
     <p>${recTxt(t)}${t.conf !== 'FBS Independents' ? `, ${t.cw}-${t.cl} in the ${esc(t.conf)}` : ', FBS independent'}. ${t.pf} points scored, ${t.pa} allowed.</p>
     <div class="figs">${lead('passing', 'YDS', 'Passing yards')}${lead('rushing', 'YDS', 'Rushing yards')}${lead('receiving', 'YDS', 'Receiving yards')}${lead('defensive', 'TOT', 'Tackles')}</div></div></section>
   <section class="sec"><div class="wrap stack">

@@ -117,7 +117,7 @@ function view() {
   const table = guesses.length ? `<div class="card flush scroll"><h2>Your guesses</h2><table><thead><tr><th class="l">Player</th><th>Position</th><th>Debut</th><th>Last season</th><th>Last team</th><th>Career PPR pts</th></tr></thead><tbody>${guesses.map(g => cmp(g, t)).join('')}</tbody></table>
     <p class="note">Arrows point toward the answer: ↑ later means the answer debuted or retired later than your guess. Career points count from 1999.</p></div>` : '';
   const stats = `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${S.played}</b></div><div><span>Win rate</span><b>${S.played ? Math.round(S.wins / S.played * 100) : 0}%</b></div><div><span>Streak</span><b>${S.streak}</b></div><div><span>Best streak</span><b>${S.best}</b></div></div>
-    <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i style="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser only.</p></div>`;
+    <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i data-s="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser only.</p></div>`;
   return `${hero}<section class="sec"><div class="wrap stack">${banner}${result}${form}<datalist id="tv-list">${[...opts().keys()].map(l => `<option value="${esc(l)}">`).join('')}</datalist>
     <div class="grid2">${clueHTML}${stats}</div>${table}</div></section>`;
 }

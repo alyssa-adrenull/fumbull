@@ -36,7 +36,7 @@ F.dynLeagueTab = () => {
   teams.forEach((t, i) => { t.rank = i + 1; });
   FP.forEach(p => [...teams].sort((a, b) => b.pos[p] - a.pos[p]).forEach((t, i) => { t['r' + p] = i + 1; }));
   const me = teams.find(t => t.me), n = teams.length;
-  const bar = t => `<span class="agebar" role="img" aria-label="${AGES.map(([l], i) => `${l}: ${Math.round(t.ages[i])}%`).join(', ')}">${t.ages.map((w, i) => `<i class="a${i}" style="flex:${w}"></i>`).join('')}</span>`;
+  const bar = t => `<span class="agebar" role="img" aria-label="${AGES.map(([l], i) => `${l}: ${Math.round(t.ages[i])}%`).join(', ')}">${t.ages.map((w, i) => `<i class="a${i}" data-s="flex:${w}"></i>`).join('')}</span>`;
   const legend = `<p class="agekey small">${AGES.map(([l], i) => `<span><i class="a${i}"></i>${l}</span>`).join('')}</p>`;
   const mine = me ? `<div class="card"><div class="head"><h2>${esc(me.name)}</h2><span class="mute small">${esc(F.SL.lname)}</span></div>
     <div class="kv"><div><span>League rank</span><b>${me.rank} of ${n}</b></div><div><span>Total market value</span><b>${F.mvTxt(me.tot)}</b></div><div><span>Value-weighted age</span><b>${F.f1(me.age)}</b></div>${FP.map(p => `<div><span>${p} room</span><b>${F.ord(me['r' + p])}</b></div>`).join('')}</div>

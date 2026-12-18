@@ -5,6 +5,9 @@
    Options: &theme=light|dark (default: follows the reader's system), &fmt=ppr|half|std.
    The in-app builder is #embed (web/embedkit.js). Caddy lets only /embed/ be framed by other sites. */
 (() => {
+  // The CSP has no 'unsafe-inline' for styles, so templates write data-s and this applies it via the CSSOM.
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) for (const x of [n, ...n.querySelectorAll('[data-s]')]) if (x.hasAttribute('data-s')) { x.style.cssText = x.getAttribute('data-s'); x.removeAttribute('data-s'); } })
+    .observe(document.documentElement, { childList: true, subtree: true });
   const q = new URLSearchParams(location.search), el = document.getElementById('card');
   const theme = q.get('theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   const fmt = ['ppr', 'half', 'std'].includes(q.get('fmt')) ? q.get('fmt') : 'ppr', FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard' };
@@ -31,7 +34,7 @@
     document.title = `${p.name} · Fumbull`;
     el.innerHTML = `<div class="ec-top"><div class="ec-av" aria-hidden="true">${esc(p.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div><h1>${link('p-' + p.id, esc(p.name))}</h1><div class="ec-sub">${esc(p.pos)} · ${esc(p.team)} · ${meta?.season || ''} season, ${g} game${g === 1 ? '' : 's'}</div></div></div>
       <div class="ec-tiles"><div class="hi"><b>${f1(tot)}</b><span>${FMT[fmt]} pts</span></div>${tiles.map(([l, v]) => `<div><b>${typeof v === 'number' ? v.toLocaleString() : esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      <div class="ec-bars" role="img" aria-label="Fantasy points by week">${Array.from({ length: last }, (_, i) => { const v = byWk[i + 1]; return `<i class="${v == null ? 'no' : ''}" style="height:${v == null ? 3 : Math.max(3, v / mx * 42)}px" title="Week ${i + 1}: ${v == null ? 'no game' : f1(v)}"></i>`; }).join('')}</div>
+      <div class="ec-bars" role="img" aria-label="Fantasy points by week">${Array.from({ length: last }, (_, i) => { const v = byWk[i + 1]; return `<i class="${v == null ? 'no' : ''}" data-s="height:${v == null ? 3 : Math.max(3, v / mx * 42)}px" title="Week ${i + 1}: ${v == null ? 'no game' : f1(v)}"></i>`; }).join('')}</div>
       <div class="ec-cap">Points by week · ${f1(tot / Math.max(1, g))} a game · ${esc(p.pos)}${rank} in ${FMT[fmt]}</div>${foot('p-' + p.id, 'Full stats')}`;
   }
 

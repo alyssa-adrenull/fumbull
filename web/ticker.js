@@ -28,7 +28,7 @@ function leaders(L) {
 function field(g, d) {
   if (d?.ytg == null || !d.pos) return '';
   const toHome = d.pos === g.awayT, x = toHome ? 100 - d.ytg : d.ytg; // distance from the away goal line
-  return `<div class="tk-field" role="img" aria-label="${esc(d.pos)} ball${d.spot ? ' at ' + esc(d.spot) : ''}"><span class="tk-ez">${esc(g.awayT)}</span><div class="tk-turf"><i style="left:${Math.max(0, Math.min(100, x))}%" class="${toHome ? 'r' : 'l'}"></i></div><span class="tk-ez">${esc(g.homeT)}</span></div>`;
+  return `<div class="tk-field" role="img" aria-label="${esc(d.pos)} ball${d.spot ? ' at ' + esc(d.spot) : ''}"><span class="tk-ez">${esc(g.awayT)}</span><div class="tk-turf"><i data-s="left:${Math.max(0, Math.min(100, x))}%" class="${toHome ? 'r' : 'l'}"></i></div><span class="tk-ez">${esc(g.homeT)}</span></div>`;
 }
 function card({ g, L }) {
   const live = L?.st === 'in_progress', fin = L?.st === 'final', d = L?.drive;

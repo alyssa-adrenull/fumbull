@@ -30,7 +30,7 @@ function card(p) {
     const rs = rows.filter(r => r[0] === y), n = Math.max(regWeeks(y), ...rs.map(r => r[4])), w = {};
     rs.forEach(r => [...r[9]].forEach((c, i) => { if (c !== '.') w[r[3] + i] = { c, r }; }));
     const yMiss = rs.reduce((s, r) => s + r[5], 0);
-    return `<div class="ih-row"><b>${y}</b><div class="ih-wk" style="--n:${n}">${Array.from({ length: n }, (_, i) => {
+    return `<div class="ih-row"><b>${y}</b><div class="ih-wk" data-s="--n:${n}">${Array.from({ length: n }, (_, i) => {
       const x = w[i + 1]; return `<i class="${x ? x.c : ''}${i + 1 > regWeeks(y) ? ' po' : ''}" title="Week ${i + 1}${x ? `: ${esc(injName(x.r[2]))}, ${x.c === 'm' ? 'missed' : 'listed, played'}` : ''}"></i>`;
     }).join('')}</div><span class="small ${yMiss ? '' : 'mute'}">${yMiss ? `${yMiss} missed` : 'none missed'}</span></div>`;
   };
