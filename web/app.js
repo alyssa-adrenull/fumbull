@@ -83,7 +83,7 @@ const injState = p => {
 };
 // Fumbull projection (simple, transparent): half recent form, half season average, scaled by how many
 // points the opponent allows to the position compared with the league, capped at plus or minus 15%.
-// The same formula, week by week, powers the trade analyzer (rosValue). Injuries only zero out next week.
+// The same formula, week by week, powers the trade calculator (rosValue). Injuries only zero out next week.
 function project(p, wk = D.meta.nextWeek, ros = false) {
   const g = D.T[p.team]?.games.find(x => x.wk === wk);
   if (!g) return { bye: true, pts: 0, wk };
@@ -479,7 +479,7 @@ function leagueTab() {
   if (!SL) {
     const f = SLD.found;
     return `<div class="card"><h2>Connect your Sleeper league</h2>
-      <p class="mute">Enter your Sleeper username. Start or sit, waivers and the trade analyzer will then use your real roster and your league's free agents. Fumbull asks Sleeper directly and keeps the choice in this browser only.</p>
+      <p class="mute">Enter your Sleeper username. Start or sit, waivers and the trade calculator will then use your real roster and your league's free agents. Fumbull asks Sleeper directly and keeps the choice in this browser only.</p>
       <div class="controls"><label class="grow">Sleeper username <input id="sl-user" autocomplete="off" placeholder="e.g. fumbullfan" value="${esc(f?.u?.username || '')}"></label><button class="btn" data-slfind="1" ${SLD.busy ? 'disabled' : ''}>${SLD.busy ? 'Looking…' : 'Find my leagues'}</button></div>
       ${SLD.err ? `<p class="bad">${esc(SLD.err)}</p>` : ''}
       ${f?.leagues.length ? `<h3>Pick a league</h3><div class="leagues">${f.leagues.map(L => `<button class="btn ghost" data-sllink="${esc(L.league_id)}"><b>${esc(L.name)}</b><span class="mute small">${esc(L.total_rosters)} teams · ${(L.scoring_settings?.rec ?? 1) >= 1 ? 'PPR' : (L.scoring_settings?.rec ?? 1) >= 0.5 ? 'Half PPR' : 'Standard'}</span></button>`).join('')}</div>` : ''}
@@ -500,11 +500,11 @@ function leagueTab() {
     </div>
     <div class="card flush scroll"><h2>Best lineup for week ${wk}</h2><table><thead><tr><th class="l">Slot</th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${lineup.map(x => row(x.slot.replace('WRRB_FLEX', 'W/R').replace('REC_FLEX', 'W/T').replace('SUPER_FLEX', 'SF'), x.x)).join('')}</tbody></table></div>
     <div class="card flush scroll"><h2>Bench</h2><table><thead><tr><th class="l"></th><th class="l">Player</th><th class="l">Matchup</th><th>Proj</th><th>In Sleeper</th></tr></thead><tbody>${bench.map(x => row('BN', x)).join('')}</tbody></table>
-      <p class="note">Same weekly projection as Start or sit. ${other ? `${other} roster spot${other > 1 ? 's' : ''} (individual defenders or players we don't track) aren't shown. ` : ''}Waivers now only list players free in your league, and the trade analyzer can pull from any roster.</p></div></div>`;
+      <p class="note">Same weekly projection as Start or sit. ${other ? `${other} roster spot${other > 1 ? 's' : ''} (individual defenders or players we don't track) aren't shown. ` : ''}Waivers now only list players free in your league, and the trade calculator can pull from any roster.</p></div></div>`;
 }
 
 function fantasyView() {
-  const wk = D.meta.nextWeek, tabs = { league: SL ? 'My league' : 'Sleeper league', startsit: 'Start or sit', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade analyzer' };
+  const wk = D.meta.nextWeek, tabs = { league: SL ? 'My league' : 'Sleeper league', startsit: 'Start or sit', waivers: 'Waiver risers', inj: 'Injuries', match: 'Matchups', sched: 'Schedule', trade: 'Trade calculator' };
   let body = '';
   const posSeg = seg('fpos', POS, ui.fpos, 'Position');
   const pool = D.players.filter(p => p.pos === ui.fpos && p.wk.length >= 3 && tfOk(p.team));
@@ -562,7 +562,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#movers">📈 Waiver value tracker →</a> <a class="btn" href="#byes">🗓️ Bye week planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade calculator, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#movers">📈 Waiver value tracker →</a> <a class="btn" href="#byes">🗓️ Bye week planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -997,7 +997,7 @@ function picksView() {
 // Stats where a smaller number is better. (Sack yards lost is stored as a negative number, so it isn't here.)
 const LOWER = new Set(['passing_interceptions', 'int_pct', 'sacks_suffered', 'sack_fumbles', 'sack_fumbles_lost', 'rushing_fumbles', 'rushing_fumbles_lost', 'receiving_fumbles', 'receiving_fumbles_lost', 'fumbles_total', 'fumbles_lost_total', 'fumbles_not_forced', 'penalties', 'penalty_yards', 'fg_missed', 'pat_missed', 'fg_blocked', 'pat_blocked', 'pt_blocked', 'pt_return_yards', 'pt_return_tds', 'gwfg_missed', 'gwfg_blocked', 'fg_missed_0_19', 'fg_missed_20_29', 'fg_missed_30_39', 'fg_missed_40_49', 'fg_missed_50_59', 'fg_missed_60_', 'pt_touchback']);
 const cmpState = () => ui.cmp ||= { mode: 'players', a: '', b: '', ta: '', tb: '', cat: '', pg: false };
-// Type-ahead player and team pickers, shared by start or sit, compare and the trade analyzer.
+// Type-ahead player and team pickers, shared by start or sit, compare and the trade calculator.
 function pickerInput(id, label, val, listId, light) {
   return `<label class="pick${light ? ' light' : ''}"><span>${label}</span><input id="${id}" list="${listId}" value="${esc(val)}" placeholder="Type a name" autocomplete="off"></label>`;
 }
@@ -1197,7 +1197,7 @@ const TEAM_ALIAS = { SF: 'niners', NE: 'pats', TB: 'bucs', JAX: 'jags', ARI: 'ca
 const PAGES = [['home', 'Home', 'front page today'], ['games', 'Games', 'scores schedule scoreboard results week'], ['players', 'Players', 'rankings season fantasy'], ['teams', 'Teams', 'epa scatter'],
   ['stats', 'Stats', 'leaderboards leaders'], ['compare', 'Compare players', 'versus side by side'], ['fantasy', 'Fantasy hub', 'start sit waivers injuries matchups'], ['picks', 'Picks', 'predictions spread betting'],
   ['history', 'History', 'seasons since 1999 past champions'], ['college', 'College football', 'ncaa cfb'], ['playoffs', 'Playoff odds', 'playoff picture simulator seeds bracket'], ['trends', 'Trends', 'risers fallers breakout'],
-  ['glossary', 'Stat glossary', 'definitions what is epa cpoe'], ['support', 'Support Fumbull', 'donate ko-fi'], ['recap', 'Weekly recap', 'review summary'], ['trade', 'Trade analyzer', 'trade value']];
+  ['glossary', 'Stat glossary', 'definitions what is epa cpoe'], ['support', 'Support Fumbull', 'donate ko-fi'], ['recap', 'Weekly recap', 'review summary'], ['trade', 'Trade calculator', 'trade value']];
 function searchResults(q0) {
   const raw = String(q0 || '').trim().toLowerCase(), q = normQ(q0); if (q.length < 2) return [];
   const out = new Map(), add = (score, r) => { if (score > 0 && !(out.get(r.href)?.score >= score)) out.set(r.href, { ...r, score }); };
@@ -1262,7 +1262,7 @@ function percentileRows(p) {
   return rows;
 }
 
-/* ---------- trade analyzer ---------- */
+/* ---------- trade calculator ---------- */
 const FANTASY_END = 17;
 const rosValue = p => Array.from({ length: Math.max(0, FANTASY_END - D.meta.nextWeek + 1) }, (_, i) => project(p, D.meta.nextWeek + i, true));
 // Lineup impact: best weekly lineup (same greedy fill as the Sleeper tab) summed over the rest of the season.
@@ -1764,7 +1764,7 @@ function route(keepScroll) {
   document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull';
 }
 
-FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade analyzer', s: 'Rest-of-season trade values and lineup impact' }] : []);
+FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade calculator', s: 'Rest-of-season trade values and lineup impact' }] : []);
 
 /* ---------- events ---------- */
 addEventListener('hashchange', () => { ui.pcat = ''; ui.gq = 0; route(false); });

@@ -254,7 +254,7 @@ CREDITS = [
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
     ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
-    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, the young players risers and fallers, the dynasty trade calculator and the market check in the redraft trade analyzer.",
+    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, the young players risers and fallers, the dynasty trade calculator and the market check in the redraft trade calculator.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
 ]
 BUILT_WITH = [
