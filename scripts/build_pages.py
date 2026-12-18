@@ -254,6 +254,8 @@ CREDITS = [
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
     ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
+    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, the young players risers and fallers, the dynasty trade calculator and the market check in the redraft trade analyzer.",
+     ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
 ]
 BUILT_WITH = [
     ("Bull logo", "<a href=\"https://openclipart.org/\">Openclipart</a> art (public domain, CC0), reworked for Fumbull."),
@@ -274,7 +276,7 @@ def credits_page():
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap stack">{cards}
 <div class="card"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com or Sleeper. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper or Dynasty Dealer. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper and more.", "/credits/", body))

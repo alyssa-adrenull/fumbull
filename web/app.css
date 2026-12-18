@@ -895,3 +895,6 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .cd>div:first-child{display:flex;flex-direction:column;gap:2px}.cd-k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}.cd-t{font:800 22px/1.15 var(--display)}
 .cd-n{display:flex;gap:14px;align-items:baseline}.cd-n b{font:800 34px/1 var(--display);font-variant-numeric:tabular-nums}.cd-n span{font-size:13px;color:var(--mute);margin-left:-8px}
 .fmode-seg a:hover{background:var(--ink3)}.fmode-seg a{color:var(--onink)}.fmode-seg a.on{background:var(--cream);color:var(--inkc)}
+/* Dynasty trade balance (dynasty.js) */
+.dyn-bal{display:flex;gap:3px;height:14px;border-radius:7px;overflow:hidden;margin:4px 0}.dyn-bal i{display:block;min-width:4px}.dyn-bal .a{background:var(--rust)}.dyn-bal .b{background:var(--teal)}
+.dyn-bal-l{display:flex;justify-content:space-between;color:var(--mute)}

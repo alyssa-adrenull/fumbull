@@ -1306,13 +1306,14 @@ function tradeImpact(lg, t, other) {
 }
 function tradeTab() {
   const t = ui.trade ||= { a: [], b: [] };
+  if (FB.mvLoad && !FB.mvReady()) FB.mvLoad().then(() => route(true));
   if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); }
   const opts = D.players.filter(p => p.wk.length >= 2).sort((a, b) => b.tot - a.tot);
   const side = k => {
     const ps = t[k].map(id => D.P[id]).filter(Boolean), tot = sum(ps, p => sum(rosValue(p), 'pts'));
     return { ps, tot, html: `<div class="card"><h2>${k === 'a' ? 'You give' : 'You get'}</h2>
       ${pickerInput('trade-' + k, 'Add a player', '', 'trade-list', true)}
-      ${ps.length ? `<table class="trd"><thead><tr><th class="l">Player</th><th>Weeks ${D.meta.nextWeek}-${FANTASY_END}</th><th></th></tr></thead><tbody>${ps.map(p => { const r = rosValue(p); return `<tr><td class="l">${pLink(p)}${injPill(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span><div class="small mute">${r.map(x => `<span class="nw">${x.bye ? `wk ${x.wk} bye` : `wk ${x.wk} ${matchTxt(x.g)} ${f1(x.pts)}`}</span>`).join(' · ')}</div></td><td><b>${f1(sum(r, 'pts'))}</b></td><td><button class="btn sm" data-trade-rm="${k}:${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="mute small">No players yet. Type a name above.</p>'}
+      ${ps.length ? `<table class="trd"><thead><tr><th class="l">Player</th><th>Weeks ${D.meta.nextWeek}-${FANTASY_END}</th><th>Market</th><th></th></tr></thead><tbody>${ps.map(p => { const r = rosValue(p); return `<tr><td class="l">${pLink(p)}${injPill(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span><div class="small mute">${r.map(x => `<span class="nw">${x.bye ? `wk ${x.wk} bye` : `wk ${x.wk} ${matchTxt(x.g)} ${f1(x.pts)}`}</span>`).join(' · ')}</div></td><td><b>${f1(sum(r, 'pts'))}</b></td><td>${FB.mvRed?.(p.id) != null ? f1(FB.mvRed(p.id)) : '–'}</td><td><button class="btn sm" data-trade-rm="${k}:${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<p class="mute small">No players yet. Type a name above.</p>'}
       ${ps.length ? `<p class="verdict small">Total: ${f1(tot)} projected points</p>` : ''}</div>` };
   };
   const A = side('a'), B = side('b');
@@ -1320,6 +1321,8 @@ function tradeTab() {
   if (A.ps.length && B.ps.length) {
     const d = B.tot - A.tot, pctd = d / Math.max(1, A.tot) * 100;
     verdict = `<p class="verdict">${Math.abs(pctd) < 5 ? 'About even. Make the trade for roster fit, not points.' : d > 0 ? `You win this trade by ${f1(d)} projected points (${Math.round(pctd)}%).` : `You lose this trade by ${f1(-d)} projected points (${Math.round(-pctd)}%).`}</p>
+    ${(() => { const mv = ps => ps.reduce((x, p) => x + Math.pow((FB.mvRed?.(p.id) || 0) / 100, 1.5) * 100, 0), ma = mv(A.ps), mb = mv(B.ps), md = mb - ma, mp = md / Math.max(1, ma, mb) * 100;
+      return ma + mb ? `<p class="small">Market check (rest-of-season trade values): ${Math.abs(mp) < 5 ? 'about even' : md > 0 ? `you win by ${Math.round(mp)}%` : `you lose by ${Math.round(-mp)}%`} (${f1(ma)} vs ${f1(mb)}, stars weighted up). ${FB.mvCredit?.() || ''}</p>` : ''; })()}
     ${A.ps.length !== B.ps.length ? `<p class="note">One side has more players. The side getting fewer players frees a roster spot, which is worth something this tool doesn't count.</p>` : ''}`;
   }
   const lg = slState();

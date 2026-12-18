@@ -43,7 +43,7 @@ function dropify(side) {
   side.querySelectorAll('.tabs, .seg, .weeks').forEach((el, n) => {
     const bs = [...el.querySelectorAll(':scope > button, :scope > a')];
     if (bs.length < (el.matches('.seg') ? 5 : 2)) return;
-    if (bs[0].matches('[data-ftab]')) return; // the Fantasy hub's sections stay a list of buttons (Aly's call)
+    if (bs[0].matches('[data-ftab],[data-dyntab]')) return; // Fantasy hub and Dynasty sections stay a list of buttons (Aly's call)
     const name = el.getAttribute('aria-label') || (el.matches('.tfteams') ? 'Team' : '') || (el.matches('.tabs') ? (bs[0].matches('[data-scat]') ? 'Stat category' : 'View') : 'Show');
     const lab = document.createElement('label'); lab.className = 'sidesel';
     lab.innerHTML = `<span></span><select data-sidesel="${n}"></select>`;
