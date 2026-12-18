@@ -6,7 +6,7 @@
 {
 const F = window.Fumbull;
 let V = null, Hh = null, busy = null;
-F.mvLoad = () => busy ||= Promise.all(['values.json', 'values-hist.json'].map(n => fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null)))
+F.mvLoad = () => busy ||= Promise.all(['values.json', 'values-hist.json'].map(n => F.getJSON(n)))
   .then(([v, h]) => { V = v || { dyn: {}, red: {}, picks: [], who: {} }; Hh = h || { days: [], v: {} }; });
 F.mvReady = () => !!V;
 const pos = k => F.D.P[k]?.pos || V?.who[k]?.[1];

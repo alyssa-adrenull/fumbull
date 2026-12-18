@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull, { esc, n0 } = F;
 let M = null, busy = null;
-const load = () => busy ||= fetch('data/milestones.json').then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })).then(d => { M = d; });
+const load = () => busy ||= F.getJSON('milestones.json').then(d => d || ({ items: [] })).then(d => { M = d; });
 const S = { pos: 'ALL' };
 const ETA = { week: 'Could happen this week', season: 'On pace this season', close: 'Just out of reach on pace' };
 const games = i => Math.max(1, Math.ceil(i.need / i.rate));

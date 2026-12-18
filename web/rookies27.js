@@ -11,7 +11,7 @@ const POS = ['QB', 'RB', 'WR', 'TE'];
 const R = Object.assign({ view: 'board', pos: 'ALL', teams: 12, slot: 1, rounds: 3, picks: [] }, F.store.get('rk27', {}));
 const save = () => F.store.set('rk27', R);
 let C = null, DR = null, DEC = null, busy = null;
-const getj = n => fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null);
+const getj = n => F.getJSON(n);
 const load = () => busy ||= Promise.all([getj('cfb/players.json'), getj('cfb/teams.json'), getj('nfldraft.json'), getj('declared.json')])
   .then(([p, t, d, dec]) => { C = { p: p || { cats: {}, players: [] }, T: Object.fromEntries((t || []).map(x => [x.id, x])) }; DR = d || { picks: [] }; DEC = dec || { ids: [], names: [] }; });
 const CLS = { 1: 'Fr', 2: 'So', 3: 'Jr', 4: 'Sr', 5: '5th' };

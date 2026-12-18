@@ -548,7 +548,7 @@ td.b{font-weight:700}
 a.chip{text-decoration:none;display:inline-flex;gap:6px;align-items:baseline}
 a.chip:hover{border-color:var(--accent)}
 /* stats name search */
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vh{position:absolute;left:0;top:0;margin:-1px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 tr.hl td{background:color-mix(in srgb,var(--amber) 14%,transparent)}
 button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
 [data-theme="dark"] button.link{color:#5FB8C6}
@@ -717,7 +717,7 @@ table.trd td.l{white-space:normal}table.trd td:last-child{width:1%;padding-right
 table.trd .nw{white-space:nowrap}
 /* Short player names in table cells on phones ("J. Allen"), full names elsewhere */
 .ns{display:none}
-@media(max-width:600px){td .nf{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}td .ns{display:inline}}
+@media(max-width:600px){td .nf{position:absolute;left:0;top:0;margin:-1px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}td .ns{display:inline}}
 /* Pinned table header copy (web/stickyhead.js) */
 .sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
 .sth table{margin:0}.sth th{background:var(--card)}
@@ -980,3 +980,10 @@ tr.sub td{font-size:13px;color:var(--mute)}tr.sub td:first-child{padding-left:28
 .mt-item{padding:12px 0;border-top:1px solid var(--line)}.mt-item:first-of-type{border-top:0;padding-top:0}
 .mt-item h3{margin-bottom:2px}.mt-item p{margin:4px 0}
 .gd-stack{display:flex;flex-direction:column;gap:var(--gap)}.gd-stack>.gl-group{display:block;margin-top:0}.gl-toc a{flex:none}
+
+/* review polish 12-18 */
+.card h2.h3{font-size:16px;margin-bottom:8px}
+.tdgrid td small{color:var(--ink);opacity:.8}
+@media(max-width:600px){.sv-tip,.hero .fmode .sv-tip{width:min(280px,calc(100vw - 40px))}.fmode .sv-tipw{position:static}.fmode{position:relative}.fmode .sv-tip{left:0;right:auto}
+.tv-bar{width:min(240px,28vw)}}
+.controls>*{min-width:0;max-width:100%}.controls>.tabs{flex:1 1 100%}

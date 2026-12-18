@@ -6,7 +6,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let X = null, busy = null;
-const load = () => busy ||= fetch('data/defense.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { X = d || { teams: {}, lg: {} }; });
+const load = () => busy ||= F.getJSON('defense.json').then(d => { X = d || { teams: {}, lg: {} }; });
 const S = { sort: 'epa_db', dir: 1 };
 const v = (o, k) => o?.[k]?.[0];
 const n = (o, k) => o?.[k]?.[1] || 0;
