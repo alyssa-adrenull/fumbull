@@ -43,7 +43,7 @@ function board() {
 
 const line = r => { const g = (c, k) => { const ix = (C.p.cats[c] || []).indexOf(k); return ix < 0 ? 0 : r.st?.[c]?.[ix] || 0; };
   return !r.st ? '' : r.pos === 'QB' ? `${g('passing', 'YDS')} pass yds, ${g('passing', 'TD')} TD, ${g('rushing', 'YDS')} rush yds` : r.pos === 'RB' ? `${g('rushing', 'YDS')} rush yds, ${g('rushing', 'TD')} TD, ${g('receiving', 'REC')} rec` : `${g('receiving', 'REC')} rec, ${g('receiving', 'YDS')} yds, ${g('receiving', 'TD')} TD`; };
-const who = r => `${r.team?.id ? `<a href="#college-p-${esc(r.id)}">${F.nm(r.name)}</a>` : F.nm(r.name)}${r.dec ? ' <span class="pill good">Declared</span>' : ''}`;
+const who = r => `${r.team?.id ? `<a href="#prospect-${esc(r.id)}">${F.nm(r.name)}</a>` : F.nm(r.name)}${r.dec ? ' <span class="pill good">Declared</span>' : ''}`;
 const school = r => r.team?.id ? `<a href="#college-t-${r.team.id}">${esc(r.team.school)}</a>` : esc(r.team?.school || '');
 const nflPick = p => p ? `${F.tLink(p[3])} <span class="mute small">Rd ${p[1]}, #${p[0]}</span>` : '<span class="mute">–</span>';
 
@@ -103,6 +103,7 @@ function draftView() {
   <section class="sec"><div class="wrap stack">${body}</div></section>`;
 }
 F.draftHref = '#nfldraft';
+F.rk27 = { load, ready: () => !!C, board: () => board(), line: r => line(r), C: () => C, CLS };
 F.pages.push({ id: 'nfldraft', match: h => h === 'nfldraft', nav: 'fantasy', need: () => C ? null : load(), view: draftView });
 
 document.addEventListener('click', e => {

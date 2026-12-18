@@ -5,7 +5,7 @@ Five requests per run, whatever the week:
   /teams/fbs?year=Y                         FBS teams and conferences
   /games?year=Y&seasonType=both             every game, scores and line scores (records are worked out here)
   /stats/player/season?year=Y&seasonType=both  every player's season totals (kept for FBS teams)
-  /roster?year=Y                                class year per player (6th field of a player row), for draft eligibility
+  /roster?year=Y                                class year, height, weight per player (fields 6-8 of a player row)
   /rankings?year=Y&seasonType=both          AP and CFP polls (latest week used)
 The GitHub Action runs it after Saturday games and on Sunday morning (about 9 runs, 45 calls a month).
 Live scores come from scripts/cfb_live.py on the droplet, not from here.
@@ -139,7 +139,7 @@ def main():
         for r in call(f"/roster?year={season}", key, calls) or []:
             p = by_id.get(str(g(r, "id", default="")))
             if p is not None and len(p) == 5:
-                p.append(g(r, "year"))
+                p += [g(r, "year"), g(r, "height"), g(r, "weight")]  # class year, inches, pounds (prospect pages)
     except Exception as ex:  # nice-to-have
         print("roster skipped:", ex)
     plist = [p for p in players.values() if any(any(x for x in s if x) for s in p[4].values())]

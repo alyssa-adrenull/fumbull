@@ -83,20 +83,26 @@ def main():
     # daily dynasty snapshots for risers and fallers
     hp = os.path.join(DATA, "values-hist.json")
     hist = json.load(open(hp)) if os.path.exists(hp) else {"days": [], "v": {}}
+    hist.setdefault("r", {})  # "v": dynasty values; "r": redraft PPR (1QB) values, for the waiver value tracker
     day = now[:10]
     if hist["days"] and hist["days"][-1] == day:  # same day: replace the last snapshot
-        for k in hist["v"]:
-            hist["v"][k] = hist["v"][k][:-1]
+        for hk in ("v", "r"):
+            hist[hk] = {k: v[:-1] for k, v in hist[hk].items()}
         hist["days"] = hist["days"][:-1]
     n = len(hist["days"])
-    for k in set(hist["v"]) | set(dyn):
-        hist["v"].setdefault(k, [None] * n).append(dyn.get(k))
+    for hk, cur in (("v", dyn), ("r", red.get("ppr", {}))):
+        for k in set(hist[hk]) | set(cur):
+            a = hist[hk].setdefault(k, [])
+            a += [None] * (n - len(a))
+            a.append(cur.get(k))
     hist["days"].append(day)
     if len(hist["days"]) > 60:
         cut = len(hist["days"]) - 60
         hist["days"] = hist["days"][cut:]
-        hist["v"] = {k: v[cut:] for k, v in hist["v"].items()}
-    hist["v"] = {k: v for k, v in hist["v"].items() if any(x is not None for x in v)}
+        for hk in ("v", "r"):
+            hist[hk] = {k: v[cut:] for k, v in hist[hk].items()}
+    for hk in ("v", "r"):
+        hist[hk] = {k: v for k, v in hist[hk].items() if any(x is not None for x in v)}
     with open(hp, "w") as f:
         json.dump(hist, f, separators=(",", ":"))
     print(f"values.json: {len(dyn)} dynasty, {len(picks)} picks, {sum(len(m) for m in red.values())} redraft rows, "
