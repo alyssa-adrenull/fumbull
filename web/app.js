@@ -665,12 +665,12 @@ function svOpenDefault(qs) {
   if (d && !qs) { for (const k of SV_KEYS) if (k in d.s) ui[k] = d.s[k]; TF.div = d.s.div || ''; TF.team = d.s.team || ''; tfWrite(); }
 }
 function svBar() {
-  const now = svNow(), cur = svViews.findIndex(v => svSame(v.s, now));
-  const chips = svViews.map((v, i) => `<span class="sv-chip${i === cur ? ' on' : ''}"><button class="sv-go" data-svgo="${i}" aria-pressed="${i === cur}" title="Open this view">${esc(v.n)}</button><button class="sv-ic" data-svdef="${i}" aria-pressed="${!!v.def}" title="${v.def ? 'Opens when you come to Stats (click to stop)' : 'Open this view whenever you come to Stats'}" aria-label="${v.def ? 'Stop opening' : 'Open'} ${esc(v.n)} by default">${v.def ? '★' : '☆'}</button><button class="sv-ic" data-svdel="${i}" title="Delete this view" aria-label="Delete ${esc(v.n)}">×</button></span>`).join('');
-  return `<div class="sv"><span class="sv-l">Saved views</span>${chips || '<span class="mute small">None yet. Set up the table the way you like it, then save it here.</span>'}
-    ${cur < 0 ? `<button class="btn ghost sv-add" data-svadd>＋ Save this view</button>` : ''}
-    ${svViews.length ? `<button class="btn ghost sv-clear" data-svclear>${svArm ? 'Click again to delete all saved views' : 'Clear saved views'}</button>` : ''}
-    <span class="sv-n mute small">Saved in this browser only, no cookies. ☆ makes a view open by default.</span></div>`;
+  const now = svNow(), cur = svViews.findIndex(v => svSame(v.s, now)), v = svViews[cur];
+  const tip = 'Saves the category, sort, position, team filter and totals or per game. Saved in this browser only, no cookies. The ★ makes a view open whenever you come to Stats.';
+  const pick = svViews.length ? `<select data-svsel aria-label="Saved views"><option value="">${cur < 0 ? 'Saved views…' : ''}</option>${svViews.map((x, i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${x.def ? '★ ' : ''}${esc(x.n)}</option>`).join('')}</select>` : '';
+  const acts = v ? `<button class="sv-ic" data-svdef="${cur}" aria-pressed="${!!v.def}" title="${v.def ? 'Opens when you come to Stats (click to stop)' : 'Open this view whenever you come to Stats'}" aria-label="${v.def ? 'Stop opening' : 'Open'} ${esc(v.n)} by default">${v.def ? '★' : '☆'}</button><button class="sv-ic" data-svdel="${cur}" title="Delete this view" aria-label="Delete ${esc(v.n)}">×</button>` : '';
+  const add = cur < 0 ? `<span class="sv-tipw"><button class="btn ghost sv-add" data-svadd aria-describedby="sv-tip">＋ Save view</button><span class="sv-tip" id="sv-tip" role="tooltip">${tip}</span></span>` : '';
+  return `<div class="sv">${pick ? `<div class="sv-pick"><span class="sv-h">Saved views</span><div class="sv-row">${pick}${acts}</div></div>` : ''}${add}${svViews.length > 1 ? `<button class="link sv-clear" data-svclear>${svArm ? 'Click again to delete all' : 'Clear all'}</button>` : ''}</div>`;
 }
 
 function statsView() {
@@ -1813,6 +1813,7 @@ $('#view').addEventListener('click', e => {
   else if (d.svclear != null) { if (!svArm) { svArm = true; route(true); return; } svArm = false; svViews = []; store.set('statviews', []); try { localStorage.removeItem('fumbull.statviews'); } catch {} route(true); return; }
   svSave(); route(true);
 });
+$('#view').addEventListener('change', e => { const s = e.target.closest('[data-svsel]'); if (s && s.value !== '') { svArm = false; svApply(svViews[+s.value].s); } });
 $('#view').addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   clearTimeout(qt);
