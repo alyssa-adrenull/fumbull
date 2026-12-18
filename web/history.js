@@ -87,7 +87,7 @@ function seasonView(y) {
     ${leaderTable(S, y)}
     <div><h2>Standings</h2><div class="grid4">${divs.map(d => {
       const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
-      return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#t-${esc(t.fr)}" title="${esc(t.name)}">${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
+      return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#ts-${esc(t.id)}-${y}" title="${esc(t.name)}, ${y} season">${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
     }).join('')}</div></div>
     ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
   </div></section>`;
@@ -220,7 +220,7 @@ F.slots.team = [t => {
   return `<div class="card flush"><h2>Franchise history since ${H.seasons.first}</h2>
     <p class="mute small sub">${w}-${l}${ti ? '-' + ti : ''} in the regular season, ${po} playoff trips${titles ? `, ${titles} Super Bowl title${titles > 1 ? 's' : ''}` : ''}.</p>
     <div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th><th class="l">Playoffs</th></tr></thead><tbody>
-    ${rows.map(({ s, id, r }) => `<tr><td class="l"><a href="#s-${s.season}">${s.season}</a></td><td class="l">${esc(id)}</td><td>${r[1]}-${r[2]}${r[3] ? '-' + r[3] : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td class="l ${r[6] === 'Won Super Bowl' ? 'good' : ''}">${r[6] == null ? '<span class="mute">–</span>' : esc(r[6] || 'Made playoffs')}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ${rows.map(({ s, id, r }) => `<tr><td class="l"><a href="#ts-${esc(id)}-${s.season}">${s.season}</a></td><td class="l">${esc(id)}</td><td>${r[1]}-${r[2]}${r[3] ? '-' + r[3] : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td class="l ${r[6] === 'Won Super Bowl' ? 'good' : ''}">${r[6] == null ? '<span class="mute">–</span>' : esc(r[6] || 'Made playoffs')}</td></tr>`).join('')}</tbody></table></div></div>`;
 }];
 
 /* ---------- pages, search and clicks ---------- */
