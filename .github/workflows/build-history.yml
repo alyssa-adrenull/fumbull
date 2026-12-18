@@ -46,6 +46,8 @@ jobs:
         run: python3 scripts/build_rookies.py --all
       - name: Weather and venue splits (streams each season's play-by-play for the weather text)
         run: python3 scripts/build_weather.py --all
+      - name: Game finder files for past seasons (uses the week files and gamewx.json from the weather step)
+        run: python3 scripts/build_finder.py --all
       - name: Injury timelines for finished seasons (injury reports, weekly rosters and snap counts since 2013)
         run: |
           curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
@@ -67,7 +69,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder
           if git diff --cached --quiet; then
             echo "No changes."
           else

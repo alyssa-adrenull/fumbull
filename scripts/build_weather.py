@@ -11,7 +11,8 @@ hot (outdoors, 80 F or warmer), wind (outdoors, 15 mph or more), rain, snow.
 
   python3 scripts/build_weather.py         daily: keeps "players", redoes "games" (raw/games.csv, raw/pbp.csv.gz)
   python3 scripts/build_weather.py --all   also career splits (build-history.yml): streams each season's
-                                           play-by-play for the weather text and reads raw/history/week_<year>.csv
+                                           play-by-play for the weather text and reads raw/history/week_<year>.csv;
+                                           also writes web/data/history/gamewx.json (rain/snow games) for the game finder
 """
 import csv, gzip, io, json, os, re, sys, urllib.request
 from collections import defaultdict
@@ -100,12 +101,14 @@ def main():
     if "--all" in sys.argv:
         ids = {p["id"]: p["pos"] for p in json.load(open(os.path.join(ROOT, "web", "data", "players.json"))) if p["pos"] in SKILL}
         acc = defaultdict(lambda: defaultdict(lambda: [0] * (1 + len(COLS))))
+        gwx = {}  # rain/snow games since 1999, for the game finder (build_finder.py --all)
         for season in range(1999, cur):
             path = os.path.join(ROOT, "raw", "history", f"week_{season}.csv")
             if not os.path.exists(path):
                 print(f"weather: {path} missing, skipped"); continue
             w = wx_text(PBP.format(season), stream=True)
             gc = {g["game_id"]: cond(g, w.get(g["game_id"], "")) for g in played if g["season"] == str(season)}
+            gwx.update({gid: c[4] for gid, c in gc.items() if c[4]})
             for r in csv.DictReader(open(path, newline="")):
                 if r["player_id"] not in ids or r["game_id"] not in gc:
                     continue
@@ -115,6 +118,7 @@ def main():
                     for i, c in enumerate(COLS):
                         a[i + 1] += num(r.get(c)) or 0
             print(f"weather: {season}, {sum(1 for c in gc.values() if c[4])} rain/snow games", flush=True)
+        json.dump(gwx, open(os.path.join(ROOT, "web", "data", "history", "gamewx.json"), "w"), separators=(",", ":"))
         out["players"] = {pid: {b: [round(x, 1) for x in v] for b, v in bs.items()} for pid, bs in acc.items()}
     json.dump(out, open(DST, "w"), separators=(",", ":"))
     print(f"weather: {len(out['games'])} games this season, {len(out['players'])} players, {os.path.getsize(DST) // 1024} KB")

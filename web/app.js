@@ -714,7 +714,7 @@ function statsView() {
     head = `<th>#</th><th class="l stk">Team</th><th>G</th>`;
     body = (sq ? hits : rows).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td><td>${r.t.gp}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${s.a === 'avg' || s.a === 'w' || s.a === 'max' ? '–' : esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Stats</h1><p>Every stat the league tracks for players and teams: passing, rushing, receiving, snaps, defense, fumbles, returns, kicking, punting and fantasy. Click any column to rank by it.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Stats</h1><p>Every stat the league tracks for players and teams: passing, rushing, receiving, snaps, defense, fumbles, returns, kicking, punting and fantasy. Click any column to rank by it.</p><p class="mt pl-links"><a class="btn" href="#finder">🔎 Game finder since 1999 →</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       ${seg('smode', [['players', 'Players'], ['team', 'Team offense'], ['allowed', 'Team allowed']], ui.smode, 'Show')}
