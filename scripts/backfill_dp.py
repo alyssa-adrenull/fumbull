@@ -123,21 +123,22 @@ def main():
         day = (rows[0].get("scrape_date") or day) if rows and rows[0].get("scrape_date") not in (None, "", "NA") else day
         if day >= first_dd:
             continue
-        m = {}
+        m, tm = {}, {}
         for r in rows:
             if r.get("pos") == "PICK":
                 continue
             k, v = key_of(r), conv(val(r))
             if k and v is not None:
                 m[k] = v
-        weekly.append((day, m))
+                tm[k] = (r.get("team"), r.get("pos"))
+        weekly.append((day, m, tm))
 
     # Blend into Dynasty Dealer: each player's estimate is scaled so its last week meets their first Dynasty Dealer
     # value, with the adjustment fading out over the year before (older weeks stay on the plain rank map).
     first = dict(db.execute("""SELECT v.key, v.value FROM vals v JOIN (SELECT key, MIN(day) d FROM vals WHERE list = 'dyn'
                                AND value IS NOT NULL GROUP BY key) f ON v.key = f.key AND v.day = f.d WHERE v.list = 'dyn'"""))
     last_est = {}
-    for day, m in weekly:
+    for day, m, _ in weekly:
         for k, v in m.items():
             last_est[k] = (day, v)
     ratio = {}
@@ -146,15 +147,21 @@ def main():
             ratio[k] = min(max(first[k] / v, 0.2), 5)
 
     db.execute("DELETE FROM vals WHERE list = 'dyn_dp'")
+    db.execute("DELETE FROM teamvals WHERE src = 'dp'")
+    sizes = [len(m) for _, m, _ in weekly]
     weeks = n = 0
-    for day, m in weekly:
+    for i, (day, m, tm) in enumerate(weekly):
+        full = 0.8 * max(sizes[max(0, i - 1):i + 2])  # team totals skip a partial snapshot (far fewer players than its neighbours)
         w = max(0.0, 1 - days_between(day, first_dd) / BLEND_DAYS)
         if w:
             m = {k: round(v * (1 + (ratio[k] - 1) * w)) if k in ratio else v for k, v in m.items()}
         n += vdb.store(db, day, {"dyn_dp": m})
+        if len(m) >= full:
+            db.executemany("INSERT OR REPLACE INTO teamvals VALUES (?, ?, 'dp', ?)", [(t, day, v) for t, v in vdb.team_totals(m, tm).items()])
         weeks += 1
     db.commit()
     per = vdb.export(db, (V.get("updated") or "")[:10])
+    vdb.export_teams(db, (V.get("updated") or "")[:10])
     print(f"DynastyProcess backfill: {weeks} weeks before {first_dd}, {n} rows, calibrated on {len(pairs)} players, blended {len(ratio)}; exported {len(per)} players")
 
 
