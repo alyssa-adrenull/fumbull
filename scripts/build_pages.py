@@ -163,7 +163,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
     <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -231,6 +231,43 @@ def figs(items):
         f'<div class="fig"><b>{e(v)}</b><span>{e(l)}</span>{f"<small>{e(sm)}</small>" if sm else ""}</div>' for l, v, sm in items) + "</div>"
 
 
+
+CREDITS = [
+    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick and combine result on the site comes from the nflverse project and its open data releases.",
+     ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
+      "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE and the other play-level numbers.",
+      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results and betting lines.",
+      "History back to 1999, career pages, trends, records, rookies, head-to-head, weather splits, defense, team needs and the game centre are all built from it."]),
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, home page and alerts update during the game instead of the next morning.",
+     ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
+      "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
+    ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages) and the college stat lines on NFL player pages.",
+     ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
+      "Live college scores are checked every two minutes during games, from Fumbull's server."]),
+    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard and custom scoring copy in the fantasy hub use Sleeper's free public API.",
+     ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
+]
+BUILT_WITH = [
+    ("Bull logo", "<a href=\"https://openclipart.org/\">Openclipart</a> art (public domain, CC0), reworked for Fumbull."),
+    ("Fonts", "<a href=\"https://fonts.google.com/specimen/Rubik\">Rubik</a> and <a href=\"https://fonts.google.com/specimen/Inter\">Inter</a>, both under the SIL Open Font License."),
+    ("Hosting", "<a href=\"https://caddyserver.com/\">Caddy</a> web server; code on <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
+]
+
+
+def credits_page():
+    """/credits/: thanks to the data sources and tools Fumbull is built on."""
+    cards = "".join(
+        f'<div class="card cr-card"><div class="head"><h2><a href="{u}">{e(n)}</a></h2></div><p>{e(d)}</p>'
+        f'<ul>{"".join(f"<li>{x}</li>" for x in xs)}</ul></div>' for n, u, d, xs in CREDITS)
+    built = "".join(f"<div><span>{e(k)}</span><p>{v}</p></div>" for k, v in BUILT_WITH)
+    body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
+<section class="sec"><div class="wrap stack">{cards}
+<div class="card"><h2>Also built with</h2><div class="cr-built">{built}</div></div>
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com or Sleeper. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
+    d = WEB / "credits"
+    d.mkdir(exist_ok=True)
+    (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper and more.", "/credits/", body))
+
 def main():
     meta, teams, cat = load("meta.json"), load("teams.json"), load("catalog.json")
     raw = load("stats.json")
@@ -259,7 +296,8 @@ def main():
 
     ppr = stat_by_key.get("fantasy_points_ppr")
     col = load("college.json") if (DATA / "college.json").exists() else {"players": {}, "cats": {}}
-    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly")]
+    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly"), ("/credits/", "monthly")]
+    credits_page()
     # weekly recaps (scripts/build_recaps.py writes the pages; listed here so the sitemap stays in one place)
     if (WEB / "glossary" / "index.html").exists():
         urls.append(("/glossary/", "monthly"))
