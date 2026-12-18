@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 scripts/build_similar.py
           python3 scripts/build_arcs.py
+          python3 scripts/build_drafthits.py
           python3 scripts/build_milestones.py
           python3 scripts/build_series.py
           python3 scripts/build_tendencies.py
