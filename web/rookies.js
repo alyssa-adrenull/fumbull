@@ -101,7 +101,7 @@ document.addEventListener('click', e => {
   if (!R.ids?.[p.id]) return '';
   const r = all().cur.find(x => x.id === p.id); if (!r || r.ppr < 5) return '';
   const wk = W();
-  return `<div class="card"><div class="head"><h2>Rookie tracker</h2><a class="more" href="#rookies">Whole class →</a></div>
+  return `<div class="card"><div class="head"><h2>Rookie tracker</h2><a class="more" href="#rookies">Whole class</a></div>
     <p>${F.f1(r.ppr)} PPR points through week ${wk}: the <b>${F.ord(r.rank)} best start</b> by a ${esc(r.pos)} rookie since 1999 (of ${all().rank[r.pos].length}).${r.comp && r.ppr >= 20 ? ` Closest past start: ${link(r.comp)} in ${r.comp.season} (${F.f1(r.comp.ppr)} through week ${wk}), who finished with ${F.f1(r.comp.fin)}.` : ''}</p></div>`;
 });
 

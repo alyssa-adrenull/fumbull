@@ -92,7 +92,7 @@ function meetings(gid, A, H) {
   return `<div class="card flush scroll"><h2>Last meetings</h2><p class="sub mute small">${lead}${m.rec.tie ? ` with ${m.rec.tie} tie${m.rec.tie > 1 ? 's' : ''}` : ''} since ${m.first}, playoffs included (${m.n} games).</p>
     <table><thead><tr><th class="l">Season</th><th class="l">Game</th><th class="l">Result</th></tr></thead><tbody>${m.last.map(([s, type, wk, a, h, as, hs]) => {
       const win = as > hs ? a : hs > as ? h : null;
-      return `<tr><td class="l"><a href="#s-${s}">${s}</a></td><td class="l">${type === 'REG' ? `Week ${wk}` : RD[type] || type}</td><td class="l">${esc(a)} ${as}, <span class="mute">@</span> ${esc(h)} ${hs}${win ? ` <span class="mute small">(${esc(win)} won)</span>` : ' <span class="mute small">(tie)</span>'}</td></tr>`; }).join('')}</tbody></table><p class="note"><a href="#h2h-${esc(A)}-${esc(H)}">Full series history, records and best games →</a></p></div>`;
+      return `<tr><td class="l"><a href="#s-${s}">${s}</a></td><td class="l">${type === 'REG' ? `Week ${wk}` : RD[type] || type}</td><td class="l">${esc(a)} ${as}, <span class="mute">@</span> ${esc(h)} ${hs}${win ? ` <span class="mute small">(${esc(win)} won)</span>` : ' <span class="mute small">(tie)</span>'}</td></tr>`; }).join('')}</tbody></table><p class="note"><a href="#h2h-${esc(A)}-${esc(H)}">Full series history, records and best games</a></p></div>`;
 }
 
 function previewView(h) {
@@ -105,7 +105,7 @@ function previewView(h) {
     <p class="pv-k">Matchup preview · week ${wk} · ${F.dateTxt(g.date)}</p>
     <h1>${esc(ta.name)} at ${esc(th.name)}</h1>
     <p class="pv-recs">${esc(A)} ${F.rec(ta)} · ${esc(H)} ${F.rec(th)}</p>
-    <p>${g.spread != null ? `${esc(F.lineTxt(g))}, total ${g.total}. ` : ''}${p ? `Fumbull picks ${esc(p.pick)} by ${F.f1(Math.abs(p.pred))}.` : ''}${L || done ? ` <a href="${F.gHash(gid)}">${done ? 'Final score and game centre' : 'Live now: open the game centre'} →</a>` : ''}</p>
+    <p>${g.spread != null ? `${esc(F.lineTxt(g))}, total ${g.total}. ` : ''}${p ? `Fumbull picks ${esc(p.pick)} by ${F.f1(Math.abs(p.pred))}.` : ''}${L || done ? ` <a href="${F.gHash(gid)}">${done ? 'Final score and game centre' : 'Live now: open the game centre'}</a>` : ''}</p>
     <div class="figs">
       ${p ? `<div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div>` : ''}
       ${imp ? `<div class="fig"><b>${F.f1(imp[0])}–${F.f1(imp[1])}</b><span>Implied score, ${esc(A)}–${esc(H)}</span><small>From the line and total</small></div>` : ''}

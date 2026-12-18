@@ -107,7 +107,7 @@ document.addEventListener('click', e => {
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!T) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
   const t = T.teams[tm.id], L = T.lg; if (!t) return '';
-  return `<div class="card"><div class="head"><h2>Play-calling</h2><a class="more" href="#tendencies-${esc(tm.id)}">Full tendencies →</a></div>
+  return `<div class="card"><div class="head"><h2>Play-calling</h2><a class="more" href="#tendencies-${esc(tm.id)}">Full tendencies</a></div>
     <div class="tdsplits">
       <div class="tdsplit"><span>Neutral pass rate</span><b>${P(v(t, 'neu'))}</b><small class="mute">${lean(v(t, 'neu'), v(L, 'neu'))}, lg ${P(v(L, 'neu'))}</small></div>
       <div class="tdsplit"><span>Pass rate over expected</span><b>${PP(v(t, 'proe'))}</b><small class="mute">vs an average team</small></div>

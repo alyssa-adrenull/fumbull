@@ -23,7 +23,7 @@ function card(p) {
   const stage = age < pk - 1 ? `still ${pk - age} year${pk - age > 1 ? 's' : ''} short of the usual peak` : age <= pk + 1 ? 'right around the usual peak' : `${age - pk} years past the usual peak`;
   const drop = cur && top && top > cur ? ` A typical starter at ${age} scores ${F.f1(cur)} a game, ${Math.round((1 - cur / top) * 100)}% below the peak level of ${F.f1(top)}.` : '';
   const next = cv[age + 1]?.[fi] && cur ? ` The usual change from ${age} to ${age + 1}: ${F.sgn(cv[age + 1][fi] - cur, 1)} points a game.` : '';
-  return `<div class="card"><div class="head"><h2>Career arc</h2><a class="more" href="#c-${esc(p.id)}">Full career →</a></div>
+  return `<div class="card"><div class="head"><h2>Career arc</h2><a class="more" href="#c-${esc(p.id)}">Full career</a></div>
     <p class="verdict small">${esc(p.name)} is ${age}, ${stage} for ${POSN[p.pos]} (age ${pk}).${drop}${next}</p>
     ${F.lineChart({ aria: `${p.name} ${fname} points per game by age against the typical ${p.pos} arc`, xName: 'Age', x, yMin: 0, fmt: F.f1,
       tipX: i => { const r = byAge[x[i]]; return `Age ${x[i]}${r ? `: ${r[0]}${r[0] === A.season ? ' so far' : ''}, ${r[2]} games` : ''}`; },

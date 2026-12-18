@@ -61,7 +61,7 @@ document.addEventListener('click', ev => {
   close();
   pop = document.createElement('div');
   pop.className = 'gq-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t.t);
-  pop.innerHTML = `<b>${esc(t.t)}</b><p>${esc(t.s)}</p><a href="${href(t)}">Full explainer and example →</a>`;
+  pop.innerHTML = `<b>${esc(t.t)}</b><p>${esc(t.s)}</p><a href="${href(t)}">Full explainer and example</a>`;
   document.body.append(pop);
   const r = a.getBoundingClientRect(), w = Math.min(300, innerWidth - 24);
   pop.style.width = w + 'px';
