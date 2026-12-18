@@ -1,12 +1,13 @@
 """College football (FBS) data for the College section -> web/data/cfb/.
 
 Source: CollegeFootballData.com (key in CFBD_API_KEY; without it this prints a notice and exits).
-Four requests per run, whatever the week:
+Five requests per run, whatever the week:
   /teams/fbs?year=Y                         FBS teams and conferences
   /games?year=Y&seasonType=both             every game, scores and line scores (records are worked out here)
   /stats/player/season?year=Y&seasonType=both  every player's season totals (kept for FBS teams)
+  /roster?year=Y                                class year per player (6th field of a player row), for draft eligibility
   /rankings?year=Y&seasonType=both          AP and CFP polls (latest week used)
-The GitHub Action runs it after Saturday games and on Sunday morning (about 9 runs, 36 calls a month).
+The GitHub Action runs it after Saturday games and on Sunday morning (about 9 runs, 45 calls a month).
 Live scores come from scripts/cfb_live.py on the droplet, not from here.
 
 Files: meta.json, teams.json, games.json, players.json (stats as arrays to keep it small).
@@ -132,6 +133,15 @@ def main():
             continue
         p = players.setdefault(r["playerId"], [r["playerId"], r["player"], r.get("position") or "", tid, {}])
         p[4].setdefault(cat, [None] * len(CATS[cat]))[CATS[cat].index(st)] = v
+    # class year (1 freshman ... 4 senior, 5 fifth year) for draft eligibility in the incoming rookies board
+    try:
+        by_id = {str(k): v for k, v in players.items()}
+        for r in call(f"/roster?year={season}", key, calls) or []:
+            p = by_id.get(str(g(r, "id", default="")))
+            if p is not None and len(p) == 5:
+                p.append(g(r, "year"))
+    except Exception as ex:  # nice-to-have
+        print("roster skipped:", ex)
     plist = [p for p in players.values() if any(any(x for x in s if x) for s in p[4].values())]
     plist.sort(key=lambda p: p[1])
 

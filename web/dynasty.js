@@ -151,8 +151,8 @@ function keepersTab() {
 }
 
 function dynastyView() {
-  const tabs = { values: 'Trade value chart', young: 'Young players', trade: 'Trade calculator', rookies: 'Rookies', devy: 'Devy watch', keepers: 'Keepers' };
-  const body = { values: valuesTab, young: youngTab, trade: tradeTab, rookies: rookiesTab, devy: devyTab, keepers: keepersTab }[S.tab] || valuesTab;
+  const tabs = { values: 'Trade value chart', young: 'Young players', trade: 'Trade calculator', incoming: 'Incoming rookies', rookies: 'This year’s rookies', devy: 'Devy watch', keepers: 'Keepers' };
+  const body = { values: valuesTab, young: youngTab, trade: tradeTab, incoming: () => F.incomingTab ? F.incomingTab() : '', rookies: rookiesTab, devy: devyTab, keepers: keepersTab }[S.tab] || valuesTab;
   return `<section class="hero ink"><div class="wrap">${F.modeBar('dynasty')}<h1>Dynasty and keeper tools</h1><p>A trade value chart from real dynasty trades${F.sf() ? ' (superflex)' : ''}, young risers and fallers, a trade calculator, rookie rankings, a devy watch list and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dyntab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body()}</div></section>`;
 }
