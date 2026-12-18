@@ -258,7 +258,10 @@ CREDITS = [
 BUILT_WITH = [
     ("Bull logo", "<a href=\"https://openclipart.org/\">Openclipart</a> art (public domain, CC0), reworked for Fumbull."),
     ("Fonts", "<a href=\"https://fonts.google.com/specimen/Rubik\">Rubik</a> and <a href=\"https://fonts.google.com/specimen/Inter\">Inter</a>, both under the SIL Open Font License."),
-    ("Hosting", "<a href=\"https://caddyserver.com/\">Caddy</a> web server; code on <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
+    ("Hosting", "Runs on a <a href=\"https://www.digitalocean.com/\">DigitalOcean</a> droplet."),
+    ("Web server", "<a href=\"https://caddyserver.com/\">Caddy</a>, which also handles HTTPS."),
+    ("League sync", "<a href=\"https://sleeper.com/\">Sleeper</a>'s public API powers the Sleeper league tools and live fantasy scoreboard."),
+    ("Code", "On <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
 ]
 
 
@@ -270,7 +273,7 @@ def credits_page():
     built = "".join(f"<div><span>{e(k)}</span><p>{v}</p></div>" for k, v in BUILT_WITH)
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap stack">{cards}
-<div class="card"><h2>Also built with</h2><div class="cr-built">{built}</div></div>
+<div class="card"><h2>Built with</h2><div class="cr-built">{built}</div></div>
 <p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com or Sleeper. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
