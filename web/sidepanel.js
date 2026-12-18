@@ -22,8 +22,27 @@ function wrap(c) {
   kids.slice(0, i).forEach(k => side.appendChild(k));
   kids.slice(i).forEach(k => main.appendChild(k));
   lay.append(side, main);
+  dropify(side);
   if (a && lay.contains(a) && document.activeElement !== a) { a.focus({ preventScroll: true }); if (sel) try { a.setSelectionRange(...sel); } catch {} }
   return true;
+}
+// Long button rows (stat categories, position chips) become dropdowns in the panel; picking an option
+// clicks the hidden button, so each page's own handlers do the work.
+let refocus = null;
+function dropify(side) {
+  side.querySelectorAll('.tabs, .seg').forEach((el, n) => {
+    const bs = [...el.querySelectorAll(':scope > button')];
+    if (bs.length < (el.matches('.tabs') ? 2 : 5)) return;
+    const name = el.getAttribute('aria-label') || (el.matches('.tabs') ? 'Stat category' : 'Show');
+    const lab = document.createElement('label'); lab.className = 'sidesel';
+    lab.innerHTML = `<span></span><select data-sidesel="${n}"></select>`;
+    lab.firstChild.textContent = name;
+    const sel = lab.lastChild;
+    bs.forEach((b, i) => { const o = new Option(b.textContent.trim(), i); o.selected = b.classList.contains('on'); sel.add(o); });
+    sel.addEventListener('change', () => { refocus = n; bs[+sel.value].click(); });
+    el.hidden = true; el.after(lab);
+  });
+  if (refocus != null) { side.querySelector(`[data-sidesel="${refocus}"]`)?.focus({ preventScroll: true }); refocus = null; }
 }
 function run() {
   const hd = document.querySelector('.top'); // the site header stops being sticky on short landscape screens (app.css)
