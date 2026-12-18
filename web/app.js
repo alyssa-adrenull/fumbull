@@ -1,5 +1,16 @@
 /* Fumbull: a hash-routed single page app over prebuilt JSON (see scripts/build_data.py). */
 {
+// The CSP blocks inline style attributes in markup (no 'unsafe-inline' in style-src). Templates write
+// data-s="..." instead, and this applies it through the CSSOM (which the CSP allows) as soon as
+// the markup lands in the page, before it is painted. Every page script relies on this.
+const applyDataStyles = root => {
+  if (root.nodeType !== 1) return;
+  if (root.hasAttribute('data-s')) { root.style.cssText = root.getAttribute('data-s'); root.removeAttribute('data-s'); }
+  for (const el of root.querySelectorAll('[data-s]')) { el.style.cssText = el.getAttribute('data-s'); el.removeAttribute('data-s'); }
+};
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) applyDataStyles(n); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+applyDataStyles(document.documentElement);
 const $ = s => document.querySelector(s);
 // index.html arrives with the home page's top banner already drawn (scripts/build_shell.py), so something real shows while
 // the data loads. Another page doesn't want it, so drop it right away there.
@@ -134,13 +145,13 @@ function bars(vals, labels, opts = {}) {
   const max = Math.max(1, ...vals.map(v => v ?? 0));
   const best = vals.indexOf(Math.max(...vals.map(v => v ?? -1)));
   return `<div class="bars" role="img" aria-label="${esc(opts.aria || '')}">${vals.map((v, i) => v == null
-    ? `<div class="c dim" data-tip="${esc(labels[i])}: ${esc(opts.none || 'no game')}"><i style="height:2px"></i></div>`
-    : `<div class="c" data-tip="${esc(labels[i])}: ${esc(opts.fmt ? opts.fmt(v) : f1(v))}"><em class="${i === best || i === vals.length - 1 ? '' : 'hide'}">${esc(opts.fmt ? opts.fmt(v) : f1(v))}</em><i style="height:${Math.max(1, v / max * 100)}%"></i></div>`).join('')}</div>
+    ? `<div class="c dim" data-tip="${esc(labels[i])}: ${esc(opts.none || 'no game')}"><i data-s="height:2px"></i></div>`
+    : `<div class="c" data-tip="${esc(labels[i])}: ${esc(opts.fmt ? opts.fmt(v) : f1(v))}"><em class="${i === best || i === vals.length - 1 ? '' : 'hide'}">${esc(opts.fmt ? opts.fmt(v) : f1(v))}</em><i data-s="height:${Math.max(1, v / max * 100)}%"></i></div>`).join('')}</div>
     <div class="axis">${labels.map(l => `<span>${esc(l)}</span>`).join('')}</div>`;
 }
 function hrows(items, max) {
   max = max || Math.max(1, ...items.map(x => x.v));
-  return items.map(x => `<div class="hrow"><span>${x.label}</span><span class="t"><i style="width:${Math.max(0, x.v / max * 100)}%"></i></span><b>${esc(x.txt ?? f1(x.v))}</b></div>`).join('');
+  return items.map(x => `<div class="hrow"><span>${x.label}</span><span class="t"><i data-s="width:${Math.max(0, x.v / max * 100)}%"></i></span><b>${esc(x.txt ?? f1(x.v))}</b></div>`).join('');
 }
 
 /* ---------- views ---------- */
@@ -314,7 +325,7 @@ function effCard(p, s) {
   }
   const rows = percentileRows(p);
   if (rows.length) return `<div class="card"><h2>Efficiency and usage</h2><p class="mute small sub">How ${esc(p.name.split(' ').slice(-1)[0])} ranks among ${esc(p.pos)}s. 100 is the best.</p>
-    <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><em>${esc(r.shown)}</em><span class="pt"><i style="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i></span><b>${r.pc}</b></div>`).join('')}</div>
+    <div class="pcts">${rows.map(r => `<div class="pc" data-tip="Better than ${r.pc}% of ${r.n} qualifying ${esc(p.pos)}s"><span>${esc(r.label)}</span><em>${esc(r.shown)}</em><span class="pt"><i data-s="width:${Math.max(2, r.pc)}%;background:${r.pc >= 67 ? 'var(--good)' : r.pc >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i></span><b>${r.pc}</b></div>`).join('')}</div>
     <p class="note">Percentile among ${esc(p.pos)}s with 4 or more games. Rates only count players with at least a quarter of the leader's volume. For interceptions and sacks, fewer is better.</p></div>`;
   const isQB = p.pos === 'QB', isRB = p.pos === 'RB';
   const eff = isQB ? [
@@ -398,7 +409,7 @@ function teamView(id) {
   <section class="sec"><div class="wrap stack"><div class="grid2">
     <div class="card"><h2>Results</h2><div class="strip">${played.map(g => `<a class="${g.res}" href="${gHash(g.gid)}" data-tip="Week ${g.wk}: ${g.home ? 'vs' : 'at'} ${esc(g.opp)}, ${g.pf}-${g.pa}"><span>${g.home ? 'vs' : '@'} ${esc(g.opp)}</span><b>${g.pf}-${g.pa}</b></a>`).join('')}</div>
       <h3 class="mt">Margin by game</h3>
-      <div class="div">${played.map(g => { const m = g.pf - g.pa, h = Math.abs(m) / mx * 100, bar = `<i style="height:${h}%;background:${m >= 0 ? 'var(--good)' : 'var(--bad)'}"></i>`; return `<div class="c" data-tip="Week ${g.wk} ${g.home ? 'vs' : 'at'} ${esc(g.opp)}: ${m > 0 ? '+' : ''}${m}"><span class="up">${m >= 0 ? bar : ''}</span><span class="dn">${m < 0 ? bar : ''}</span></div>`; }).join('')}</div>
+      <div class="div">${played.map(g => { const m = g.pf - g.pa, h = Math.abs(m) / mx * 100, bar = `<i data-s="height:${h}%;background:${m >= 0 ? 'var(--good)' : 'var(--bad)'}"></i>`; return `<div class="c" data-tip="Week ${g.wk} ${g.home ? 'vs' : 'at'} ${esc(g.opp)}: ${m > 0 ? '+' : ''}${m}"><span class="up">${m >= 0 ? bar : ''}</span><span class="dn">${m < 0 ? bar : ''}</span></div>`; }).join('')}</div>
       <div class="axis">${played.map(g => `<span>${g.wk}</span>`).join('')}</div></div>
     <div class="card"><h2>Still to play</h2>${upcoming.length ? `<div class="scroll"><table><thead><tr><th>Week</th><th class="l">Opponent</th><th>Date</th><th>Line</th></tr></thead><tbody>${upcoming.map(g => `<tr><td>${g.wk}</td><td class="l">${g.home ? 'vs' : '@'} ${tLink(g.opp)} <span class="mute small">${rec(D.T[g.opp])}</span></td><td>${dateTxt(g.date)}</td><td>${g.spread != null ? (g.spread > 0 ? `${esc(id)} -${g.spread}` : g.spread < 0 ? `${esc(g.opp)} ${g.spread}` : 'Pick') : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Regular season complete.</p>'}
       <h3 class="mt">Fantasy points allowed per game</h3>
@@ -568,7 +579,7 @@ function fantasyView() {
   } else {
     const ts = [...D.teams].sort((a, b) => a.id.localeCompare(b.id));
     const cell = (t, pos) => { const r = t.allowedRank[pos], a = Math.abs(r - 16.5) / 15.5, c = r > 16 ? 'var(--good)' : 'var(--bad)';
-      return `<td style="background:color-mix(in srgb,${c} ${Math.round(a * 45)}%,transparent)" data-tip="${esc(t.id)} allow ${f1(t.allowed[pos])} PPR to ${pos}s (${r} of 32)">${f1(t.allowed[pos])}</td>`; };
+      return `<td data-s="background:color-mix(in srgb,${c} ${Math.round(a * 45)}%,transparent)" data-tip="${esc(t.id)} allow ${f1(t.allowed[pos])} PPR to ${pos}s (${r} of 32)">${f1(t.allowed[pos])}</td>`; };
     body = `<div class="card flush scroll"><h2>Points allowed by position</h2><table><thead><tr><th class="l">Defense</th>${POS.map(p => `<th>${p}</th>`).join('')}<th>Week ${wk} opponent</th></tr></thead><tbody>
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
@@ -875,7 +886,7 @@ function gameView(gid) {
     <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
   <section class="sec"><div class="wrap grid2">
     <div class="card"><h2>Drive chart</h2><div class="drives">${drives.map(d => { const s = Math.max(0, Math.min(100, d.start ?? 0)), e = Math.max(0, Math.min(100, d.end ?? s)), lo = Math.min(s, e), w = Math.max(1, Math.abs(e - s));
-      return `<div class="drv" data-tip="${esc(d.team)} drive ${d.n}: ${d.plays} plays, ${d.top || ''} from own ${s} to ${e > 50 ? 'opp ' + (100 - e) : 'own ' + e}. ${esc(d.res)}"><span class="dl">Q${Math.min(d.q, 5) > 4 ? 'OT' : d.q} ${esc(d.team)}</span><span class="fld"><i class="${d.team === H ? 'h' : 'a'}" style="left:${lo}%;width:${w}%"></i></span><span class="dr ${d.score ? 'sc' : ''}">${esc(d.res)}</span></div>`; }).join('')}</div>
+      return `<div class="drv" data-tip="${esc(d.team)} drive ${d.n}: ${d.plays} plays, ${d.top || ''} from own ${s} to ${e > 50 ? 'opp ' + (100 - e) : 'own ' + e}. ${esc(d.res)}"><span class="dl">Q${Math.min(d.q, 5) > 4 ? 'OT' : d.q} ${esc(d.team)}</span><span class="fld"><i class="${d.team === H ? 'h' : 'a'}" data-s="left:${lo}%;width:${w}%"></i></span><span class="dr ${d.score ? 'sc' : ''}">${esc(d.res)}</span></div>`; }).join('')}</div>
       <p class="note">Each bar runs from where the drive started to where it ended, measured from the team's own goal line (left) to the end zone (right). <span class="key h"></span> ${esc(H)} <span class="key a"></span> ${esc(A)}</p></div>
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${rows.map(([l, fn]) => `<tr><td class="l">${l}</td><td>${esc(fn(A))}</td><td>${esc(fn(H))}</td></tr>`).join('')}</tbody></table></div>
   </div></section>
@@ -994,7 +1005,7 @@ function picksView() {
       ${cGames.length ? `<div class="games">${cGames.map(g => gameCard(g)).join('')}</div>` : empty('No picks this week', cw === D.meta.nextWeek ? 'Picks for the next week appear here once the schedule is set.' : 'Pick another week.')}</div>
     <div class="grid2">
     <div class="card"><h2>Winners picked by week</h2>${bars(byWk.map(x => x.w / x.n * 100), byWk.map(x => String(x.k)), { fmt: v => Math.round(v) + '%', aria: 'Share of winners picked each week' })}<p class="note">Share of games where the pick won. Coin-flipping would hover around 50%.</p></div>
-    <div class="card"><h2>Power ratings</h2><div class="pr">${PR.ratings.map(r => `<div class="hrow pr"><a href="#t-${esc(r.team)}">${esc(D.T[r.team]?.name || r.team)}</a><span class="dv"><i style="${r.r >= 0 ? `left:50%;width:${r.r / rmax * 50}%;background:var(--good)` : `right:50%;width:${-r.r / rmax * 50}%;background:var(--bad)`}"></i></span><b>${r.r > 0 ? '+' : ''}${f1(r.r)}</b></div>`).join('')}</div><p class="note">Points better or worse than an average team on a neutral field.</p></div>
+    <div class="card"><h2>Power ratings</h2><div class="pr">${PR.ratings.map(r => `<div class="hrow pr"><a href="#t-${esc(r.team)}">${esc(D.T[r.team]?.name || r.team)}</a><span class="dv"><i data-s="${r.r >= 0 ? `left:50%;width:${r.r / rmax * 50}%;background:var(--good)` : `right:50%;width:${-r.r / rmax * 50}%;background:var(--bad)`}"></i></span><b>${r.r > 0 ? '+' : ''}${f1(r.r)}</b></div>`).join('')}</div><p class="note">Points better or worse than an average team on a neutral field.</p></div>
     </div>
     <div class="card"><div class="head"><h2>Every pick</h2>
     <label class="small">Week <select id="pwk"><option value="all" ${wk === 'all' ? 'selected' : ''}>All weeks</option>${weeks.map(k => `<option value="${k}" ${String(k) === String(wk) ? 'selected' : ''}>Week ${k}</option>`).join('')}</select></label></div>
@@ -1021,7 +1032,7 @@ function cmpRows(stats, va, vb, ga, gb, pg) {
     const shown = x => showStat(pg && !isRate(s) ? { ...s, d: s.d ?? 1 } : s, x);
     const better = a == null || b == null || a === b ? 0 : (a > b) !== LOWER.has(s.k) ? -1 : 1;
     const mx = Math.max(Math.abs(a || 0), Math.abs(b || 0)) || 1;
-    return `<tr><td class="${better < 0 ? 'win' : ''}">${esc(shown(a))}</td><td class="mid"><div class="tug"><span><i class="ta" style="width:${Math.abs(a || 0) / mx * 100}%"></i></span><span><i class="tb" style="width:${Math.abs(b || 0) / mx * 100}%"></i></span></div><span class="lab">${esc(s.l)}</span></td><td class="${better > 0 ? 'win' : ''} l">${esc(shown(b))}</td></tr>`;
+    return `<tr><td class="${better < 0 ? 'win' : ''}">${esc(shown(a))}</td><td class="mid"><div class="tug"><span><i class="ta" data-s="width:${Math.abs(a || 0) / mx * 100}%"></i></span><span><i class="tb" data-s="width:${Math.abs(b || 0) / mx * 100}%"></i></span></div><span class="lab">${esc(s.l)}</span></td><td class="${better > 0 ? 'win' : ''} l">${esc(shown(b))}</td></tr>`;
   }).join('');
 }
 // Same numbers as cmpRows, as plain data for the share card.
@@ -1066,7 +1077,7 @@ function compareView() {
       <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
       <div class="acts end">${shareBtn('cmp', 'Share this matchup')}</div>
       ${fa.some(x => x) || fb.some(x => x) ? `<div class="card"><h2>${FMT[fmt]} points by week</h2><div class="legend"><span><i class="ta"></i>${esc(A.name)}</span><span><i class="tb"></i>${esc(B.name)}</span></div>
-        <div class="bars2">${weeks.map((k, i) => `<div class="c" data-tip="Week ${k}: ${esc(A.name)} ${fa[i] == null ? 'no game' : f1(fa[i])}, ${esc(B.name)} ${fb[i] == null ? 'no game' : f1(fb[i])}"><i class="ta" style="height:${(fa[i] || 0) / mx * 100}%"></i><i class="tb" style="height:${(fb[i] || 0) / mx * 100}%"></i></div>`).join('')}</div>
+        <div class="bars2">${weeks.map((k, i) => `<div class="c" data-tip="Week ${k}: ${esc(A.name)} ${fa[i] == null ? 'no game' : f1(fa[i])}, ${esc(B.name)} ${fb[i] == null ? 'no game' : f1(fb[i])}"><i class="ta" data-s="height:${(fa[i] || 0) / mx * 100}%"></i><i class="tb" data-s="height:${(fb[i] || 0) / mx * 100}%"></i></div>`).join('')}</div>
         <div class="axis">${weeks.map(k => `<span>${k}</span>`).join('')}</div></div>` : ''}
       <div class="card"><div class="tabs">${cats.map(x => `<button data-ccat="${x.id}" class="${x.id === cat.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
       <table class="h2h"><thead><tr><th>${esc(A.name)}</th><th class="mid">${esc(cat.label)}</th><th class="l">${esc(B.name)}</th></tr></thead><tbody>${cmpRows(stats, s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg)}</tbody></table></div>
@@ -1165,7 +1176,7 @@ function scheduleTab() {
   const ease = (t, weeks) => { const gs = t.games.filter(g => !g.res && weeks.includes(g.wk)); return { gs, v: Object.fromEntries(POS.map(pos => [pos, gs.length ? avg(gs.map(g => D.T[g.opp].allowed[pos] / D.lg[pos])) : null])) }; };
   const rem = Array.from({ length: 18 - wk + 1 }, (_, i) => wk + i);
   const rows = D.teams.map(t => ({ t, all: ease(t, rem), po: ease(t, po) })).sort((a, b) => (b.po.v[ui.fpos] ?? 0) - (a.po.v[ui.fpos] ?? 0));
-  const cell = v => v == null ? '<td>–</td>' : `<td style="background:color-mix(in srgb,${v >= 1 ? 'var(--good)' : 'var(--bad)'} ${Math.round(Math.min(1, Math.abs(v - 1) / 0.25) * 45)}%,transparent)">${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%</td>`;
+  const cell = v => v == null ? '<td>–</td>' : `<td data-s="background:color-mix(in srgb,${v >= 1 ? 'var(--good)' : 'var(--bad)'} ${Math.round(Math.min(1, Math.abs(v - 1) / 0.25) * 45)}%,transparent)">${v >= 1 ? '+' : ''}${Math.round((v - 1) * 100)}%</td>`;
   return `<div class="controls">${seg('fpos', POS, ui.fpos, 'Position')}</div>
   <div class="card flush scroll"><h2>Rest-of-season schedule for ${ui.fpos}s</h2><table><thead><tr><th class="l stk">Team</th>${po.length ? `<th>Fantasy playoffs (weeks ${po.join(', ')})</th>` : ''}<th>Rest of season</th><th class="l">Upcoming opponents</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td>${po.length ? cell(r.po.v[ui.fpos]) : ''}${cell(r.all.v[ui.fpos])}<td class="l small">${r.all.gs.map(g => `${g.home ? '' : '@'}${esc(g.opp)}`).join(', ')}</td></tr>`).join('')}</tbody></table>
@@ -1341,7 +1352,7 @@ function tradeTab() {
   if (lg?.mine) {
     const other = lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0];
     const chip = (k, id) => { const p = D.P[id]; return p && !t.a.includes(id) && !t.b.includes(id) ? `<button class="chip" data-tadd="${k}:${esc(id)}">${esc(p.name)} <span class="mute">${esc(p.pos)}</span></button>` : ''; };
-    chips = `<div class="grid2" style="margin-bottom:var(--gap)"><div class="card"><h2>Your roster</h2><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
+    chips = `<div class="grid2" data-s="margin-bottom:var(--gap)"><div class="card"><h2>Your roster</h2><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
       <div class="card"><h2><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${esc(r.roster_id)}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h2><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
   }
   return `${playerList('trade-list', opts)}${chips}
@@ -1516,7 +1527,7 @@ function playoffsView() {
     const ts = D.teams.filter(t => t.conf === c).sort((a, b) => C[b.id].po - C[a.id].po || C[b.id].div - C[a.id].div || C[b.id].w - C[a.id].w);
     return `<div class="card flush scroll"><h2>${c}</h2><table><thead><tr><th class="l stk">Team</th><th>Playoffs</th><th>Division</th><th>No. 1 seed</th><th>Now</th><th>Proj. wins</th></tr></thead><tbody>${ts.map(t => {
       const s = now[c].indexOf(t.id), p = C[t.id].po / n;
-      return `<tr><td class="l stk"><a href="#t-${esc(t.id)}">${esc(t.name)}</a> <span class="mute small">${rec(t)}</span></td><td><span class="pobar"><i style="width:${p * 100}%"></i></span><b>${poPct(C[t.id].po, n)}</b></td><td>${poPct(C[t.id].div, n)}</td><td>${poPct(C[t.id].top, n)}</td><td>${s >= 0 && s < 7 ? `<b>${s + 1}</b>` : '<span class="mute">–</span>'}</td><td>${f1(C[t.id].w / n)}</td></tr>`;
+      return `<tr><td class="l stk"><a href="#t-${esc(t.id)}">${esc(t.name)}</a> <span class="mute small">${rec(t)}</span></td><td><span class="pobar"><i data-s="width:${p * 100}%"></i></span><b>${poPct(C[t.id].po, n)}</b></td><td>${poPct(C[t.id].div, n)}</td><td>${poPct(C[t.id].top, n)}</td><td>${s >= 0 && s < 7 ? `<b>${s + 1}</b>` : '<span class="mute">–</span>'}</td><td>${f1(C[t.id].w / n)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   };
   const bracket = c => `<div class="card"><h3>${c} if the season ended today</h3><ol class="seeds">${now[c].slice(0, 7).map((id, k) => `<li><b>${k + 1}</b> <a href="#t-${esc(id)}">${esc(D.T[id].name)}</a> <span class="mute small">${rec(D.T[id])}${k < 4 ? ', division leader' : ', wild card'}${k === 0 ? ', bye' : ''}</span></li>`).join('')}</ol>
@@ -1591,7 +1602,7 @@ function drawCharts() {
 function divBars(rows, o = {}) {
   const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.v ?? 0))), f = o.fmt || (v => sgn(v, 1));
   return `<div class="dvb" role="list">${rows.map(r => { const w = r.v == null ? 0 : Math.abs(r.v) / mx * 50;
-    return `<div class="dvr${r.on ? ' on' : ''}" role="listitem" data-tip="${esc(r.tip || `${r.label}: ${r.v == null ? '–' : f(r.v)}`)}"><span class="dl">${r.href ? `<a href="${r.href}">${esc(r.label)}</a>` : esc(r.label)}</span><span class="dt"><i class="${r.v >= 0 ? 'p' : 'n'}" style="${r.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></span><b>${r.v == null ? '–' : esc(f(r.v))}</b></div>`; }).join('')}</div>
+    return `<div class="dvr${r.on ? ' on' : ''}" role="listitem" data-tip="${esc(r.tip || `${r.label}: ${r.v == null ? '–' : f(r.v)}`)}"><span class="dl">${r.href ? `<a href="${r.href}">${esc(r.label)}</a>` : esc(r.label)}</span><span class="dt"><i class="${r.v >= 0 ? 'p' : 'n'}" data-s="${r.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></span><b>${r.v == null ? '–' : esc(f(r.v))}</b></div>`; }).join('')}</div>
     ${o.legend ? `<div class="dvleg"><span>← ${esc(o.legend[0])}</span><span>${esc(o.legend[1])} →</span></div>` : ''}`;
 }
 
@@ -1611,7 +1622,7 @@ function draftCard(id, college) {
   if (!facts.length && !rows.length) return '';
   return `<div class="card"><h2>College, draft, and combine</h2><div class="bfacts">${facts.join('')}</div>
     ${rows.length ? `<h3 class="mt">${b.cyr ? b.cyr + ' ' : ''}NFL combine</h3><div class="pcts">${rows.map(([k, l, f]) => { const p = pc[k];
-      return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i style="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
+      return `<div class="pc" data-tip="${p != null ? `Better than ${p}% of ${esc(b.cpos)}s at the combine since 2000` : 'No position comparison'}"><span>${esc(l)}</span><em>${esc(f(c[k]))}</em><span class="pt">${p != null ? `<i data-s="width:${Math.max(2, p)}%;background:${p >= 67 ? 'var(--good)' : p >= 34 ? 'var(--warn)' : 'var(--bad)'}"></i>` : ''}</span><b>${p ?? '–'}</b></div>`; }).join('')}</div>
       <p class="note">The number on the right is the percentile among ${esc(b.cpos)}s at the combine since 2000: 100 is the best. Drills the player skipped aren't shown.</p>` : ''}
   </div>`;
 }
@@ -1673,7 +1684,7 @@ function trendsView() {
   const thenTh = vs === 'last' ? 'Last season' : 'Career';
   const tbl = list => list.length ? `<div class="scroll"><table class="trt"><thead><tr><th class="l stk">Player</th><th>Pos</th><th>This season</th><th>${thenTh}</th><th class="l">Change</th><th>Touches/g</th><th class="l">Seasons</th></tr></thead><tbody>
     ${list.map(r => `<tr><td class="l stk">${pLink(r.p)}${injPill(r.p)}<div class="mute small">${tLink(r.p.team)} · ${r.now.g} games</div></td><td>${esc(r.p.pos)}</td><td><b>${f1(r.now.ppg)}</b></td><td>${f1(r.base.ppg)}<div class="mute small">${esc(r.base.label)}</div></td>
-      <td class="l"><span class="tchg ${r.d >= 0 ? 'p' : 'n'}"><i style="width:${Math.max(3, Math.abs(r.d) / mx * 100)}%"></i><b>${sgn(r.d, 1)}</b></span></td>
+      <td class="l"><span class="tchg ${r.d >= 0 ? 'p' : 'n'}"><i data-s="width:${Math.max(3, Math.abs(r.d) / mx * 100)}%"></i><b>${sgn(r.d, 1)}</b></span></td>
       <td data-tip="Touches per game: ${r.p.pos === 'QB' ? 'pass attempts plus carries' : r.p.pos === 'RB' ? 'carries plus targets' : 'targets'}. ${thenTh}: ${f1(r.tThen)}">${f1(r.tNow)} <span class="mute small">${r.tNow >= r.tThen ? '▲' : '▼'} ${f1(Math.abs(r.tNow - r.tThen))}</span></td>
       <td class="l" data-tip="${esc(r.arc.map(s => `${s.season}: ${f1(s.ppg)}`).join(' · '))}">${trSpark(r.arc)}</td></tr>`).join('')}</tbody></table></div>`
     : `<p class="mute">Nobody here yet with these filters.</p>`;

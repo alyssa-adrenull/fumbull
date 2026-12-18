@@ -16,7 +16,7 @@ const DOWN = ['1st', '2nd', '3rd'];
 const name = id => F.D.T[id]?.name || id;
 // Tint a cell by how far a pass rate sits from the league's: orange = throws more, teal = runs more.
 const tint = (x, lg, k = 0.2) => { if (x == null || lg == null) return ''; const d = x - lg, a = Math.min(1, Math.abs(d) / k) * 42;
-  return a < 4 ? '' : ` style="background:color-mix(in srgb, var(${d > 0 ? '--c1' : '--c0'}) ${a.toFixed(0)}%, transparent)"`; };
+  return a < 4 ? '' : ` data-s="background:color-mix(in srgb, var(${d > 0 ? '--c1' : '--c0'}) ${a.toFixed(0)}%, transparent)"`; };
 const lean = (x, lg) => x == null ? '' : x - lg >= 0.04 ? 'pass-heavy' : lg - x >= 0.04 ? 'run-heavy' : 'about average';
 
 // [key, header, format, higher means..., tooltip]
@@ -51,7 +51,7 @@ function grid(t, L) {
 }
 
 function barRow(label, x, lg, cnt) {
-  return `<div class="tdbar"><span class="l">${esc(label)}</span><span class="tdtrack"><i style="width:${((x || 0) * 100).toFixed(1)}%"></i><b style="left:${((lg || 0) * 100).toFixed(1)}%" title="League ${P(lg)}"></b></span><span class="r"><b>${P(x)}</b> <small class="mute">${cnt} plays</small></span></div>`;
+  return `<div class="tdbar"><span class="l">${esc(label)}</span><span class="tdtrack"><i data-s="width:${((x || 0) * 100).toFixed(1)}%"></i><b data-s="left:${((lg || 0) * 100).toFixed(1)}%" title="League ${P(lg)}"></b></span><span class="r"><b>${P(x)}</b> <small class="mute">${cnt} plays</small></span></div>`;
 }
 
 function teamView(id) {

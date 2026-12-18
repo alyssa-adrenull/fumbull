@@ -79,7 +79,7 @@ function seasonView(y) {
     <a class="crumb" href="#history">← All seasons</a>
     <h1>${y} NFL season</h1>
     <p>${meta.champ ? `🏆 The ${esc(meta.champName)} won the Super Bowl, beating the ${esc(meta.runnerName)} ${Math.max(...meta.sb)}-${Math.min(...meta.sb)}.` : 'Season in progress.'}</p>
-    <div class="acts" style="margin-top:14px">${prev ? `<a class="btn sm" href="#s-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#s-${next}">${next}</a>` : ''}</div>
+    <div class="acts" data-s="margin-top:14px">${prev ? `<a class="btn sm" href="#s-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#s-${next}">${next}</a>` : ''}</div>
     <div class="figs">${Object.entries(LEADS).slice(0, 4).map(([k, l]) => { const x = meta.leaders[k]; return x ? `<div class="fig"><b>${show([0, 0, k === 'def_sacks' ? 1 : 0], x[3])}</b><span>${esc(l)}</span><small><a href="#c-${esc(x[0])}">${esc(x[1])}</a>, ${esc(x[2])}</small></div>` : ''; }).join('')}</div>
   </div></section>
   <section class="sec"><div class="wrap stack">

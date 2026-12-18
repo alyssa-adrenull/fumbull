@@ -39,9 +39,9 @@ function inner(gid) {
   const opp = x[2] === H ? A : H, q = x[0] > 4 ? 'OT' : 'Q' + x[0];
   const wp = x[9] != null ? Math.round(x[9] * 100) : null;
   const sit = [dd(x[3], x[4]), x[5] != null && x[3] ? 'at ' + spot(x[5], x[2], opp) : ''].filter(Boolean).join(' ');
-  return `<div class="rp-board"><div class="rp-team"><i style="background:${col(A)}"></i>${esc(A)} <b>${x[12]}</b></div>
+  return `<div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${x[12]}</b></div>
       <div class="rp-mid"><b>${q} ${esc(x[1])}</b><span>${esc(x[2] || '')} ball${sit ? ' · ' + esc(sit) : ''}</span></div>
-      <div class="rp-team r"><b>${x[11]}</b> ${esc(H)}<i style="background:${col(H)}"></i></div></div>
+      <div class="rp-team r"><b>${x[11]}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
     ${field(g, x)}
     <p class="rp-desc${scoring(x) ? ' sc' : ''}" aria-live="polite">${scoring(x) ? '<span class="pill good">Score</span> ' : ''}${esc(x[10])}</p>
     <p class="small mute">Play ${i + 1} of ${ps.length}${x[7] ? ` · ${x[7] > 0 ? '+' : ''}${x[7]} yards` : ''}${x[8] ? ` · EPA ${F.sgn(x[8], 1)}` : ''}${wp != null ? ` · ${esc(H)} win chance ${wp}%` : ''}</p>
