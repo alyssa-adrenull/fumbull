@@ -1,0 +1,179 @@
+"""Two guide pages built by build_pages.py:
+
+  /features/       everything Fumbull has, grouped, with a link to each (FEATURES)
+  /how-it-works/   every chart and number: what it shows, where the data comes from, and the formula (METHODS)
+
+Keep these lists up to date when a feature is added or a formula changes.
+"""
+from html import escape as e
+
+# (section, [(name, link, what it does)])
+FEATURES = [
+    ("Games and scores", [
+        ("Home", "/", "This week's slate, live scores with a game ticker, alerts for the players you follow, top performers and the NFL Draft countdown."),
+        ("Games", "/#games", "Every game by week, with scores, kick-off times, spreads and Fumbull's pick. Opens on the current week."),
+        ("Game centre", "/#games", "Box score, win probability chart, game flow, drive chart, biggest plays, a play-by-play replay field you can step through, and the full play by play."),
+        ("Matchup previews", "/#games", "For upcoming games: head-to-head history, both teams' form, key players and the pick."),
+        ("Weekly recaps", "/recap/", "A write-up of every week with the best performances and a share image."),
+        ("Playoff picture and simulator", "/#playoffs", "Current seeds, each team's playoff odds from 5,000 simulated seasons, and what each team needs."),
+        ("Brackets", "/#bracket", "The NFL playoff bracket and the College Football Playoff bracket."),
+    ]),
+    ("Players", [
+        ("Player pages", "/#players", "Season stats, game log, every stat, splits, usage and efficiency trends, percentiles, career arc, injury history, similar players, college stats, draft and combine, market value and value history."),
+        ("Players list", "/#players", "Season fantasy rankings for every position, filterable by team, division and position."),
+        ("Compare players", "/#compare", "Two players side by side, with a share card."),
+        ("Trends", "/#trends", "Who's up and down against their career average or last season."),
+        ("Rookie tracker", "/#rookies", "This year's rookies, ranked against past rookies at the same point of the season."),
+        ("Rookie class comparisons", "/#rookieclasses", "Every rookie class since 1999 ranked by its best players through the same week."),
+        ("Age curves", "/#agecurves", "When each position peaks and fades, with current players drawn over the curve."),
+        ("Records and milestones", "/#milestones", "Who's about to reach a round-number career or season mark, and who's chasing a record."),
+        ("Awards race", "/#awards", "Odds for MVP, Offensive and Defensive Player of the Year and both Rookie of the Year awards."),
+        ("Daily trivia", "/#trivia", "Guess the player from their stat line, a new puzzle every day, with a share card."),
+    ]),
+    ("Teams", [
+        ("Team pages", "/#teams", "Record, schedule, efficiency by week, pass-or-run tendencies, roster leaders, injuries and their impact, defense and offseason needs."),
+        ("Team season pages", "/#teams", "Any team's season since 1999: results, leaders and standings."),
+        ("Head-to-head", "/#h2h", "Every meeting between two franchises since 1999."),
+        ("Play-calling tendencies", "/#tendencies", "Pass rate by down, distance and score, pass rate over expected, fourth-down decisions."),
+        ("Defense deep dive", "/#defense", "Pass rush, coverage, where passes beat each defense, run defense and situations."),
+        ("Offseason needs", "/#needs", "Every team's position groups ranked 1 to 32, with ageing starters flagged."),
+        ("Strength of schedule", "/#sos", "Next season's opponents and how hard they are, overall and for each fantasy position."),
+        ("Team value over time", "/#teamvalue", "Each team's total dynasty value since 2019, against the league average."),
+    ]),
+    ("Stats and history", [
+        ("Stats leaderboards", "/#stats", "About 150 stats, including advanced ones like EPA and CPOE, with filters, name search and saved views."),
+        ("Weather and venue splits", "/#weather", "How players do in domes, outdoors, on grass or turf, in cold, heat, wind, rain and snow."),
+        ("Game finder", "/#finder", "Search every player game since 1999 by stats, opponent, weather and more."),
+        ("History", "/#history", "Every season since 1999: standings, leaders, playoff results, week by week scores and career pages."),
+        ("On this day", "/", "The best games and performances on today's date in past seasons, on the home page."),
+        ("Stat glossary", "/glossary/", "Plain-English definitions for every stat. Look for the ? next to a stat name."),
+    ]),
+    ("Fantasy", [
+        ("Fantasy hub", "/#fantasy", "Start or sit, waiver risers, injuries, matchups, the rest-of-season schedule and a trade calculator, in PPR, half PPR, standard or your own scoring."),
+        ("Sleeper league sync", "/#fantasy", "Link your Sleeper league to see your roster, free agents and lineup impact."),
+        ("Live league scoreboard", "/#scoreboard", "Your Sleeper matchup with live points during games."),
+        ("Trade calculator", "/#trade", "Weigh a trade with market values and projections, plus players or picks to even it out."),
+        ("Waiver value tracker", "/#movers", "Whose market value is climbing fastest."),
+        ("Weekly consistency", "/#consistency", "Each player's weekly range, floor, ceiling, boom and bust rates."),
+        ("Bye week planner", "/#byes", "Which weeks your lineup comes up short."),
+        ("Playoff planner", "/#planner", "Your players' schedules for the fantasy playoff weeks."),
+        ("Custom scoring", "/#scoring", "Set your league's exact scoring; every fantasy number follows it."),
+        ("Redraft or dynasty, superflex", "/#fantasy", "Switch the fantasy tools between redraft and dynasty values, and turn on superflex."),
+    ]),
+    ("Dynasty and draft", [
+        ("Dynasty and keeper tools", "/#dynasty", "Trade value chart, young risers and fallers, dynasty trade calculator, incoming rookies, devy watch list, keeper calculator and your dynasty league."),
+        ("Value vs production", "/#valueprod", "Who's pricey or cheap for their scoring."),
+        ("Compare value history", "/#valcompare", "Up to three players' dynasty value over time on one chart."),
+        ("Draft kit", "/#draft", "Next season's rankings with tiers, a cheat sheet and a mock draft."),
+        ("Incoming rookies and prospect pages", "/#dynasty", "A college big board, rookie mock draft and a page for every prospect with NFL comparisons."),
+        ("NFL Draft tracker", "/#nfldraft", "Every pick live during the draft."),
+        ("Draft pick hit rates", "/#drafthits", "How often each round finds a fantasy starter, by position."),
+    ]),
+    ("Picks", [
+        ("Game picks", "/#picks", "A pick and win chance for every game from a simple, public rating model, with its full track record."),
+    ]),
+    ("College football", [
+        ("College section", "/#college", "Scores (live during games), leaders, standings, team and player pages, and the College Football Playoff bracket."),
+    ]),
+    ("Your settings and alerts", [
+        ("Follow players", "/", "Follow players to get alerts on the home page."),
+        ("Phone alerts", "/", "Optional push alerts for injury news and big games for the players you follow."),
+        ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
+        ("Light and dark mode", "/", "The half-moon button in the header."),
+        ("Search and keyboard shortcuts", "/", "Search players, teams, stats and pages from the header (or press /). Press ? for all shortcuts."),
+        ("Share cards", "/#compare", "Share images for players, comparisons, trivia and weekly recaps."),
+    ]),
+]
+
+# (section, [(chart or number, where it appears, source, how it's worked out)])
+METHODS = [
+    ("Where the data comes from", [
+        ("NFL stats and play by play", "Almost every NFL page", "nflverse open data, downloaded each morning (and every few minutes on game days).",
+         "Player and team stats, rosters, snap counts, injury reports, schedules and betting lines, and play by play with expected points (EPA), win probability and completion probability already calculated by nflverse's open models."),
+        ("Live scores and box scores", "Home ticker, game centre during games", "BALLDONTLIE, polled by Fumbull's server every 15 seconds during games.", "Shown as they arrive; replaced by nflverse numbers once those update."),
+        ("College football", "College section, prospect pages, incoming rookies", "CollegeFootballData.com, fetched by Fumbull's server a few times a week (every 2 minutes during games for scores).", ""),
+        ("Market values", "Trade calculators, dynasty tools, value charts", "Dynasty Dealer, fetched once a day. Values are Dynasty Dealer's own 0 to 10,000 numbers, from real fantasy trades.", "Fumbull saves each day's values in its own database, so history builds up over time."),
+        ("Estimated value history", "Value history charts before December 18, 2026", "DynastyProcess weekly dynasty values since 2019 (GPL-3.0).",
+         "Converted to Dynasty Dealer's scale by rank: on the first day both were available, both lists were sorted and each DynastyProcess value maps to the Dynasty Dealer value at the same rank (straight lines between). Each player's estimate is then eased over the final year so it meets their first Dynasty Dealer value without a jump."),
+        ("Sleeper leagues", "League sync, scoreboard", "Sleeper's public API, called by your browser.", "Fumbull only reads; it never changes anything in your league."),
+    ]),
+    ("Fantasy points and projections", [
+        ("Fantasy points", "Everywhere", "nflverse stats.",
+         "Standard: 1 point per 25 passing yards, 4 per passing TD, -2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, -2 per fumble lost. Half PPR adds 0.5 per catch, PPR adds 1. Custom scoring uses your own rules."),
+        ("Weekly projection", "Fantasy hub, start or sit, player pages", "This season's games.",
+         "Base = half the average of the last 4 games + half the season average. Multiplied by the opponent's matchup factor: points that defense allows to the position, divided by the league average (kept between 0.85 and 1.15). A player listed out projects to 0."),
+        ("Start or sit", "Fantasy hub", "Weekly projection.", "The higher projection wins; within 1.5 points it's called close."),
+        ("Waiver risers", "Fantasy hub", "This season's games.",
+         "Score = change in points (last 2 games vs before) + snap share change / 8 + target share change x 40 + last-2 average / 3. Only players outside the usual starters (or free agents in your linked league)."),
+        ("Weekly consistency", "#consistency", "This season's games (6+).", "Floor and ceiling are the 20th and 80th percentile weekly scores. Boom: 24+ points for QBs, 20+ for RBs and WRs, 15+ for TEs. Bust: under 12, 8 and 6."),
+        ("Draft kit rankings", "#draft", "This season and last season.", "Projected points for next season with a simple age curve. Overall order is value over replacement: projection minus the projection of the last starter at the position. Tiers break at big gaps."),
+    ]),
+    ("Market value charts", [
+        ("Trade calculator", "Fantasy hub, dynasty tools", "Dynasty Dealer values.",
+         "Each side's total = sum of value^1.5, so one star counts for more than several lesser players adding up to the same raw value. \"Even it out\" lists players and picks worth up to the gap, closest first."),
+        ("Value vs production", "#valueprod", "Dynasty Dealer values; this season's points per game (4+ games, value 500+).",
+         "A straight best-fit line (least squares) of value on points per game for the position. \"Pricey\" and \"cheap\" are players more than one standard deviation above or below the line."),
+        ("Team value over time", "#teamvalue", "Dynasty Dealer daily; DynastyProcess weekly before December 18, 2026.",
+         "A team's total = the values of its QBs, RBs, WRs and TEs on that day (players counted with the team they were on). The chart shows it as a share of the league average, so 120% is 20% above average; this keeps years comparable as the source lists change size."),
+        ("Waiver value tracker", "#movers", "Dynasty Dealer daily history.", "Change in a player's value over the last 7 days (or since values started)."),
+    ]),
+    ("Player charts", [
+        ("Usage trends", "Player pages", "nflverse snap counts and play by play.", "Snap share = offensive snaps played / team snaps. Target share = targets / team targets. Air-yard share = air yards on targets / team air yards."),
+        ("EPA and CPOE", "Player and team pages, stats", "nflverse play by play.", "EPA (expected points added) = expected points after the play minus before it, from nflverse's model. CPOE = completion % minus the expected completion % for those throws."),
+        ("Percentiles", "Player pages", "This season's stats.", "Where the player ranks among players at the same position with enough volume (100 = best)."),
+        ("Career arc and age curves", "Player pages, #agecurves", "Seasons since 1999 (6+ games), with ages on September 1.",
+         "The curve's shape comes from players who played at back-to-back ages: the average change in points per game from one age to the next (weighted by games), chained together. It's then set to a typical starter's level. The peak is the age where the chain is highest. Each player's line is their own points per game by age."),
+        ("Plays like", "Player pages", "Seasons since 1999.", "Each season becomes a profile of per-game usage and efficiency plus age, standardised within the position (z-scores); the five closest seasons by distance are shown, with how those players did the next year."),
+        ("Season by season and trends", "Player pages, #trends", "Career history.", "Points per game each season. Trends compare this season with the career average before it or with last season."),
+        ("Records and milestones", "#milestones", "Career history plus this season.", "Pace = this season's per-game average (career average with fewer than 3 games), projected over the games left."),
+        ("Awards race", "#awards", "This season's play by play and records.",
+         "MVP score = total EPA x (0.5 + team win %), with non-quarterbacks at 0.55. Other awards use similar production scores. Scores of the top 12 are turned into odds that add up to 100% (a softmax on standardised scores), which get more decisive as the season goes on."),
+    ]),
+    ("Team and game charts", [
+        ("Picks and win chance", "#picks, game pages", "Game results since last season.",
+         "Every team has a rating in points. Predicted home margin = home rating - away rating + 1.5. After each game both ratings move 10% of the way toward the actual margin; ratings carry over a season pulled a third of the way back to average. Win chance assumes a normal spread of about 13.5 points. Past weeks are a backtest using only results known before each game; future picks are locked once made."),
+        ("Playoff odds", "#playoffs", "Standings and the pick model.", "5,000 simulated rest-of-seasons using the pick model's win chances, then seeding with simplified tiebreakers."),
+        ("Win probability and game flow", "Game pages", "nflverse play by play.", "Win probability after every play, from nflverse's model. Game flow is the score margin over time."),
+        ("Efficiency by week, pass or run", "Team pages", "nflverse play by play.", "Offense and defense EPA per play each week. Pass rate over expected = actual pass rate minus nflverse's expected pass rate for the situations faced."),
+        ("Tendencies", "#tendencies", "nflverse play by play.", "Pass rate by down, distance and score; neutral situations are 1st-3rd down, 20%-80% win probability, outside the last two minutes of a half. League average shown alongside."),
+        ("Defense deep dive", "#defense", "nflverse play by play.", "Sack rate, QB hit rate, completion %, yards and EPA per attempt, CPOE allowed, explosive plays, targets by receiver position and pass location, and run defense by direction."),
+        ("Offseason needs", "#needs", "nflverse play by play.", "Each metric becomes a z-score across the 32 teams (higher is better); a position group's score is the average of its metrics, ranked 1 to 32."),
+        ("Strength of schedule", "#sos", "Next season's opponents (formula until the schedule is out); this season's results.", "Opponents' combined win %, average point differential, and fantasy points they allow per game to each position."),
+        ("Injury impact", "Team pages, fantasy hub", "Injury reports and this season's usage.", "Shows what share of the team's targets, carries or snaps the injured players had, and who gained when they missed games."),
+        ("Weather and venue splits", "#weather", "nflverse play by play weather text and stadium data.", "Cold is 40 F or colder outdoors, hot 80 F or warmer, windy 15 mph or more; rain and snow from the weather report."),
+    ]),
+    ("History and draft charts", [
+        ("Draft pick hit rates", "#drafthits", "nflverse draft picks (year, round, pick, position) and season stats since 1999.",
+         "A hit is a top-12 QB or TE, top-24 RB or top-36 WR season in PPR within a player's first four seasons. Hit rate = hits / picks, for draft classes that have played four seasons."),
+        ("Rookie class comparisons", "#rookieclasses", "Rookie seasons since 1999.", "Combined PPR points of each class's top rookies (top 10 overall, or top 5 RBs or WRs, top 3 QBs or TEs) through the same week."),
+        ("Rookie tracker", "#rookies", "Rookie seasons since 1999.", "Each rookie's running total compared with past rookies at the same position at the same week."),
+    ]),
+]
+
+
+def toc(sections):
+    return "".join(f'<a href="#{slug(s)}">{e(s)}</a>' for s, _ in sections)
+
+
+def slug(s):
+    return "".join(c if c.isalnum() else "-" for c in s.lower()).strip("-").replace("--", "-")
+
+
+def features_body():
+    cards = "".join(
+        f'<section class="gl-group" id="{slug(s)}"><div class="card"><h2>{e(s)}</h2><dl class="ft-list">'
+        + "".join(f'<dt><a href="{e(u)}">{e(n)}</a></dt><dd>{e(d)}</dd>' for n, u, d in items)
+        + "</dl></div></section>" for s, items in FEATURES)
+    n = sum(len(i) for _, i in FEATURES)
+    return f"""<section class="hero ink"><div class="wrap"><h1>Everything on Fumbull</h1><p>All {n} features in one place, grouped by what you're looking for. Everything is free. For how the numbers are worked out, see <a href="/how-it-works/">How the charts work</a>.</p></div></section>
+<section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="Sections">{toc(FEATURES)}</nav><div class="gd-stack">{cards}</div></div></section>"""
+
+
+def methods_body():
+    cards = "".join(
+        f'<section class="gl-group" id="{slug(s)}"><div class="card"><h2>{e(s)}</h2>'
+        + "".join(f'<div class="mt-item"><h3>{e(n)}</h3><p class="small mute">{e(where)}</p><p><b>Data:</b> {e(src)}</p>{f"<p><b>How:</b> {e(how)}</p>" if how else ""}</div>' for n, where, src, how in items)
+        + "</div></section>" for s, items in METHODS)
+    return f"""<section class="hero ink"><div class="wrap"><h1>How the charts work</h1><p>Every chart and number on Fumbull, where its data comes from, and the formula behind it. The formulas are deliberately simple so you can check them. Stat terms are explained in the <a href="/glossary/">stat glossary</a>; data sources are thanked on the <a href="/credits/">credits page</a>.</p></div></section>
+<section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="Sections">{toc(METHODS)}</nav><div class="gd-stack">{cards}
+<p class="note">Spotted a number that looks wrong, or a chart that isn't explained here? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""

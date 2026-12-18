@@ -115,5 +115,7 @@ F.search.push(q => [
   ...(/draft|hit rate|bust/.test(q) ? [{ href: '#drafthits', l: 'Draft pick hit rates', s: 'How often each round finds a starter' }] : []),
   ...(/consisten|boom|bust|floor|ceiling/.test(q) ? [{ href: '#consistency', l: 'Weekly consistency', s: 'Boom and bust spread this season' }] : []),
   ...(/rookie|class/.test(q) ? [{ href: '#rookieclasses', l: 'Rookie class comparisons', s: 'This class against every class since 1999' }] : []),
+  ...(/feature|everything|sitemap|help|what can/.test(q) ? [{ href: '/features/', l: 'All features', s: 'Everything on Fumbull in one place' }] : []),
+  ...(/how|formula|method|calculat|source|work/.test(q) ? [{ href: '/how-it-works/', l: 'How the charts work', s: 'Where every number comes from, and the formulas' }] : []),
 ]);
 }
