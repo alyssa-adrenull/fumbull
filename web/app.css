@@ -929,3 +929,7 @@ table.trd td:last-child{padding-right:0}
 /* Emoji at the start of a button: its own item so the label sits optically centred (emoji fonts carry extra left bearing) */
 .btn .bi{margin-left:-3px;line-height:1}
 .fmode-sf:focus-visible+.sv-tip{opacity:1;visibility:visible}.hero .fmode .sv-tip{background:#fff;color:#16181D;width:280px}
+/* Multi-series chart tooltip: the date, then one row per series with its legend swatch */
+.tiprow{display:flex;align-items:center;gap:6px;white-space:nowrap}.tiprow i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.tiprow i.s0{background:var(--c0)}.tiprow i.s1{background:var(--c1)}.tiprow i.s2{background:var(--c2)}.tiprow b{margin-left:auto;padding-left:12px}
+.tip{--c0:#2FA7BC;--c1:#CF8A22;--c2:#A27FD9}
