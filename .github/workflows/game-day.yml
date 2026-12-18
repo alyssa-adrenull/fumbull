@@ -43,12 +43,13 @@ jobs:
           bash scripts/fetch_data.sh 2026
           python3 scripts/build_data.py 2026
           python3 scripts/check_data.py --prev /tmp/prev-data
+          python3 scripts/build_shell.py
       - name: Commit
         if: steps.changed.outputs.run == 'yes'
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data
+          git add web/data web/index.html
           if git diff --cached --quiet; then echo "No data changes."; else
             git commit -m "Game-day scores ($(date -u +%Y-%m-%dT%H:%MZ))"
             git pull --rebase origin main && git push

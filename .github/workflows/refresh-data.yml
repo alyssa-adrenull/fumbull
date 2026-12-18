@@ -69,7 +69,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data web/player web/team web/players web/teams web/recap web/glossary web/sitemap.xml
+          git add web/index.html web/data web/player web/team web/players web/teams web/recap web/glossary web/sitemap.xml web/stats web/fantasy web/standings web/scores web/picks web/history
           if git diff --cached --quiet; then
             echo "No data changes."
           else
