@@ -12,6 +12,9 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) a
   .observe(document.documentElement, { childList: true, subtree: true });
 applyDataStyles(document.documentElement);
 const $ = s => document.querySelector(s);
+// index.html arrives with the home page's top banner already drawn (scripts/build_shell.py), so something real shows while
+// the data loads. Another page doesn't want it, so drop it right away there.
+if (!/^#?(home)?(\?|$)/.test(location.hash)) document.querySelector('#view > .hero')?.remove();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
 const sgn = (n, d = 2) => (n > 0 ? '+' : '') + n.toFixed(d);
@@ -1760,7 +1763,7 @@ function route(keepScroll) {
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
   if (h === 'trends' && !TR) waits.push(trLoad());
   if (waits.length) {
-    $('#view').innerHTML = loadingHTML('Loading…');
+    if (!$('#view > .hero[data-shell]')) $('#view').innerHTML = loadingHTML('Loading…'); // keep the pre-drawn home banner up while it waits
     Promise.all(waits).then(() => route(keepScroll)).catch(loadFail);
     return;
   }
@@ -1774,11 +1777,19 @@ function route(keepScroll) {
   else if (h === 'trade') { ui.ftab = 'trade'; html = fantasyView(); nav = 'fantasy'; }
   else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, trends: trendsView, support: supportView, compare: compareView }[h] || notFound)();
   const y = scrollY;
-  $('#view').innerHTML = html;
+  // First home render: keep the pre-drawn banner (build_shell.py) when it already says the same thing, so the
+  // browser doesn't paint it twice, and add the rest of the page under it.
+  const view = $('#view'), shell = view.querySelector(':scope > .hero[data-shell]');
+  if (shell) {
+    shell.removeAttribute('data-shell');
+    const t = document.createElement('template'), flat = s => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+    t.innerHTML = html;
+    const fresh = t.content.firstElementChild;
+    if (fresh?.matches('.hero') && flat(fresh.innerHTML) === flat(shell.innerHTML)) { fresh.remove(); [...view.children].forEach(c => c !== shell && c.remove()); shell.after(t.content); }
+    else view.innerHTML = html;
+  } else view.innerHTML = html;
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === nav; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; } // keep the current page's tab centred when the nav scrolls on phones
-  const navOn = $('.nav a.on'), navEl = $('.nav'); // keep the current page visible in the scrolling mobile nav
-  if (navOn && navEl.scrollWidth > navEl.clientWidth) navEl.scrollTo({ left: navOn.offsetLeft - navEl.clientWidth / 2 + navOn.offsetWidth / 2 });
+  requestAnimationFrame(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; }); // keep the current page's tab centred when the nav scrolls on phones (next frame, so it doesn't force a layout mid-render)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);

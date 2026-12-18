@@ -11,12 +11,18 @@ fumbull.com {
 	header @data Cache-Control "public, max-age=600"
 	# Pages, scripts and styles: browsers check for a newer copy on every visit (a quick "not modified"
 	# answer when nothing changed), so after an update nobody runs a new app.js with an old add-on script.
-	@code not path /data/* *.png *.ico *.ttf
+	@code not path /data/* *.png *.ico *.ttf *.webp *.woff2
 	header @code Cache-Control "no-cache"
+	# Images and fonts rarely change, so browsers keep them (PageSpeed flags short cache times). The fonts in
+	# /fonts/ never change under the same name; the logo and icons are kept for 30 days.
+	@fonts path /fonts/*
+	header @fonts Cache-Control "public, max-age=31536000, immutable"
+	@img path *.png *.ico *.webp
+	header @img Cache-Control "public, max-age=2592000"
 
 	# Security headers. Everything is denied by default (default-src 'none') and each kind of file is
 	# allowed back one by one. The page may only run Fumbull's own scripts (plus the one-line theme
-	# script in every page, allowed by its hash), load Fumbull's own styles and Google Fonts (no inline
+	# script in every page, allowed by its hash), load Fumbull's own styles and fonts (no inline
 	# style attributes: templates write data-s, which app.js applies), talk to Fumbull and Sleeper, and
 	# can't be framed by other sites (it can frame its own embed cards, for the #embed preview).
 	# If the theme script in the pages ever changes, its sha256 hash below must change with it
@@ -29,7 +35,7 @@ fumbull.com {
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'sha256-u3tG45fiG4LpY+tHryKB6t39YTCXyfHR41mPsVKDeQw='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.sleeper.app; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'sha256-u3tG45fiG4LpY+tHryKB6t39YTCXyfHR41mPsVKDeQw='; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.sleeper.app; worker-src 'self'; manifest-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 	}
 
 	# Embed cards (web/embed/) are made to be shown inside other sites, so only they may be framed by
@@ -41,7 +47,7 @@ fumbull.com {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors *"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors *"
 	}
 }
 
