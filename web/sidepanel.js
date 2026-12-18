@@ -24,6 +24,12 @@ function wrap(c) {
   kids.slice(h, i).forEach(k => side.appendChild(k));
   nest.slice(0, j).forEach(k => side.appendChild(k));
   [...kids.slice(0, h), ...kids.slice(i)].forEach(k => main.appendChild(k));
+  // a filter block that opens a plain block inside the page's stack (Start or sit's position chips) moves too
+  if (!j) for (const d of main.querySelectorAll(':scope > .stack > div:not([class])')) {
+    const ks = [...d.children]; let m = 0;
+    while (m < ks.length - 1 && isFilt(ks[m])) m++;
+    if (m) { ks.slice(0, m).forEach(k => side.appendChild(k)); break; }
+  }
   lay.append(side, main);
   const q = side.querySelector('.tfsearch'); if (q) side.firstChild.after(q); // the name search goes first
   dropify(side);
