@@ -97,7 +97,7 @@ const assetByLabel = v => F.mvAssets().find(a => (a.pick ? a.name : `${a.name} (
 function tradeTab() {
   const side = k => { const rows = S[k].map(assetOf).filter(Boolean), raw = rows.reduce((a, r) => a + r.v, 0), adj = rows.reduce((a, r) => a + eff(r.v), 0);
     return { raw, adj, rows, html: `<div class="card"><h2>${k === 'a' ? 'You give' : 'You get'}</h2><label class="tfsearch"><span class="vh">Add a player or pick</span><input list="dyn-al" id="dyn-add-${k}" placeholder="Add a player or pick" autocomplete="off"></label>
-      ${rows.length ? `<ul class="mt-list">${rows.map(r => `<li>${F.mvLink(r)} <span class="mute small">${r.pick ? 'Pick' : `${r.pos}${r.team ? ' · ' + esc(r.team) : ''}${r.age ? ' · age ' + r.age : ''}`}</span> <b class="fr">${F.f1(r.v)}${!r.pick && F.mvRed(r.k) != null ? ` <span class="mute small">redraft ${F.f1(F.mvRed(r.k))}</span>` : ''}</b> <button class="link" data-dynrm="${k}|${esc(r.k)}" aria-label="Remove ${esc(r.name)}">✕</button></li>`).join('')}</ul>` : '<p class="mute">Nothing added yet.</p>'}
+      ${rows.length ? `<ul class="mt-list">${rows.map(r => `<li>${F.mvLink(r)} <span class="mute small">${r.pick ? 'Pick' : `${r.pos}${r.team ? ' · ' + esc(r.team) : ''}${r.age ? ' · age ' + r.age : ''}`}</span> <b class="fr">${F.f1(r.v)}</b> <button class="link" data-dynrm="${k}|${esc(r.k)}" aria-label="Remove ${esc(r.name)}">✕</button></li>`).join('')}</ul>` : '<p class="mute">Nothing added yet.</p>'}
       <p><b>Trade value ${F.f1(adj)}</b> <span class="mute small">(face value ${F.f1(raw)})</span></p></div>` }; };
   const A = side('a'), B = side('b'), both = A.rows.length && B.rows.length;
   const d = B.adj - A.adj, pct = d / Math.max(1, Math.max(A.adj, B.adj)) * 100;
