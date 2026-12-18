@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!X) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
   const r = X.teams?.find(t => t.id === tm.id); if (!r) return '';
-  return `<div class="card"><div class="head"><h2>${X.season} schedule strength</h2><a class="more" href="#sos-${esc(tm.id)}">Every opponent →</a></div><div class="tdsplits">
+  return `<div class="card"><div class="head"><h2>${X.season} schedule strength</h2><a class="more" href="#sos-${esc(tm.id)}">Every opponent</a></div><div class="tdsplits">
     <div class="tdsplit"><span>Overall</span><b>${F.ord(r.rk.pct)} easiest</b><small class="mute">Opponents ${rec(r)}</small></div>
     ${POS.slice(0, 4).map(([p, l]) => `<div class="tdsplit"><span>For ${l}s</span><b>${F.ord(r.rk[p])}</b><small class="mute">${F.f1(r.fp[p])} pts allowed</small></div>`).join('')}</div></div>`;
 }];

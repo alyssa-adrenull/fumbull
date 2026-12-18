@@ -32,7 +32,7 @@ const chip = x => `<span class="pill ${x.why === 'age' ? 'q' : x.r >= 25 ? 'out'
 function leagueView() {
   const ids = Object.keys(N.teams).sort((a, b) => name(a).localeCompare(name(b)));
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Offseason team needs</h1><p>Where every team was weakest in ${N.season}, from the play-by-play: each position group ranked 1 to 32 (1 is best). Groups ranked 21st or worse are listed as needs, and so are starters at an age when players usually decline. Click a team for the details.</p>
-    <p class="mt pl-links"><a class="btn" href="#draft">📋 ${N.season + 1} draft kit →</a> <a class="btn" href="#defense">🛡️ Defense deep dive →</a></p></div></section>
+    <p class="mt pl-links"><a class="btn" href="#draft">📋 ${N.season + 1} draft kit</a> <a class="btn" href="#defense">🛡️ Defense deep dive</a></p></div></section>
   <section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Every team</h2>
     <table class="tdt nd-t"><thead><tr><th class="l stk">Team</th><th class="l">Biggest needs</th>${N.units.map(u => `<th title="${esc(u.m.map(m => m[1]).join(', '))}">${esc(u.l)}</th>`).join('')}</tr></thead><tbody>
     ${ids.map(id => { const t = N.teams[id], ns = needsOf(id);
@@ -53,7 +53,7 @@ function teamView(id) {
   const ns = needsOf(id), all = N.units.map(u => ({ u, r: t.u[u.id][0] })).sort((a, b) => b.r - a.r);
   const lineTxt = ns.length ? `Biggest needs: ${ns.map(x => x.u.l.toLowerCase() + (x.why === 'age' ? ` (starter is ${x.old[2]})` : ` (${ord(x.r)})`)).join(', ')}.` : 'No group ranked 21st or worse and no ageing starters: no glaring holes on paper.';
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#needs">← All teams' needs</a><h1>${esc(name(id))}: offseason needs</h1><p>${esc(lineTxt)}</p>
-    <p class="mt pl-links"><a class="btn" href="#t-${esc(id)}">Team page →</a> <a class="btn" href="#defense-${esc(id)}">🛡️ Defense deep dive →</a></p></div></section>
+    <p class="mt pl-links"><a class="btn" href="#t-${esc(id)}">Team page</a> <a class="btn" href="#defense-${esc(id)}">🛡️ Defense deep dive</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="grid2 nd-grid">${all.map(x => unitCard(id, x)).join('')}</div>
     <p class="note">Weakest group first. Ranks are 1 to 32 (1 = best), from ${N.season} play-by-play, regular season and playoffs. Green numbers beat the league average, red ones trail it. Stats only: contracts, free agency and injuries aren't counted.</p></div></section>`;
 }
@@ -65,7 +65,7 @@ F.slots.team = [...(F.slots.team || []), tm => {
   if (!N) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
   if (!N.teams[tm.id]) return '';
   const ns = needsOf(tm.id);
-  return `<div class="card"><div class="head"><h2>Offseason needs</h2><a class="more" href="#needs-${esc(tm.id)}">All position groups →</a></div>
+  return `<div class="card"><div class="head"><h2>Offseason needs</h2><a class="more" href="#needs-${esc(tm.id)}">All position groups</a></div>
     ${ns.length ? `<p>${ns.map(chip).join(' ')}</p><p class="small mute">${ns.map(x => x.why === 'age' ? `${esc(x.u.l)}: starter ${esc(x.old[1])} is ${x.old[2]}` : `${esc(x.u.l)}: ${ord(x.r)} of 32`).join(' · ')}</p>` : '<p class="mute">No group ranked 21st or worse this season.</p>'}</div>`;
 }];
 F.pages.push({ id: 'needs', match: h => h === 'needs' || h.startsWith('needs-'), nav: 'teams', need: () => N ? null : load(), view });

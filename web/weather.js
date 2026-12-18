@@ -43,7 +43,7 @@ function playerCard(p) {
   const avg = ppg(all, p.pos), yl = p.pos === 'QB' ? 'Pass + rush yds' : p.pos === 'RB' ? 'Scrimmage yds' : 'Rec yds';
   const rows = B.filter(([k]) => s[k]?.[0]).map(([k, l, ic]) => { const a = s[k], small = a[0] < (MIN[k] || 4);
     return `<tr class="${small ? 'mute' : ''}"><td class="l">${ic} ${esc(l)}</td><td>${a[0]}</td><td><b>${F.f1(ppg(a, p.pos))}</b></td><td>${small ? '<span class="small">small sample</span>' : diffTxt(ppg(a, p.pos) - avg)}</td><td>${Math.round(yds(a, p.pos) / a[0])}</td><td>${F.f1(tds(a) / a[0])}</td></tr>`; }).join('');
-  return `<div class="card flush scroll"><div class="head"><h2>Weather and venue</h2><a class="more" href="#weather">Everyone's splits →</a></div>
+  return `<div class="card flush scroll"><div class="head"><h2>Weather and venue</h2><a class="more" href="#weather">Everyone's splits</a></div>
     <table><thead><tr><th class="l">Conditions</th><th>G</th><th>${esc(F.FMT[F.fmt])} per game</th><th>vs his avg</th><th>${yl} per game</th><th>TD per game</th></tr></thead><tbody>
     <tr><td class="l"><b>All games</b></td><td>${all[0]}</td><td><b>${F.f1(avg)}</b></td><td></td><td>${Math.round(yds(all, p.pos) / all[0])}</td><td>${F.f1(tds(all) / all[0])}</td></tr>${rows}</tbody></table>
     <p class="note">Every game since 1999, playoffs included, with this season. Rain and snow come from game-day weather reports from 2001 on; temperature and wind are at kickoff. Under ${4} games (3 for rain, 2 for snow) is marked as a small sample.</p></div>`;

@@ -163,7 +163,7 @@ function home() {
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${slot('home')}
-    <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks →</a></div>
+    <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${follow.size ? alertsCard() : ''}
@@ -183,7 +183,7 @@ function playersView() {
     .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p><p class="mt pl-links"><a class="btn" href="#trends">Trends: who's up and down vs past seasons →</a> <a class="btn on" href="#trivia">🏈 Daily trivia: guess the player →</a> <a class="btn" href="#milestones">🏆 Records and milestones →</a> <a class="btn" href="#rookies">🌱 Rookie tracker →</a> <a class="btn" href="#awards">🏅 Awards race →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker and team defense (D/ST). Click a name for weekly splits, usage, efficiency and every stat.</p><p class="mt pl-links"><a class="btn" href="#trends">Trends: who's up and down vs past seasons</a> <a class="btn on" href="#trivia">🏈 Daily trivia: guess the player</a> <a class="btn" href="#milestones">🏆 Records and milestones</a> <a class="btn" href="#rookies">🌱 Rookie tracker</a> <a class="btn" href="#awards">🏅 Awards race</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
@@ -326,9 +326,9 @@ function effCard(p, s) {
 function teamsView() {
   // The team filter narrows the standings to a conference or division; a picked team shows its division, highlighted.
   const divs = [...new Set(D.teams.map(t => t.conf + ' ' + t.div))].filter(d => !tfOn() || (TF.team ? D.T[TF.team].conf + ' ' + D.T[TF.team].div === d : D.teams.some(t => t.conf + ' ' + t.div === d && tfOk(t.id))));
-  return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its dashboard.</p><p class="mt pl-links"><a class="btn" href="#playoffs">📈 Playoff odds and simulator →</a> <a class="btn" href="#h2h">⚔️ Head-to-head history →</a> <a class="btn" href="#tendencies">📋 Play-calling tendencies →</a> <a class="btn" href="#defense">🛡️ Defense deep dive →</a> <a class="btn" href="#needs">🧩 Offseason needs →</a> <a class="btn" href="#sos">🗓️ Next season's schedule strength →</a></p>
+  return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its dashboard.</p><p class="mt pl-links"><a class="btn" href="#playoffs">📈 Playoff odds and simulator</a> <a class="btn" href="#h2h">⚔️ Head-to-head history</a> <a class="btn" href="#tendencies">📋 Play-calling tendencies</a> <a class="btn" href="#defense">🛡️ Defense deep dive</a> <a class="btn" href="#needs">🧩 Offseason needs</a> <a class="btn" href="#sos">🗓️ Next season's schedule strength</a></p>
     <div class="card chart-card"><svg class="scatter" id="scatter" role="group" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
-  <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2></div>${tfPicker()}${TF.team ? `<p class="mt0"><a class="btn" href="#t-${esc(TF.team)}">Open the ${esc(D.T[TF.team].name)} page →</a></p>` : ''}<div class="grid4">${divs.map(d => {
+  <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2></div>${tfPicker()}${TF.team ? `<p class="mt0"><a class="btn" href="#t-${esc(TF.team)}">Open the ${esc(D.T[TF.team].name)} page</a></p>` : ''}<div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
     return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th><th>Off EPA</th></tr></thead><tbody>${ts.map(t => `<tr class="${TF.team === t.id ? 'me' : ''}"><td><a href="#t-${esc(t.id)}" title="${esc(t.name)}">${esc(nick(t.name))}</a></td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td><td>${sgn(t.offEpa)}</td></tr>`).join('')}</tbody></table></div>`;
   }).join('')}</div></div></section>
@@ -562,7 +562,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade calculator, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#movers">📈 Waiver value tracker →</a> <a class="btn" href="#byes">🗓️ Bye week planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade calculator, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard</a> <a class="btn" href="#planner">🏆 Playoff planner</a> <a class="btn" href="#movers">📈 Waiver value tracker</a> <a class="btn" href="#byes">🗓️ Bye week planner</a> <a class="btn" href="#players">📊 Season rankings</a> <a class="btn" href="#scoring">⚙️ Custom league scoring</a> <a class="btn" href="#weather">🌧️ Weather and venue splits</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -715,7 +715,7 @@ function statsView() {
     head = `<th>#</th><th class="l stk">Team</th><th>G</th>`;
     body = (sq ? hits : rows).map(r => `<tr${sq ? ' class="hl"' : ''}><td>${r.rank}</td><td class="l stk"><a href="#t-${esc(r.t.id)}">${esc(r.t.name)}</a></td><td>${r.t.gp}</td>${stats.map(s => `<td class="${s === sortS ? 'srt' : ''}">${s.a === 'avg' || s.a === 'w' || s.a === 'max' ? '–' : esc(showStat(ui.spg && !isRate(s) ? { ...s, d: 1 } : s, r.val(s)))}</td>`).join('')}</tr>`).join('');
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Stats</h1><p>Every stat the league tracks for players and teams: passing, rushing, receiving, snaps, defense, fumbles, returns, kicking, punting and fantasy. Click any column to rank by it.</p><p class="mt pl-links"><a class="btn" href="#finder">🔎 Game finder since 1999 →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Stats</h1><p>Every stat the league tracks for players and teams: passing, rushing, receiving, snaps, defense, fumbles, returns, kicking, punting and fantasy. Click any column to rank by it.</p><p class="mt pl-links"><a class="btn" href="#finder">🔎 Game finder since 1999</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       ${seg('smode', [['players', 'Players'], ['team', 'Team offense'], ['allowed', 'Team allowed']], ui.smode, 'Show')}
@@ -1679,10 +1679,10 @@ function seasonsCard(p) {
   const past = trPast(p.id).filter(x => x.g), arc = [...past, trNow(p)];
   if (arc.length < 2) return '';
   const base = trBase(past, 'career'), d = base ? arc[arc.length - 1].ppg - base.ppg : null;
-  return `<div class="card"><div class="head"><h2>Season by season</h2><a class="more" href="#c-${esc(p.id)}">Full career →</a></div>
+  return `<div class="card"><div class="head"><h2>Season by season</h2><a class="more" href="#c-${esc(p.id)}">Full career</a></div>
     ${lineChart({ aria: `${p.name} ${FMT[fmt]} points per game by season`, xName: 'Season', x: arc.map(s => "'" + String(s.season).slice(2)), tipX: i => `${arc[i].season}${arc[i].now ? ' so far' : ''}, ${arc[i].team}, ${arc[i].g} games`, yMin: 0, fmt: f1,
       series: [{ name: `${FMT[fmt]} points per game`, vals: arc.map(s => s.ppg) }], ref: base ? { v: base.ppg, label: `Career avg ${f1(base.ppg)}` } : null })}
-    <p class="note">${base ? `This season: ${f1(arc[arc.length - 1].ppg)} per game, ${d >= 0 ? `${f1(d)} above` : `${f1(-d)} below`} the career average before it (${f1(base.ppg)} over ${base.g} games). ` : ''}<a href="#trends">See who's trending →</a></p></div>`;
+    <p class="note">${base ? `This season: ${f1(arc[arc.length - 1].ppg)} per game, ${d >= 0 ? `${f1(d)} above` : `${f1(-d)} below`} the career average before it (${f1(base.ppg)} over ${base.g} games). ` : ''}<a href="#trends">See who's trending</a></p></div>`;
 }
 /* ---------- team filter: conference, division, team ----------
    One picker shared by Players, Stats, the fantasy lists and Games. The choice lives in the link

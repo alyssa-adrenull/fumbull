@@ -30,7 +30,7 @@ function recapView(h) {
   <section class="sec"><div class="wrap stack">
     <div class="controls"><div class="weeks" role="group" aria-label="Recap week">${weeks.map(w => `<a href="#recap-${w}" class="${w === n ? 'on' : ''}" ${w === n ? 'aria-current="page"' : ''} title="Week ${w} recap">${w}</a>`).join('')}</div></div>
     ${r.html}
-    <div class="rc-pn">${i > 0 ? `<a class="btn" href="#recap-${weeks[i - 1]}">← Week ${weeks[i - 1]}</a>` : ''}${i < weeks.length - 1 ? `<a class="btn rc-next" href="#recap-${weeks[i + 1]}">Week ${weeks[i + 1]} →</a>` : ''}</div>
+    <div class="rc-pn">${i > 0 ? `<a class="btn" href="#recap-${weeks[i - 1]}">← Week ${weeks[i - 1]}</a>` : ''}${i < weeks.length - 1 ? `<a class="btn rc-next" href="#recap-${weeks[i + 1]}">Week ${weeks[i + 1]}</a>` : ''}</div>
   </div></section>`;
 }
 
@@ -43,7 +43,7 @@ F.pages.push({
 // a pointer to the latest recap on home, and to the week's recap on Games
 const banner = n => {
   const w = R.index?.weeks.find(x => x.week === n);
-  return w ? `<div class="rc-banner"><span><span class="rc-wk">Week ${n} recap</span><br><b>${esc(w.headline)}</b></span><a class="btn" href="#recap-${n}">Read the recap →</a></div>` : '';
+  return w ? `<div class="rc-banner"><span><span class="rc-wk">Week ${n} recap</span><br><b>${esc(w.headline)}</b></span><a class="btn" href="#recap-${n}">Read the recap</a></div>` : '';
 };
 const need = () => { if (!R.index) { loadIndex()?.then(() => F.route(true)).catch(() => {}); return false; } return true; };
 (F.slots.home ||= []).push(() => need() ? banner(latest()) : '');

@@ -36,14 +36,14 @@ document.addEventListener('click', e => {
 (F.slots.player ||= []).push(p => {
   if (!M) { load().then(() => { if (location.hash === '#p-' + p.id) F.route(true); }); return ''; }
   const r = M.items.filter(i => i.id === p.id);
-  return r.length ? `<div class="card flush scroll"><h2>Milestone watch</h2>${table(r, false)}<p class="note"><a href="#milestones">Everyone chasing a milestone →</a></p></div>` : '';
+  return r.length ? `<div class="card flush scroll"><h2>Milestone watch</h2>${table(r, false)}<p class="note"><a href="#milestones">Everyone chasing a milestone</a></p></div>` : '';
 });
 (F.slots.home ||= []).push(() => {
   if (!M) { load().then(() => { if (!location.hash || location.hash === '#home') F.route(true); }); return ''; }
   const wk = M.items.filter(i => i.eta === 'week' && i.kind !== 'record');
   if (!wk.length) return '';
   const top = wk.slice(0, 3).map(i => `${esc(i.name)} (${n0(i.target)} ${i.kind === 'career' ? 'career ' : ''}${i.label})`).join(', ');
-  return `<a class="card tv-home" href="#milestones"><b>Milestone watch</b><span>${wk.length} could fall this week: ${top}${wk.length > 3 ? ' and more' : ''}.</span><span class="tv-go">See all →</span></a>`;
+  return `<a class="card tv-home" href="#milestones"><b>Milestone watch</b><span>${wk.length} could fall this week: ${top}${wk.length > 3 ? ' and more' : ''}.</span><span class="tv-go">See all</span></a>`;
 });
 F.pages.push({ id: 'milestones', match: h => h === 'milestones', nav: 'players', need: () => M ? null : load(), view });
 F.search.push(q => /record|milestone|chase|career high/.test(q) ? [{ href: '#milestones', l: 'Records and milestones', s: 'Who is close to a big number' }] : []);

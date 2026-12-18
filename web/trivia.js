@@ -163,7 +163,7 @@ document.addEventListener('click', e => {
 });
 
 // A small card on the home page while today's puzzle is unplayed.
-(F.slots.home ||= []).push(() => S.day === today() && S.done ? '' : `<a class="card tv-home" href="#trivia"><b>Daily trivia</b><span>Can you name today's mystery player in ${MAX} guesses?</span><span class="tv-go">Play →</span></a>`);
+(F.slots.home ||= []).push(() => S.day === today() && S.done ? '' : `<a class="card tv-home" href="#trivia"><b>Daily trivia</b><span>Can you name today's mystery player in ${MAX} guesses?</span><span class="tv-go">Play</span></a>`);
 F.pages.push({ id: 'trivia', match: h => h === 'trivia', nav: 'players', need, view });
 F.search.push(q => /trivia|quiz|guess|game of the day|puzzle/.test(q) ? [{ href: '#trivia', l: 'Daily trivia', s: 'Guess the player from clues' }] : []);
 }

@@ -483,7 +483,7 @@ def main():
         f"NFL Player Stats {season}: Every Player by Team | Fumbull",
         f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking and fantasy points.",
         "/players/",
-        f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p><p class="mt"><a class="btn" href="/#trivia">🏈 Daily trivia: guess the player →</a></p></div></section>'
+        f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p><p class="mt"><a class="btn" href="/#trivia">🏈 Daily trivia: guess the player</a></p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>', section="players"))
 
     built = meta.get("built", "")[:10]

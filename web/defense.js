@@ -99,7 +99,7 @@ F.slots.team = [...(F.slots.team || []), tm => {
   if (!X) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
   const t = X.teams[tm.id]; if (!t) return '';
   const sp = k => { const c = col(k); return `<div class="tdsplit"><span>${esc(c[1])}</span><b>${c[2](v(t, k))}</b><small class="mute">${rk(rank(tm.id, k, c[3]))} of 32</small></div>`; };
-  return `<div class="card"><div class="head"><h2>Defense</h2><a class="more" href="#defense-${esc(tm.id)}">Defense deep dive →</a></div><div class="tdsplits">${sp('epa_db')}${sp('epa_rush')}${sp('sack')}${sp('third')}</div></div>`;
+  return `<div class="card"><div class="head"><h2>Defense</h2><a class="more" href="#defense-${esc(tm.id)}">Defense deep dive</a></div><div class="tdsplits">${sp('epa_db')}${sp('epa_rush')}${sp('sack')}${sp('third')}</div></div>`;
 }];
 F.pages.push({ id: 'defense', match: h => h === 'defense' || h.startsWith('defense-'), nav: 'teams', need: () => X ? null : load(), view });
 F.search.push(q => /defen|pass rush|coverage|sack rate/.test(q) ? [{ href: '#defense', l: 'Defense deep dive', s: 'Pass rush, coverage, run defense, soft spots' }] : []);

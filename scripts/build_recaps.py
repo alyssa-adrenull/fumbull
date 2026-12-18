@@ -336,7 +336,7 @@ def render(r, T, app):
                      f'{side(g["away"], g["as"], g["win"] == g["away"])}{side(g["home"], g["hs"], g["win"] == g["home"])}'
                      f'<div class="rc-meta"><span>{e(line)}{" · " if line else ""}{e(nice_date(g["date"]))}</span>{pick}</div>'
                      f'{"<span class=" + chr(34) + "pill q" + chr(34) + ">Upset</span>" if g["upset"] else ""}'
-                     f'<div class="rc-go">{glink(g["gid"], "Box score and plays →")}</div></div>')
+                     f'<div class="rc-go">{glink(g["gid"], "Box score and plays")}</div></div>')
     scores = f'<div class="card"><h2>Scores</h2><div class="rc-games">{"".join(cards)}</div></div>'
 
     # upsets
@@ -359,7 +359,7 @@ def render(r, T, app):
                   if pk.get("kind") == "backtest" else "These picks were locked before kickoff.")
     picks = (f'<div class="card"><h2>Fumbull picks</h2><div class="rc-nums"><div><b>{pk["su"][0]}-{pk["su"][1]}</b><span>Straight up</span></div>'
              f'<div><b>{ats}</b><span>Against the spread</span></div></div><p class="note">{picks_note} '
-             f'<a href="{"" if app else "/"}#picks">All picks →</a></p></div>')
+             f'<a href="{"" if app else "/"}#picks">All picks</a></p></div>')
 
     # top performers
     blocks = []
@@ -392,7 +392,7 @@ def render(r, T, app):
     leaders = (f'<div class="card"><h2>Stat leaders</h2><p class="mute small">Best single-game mark this week. “Season high” means nobody had more in any earlier week this season.</p>'
                f'<div class="scroll"><table class="rc-lead"><thead><tr><th class="l">Stat</th><th class="l">Leader</th><th>Total</th></tr></thead><tbody>{"".join(lrows)}</tbody></table></div></div>')
 
-    notes = "".join(f'<li><b>{e(n["k"])}.</b> {e(n["text"])}{" " + glink(n["gid"], "Game →") if n.get("gid") else ""}</li>' for n in r["notes"])
+    notes = "".join(f'<li><b>{e(n["k"])}.</b> {e(n["text"])}{" " + glink(n["gid"], "Game") if n.get("gid") else ""}</li>' for n in r["notes"])
     notes = f'<div class="card"><h2>Team notes</h2><ul class="rc-list">{notes}</ul></div>'
 
     # playoff picture
@@ -546,7 +546,7 @@ def main():
                  ("Top fantasy score", f"{st['pts']:.1f}", f"{st['name']}, {st['pos']}"),
                  ("Fumbull picks", f"{r['picks']['su'][0]}-{r['picks']['su'][1]}", "straight up")]
         pn = "".join([f'<a class="btn" href="/recap/{season}-w{prev_["week"]:02d}/">← Week {prev_["week"]}</a>' if prev_ else "",
-                      f'<a class="btn rc-next" href="/recap/{season}-w{next_["week"]:02d}/">Week {next_["week"]} →</a>' if next_ else ""])
+                      f'<a class="btn rc-next" href="/recap/{season}-w{next_["week"]:02d}/">Week {next_["week"]}</a>' if next_ else ""])
         body = f"""<section class="hero ink"><div class="wrap">
   <a class="crumb" href="/recap/">← All {season} recaps</a>
   <p class="rc-kick">Week {N} recap · {e(nice_date(a))}{' – ' + e(nice_date(b)) if a != b else ''}, {season}</p>

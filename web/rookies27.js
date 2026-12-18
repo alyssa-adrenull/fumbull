@@ -78,7 +78,7 @@ F.incomingTab = () => {
   if (!C) { load().then(() => F.route(true)); return F.loadingHTML ? F.loadingHTML('Loading prospects…') : ''; }
   const B = board();
   return `<div class="controls">${F.seg('rkview', [['board', 'Big board'], ['mock', 'Rookie mock draft']], R.view, 'View')}${R.view === 'board' ? F.seg('rkpos', ['ALL', ...POS], R.pos, 'Position') : ''}</div>
-  <p class="small"><a href="#nfldraft">${B.started ? '🔴 Follow the NFL Draft live →' : `${YEAR()} NFL Draft tracker and draft order →`}</a></p>
+  <p class="small"><a href="#nfldraft">${B.started ? '🔴 Follow the NFL Draft live' : `${YEAR()} NFL Draft tracker and draft order →`}</a></p>
   ${R.view === 'mock' ? mockView(B) : boardView(B)}`;
 };
 
