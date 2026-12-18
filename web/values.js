@@ -48,4 +48,14 @@ F.mvAssets = () => {
 };
 F.mvLink = a => a.p ? F.pLink(a.p) : F.esc(a.name);
 F.mvCredit = () => V ? `Market values by <a href="${V.url || 'https://www.dynastydealer.com'}" rel="noopener">Dynasty Dealer</a>, updated ${F.esc((V.updated || '').slice(0, 10))}${F.sf() ? '' : '; QBs scaled for 1QB leagues'}.` : '';
+// player pages: both market values and the recent dynasty move
+let asked = false;
+(F.slots.player ||= []).push(p => {
+  if (!['QB', 'RB', 'WR', 'TE', 'K'].includes(p.pos)) return '';
+  if (!V) { if (!asked) { asked = true; F.mvLoad().then(() => { if (location.hash.startsWith('#p-')) F.route(true); }); } return ''; }
+  const d = F.mvDyn(p.id), r = F.mvRed(p.id), c = F.mvChange(p.id, Math.min(7, Math.max(1, F.mvDays() - 1)));
+  if (d == null && r == null) return '';
+  return `<div class="card"><h2>Trade market value</h2><div class="kv"><div><span>Redraft</span><b>${r == null ? '–' : F.f1(r)}</b><small>${F.FMT[F.fmt] || ''}${F.sf() ? ', superflex' : ''}</small></div><div><span>Dynasty</span><b>${d == null ? '–' : F.f1(d)}</b><small>${F.sf() ? 'Superflex' : '1QB'}</small></div><div><span>Dynasty change</span><b>${c == null ? '–' : F.sgn(c, 1)}</b><small>Last week</small></div></div>
+    <p class="note">0 to 100, from real fantasy trades. ${F.mvCredit()}</p></div>`;
+});
 }

@@ -62,10 +62,10 @@ function valuesTab() {
   const rk = {}; let n = 0;
   const ch = k => { const c = F.mvChange(k, 7); return c == null ? '<span class="mute">–</span>' : `<span class="${c > 0.05 ? 'good' : c < -0.05 ? 'bad' : 'mute'}">${c > 0 ? '+' : ''}${F.f1(c)}</span>`; };
   return `<div class="controls">${F.seg('dynpos', ['ALL', ...POSX].map(x => [x, x === 'ALL' ? 'All' : x === 'PICK' ? 'Picks' : x]), S.pos, 'Position')}</div>
-  <div class="card flush scroll"><h2>Dynasty trade value chart${F.sf() ? ' (superflex)' : ' (1QB)'}</h2><table><thead><tr><th>#</th><th class="l stk">Player or pick</th><th>Pos</th><th>Team</th><th>Age</th><th>Market value</th><th class="l"><span class="vh">Value bar</span></th><th>7-day change</th><th>Fumbull value</th></tr></thead><tbody>
+  <div class="card flush scroll"><h2>Dynasty trade value chart${F.sf() ? ' (superflex)' : ' (1QB)'}</h2><table><thead><tr><th>#</th><th class="l stk">Player or pick</th><th>Pos</th><th>Team</th><th>Age</th><th>Dynasty value</th><th class="l"><span class="vh">Value bar</span></th><th>7-day change</th><th>Redraft value</th><th>Fumbull value</th></tr></thead><tbody>
   ${list.map(a => { n++; const r = a.p ? vOf(a.p.id) : null; rk[a.pos] = (rk[a.pos] || 0) + 1;
-    return `<tr><td>${n}</td><td class="l stk">${F.mvLink(a)}${a.rookie ? ' <span class="pill">Rookie</span>' : ''}</td><td>${a.pick ? 'Pick' : a.pos + rk[a.pos]}</td><td>${a.team ? F.tLink(a.team) : ''}</td><td>${a.age || ''}</td><td><b>${F.f1(a.v)}</b></td><td class="l"><span class="pobar dyn"><i style="width:${Math.min(100, a.v)}%"></i></span></td><td>${a.pick ? '' : ch(a.k)}</td><td>${r ? F.f1(r.v) : '<span class="mute">–</span>'}</td></tr>`; }).join('')}</tbody></table>
-  <p class="note">${F.mvCredit()} Market value is 0 to 100, from real dynasty trades. Fumbull value is our own stats-based model: points above a replacement starter over the next three seasons with an age curve. Add up both sides of a deal in the trade calculator.</p></div>`;
+    return `<tr><td>${n}</td><td class="l stk">${F.mvLink(a)}${a.rookie ? ' <span class="pill">Rookie</span>' : ''}</td><td>${a.pick ? 'Pick' : a.pos + rk[a.pos]}</td><td>${a.team ? F.tLink(a.team) : ''}</td><td>${a.age || ''}</td><td><b>${F.f1(a.v)}</b></td><td class="l"><span class="pobar dyn"><i style="width:${Math.min(100, a.v)}%"></i></span></td><td>${a.pick ? '' : ch(a.k)}</td><td>${!a.pick && F.mvRed(a.k) != null ? F.f1(F.mvRed(a.k)) : '<span class="mute">–</span>'}</td><td>${r ? F.f1(r.v) : '<span class="mute">–</span>'}</td></tr>`; }).join('')}</tbody></table>
+  <p class="note">${F.mvCredit()} Dynasty and redraft values are 0 to 100, from real trades. Fumbull value is our own stats-based model: points above a replacement starter over the next three seasons with an age curve. Add up both sides of a deal in the trade calculator.</p></div>`;
 }
 
 // young players: market value, recent moves and this season against last
@@ -97,7 +97,7 @@ const assetByLabel = v => F.mvAssets().find(a => (a.pick ? a.name : `${a.name} (
 function tradeTab() {
   const side = k => { const rows = S[k].map(assetOf).filter(Boolean), raw = rows.reduce((a, r) => a + r.v, 0), adj = rows.reduce((a, r) => a + eff(r.v), 0);
     return { raw, adj, rows, html: `<div class="card"><h2>${k === 'a' ? 'You give' : 'You get'}</h2><label class="tfsearch"><span class="vh">Add a player or pick</span><input list="dyn-al" id="dyn-add-${k}" placeholder="Add a player or pick" autocomplete="off"></label>
-      ${rows.length ? `<ul class="mt-list">${rows.map(r => `<li>${F.mvLink(r)} <span class="mute small">${r.pick ? 'Pick' : `${r.pos}${r.team ? ' · ' + esc(r.team) : ''}${r.age ? ' · age ' + r.age : ''}`}</span> <b class="fr">${F.f1(r.v)}</b> <button class="link" data-dynrm="${k}|${esc(r.k)}" aria-label="Remove ${esc(r.name)}">✕</button></li>`).join('')}</ul>` : '<p class="mute">Nothing added yet.</p>'}
+      ${rows.length ? `<ul class="mt-list">${rows.map(r => `<li>${F.mvLink(r)} <span class="mute small">${r.pick ? 'Pick' : `${r.pos}${r.team ? ' · ' + esc(r.team) : ''}${r.age ? ' · age ' + r.age : ''}`}</span> <b class="fr">${F.f1(r.v)}${!r.pick && F.mvRed(r.k) != null ? ` <span class="mute small">redraft ${F.f1(F.mvRed(r.k))}</span>` : ''}</b> <button class="link" data-dynrm="${k}|${esc(r.k)}" aria-label="Remove ${esc(r.name)}">✕</button></li>`).join('')}</ul>` : '<p class="mute">Nothing added yet.</p>'}
       <p><b>Trade value ${F.f1(adj)}</b> <span class="mute small">(face value ${F.f1(raw)})</span></p></div>` }; };
   const A = side('a'), B = side('b'), both = A.rows.length && B.rows.length;
   const d = B.adj - A.adj, pct = d / Math.max(1, Math.max(A.adj, B.adj)) * 100;
@@ -106,8 +106,8 @@ function tradeTab() {
   let fix = '';
   if (both && Math.abs(pct) >= 5) {
     const gap = Math.abs(d), used = new Set([...S.a, ...S.b]), short = d > 0 ? 'you add' : 'they add';
-    const opts = F.mvAssets().filter(a => !used.has(a.k)).map(a => ({ a, off: Math.abs(eff(a.v) - gap) })).sort((x, y) => x.off - y.off).slice(0, 6);
-    fix = `<h3>To even it out, ${short} one of</h3><div class="chips">${opts.map(({ a }) => `<button class="chip" data-dynfix="${d > 0 ? 'a' : 'b'}|${esc(a.k)}">${esc(a.name)} <span class="mute">${a.pick ? 'Pick' : a.pos} · ${F.f1(a.v)}</span></button>`).join('')}</div>`;
+    const opts = F.mvAssets().filter(a => !used.has(a.k) && a.v > 0 && eff(a.v) <= gap).sort((x, y) => y.v - x.v).slice(0, 8).map(a => ({ a }));
+    fix = `<h3>To even it out, ${short} one of</h3><p class="small mute">Each is worth no more than the gap, so adding any one closes it without tipping the trade the other way. Closest first.</p><div class="chips">${opts.map(({ a }) => `<button class="chip" data-dynfix="${d > 0 ? 'a' : 'b'}|${esc(a.k)}">${esc(a.name)} <span class="mute">${a.pick ? 'Pick' : a.pos} · ${F.f1(a.v)}</span></button>`).join('')}</div>`;
   }
   const bar = both ? `<div class="dyn-bal" role="img" aria-label="You give ${F.f1(A.adj)}, you get ${F.f1(B.adj)}"><i class="a" style="flex:${A.adj}"></i><i class="b" style="flex:${B.adj}"></i></div><div class="dyn-bal-l small"><span>You give ${F.f1(A.adj)}</span><span>You get ${F.f1(B.adj)}</span></div>` : '';
   return `${assetList()}<div class="grid2">${A.html}${B.html}</div><div class="card mt"><h2>Verdict</h2>${bar}<p class="dyn-verdict">${verdict}</p>${fix}<button class="btn" data-dynclear>Clear both sides</button>
