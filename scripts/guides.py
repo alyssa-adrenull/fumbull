@@ -16,6 +16,7 @@ FEATURES = [
         ("Matchup previews", "/#games", "For upcoming games: head-to-head history, both teams' form, key players and the pick."),
         ("Weekly recaps", "/recap/", "A write-up of every week with the best performances and a share image."),
         ("Playoff picture and simulator", "/#playoffs", "Current seeds, each team's playoff odds from 5,000 simulated seasons, and what each team needs."),
+        ("Playoff clinch tracker", "/#clinch", "What each team needs this week to clinch a playoff spot, its division or the No. 1 seed, and what would knock it out."),
         ("Brackets", "/#bracket", "The NFL playoff bracket and the College Football Playoff bracket."),
     ]),
     ("Players", [
@@ -28,6 +29,7 @@ FEATURES = [
         ("Age curves", "/#agecurves", "When each position peaks and fades, with current players drawn over the curve."),
         ("Records and milestones", "/#milestones", "Who's about to reach a round-number career or season mark, and who's chasing a record."),
         ("Awards race", "/#awards", "Odds for MVP, Offensive and Defensive Player of the Year and both Rookie of the Year awards."),
+        ("Year in review", "/#yir", "A shareable season wrap for every player and team: fantasy finish, rankings, best game, streaks and points by week."),
         ("Daily trivia", "/#trivia", "Guess the player from their stat line, a new puzzle every day, with a share card."),
     ]),
     ("Teams", [
@@ -56,7 +58,7 @@ FEATURES = [
         ("Waiver value tracker", "/#movers", "Whose market value is climbing fastest."),
         ("Weekly consistency", "/#consistency", "Each player's weekly range, floor, ceiling, boom and bust rates."),
         ("Bye week planner", "/#byes", "Which weeks your lineup comes up short."),
-        ("Playoff planner", "/#planner", "Your players' schedules for the fantasy playoff weeks."),
+        ("Fantasy playoff planner", "/#planner", "Weeks 15 to 17: your best lineup each week, start or sit across the playoffs, the friendliest schedules, handcuffs, and QB, TE, kicker and defense streamers."),
         ("Custom scoring", "/#scoring", "Set your league's exact scoring; every fantasy number follows it."),
         ("Redraft or dynasty, superflex", "/#fantasy", "Switch the fantasy tools between redraft and dynasty values, and turn on superflex."),
     ]),
@@ -78,6 +80,10 @@ FEATURES = [
     ("Your settings and alerts", [
         ("Follow players", "/", "Follow players to get alerts on the home page."),
         ("Phone alerts", "/", "Optional push alerts for injury news and big games for the players you follow."),
+        ("Weekly digest", "/#digest", "How your followed players and your team did each week, with an optional weekly phone alert."),
+        ("Install as an app", "/#install", "Add Fumbull to your home screen. It opens full screen and keeps working offline with the stats you've seen."),
+        ("Column picker", "/#stats", "Hide and show columns in any big table with the Columns menu; your choice is remembered."),
+        ("Embeds", "/#embed", "Player, team and live score cards to put on your own blog or site."),
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
         ("Search and keyboard shortcuts", "/", "Search players, teams, stats and pages from the header (or press /). Press ? for all shortcuts."),
@@ -133,6 +139,7 @@ METHODS = [
         ("Picks and win chance", "#picks, game pages", "Game results since last season.",
          "Every team has a rating in points. Predicted home margin = home rating - away rating + 1.5. After each game both ratings move 10% of the way toward the actual margin; ratings carry over a season pulled a third of the way back to average. Win chance assumes a normal spread of about 13.5 points. Past weeks are a backtest using only results known before each game; future picks are locked once made."),
         ("Playoff odds", "#playoffs", "Standings and the pick model.", "5,000 simulated rest-of-seasons using the pick model's win chances, then seeding with simplified tiebreakers."),
+        ("Clinch scenarios", "#clinch", "Standings and the schedule.", "12,000 simulated rest-of-seasons where every game is a coin flip (so unlikely paths get explored), seeded with the same simplified tiebreakers. A scenario is up to three of this week's results after which the team got in (or was out) in every simulated finish that had them, with at least 40 such finishes. Ties aren't modelled; the NFL's official scenarios win if they differ."),
         ("Win probability and game flow", "Game pages", "nflverse play by play.", "Win probability after every play, from nflverse's model. Game flow is the score margin over time."),
         ("Efficiency by week, pass or run", "Team pages", "nflverse play by play.", "Offense and defense EPA per play each week. Pass rate over expected = actual pass rate minus nflverse's expected pass rate for the situations faced."),
         ("Tendencies", "#tendencies", "nflverse play by play.", "Pass rate by down, distance and score; neutral situations are 1st-3rd down, 20%-80% win probability, outside the last two minutes of a half. League average shown alongside."),

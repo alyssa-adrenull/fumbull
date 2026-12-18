@@ -1,7 +1,53 @@
-/* Fumbull service worker: shows phone push alerts for followed players (see web/push.js and push/fumbull_push.py).
-   It doesn't cache anything, so the site always loads fresh. */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Fumbull service worker: offline copy of the site, plus phone push alerts (see web/push.js and push/fumbull_push.py).
+
+   Offline: every page, script, style and data file Fumbull loads is fetched from the network first, so the
+   site is always fresh when online, and a copy is kept so it still opens with the last stats seen when the
+   phone is offline. Install saves the app shell (the home page and every script it loads) and the core data.
+   Live scores and the alert server are never cached. Data copies are trimmed to the most recent ones. */
+const SHELL = 'fumbull-shell-v1', DATA = 'fumbull-data-v1', KEEP = [SHELL, DATA], DATA_MAX = 120;
+const CORE = ['/', '/app.css', '/manifest.webmanifest', '/icon-192.png', '/favicon-32.png', '/data/meta.json', '/data/teams.json', '/data/players.json', '/data/predictions.json'];
+
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil((async () => {
+    const c = await caches.open(SHELL);
+    // the scripts the home page loads, read from the page itself so new add-ons are saved too
+    let scripts = [];
+    try { const html = await (await fetch('/', { cache: 'no-cache' })).text(); scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => '/' + m[1].replace(/^\//, '')); } catch {}
+    await Promise.all([...CORE, ...scripts].map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})));
+  })());
+});
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (!KEEP.includes(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
+const skip = url => url.pathname.startsWith('/push/') || url.pathname === '/data/live.json' || url.pathname.startsWith('/embed/');
+async function trim() {
+  const c = await caches.open(DATA), keys = await c.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - DATA_MAX))) await c.delete(k);
+}
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || skip(url)) return;
+  const isData = url.pathname.startsWith('/data/');
+  e.respondWith((async () => {
+    try {
+      const res = await fetch(req);
+      if (res.ok && res.type === 'basic') {
+        const copy = res.clone(), name = isData ? DATA : SHELL;
+        e.waitUntil(caches.open(name).then(c => c.delete(req, { ignoreSearch: true }).then(() => c.put(req, copy))).then(() => isData && trim()).catch(() => {}));
+      }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: req.mode === 'navigate' });
+      if (hit) return hit;
+      if (req.mode === 'navigate') { const home = await caches.match('/'); if (home) return home; }
+      throw err;
+    }
+  })());
+});
+
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data && e.data.text() }; }
