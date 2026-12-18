@@ -171,7 +171,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
     <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -245,18 +245,18 @@ CREDITS = [
      ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE and the other play-level numbers.",
       "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results and betting lines.",
-      "History back to 1999, career pages, trends, records, rookies, head-to-head, weather splits, defense, team needs and the game centre are all built from it."]),
+      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs and the game centre are all built from it."]),
     ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, home page and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
-    ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages) and the college stat lines on NFL player pages.",
+    ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
     ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
-    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, the young players risers and fallers, the dynasty trade calculator and the market check in the redraft trade calculator.",
+    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
-    ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts on player pages.",
+    ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts (player pages, compare value history and team value over time).",
      ["Open data from DynastyProcess.com under the GPL-3.0 license, based on FantasyPros expert rankings.", "Used only for history before Fumbull started saving Dynasty Dealer values in December 2026."]),
 ]
 BUILT_WITH = [
@@ -266,6 +266,16 @@ BUILT_WITH = [
     ("Web server", "<a href=\"https://caddyserver.com/\">Caddy</a>, which also handles HTTPS."),
     ("Code", "On <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
 ]
+
+
+def guide_pages():
+    """/features/ and /how-it-works/ (content in scripts/guides.py)."""
+    import guides
+    for slug_, title, desc, body in [("features", "Everything on Fumbull", "Every feature on Fumbull in one place: scores, player and team pages, stats, history, fantasy, dynasty, draft and college tools.", guides.features_body()),
+                                     ("how-it-works", "How the charts work", "Where every Fumbull chart and number comes from, and the formulas behind them.", guides.methods_body())]:
+        d = WEB / slug_
+        d.mkdir(exist_ok=True)
+        (d / "index.html").write_text(page(f"{title} - Fumbull", desc, f"/{slug_}/", body))
 
 
 def credits_page():
@@ -310,8 +320,9 @@ def main():
 
     ppr = stat_by_key.get("fantasy_points_ppr")
     col = load("college.json") if (DATA / "college.json").exists() else {"players": {}, "cats": {}}
-    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly"), ("/credits/", "monthly")]
+    urls = [("/", "daily"), ("/players/", "daily"), ("/teams/", "daily"), ("/privacy/", "monthly"), ("/terms/", "monthly"), ("/credits/", "monthly"), ("/features/", "monthly"), ("/how-it-works/", "monthly")]
     credits_page()
+    guide_pages()
     # weekly recaps (scripts/build_recaps.py writes the pages; listed here so the sitemap stays in one place)
     if (WEB / "glossary" / "index.html").exists():
         urls.append(("/glossary/", "monthly"))
