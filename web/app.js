@@ -15,6 +15,14 @@ const $ = s => document.querySelector(s);
 // index.html arrives with the home page's top banner already drawn (scripts/build_shell.py), so something real shows while
 // the data loads. Another page doesn't want it, so drop it right away there.
 if (!/^#?(home)?(\?|$)/.test(location.hash)) document.querySelector('#view > .hero')?.remove();
+// Styles only other pages use are in more.css (see app.css). Load it on the first visit to another page (route waits for
+// it), or on the first touch, key, scroll, or mouse move here, so menus and hovers are styled by the time they're used.
+let moreCss = null, moreCssDone = false;
+const loadMoreCss = () => moreCss ||= new Promise(res => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/more.css';
+  l.onload = l.onerror = () => { moreCssDone = true; res(); }; document.head.append(l);
+});
+for (const ev of ['pointermove', 'pointerdown', 'touchstart', 'keydown', 'focusin', 'wheel', 'scroll']) addEventListener(ev, loadMoreCss, { once: true, passive: true });
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
 const sgn = (n, d = 2) => (n > 0 ? '+' : '') + n.toFixed(d);
@@ -1753,6 +1761,7 @@ function route(keepScroll) {
   tfRead(qs);
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
   const waits = [], ext = FB.pages.find(x => x.match(h));
+  if (h !== 'home' && !moreCssDone) waits.push(loadMoreCss());
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
   if (h === 'stats' && SX && !svDone) { svOpenDefault(qs); return route(keepScroll); }

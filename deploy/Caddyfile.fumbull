@@ -5,6 +5,13 @@ fumbull.com {
 	reverse_proxy /push/* 127.0.0.1:8797
 	root * /opt/fumbull/web
 	encode zstd gzip
+	# Scripts and styles: serve the minified copy from web/min/ (built by scripts/build_assets.sh after each
+	# merge) when there is one, otherwise the readable source.
+	@asset {
+		path *.js *.css
+		not path /data/* /min/*
+	}
+	try_files @asset /min{path} {path}
 	file_server
 
 	@data path /data/*

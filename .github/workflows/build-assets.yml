@@ -1,0 +1,42 @@
+name: Minify scripts and styles
+# After a merge that changes web/ scripts or styles, rebuild web/min/ (scripts/build_assets.sh) and commit it.
+# The server serves those minified copies (Caddy try_files) and falls back to the source files.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**.js"
+      - "web/**.css"
+      - "scripts/build_assets.sh"
+      - "!web/min/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-assets
+  cancel-in-progress: false
+
+jobs:
+  minify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Minify
+        run: bash scripts/build_assets.sh
+      - name: Commit if anything changed
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A web/min
+          if git diff --cached --quiet; then
+            echo "Minified files already up to date."
+          else
+            git commit -q -m "Minify scripts and styles"
+            git pull --rebase
+            git push
+          fi
