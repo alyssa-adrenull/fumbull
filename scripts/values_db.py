@@ -8,7 +8,8 @@ a SQLite database that keeps everything (values-hist.json only keeps 60 days):
   players(key, name, pos, team, updated)          key = our player id, "sl:<sleeper id>" or a pick id
   vals(key, list, day, value)                       one row per change: a value is stored only when it differs
                                                     from that player's last stored value on that list
-  lists: dyn (dynasty, superflex-based), ppr, half, std, ppr_sf, half_sf, std_sf (redraft)
+  lists: dyn (dynasty, superflex-based), ppr, half, std, ppr_sf, half_sf, std_sf (redraft),
+         dyn_dp (estimated dynasty history before Dynasty Dealer, from DynastyProcess: scripts/backfill_dp.py)
 
 It then exports one small file per player for the site's value history charts:
   web/data/vh/<key>.json  {"key":..., "last": day, "dyn": [[day, value], ...], "ppr": [...], ...}
@@ -54,6 +55,20 @@ def store(db, day, lists):
     return n
 
 
+def export(db, day):
+    """One file per player: change points per list (web/data/vh/<key>.json)."""
+    os.makedirs(OUT, exist_ok=True)
+    per = {}
+    for k, lst, d, v in db.execute("SELECT key, list, day, value FROM vals ORDER BY key, list, day"):
+        per.setdefault(k, {}).setdefault(lst, []).append([d, v])
+    for k, m in per.items():
+        tmp = os.path.join(OUT, ".tmp.json")
+        with open(tmp, "w") as f:
+            json.dump({"key": k, "last": day, **m}, f, separators=(",", ":"))
+        os.replace(tmp, os.path.join(OUT, k.replace(":", "-").replace("/", "-") + ".json"))
+    return per
+
+
 def players_of(V, P):
     out = {}
     for k, w in (V.get("who") or {}).items():
@@ -87,16 +102,7 @@ def main():
     db.executemany("INSERT OR REPLACE INTO players VALUES (?, ?, ?, ?, ?)", [(k, *w, day) for k, w in players_of(V, P).items()])
     db.commit()
 
-    # export one file per player: change points per list
-    os.makedirs(OUT, exist_ok=True)
-    per = {}
-    for k, lst, d, v in db.execute("SELECT key, list, day, value FROM vals ORDER BY key, list, day"):
-        per.setdefault(k, {}).setdefault(lst, []).append([d, v])
-    for k, m in per.items():
-        tmp = os.path.join(OUT, ".tmp.json")
-        with open(tmp, "w") as f:
-            json.dump({"key": k, "last": day, **m}, f, separators=(",", ":"))
-        os.replace(tmp, os.path.join(OUT, k.replace(":", "-").replace("/", "-") + ".json"))
+    per = export(db, day)
     rows = db.execute("SELECT COUNT(*) FROM vals").fetchone()[0]
     days = db.execute("SELECT COUNT(DISTINCT day) FROM vals").fetchone()[0]
     print(f"values db: {n} changes stored for {day}; {rows} rows over {days} days; exported {len(per)} players to {OUT}")
