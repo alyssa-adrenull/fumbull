@@ -921,3 +921,8 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 /* Collapsible play by play in the game centre */
 details.pbp>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:16px 20px}details.pbp>summary::-webkit-details-marker{display:none}
 details.pbp>summary h2{margin:0}details.pbp>summary::after{content:'▾';margin-left:auto;color:var(--mute);font-size:18px;transition:transform .15s}details.pbp:not([open])>summary::after{transform:rotate(-90deg)}
+/* Trade analyzer sides: fit the card, name on one line, weeks wrap as a tidy row */
+table.trd{width:100%;table-layout:auto}table.trd th,table.trd td{padding-left:6px;padding-right:6px}table.trd th{white-space:nowrap}
+table.trd td.l>a{white-space:nowrap}.trd-wk{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}
+table.trd td:last-child{padding-right:0}
+@media(max-width:600px){table.trd{font-size:13px}table.trd th,table.trd td{padding-left:3px;padding-right:3px}table.trd th{letter-spacing:0;font-size:11px}table.trd td.l>a{white-space:normal}table.trd .btn.sm{padding:4px 7px}}
