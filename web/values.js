@@ -50,12 +50,27 @@ F.mvTxt = (v, signed) => v == null ? '–' : (signed && v > 0 ? '+' : '') + Math
 F.mvCredit = () => V ? `Market values by <a href="${V.url || 'https://www.dynastydealer.com'}" rel="noopener">Dynasty Dealer</a>, updated ${F.esc((V.updated || '').slice(0, 10))}.` : '';
 // player pages: both market values and the recent dynasty move
 let asked = false;
+const VH = {};
+// Value history from the droplet's database export (data/vh/<id>.json: change points per list, kept forever).
+// Shown once there are at least two days; each list is carried forward between changes.
+function histChart(p, vh) {
+  if (!vh) return '';
+  const base = ['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr', red = base + (F.sf() ? '_sf' : '');
+  const ser = [['Dynasty', vh.dyn], [`Redraft (${F.FMT[base]}${F.sf() ? ', superflex' : ''})`, vh[red]]].filter(([, a]) => a?.length);
+  const days = [...new Set(ser.flatMap(([, a]) => a.map(x => x[0])).concat(vh.last ? [vh.last] : []))].sort();
+  if (days.length < 2) return '<p class="small mute">A value history chart appears here once a second day of values is saved.</p>';
+  const fill = a => { let i = 0, cur = null; return days.map(d => { while (i < a.length && a[i][0] <= d) cur = a[i++][1]; return cur; }); };
+  const lab = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `<h3>Value history</h3>${F.lineChart({ aria: `${p.name} Dynasty Dealer value over time`, xName: 'Date', x: days.map(lab), tipX: i => lab(days[i]), yMin: 0, fmt: v => Math.round(v).toLocaleString('en-US'), series: ser.map(([name, a]) => ({ name, vals: fill(a) })) })}`;
+}
 (F.slots.player ||= []).push(p => {
   if (!['QB', 'RB', 'WR', 'TE', 'K'].includes(p.pos)) return '';
   if (!V) { if (!asked) { asked = true; F.mvLoad().then(() => { if (location.hash.startsWith('#p-')) F.route(true); }); } return ''; }
   const d = F.mvDyn(p.id), r = F.mvRed(p.id), c = F.mvChange(p.id, Math.min(7, Math.max(1, F.mvDays() - 1)));
   if (d == null && r == null) return '';
+  const vh = VH[p.id];
+  if (vh === undefined) { VH[p.id] = null; fetch(`data/vh/${p.id.replace(':', '-')}.json`).then(r => r.ok ? r.json() : false).catch(() => false).then(j => { VH[p.id] = j; if (j && location.hash.startsWith('#p-')) F.route(true); }); }
   return `<div class="card"><h2>Trade market value</h2><div class="kv"><div><span>Redraft</span><b>${F.mvTxt(r)}</b><small>${F.FMT[F.fmt] || ''}${F.sf() ? ', superflex' : ''}</small></div><div><span>Dynasty</span><b>${F.mvTxt(d)}</b><small>Superflex-based</small></div><div><span>Dynasty change</span><b>${F.mvTxt(c, true)}</b><small>Last week</small></div></div>
-    <p class="note">Dynasty Dealer's values, 0 to 10,000, from real fantasy trades. ${F.mvCredit()}</p></div>`;
+    ${histChart(p, vh)}<p class="note">Dynasty Dealer's values, 0 to 10,000, from real fantasy trades. ${F.mvCredit()}</p></div>`;
 });
 }
