@@ -10,7 +10,7 @@ const COLS = ['fantasy_points', 'fantasy_points_ppr', 'receptions', 'passing_yar
 const B = [['dome', 'Dome or closed roof', '🏟️'], ['out', 'Outdoors', '🌤️'], ['grass', 'Grass', '🌱'], ['turf', 'Artificial turf', '🟩'],
   ['cold', 'Cold (40°F or colder)', '🥶'], ['hot', 'Hot (80°F or warmer)', '🥵'], ['wind', 'Windy (15+ mph)', '💨'], ['rain', 'Rain', '🌧️'], ['snow', 'Snow', '🌨️']];
 const MIN = { rain: 3, snow: 2 };
-const S = { b: 'cold', pos: 'ALL' };
+const S = { b: 'cold', pos: 'ALL', wk: 0 };
 let memo = {};
 
 const buckets = c => { const [ind, grass, temp, wind, pr] = c, o = [ind ? 'dome' : 'out'];
@@ -61,7 +61,13 @@ function view() {
   const up = rows.slice().sort((x, y) => y.d - x.d).slice(0, 15), down = rows.slice().sort((x, y) => x.d - y.d).slice(0, 15);
   const tbl = (list, title) => `<div class="card flush scroll"><h2>${title}</h2><table><thead><tr><th class="l">Player</th><th>G</th><th>Per game</th><th>His avg</th><th>Diff</th></tr></thead><tbody>${list.map(r => `<tr><td class="l">${F.pLink(r.p)} <span class="mute small">${esc(r.p.pos)} ${esc(r.p.team)}</span></td><td>${r.a[0]}</td><td><b>${F.f1(r.v)}</b></td><td>${F.f1(r.avg)}</td><td>${diffTxt(r.d)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Not enough games yet.</td></tr>'}</tbody></table></div>`;
   // this week's slate: venue and the players whose venue splits stand out
-  const slate = F.allGames().filter(g => g.wk === wk).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const sw = S.wk && S.wk <= wk ? S.wk : wk, past = sw < wk || F.allGames().filter(g => g.wk === sw).every(g => g.res != null);
+  const slate = F.allGames().filter(g => g.wk === sw).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  // past weeks: the game's top fantasy scorers that week, with how that compares with their usual
+  const tops = g => D.players.filter(p => (p.team === g.homeT || p.team === g.awayT) && ['QB', 'RB', 'WR', 'TE'].includes(p.pos)).map(p => { const w = p.wk.find(x => x.wk === sw); return w ? [p, F.pts(w)] : null; })
+    .filter(Boolean).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, v]) => { const avg = F.ppg(p); return `${F.pLink(p)} <b>${F.f1(v)}</b>${p.wk.length >= 4 ? ` <span class="mute small">(avg ${F.f1(avg)})</span>` : ''}`; }).join(' · ');
+  const score = g => g.res != null && g.pf != null ? ` <span class="mute small">${g.pa}-${g.pf}</span>` : '';
+  const weeks = Array.from({ length: wk }, (_, i) => i + 1);
   const notes = g => { const c = W.games[g.gid]; if (!c) return ''; const bs = buckets(c).filter(b => b !== 'cold' && b !== 'hot' && b !== 'wind');
     const hits = D.players.filter(p => (p.team === g.homeT || p.team === g.awayT) && ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && F.ppg(p) >= 8).map(p => { const s = splits(p), avg = ppg(s.all, p.pos);
       const best = bs.map(b => [b, s[b]]).filter(([, a]) => a && a[0] >= 8).map(([b, a]) => [b, ppg(a, p.pos) - avg]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
@@ -69,8 +75,9 @@ function view() {
     return hits.map(([p, [b, d]]) => `${F.pLink(p)} ${diffTxt(d)} <span class="mute small">${esc(B.find(x => x[0] === b)[1].toLowerCase())}</span>`).join(' · '); };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Weather and venue splits</h1><p>How players do in domes and outdoors, on grass and turf, and in cold, heat, wind, rain and snow, against their own average. Careers since 1999 plus this season, in ${esc_(F.FMT[F.fmt])} points.</p></div></section>
   <section class="sec"><div class="wrap stack">
-    <div class="card flush scroll"><h2>Week ${wk} venues</h2><table><thead><tr><th class="l">Game</th><th class="l">Venue</th><th class="l">Splits worth knowing</th></tr></thead><tbody>${slate.map(g => `<tr><td class="l">${esc(g.awayT)} @ ${esc(g.homeT)}</td><td class="l small">${venue(W.games[g.gid])}</td><td class="l small">${notes(g)}</td></tr>`).join('')}</tbody></table>
-      <p class="note">Forecasts aren't in the data, so check the weather closer to kickoff. "Splits worth knowing" lists players averaging 2.5+ points more or less than usual in this venue type or surface (8+ games).</p></div>
+    <div class="card flush scroll"><div class="head"><h2>Week ${sw} ${past ? 'conditions' : 'venues'}</h2><label class="wx-wk"><span class="vh">Week</span><select data-wxwk aria-label="Week">${weeks.map(w => `<option value="${w}"${w === sw ? ' selected' : ''}>Week ${w}${w === wk && !past ? ' (next)' : ''}</option>`).join('')}</select></label></div>
+      <table><thead><tr><th class="l">Game</th><th class="l">${past ? 'Conditions' : 'Venue'}</th><th class="l">${past ? 'Top fantasy scores' : 'Splits worth knowing'}</th></tr></thead><tbody>${slate.map(g => `<tr><td class="l">${esc(g.awayT)} @ ${esc(g.homeT)}${score(g)}</td><td class="l small">${venue(W.games[g.gid]) || '<span class="mute">Not reported</span>'}</td><td class="l small">${past ? tops(g) : notes(g)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No games this week.</td></tr>'}</tbody></table>
+      <p class="note">${past ? `Kickoff temperature, wind and precipitation as reported for each game in week ${sw}, with the three best ${esc_(F.FMT[F.fmt])} scores from each game and the player's season average.` : 'Forecasts aren\'t in the data, so check the weather closer to kickoff. "Splits worth knowing" lists players averaging 2.5+ points more or less than usual in this venue type or surface (8+ games).'} Pick any week of the season above.</p></div>
     <div class="controls">${F.seg('wxb', B.map(([k, l, ic]) => [k, `${ic} ${l.split(' (')[0]}`]), S.b, 'Conditions')}</div>
     <div class="controls">${F.seg('wxpos', ['ALL', 'QB', 'RB', 'WR', 'TE'], S.pos, 'Position')}</div>
     <div class="grid2">${tbl(up, `Better in ${esc(B.find(x => x[0] === S.b)[1].toLowerCase().replace('°f', '°F'))}`)}${tbl(down, `Worse in ${esc(B.find(x => x[0] === S.b)[1].toLowerCase().replace('°f', '°F'))}`)}</div>
@@ -84,6 +91,7 @@ document.addEventListener('click', e => {
   if (a) { S.b = a.dataset.wxb; F.route(true); }
   if (b) { S.pos = b.dataset.wxpos; F.route(true); }
 });
+document.addEventListener('change', e => { const w = e.target.closest('[data-wxwk]'); if (w && location.hash === '#weather') { S.wk = +w.value; F.route(true); } });
 (F.slots.player ||= []).push(p => {
   if (!W) { load().then(() => { if (location.hash === '#p-' + p.id) F.route(true); }); return ''; }
   return playerCard(p);
