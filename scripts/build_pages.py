@@ -117,7 +117,7 @@ def header_html(section=""):
     nav = "".join(f'<a href="{h}"{' class="on" aria-current="page"' if section and k == section else ''}>{t}</a>' for h, t, k in NAV)
     return f"""<header class="top">
   <div class="wrap bar">
-    <a class="mark" href="/"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
+    <a class="mark" href="/"><img class="logo" src="/logo.webp" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
     <nav class="nav" aria-label="Main">
       {nav}
     </nav>
@@ -155,9 +155,8 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
 {ld}</head>
 <body class="static">
@@ -168,7 +167,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+    <div><a class="mark" href="/"><img class="logo" src="/logo.webp" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics, and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
     <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/stats/">Stat leaders</a> · <a href="/fantasy/rankings/">Fantasy rankings</a> · <a href="/standings/">Standings</a> · <a href="/scores/">Scores</a> · <a href="/picks/">Picks</a> · <a href="/history/">Past seasons</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
@@ -502,6 +501,8 @@ def main():
     # ---------- leaderboards, rankings, standings, scores, picks, past seasons ----------
     from build_seo import build as build_seo
     urls += build_seo(players, teams, meta, stat_by_key, T)
+    import build_shell
+    build_shell.main()  # the home page's pre-drawn banner, with today's numbers
 
     built = meta.get("built", "")[:10]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

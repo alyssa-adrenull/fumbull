@@ -1,4 +1,11 @@
 /* Fumbull styles. Brand colour is the favicon teal (#1E6C7B). The accent (--amber) is the logo bull's orange #C9533A; --amber-fill is the same colour a touch deeper so white text on it passes 4.5:1. Rust is for bad news. Tokens first, then layout, components and pages. Light and dark follow the system. */
+/* Fonts are served from fumbull.com itself (web/fonts/, Google Fonts' Inter and Rubik, OFL), so no outside stylesheet blocks the first paint. The Fallback faces are Arial resized to the same width and line height, so text doesn't jump when the real font arrives. */
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:400 700;font-display:swap;src:url(/fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-style:normal;font-weight:500 800;font-display:swap;src:url(/fonts/rubik-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Rubik;font-style:normal;font-weight:500 800;font-display:swap;src:url(/fonts/rubik-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter Fallback';src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('Helvetica');size-adjust:107.1%;ascent-override:90.4%;descent-override:22.5%;line-gap-override:0%}
+@font-face{font-family:'Rubik Fallback';src:local('Arial'),local('ArialMT'),local('Liberation Sans'),local('Helvetica');size-adjust:101.2%;ascent-override:92.4%;descent-override:24.7%;line-gap-override:0%}
 :root{
   color-scheme:light dark;
   --teal:#1E6C7B;--deep:#0E2F36;--rust:#B4412B;--amber:#C9533A;--amber-fill:#C85037;--amber-hero:#FFDDD3;--inkc:#16181D;--cream:#F4F2EC;
@@ -17,13 +24,13 @@
   --warn:light-dark(#9A6100,#E39B2D);
   --r:14px;--gap:20px;
   --shadow:0 1px 2px rgba(22,24,29,.05),0 2px 8px rgba(22,24,29,.04);
-  --display:Rubik,Inter,system-ui,sans-serif;
+  --display:Rubik,"Rubik Fallback",Inter,"Inter Fallback",system-ui,sans-serif;
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:120px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
-.view{flex:1;outline:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Inter Fallback",system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+.view{flex:1;outline:none;min-height:100vh}
 a{color:inherit}
 p{margin:0 0 10px}p:last-child{margin-bottom:0}
 h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
@@ -384,7 +391,7 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 
 /* ---------- footer ---------- */
 .foot{background:var(--deep);color:var(--onink2);padding:32px 0 40px;font-size:13px;margin-top:20px}
-.foot a{color:var(--onink)}
+.foot a,.foot button.link{color:var(--onink)}
 .foot .mark{margin-bottom:12px;color:var(--cream)}
 .foot .mark .name{font-size:22px}
 .foot-grid{display:grid;grid-template-columns:1.1fr 1.6fr 1.1fr;gap:28px;align-items:start}

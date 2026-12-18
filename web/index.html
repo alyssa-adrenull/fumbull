@@ -25,9 +25,8 @@
 <meta property="og:image:alt" content="Fumbull logo: a charging bull and the words Never fumble the stats">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://fumbull.com/#website","name":"Fumbull","alternateName":["fumbull.com","Fumbull NFL stats"],"url":"https://fumbull.com/","description":"Fumbull is a free NFL stats site: live scores, every player and team stat back to 1999, fantasy start or sit, dynasty trade values, playoff odds, and weekly picks.","publisher":{"@id":"https://fumbull.com/#org"}},{"@type":"Organization","@id":"https://fumbull.com/#org","name":"Fumbull","url":"https://fumbull.com/","logo":"https://fumbull.com/icon-512.png","slogan":"Never fumble the stats"}]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="preload" href="data/meta.json" as="fetch" crossorigin>
 <link rel="preload" href="data/teams.json" as="fetch" crossorigin>
@@ -37,7 +36,7 @@
 <a class="skip" href="#view">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="mark" href="#home"><img class="logo" src="icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
+    <a class="mark" href="#home"><img class="logo" src="/logo.webp" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
     <nav class="nav" aria-label="Main">
       <a href="#home" data-nav="home">Home <span id="alert-badge" class="nbadge" hidden></span></a>
       <a href="#games" data-nav="games">Games</a>
@@ -67,12 +66,23 @@
   </div>
 </header>
 <main id="view" class="view" tabindex="-1">
+  <!--shell--><section class="hero" data-shell><div class="wrap">
+    <span class="crumb">2026 season · week 15 is under way, 1 of 16 games played</span>
+    <h1>San Francisco 49ers lead the league at <span class="nw">13-1</span></h1>
+    <p>Week 15's top fantasy score so far is Christian McCaffrey with 28.2 PPR points. 15 more games to go this week.</p>
+    <div class="figs">
+      <div class="fig"><b>28.2</b><span>Top score in week 15 so far</span><small>Christian McCaffrey, RB</small></div>
+      <div class="fig"><b>+0.19</b><span>Best offense, EPA per play</span><small>San Francisco 49ers</small></div>
+      <div class="fig"><b>+148</b><span>SF point differential</span><small>427 scored, 279 allowed</small></div>
+      <div class="fig"><b>85</b><span>Fantasy players on injury watch</span><small>Latest reports, week 15 practice included</small></div>
+    </div>
+  </div></section><!--/shell-->
   <div class="wrap loading" id="loading" role="status" data-nosnippet><span class="spin" aria-hidden="true"></span>Loading the latest NFL numbers…</div>
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="mark" href="#home"><img class="logo" src="icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
+      <a class="mark" href="#home"><img class="logo" src="/logo.webp" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics, and fantasy tools. <span id="built"></span></p>
       <p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/stats/">Stat leaders</a> · <a href="/fantasy/rankings/">Fantasy rankings</a> · <a href="/standings/">Standings</a> · <a href="/scores/">Scores</a> · <a href="/picks/">Picks</a> · <a href="/history/">Past seasons</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a> · <a href="#install">Install the app</a> · <a href="#embed">Embed a card</a> · <button class="link" data-kbhelp>Keyboard shortcuts</button></p>
     </div>
