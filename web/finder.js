@@ -1,6 +1,6 @@
 /* Player game finder (#finder): search every player game since 1999, e.g. "300-yard passing games in the snow".
    Type a description or set the filters: position, up to three "stat at least N" rules, weather, regular season or
-   playoffs, team and a range of seasons. Data: data/finder/<season>.json (scripts/build_finder.py; past seasons
+   playoffs, team, and a range of seasons. Data: data/finder/<season>.json (scripts/build_finder.py; past seasons
    yearly, this season daily), loaded only for the seasons in range. Filters live in the hash (#finder?q=...). */
 {
 const F = window.Fumbull, { esc } = F;
@@ -160,7 +160,7 @@ function view() {
     <button class="btn sm" data-fdreset>Start over</button>
   </div>`;
   let body;
-  if (!f.rules.length && !f.wx && !f.team && f.kind !== 'SB') body = `<div class="card">${F.empty('Add a stat or a condition', 'Pick at least one stat, the weather, a team or Super Bowls, or describe what you want in the search box.')}</div>`;
+  if (!f.rules.length && !f.wx && !f.team && f.kind !== 'SB') body = `<div class="card">${F.empty('Add a stat or a condition', 'Pick at least one stat, the weather, a team, or Super Bowls, or describe what you want in the search box.')}</div>`;
   else if (pending) body = `<div class="card"><p class="mute" role="status">Searching ${yrs.length} seasons… ${yrs.length - pending} of ${yrs.length} loaded.</p></div>`;
   else {
     const hits = search(f), cols = columns(f);
@@ -176,7 +176,7 @@ function view() {
     body = `<div class="card flush scroll"><h2>${hits.length.toLocaleString()} game${hits.length === 1 ? '' : 's'}${hits.length > 200 ? ', top 200' : ''}</h2>
       ${hits.length ? `<table class="fd-t"><thead><tr><th>#</th><th class="l stk">Player</th>${th('Date', 'date')}<th class="l">Game</th><th class="l">Conditions</th>${cols.map(c => th(c[0], c[2])).join('')}${th('PPR', 'ppr')}</tr></thead>
       <tbody>${hits.slice(0, 200).map((x, i) => `<tr><td>${i + 1}</td><td class="l stk">${pl(x.p)} <span class="mute small">${esc(x.p[2])}</span></td><td class="l">${esc(x.g[0])}<br><span class="mute small">${x.g[6] ? RD[x.g[6]] : 'Wk ' + x.g[5]}</span></td><td class="l">${game(x)}</td><td class="l small">${esc(wxTxt(x.g))}</td>${cols.map(c => `<td>${c[1](x)}</td>`).join('')}<td><b>${F.f1(val(x.c, x.row, 'ppr'))}</b></td></tr>`).join('')}</tbody></table>`
-      : `<div class="pad">${F.empty('No games match', 'Try a lower number, another weather condition or a wider range of seasons.')}</div>`}
+      : `<div class="pad">${F.empty('No games match', 'Try a lower number, another weather condition, or a wider range of seasons.')}</div>`}
       <p class="note">Regular season and playoffs since 1999, from nflverse. Weather comes from the game-day report: rain and snow are recorded from 2001, temperature and wind for outdoor games. Freezing is 32°F or colder; windy is 15 mph or more.</p></div>`;
   }
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>Game finder</h1><p>Search every player game since 1999. Describe it in plain words, like “200-yard rushing games in the playoffs” or “3 TD passes in the snow since 2010”, or set the filters.</p></div></section>

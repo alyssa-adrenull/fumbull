@@ -1,6 +1,6 @@
 """Defensive players for the awards race -> web/data/awards.json (daily).
 
-players.json covers QBs, RBs, WRs, TEs, kickers and team defenses, so the Defensive Player of the Year and
+players.json covers QBs, RBs, WRs, TEs, kickers, and team defenses, so the Defensive Player of the Year and
 Defensive Rookie races need individual defenders: the season's regular-season totals for every defensive
 player with a real stat line (from raw/stats_player_week.csv), with a rookie flag from raw/players.csv.
 The races themselves (MVP, Offensive and Defensive Player of the Year, both Rookies of the Year) are scored

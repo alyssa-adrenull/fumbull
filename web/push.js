@@ -19,7 +19,7 @@ async function key() {
 }
 async function reg() { return navigator.serviceWorker.register('/sw.js'); }
 async function current() { if (!ok) return null; const r = await navigator.serviceWorker.getRegistration('/'); return r ? r.pushManager.getSubscription() : null; }
-// the alert server knows PPR, half and standard; custom scoring is sent as the closest of those
+// the alert server knows PPR, half, and standard; custom scoring is sent as the closest of those
 const payload = sub => ({ sub: sub.toJSON(), players: [...F.follow], digest: !!F.store.get('digest', false), team: F.myTeam?.() || '', fmt: F.fmt === 'custom' ? (F.SCU.rec >= 0.75 ? 'ppr' : F.SCU.rec >= 0.25 ? 'half' : 'std') : F.fmt });
 
 async function turnOn() {
@@ -56,14 +56,14 @@ F.slots.alerts = [...(F.slots.alerts || []), () => {
   if (!st.key) return ''; // hidden until the server side is set up (deploy/setup-push.sh)
   let body;
   if (!ok && ios && !standalone) body = `<p class="small">On iPhone and iPad, alerts need Fumbull on your Home Screen: tap Share, then <b>Add to Home Screen</b>, open Fumbull from there and turn them on.</p>`;
-  else if (!ok) body = `<p class="small mute">This browser can't show push alerts. Chrome, Edge, Firefox and Safari can.</p>`;
+  else if (!ok) body = `<p class="small mute">This browser can't show push alerts. Chrome, Edge, Firefox, and Safari can.</p>`;
   else if (st.on) body = `<p class="small">On for this device. You'll get injury changes and big games for your ${F.follow.size} followed player${F.follow.size === 1 ? '' : 's'}.</p>
     <label class="chk"><input type="checkbox" data-digest ${F.store.get('digest', false) ? 'checked' : ''}> Also send a <a href="#digest">weekly digest</a> after Monday night's game</label>
     <div class="acts"><button class="btn sm" data-push="test" ${st.busy ? 'disabled' : ''}>Send a test</button><button class="btn sm" data-push="off" ${st.busy ? 'disabled' : ''}>Turn off</button></div>`;
   else body = `<p class="small">Get a phone or desktop notification when a player you follow changes injury status or has a big game, even with Fumbull closed.</p>
     <div class="acts"><button class="btn sm on" data-push="on" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Turning on…' : '🔔 Turn on phone alerts'}</button></div>`;
   return `<div class="pushbox"><h3>Phone alerts</h3>${body}${st.msg ? `<p class="small mute" role="status">${esc(st.msg)}</p>` : ''}
-    <p class="note">Free, no account. The server keeps only this device's push address, your followed players and scoring.</p></div>`;
+    <p class="note">Free, no account. The server keeps only this device's push address, your followed players, and scoring.</p></div>`;
 }];
 
 document.querySelector('#view').addEventListener('click', e => {

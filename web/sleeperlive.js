@@ -1,6 +1,6 @@
 /* Live fantasy scoreboard (#scoreboard): your Sleeper matchup this week with both lineups, each
    starter's points (Sleeper's own live scoring, so league rules are already applied), whether their
-   NFL game is final, live or still to come, and a projected final that adds Fumbull projections for
+   NFL game is final, live, or still to come, and a projected final that adds Fumbull projections for
    players yet to play. Also every other matchup in the league. Refreshes every 30 seconds while games
    are on and the tab is visible. Calls Sleeper's public API from the browser, like the league sync. */
 {
@@ -55,7 +55,7 @@ function table(a, b) {
 }
 function view() {
   const hero = sub => `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Live league scoreboard</h1><p>${sub}</p></div></section>`;
-  if (!F.SL) return hero('See your Sleeper matchup update live: both lineups, points so far, who is still to play and a projected final.') +
+  if (!F.SL) return hero('See your Sleeper matchup update live: both lineups, points so far, who is still to play, and a projected final.') +
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}</div></section>`;
   F.slEnsure();
   const s = F.slState();

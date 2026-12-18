@@ -43,7 +43,7 @@ def week_rows(season):
 
 
 def perfs(rows):
-    """game id -> best lines: per team the top passer, two top rushers and two top receivers.
+    """game id -> best lines: per team the top passer, two top rushers, and two top receivers.
     Line: [kind, player id, name, franchise, yards, tds, a, b, ppr]; kind p: a=completions b=attempts (+ ints at end),
     r: a=carries, c: a=receptions b=targets."""
     by = defaultdict(lambda: defaultdict(list))

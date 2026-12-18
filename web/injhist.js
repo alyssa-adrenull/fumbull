@@ -1,4 +1,4 @@
-/* Injury timeline on player pages: every injury since 2013, the games it cost and the weeks he played
+/* Injury timeline on player pages: every injury since 2013, the games it cost, and the weeks he played
    through it, as a week-by-week strip per season plus a list. Past seasons: data/injuries/NN.json (shards,
    scripts/build_injuries.py --all, yearly); this season: data/injuries-now.json (daily refresh). */
 {
@@ -41,7 +41,7 @@ function card(p) {
     <div class="ih-strips" role="img" aria-label="Week-by-week injury strip for each season">${years.map(strip).join('')}</div>
     <p class="ih-key small mute"><span><i class="m"></i> Missed</span><span><i class="t"></i> Listed, played</span><span><i></i> Healthy or bye</span></p>
     <details class="ih-more"><summary>Every injury (${rows.length})</summary><div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">Injury</th><th class="l">Weeks</th><th>Missed</th><th>Played through</th><th class="l">Status</th></tr></thead><tbody>${list}</tbody></table></div></details>
-    <p class="note">Since 2013, from the weekly NFL injury reports, reserve lists and snap counts (nflverse). A game counts as missed when he took no snaps while listed, on a reserve list, or still out with the same injury.</p></div>`;
+    <p class="note">Since 2013, from the weekly NFL injury reports, reserve lists, and snap counts (nflverse). A game counts as missed when he took no snaps while listed, on a reserve list, or still out with the same injury.</p></div>`;
 }
 (F.slots.player ||= []).push(card);
 F.search.push(q => /injur|games missed|\bir\b/.test(q) ? [{ href: '#players', l: 'Injury history', s: 'Open a player page for every injury since 2013' }] : []);

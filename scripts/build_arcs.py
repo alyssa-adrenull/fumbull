@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Career arcs: fantasy points per game by age for this season's QBs, RBs, WRs and TEs, against the
+"""Career arcs: fantasy points per game by age for this season's QBs, RBs, WRs, and TEs, against the
 typical arc of every player at the same position since 1999.
 
 Reads web/data/history/season-*.json (regular-season lines), web/data/history/careers/*.json (birth

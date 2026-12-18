@@ -1,8 +1,8 @@
 /* History charts:
-   - #agecurves: when QBs, RBs, WRs and TEs typically peak and fade (points per game by age since 1999, from arcs.json),
+   - #agecurves: when QBs, RBs, WRs, and TEs typically peak and fade (points per game by age since 1999, from arcs.json),
      with up to three current players' own paths drawn over it.
-   - #drafthits: how often each round's QBs, RBs, WRs and TEs became fantasy starters in their first four seasons.
-   - #consistency: weekly boom/bust spread this season: floor, ceiling, boom and bust rates, not just the average.
+   - #drafthits: how often each round's QBs, RBs, WRs, and TEs became fantasy starters in their first four seasons.
+   - #consistency: weekly boom/bust spread this season: floor, ceiling, boom, and bust rates, not just the average.
    - #rookieclasses: this rookie class against every class since 1999 at the same week of the season. */
 {
 const F = window.Fumbull, FP = ['QB', 'RB', 'WR', 'TE'];
@@ -51,7 +51,7 @@ function dhView() {
   const best = (pos === 'ALL' ? FP.flatMap(p => H.best[p].map(b => [...b, p])).sort((a, b) => b[2] - a[2] || b[4] - a[4]).slice(0, 8) : H.best[pos].map(b => [...b, pos]));
   return `<section class="hero ink"><div class="wrap"><h1>Draft pick hit rates</h1><p>How often a pick in each round turned into a fantasy starter: a top-${H.cut.QB} QB or TE, top-${H.cut.RB} RB or top-${H.cut.WR} WR season in PPR, within the player's first ${H.years} seasons. Every draft class from ${H.first} to ${H.last}.</p></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${F.seg('dhpos', ['ALL', ...FP], pos, 'Position')}</div>
-  <div class="card flush scroll"><h2>${pos === 'ALL' ? 'QBs, RBs, WRs and TEs' : pos + 's'}: hit rate by round</h2><table><thead><tr><th class="l">Round</th><th>Picks</th><th class="l">Became a starter</th><th>2+ starter seasons</th></tr></thead><tbody>
+  <div class="card flush scroll"><h2>${pos === 'ALL' ? 'QBs, RBs, WRs, and TEs' : pos + 's'}: hit rate by round</h2><table><thead><tr><th class="l">Round</th><th>Picks</th><th class="l">Became a starter</th><th>2+ starter seasons</th></tr></thead><tbody>
     ${rows.map((c, i) => `<tr><td class="l">Round ${i + 1}</td><td>${c[0]}</td><td class="l">${bar(c[1], c[0])}<b>${pct(c[1], c[0]) ?? '–'}%</b></td><td>${pct(c[2], c[0]) ?? '–'}%</td></tr>`).join('')}
     ${r1.map((c, i) => `<tr class="sub"><td class="l">Round 1, picks ${['1–10', '11–20', '21–32'][i]}</td><td>${c[0]}</td><td class="l">${bar(c[1], c[0])}<b>${pct(c[1], c[0]) ?? '–'}%</b></td><td>${pct(c[2], c[0]) ?? '–'}%</td></tr>`).join('')}</tbody></table></div>
   ${grid}
@@ -86,7 +86,7 @@ function rcView() {
   classes[N.season] = now.map(p => ({ name: p.name, pos: p.pos, pts: p.wk.filter(w => w.wk <= wk).reduce((s, w) => s + (w.ppr || 0), 0), p }));
   const list = Object.entries(classes).map(([y, a]) => { const b = a.sort((m, n) => n.pts - m.pts).slice(0, top); return { y: +y, total: b.reduce((s, x) => s + x.pts, 0), best: b[0] }; }).filter(c => c.best).sort((a, b) => b.total - a.total);
   const max = list[0]?.total || 1, me = list.findIndex(c => c.y === N.season);
-  return `<section class="hero ink"><div class="wrap"><h1>Rookie class comparisons</h1><p>How the ${N.season} rookie class stacks up against every class since 1999 at the same point: the combined PPR points of each class's top ${top} ${pos === 'ALL' ? 'QBs, RBs, WRs and TEs' : pos + 's'} through week ${wk}.${me >= 0 ? ` This class ranks <b>${me + 1} of ${list.length}</b>.` : ''}</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Rookie class comparisons</h1><p>How the ${N.season} rookie class stacks up against every class since 1999 at the same point: the combined PPR points of each class's top ${top} ${pos === 'ALL' ? 'QBs, RBs, WRs, and TEs' : pos + 's'} through week ${wk}.${me >= 0 ? ` This class ranks <b>${me + 1} of ${list.length}</b>.` : ''}</p></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${F.seg('rcpos', ['ALL', ...FP], pos, 'Position')}</div>
   <div class="card flush scroll"><h2>Classes ranked, through week ${wk}</h2><table><thead><tr><th>#</th><th class="l">Class</th><th class="l">Top ${top} combined PPR points</th><th class="l">Best rookie</th></tr></thead><tbody>
   ${list.map((c, i) => `<tr${c.y === N.season ? ' class="me"' : ''}><td>${i + 1}</td><td class="l"><b>${c.y}</b></td><td class="l">${bar(c.total, max, c.y === N.season ? ' now' : '')}${Math.round(c.total).toLocaleString('en-US')}</td><td class="l">${c.best.p ? F.pLink(c.best.p) : F.esc(c.best.name)} <span class="mute small">${c.best.pos}, ${F.f1(c.best.pts)}</span></td></tr>`).join('')}</tbody></table>

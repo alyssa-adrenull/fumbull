@@ -1,6 +1,6 @@
 /* Year in review (#yir, #yir-p-<player id>, #yir-t-<team>): a shareable season wrap for every player and
    team. Before week 18 is done it's "the season so far"; after, it's the final regular-season wrap.
-   Players: fantasy finish, key totals and where they rank at the position, best game, longest hot streak,
+   Players: fantasy finish, key totals, and where they rank at the position, best game, longest hot streak,
    points by week. Teams: record and finish, playoff odds or seed, best win and worst loss, streaks,
    offense and defense ranks, top players, points by week. Each has a share card (app.js cardKit). */
 {

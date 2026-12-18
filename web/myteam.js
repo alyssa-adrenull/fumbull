@@ -1,5 +1,5 @@
 /* My team: pick a favourite NFL team (saved in this browser). The home page then leads with that team's
-   next or live game, last result, division standing, key players and injury report, in the team's colour.
+   next or live game, last result, division standing, key players, and injury report, in the team's colour.
    Set it from the home page or any team page (☆ Make my team); the team filter then gets a ★ My team shortcut. */
 {
 const F = window.Fumbull;
@@ -41,7 +41,7 @@ function card(id) {
 
 function picker() {
   const D = F.D, teams = [...D.teams].sort((a, b) => a.name.localeCompare(b.name));
-  return `<div class="card mt-pick"><div><h2>Pick your team</h2><p class="mute">The home page will lead with their next game, standing, key players and injuries. Saved in this browser only.</p></div>
+  return `<div class="card mt-pick"><div><h2>Pick your team</h2><p class="mute">The home page will lead with their next game, standing, key players, and injuries. Saved in this browser only.</p></div>
     <label><span class="vh">Your team</span><select id="mt-sel"><option value="">Choose a team…</option>${teams.map(t => `<option value="${t.id}">${F.esc(t.name)}</option>`).join('')}</select></label> <button class="btn" data-mtskip>Not now</button></div>`;
 }
 

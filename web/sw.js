@@ -1,6 +1,6 @@
 /* Fumbull service worker: offline copy of the site, plus phone push alerts (see web/push.js and push/fumbull_push.py).
 
-   Offline: every page, script, style and data file Fumbull loads is fetched from the network first, so the
+   Offline: every page, script, style, and data file Fumbull loads is fetched from the network first, so the
    site is always fresh when online, and a copy is kept so it still opens with the last stats seen when the
    phone is offline. Install saves the app shell (the home page and every script it loads) and the core data.
    Live scores and the alert server are never cached. Data copies are trimmed to the most recent ones. */

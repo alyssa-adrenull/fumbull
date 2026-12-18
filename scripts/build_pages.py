@@ -11,7 +11,7 @@ engines can read without running JavaScript:
   web/sitemap.xml                all of the above plus the app home
 
 Each page links into the full app (/#p-<id>, /#t-<abbr>) for splits,
-projections, compare and share cards. Run after build_data.py:
+projections, compare, and share cards. Run after build_data.py:
 
   python3 scripts/build_pages.py
 """
@@ -122,8 +122,8 @@ def header_html(section=""):
       {nav}
     </nav>
     <div class="tools" data-nosnippet>
-      <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-      <form class="search" action="/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats and pages" autocomplete="off"></form>
+      <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats, and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <form class="search" action="/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats, and pages" autocomplete="off"></form>
       <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
       <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
     </div>
@@ -169,9 +169,9 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 <footer class="foot">
   <div class="wrap foot-grid">
     <div><a class="mark" href="/"><img class="logo" src="/icon-192.png" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
-      <p>Free NFL stats, analytics and fantasy tools.</p></div>
+      <p>Free NFL stats, analytics, and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/stats/">Stat leaders</a> · <a href="/fantasy/rankings/">Fantasy rankings</a> · <a href="/standings/">Standings</a> · <a href="/scores/">Scores</a> · <a href="/picks/">Picks</a> · <a href="/history/">Past seasons</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -241,22 +241,22 @@ def figs(items):
 
 
 CREDITS = [
-    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick and combine result on the site comes from the nflverse project and its open data releases.",
-     ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
-      "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE and the other play-level numbers.",
-      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results and betting lines.",
-      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs and the game centre are all built from it."]),
-    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, home page and alerts update during the game instead of the next morning.",
+    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, and combine result on the site comes from the nflverse project and its open data releases.",
+     ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks, and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
+      "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
+      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, and betting lines.",
+      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, and the game centre are all built from it."]),
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, home page, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
     ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
-    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard and custom scoring copy in the fantasy hub use Sleeper's free public API.",
+    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
-    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts and team value over time.",
+    ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts, and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
-    ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts (player pages, compare value history and team value over time).",
+    ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts (player pages, compare value history, and team value over time).",
      ["Open data from DynastyProcess.com under the GPL-3.0 license, based on FantasyPros expert rankings.", "Used only for history before Fumbull started saving Dynasty Dealer values in December 2026."]),
 ]
 BUILT_WITH = [
@@ -271,7 +271,7 @@ BUILT_WITH = [
 def guide_pages():
     """/features/ and /how-it-works/ (content in scripts/guides.py)."""
     import guides
-    for slug_, title, desc, body in [("features", "Everything on Fumbull", "Every feature on Fumbull in one place: scores, player and team pages, stats, history, fantasy, dynasty, draft and college tools.", guides.features_body()),
+    for slug_, title, desc, body in [("features", "Everything on Fumbull", "Every feature on Fumbull in one place: scores, player and team pages, stats, history, fantasy, dynasty, draft, and college tools.", guides.features_body()),
                                      ("how-it-works", "How the charts work", "Where every Fumbull chart and number comes from, and the formulas behind them.", guides.methods_body())]:
         d = WEB / slug_
         d.mkdir(exist_ok=True)
@@ -287,10 +287,10 @@ def credits_page():
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap stack">{cards}
 <div class="card"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer or DynastyProcess. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, or DynastyProcess. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
-    (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper and more.", "/credits/", body))
+    (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))
 
 def main():
     meta, teams, cat = load("meta.json"), load("teams.json"), load("catalog.json")
@@ -393,7 +393,7 @@ def main():
 </div></section>
 <section class="sec"><div class="wrap stack">
   <p class="lead">{e(p['name'])} is a {e(pos_word)} for the {e(tname)}. Here are {e(p['name'])}’s {season} NFL stats through week {last}, {g} game{'s' if g != 1 else ''} played.
-  For weekly fantasy points, splits, percentile ranks, projections and a head-to-head compare, <a href="/#p-{e(p['id'])}">open {e(p['name'])} in the Fumbull app</a>.</p>
+  For weekly fantasy points, splits, percentile ranks, projections, and a head-to-head compare, <a href="/#p-{e(p['id'])}">open {e(p['name'])} in the Fumbull app</a>.</p>
   {log}
   {college}
   {''.join(blocks)}
@@ -438,7 +438,7 @@ def main():
             kv = "".join(f"<div><span>{e(s['l'])}</span><b>{e(show(s, agg([t['tot']], s)))}</b><small>{e(show(s, agg([t['opp']], s)))} allowed</small></div>" for s in ss)
             blocks.append(f'<div class="card"><h2>{e(c["label"])}</h2><div class="kv">{kv}</div></div>')
         desc = (f"{t['name']} {season} stats: {rec} record, {t['pf']} points scored and {t['pa']} allowed through week {last}. "
-                f"Schedule, results, roster and every team stat, free on Fumbull.")
+                f"Schedule, results, roster, and every team stat, free on Fumbull.")
         title = f"{t['name']} Stats {season}: Record, Schedule, Roster | Fumbull"
         body = f"""<section class="hero ink"><div class="wrap">
   <a class="crumb" href="/teams/">← All teams</a>
@@ -448,7 +448,7 @@ def main():
   {figs([("Record", rec, ""), ("Points scored", str(t['pf']), f"{t['pf'] / max(1, t['gp']):.1f} per game"), ("Points allowed", str(t['pa']), f"{t['pa'] / max(1, t['gp']):.1f} per game"), ("Point differential", f"{diff:+d}", "")])}
 </div></section>
 <section class="sec"><div class="wrap stack">
-  <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups and a head-to-head compare, <a href="/#t-{e(t['id'])}">open the {e(t['name'])} in the Fumbull app</a>.</p>
+  <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups, and a head-to-head compare, <a href="/#t-{e(t['id'])}">open the {e(t['name'])} in the Fumbull app</a>.</p>
   <div class="card"><h2>{season} schedule and results</h2><div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th>Result</th></tr></thead><tbody>{sched}</tbody></table></div></div>
   {''.join(blocks)}
   <div class="card"><h2>Players with a stat this season</h2><div class="roster">{ros}</div></div>
@@ -482,7 +482,7 @@ def main():
     (WEB / "teams").mkdir(exist_ok=True)
     (WEB / "teams" / "index.html").write_text(page(
         f"NFL Team Stats {season}: All 32 Teams | Fumbull",
-        f"Stats, schedules, results and rosters for all 32 NFL teams in {season}, through week {last}. Free on Fumbull.",
+        f"Stats, schedules, results, and rosters for all 32 NFL teams in {season}, through week {last}. Free on Fumbull.",
         "/teams/",
         f'<section class="hero ink"><div class="wrap"><h1>NFL teams</h1><p>All 32 teams, {season} season through week {last}.</p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>', section="teams"))
@@ -494,10 +494,14 @@ def main():
     (WEB / "players").mkdir(exist_ok=True)
     (WEB / "players" / "index.html").write_text(page(
         f"NFL Player Stats {season}: Every Player by Team | Fumbull",
-        f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking and fantasy points.",
+        f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking, and fantasy points.",
         "/players/",
         f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p><p class="mt"><a class="btn" href="/#trivia">🏈 Daily trivia: guess the player</a></p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>', section="players"))
+
+    # ---------- leaderboards, rankings, standings, scores, picks, past seasons ----------
+    from build_seo import build as build_seo
+    urls += build_seo(players, teams, meta, stat_by_key, T)
 
     built = meta.get("built", "")[:10]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

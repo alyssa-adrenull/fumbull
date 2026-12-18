@@ -2,7 +2,7 @@
    Players come from the history data (data/history/index.json + careers/<shard>.json, 1999 on): the
    300 skill players with the most career PPR points who played in 2005 or later. Six guesses; each
    miss reveals another clue and shows how the guess compares (position, debut, last season, team,
-   career points). Progress, streak and stats are saved in this browser (fumbull.trivia). */
+   career points). Progress, streak, and stats are saved in this browser (fumbull.trivia). */
 {
 const F = window.Fumbull, { esc, n0 } = F;
 const T = { index: null, shard: {}, busy: null };

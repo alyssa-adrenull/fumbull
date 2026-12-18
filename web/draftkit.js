@@ -1,4 +1,4 @@
-/* Draft kit for 2027 fantasy drafts (#draft): rankings with tiers, a printable cheat sheet and a mock draft helper.
+/* Draft kit for 2027 fantasy drafts (#draft): rankings with tiers, a printable cheat sheet, and a mock draft helper.
    Built in the browser from this season's points (players.json) and last season's (data/history/trends.json),
    with a simple age curve. Value over replacement (VOR) sets the overall order; tiers break where the
    projected points drop off. League size and scoring come from the page (scoring from the top bar).
@@ -115,7 +115,7 @@ function mockTab(B) {
 function draftView() {
   const B = board(), tabs = { rank: 'Rankings and tiers', sheet: 'Cheat sheet', mock: 'Mock draft' };
   const body = S.tab === 'sheet' ? sheetTab(B) : S.tab === 'mock' ? mockTab(B) : rankTab(B);
-  return `<section class="hero ink"><div class="wrap">${F.modeBar('redraft')}<h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet and a mock draft helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p></div></section>
+  return `<section class="hero ink"><div class="wrap">${F.modeBar('redraft')}<h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet, and a mock draft helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dktab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}</div></section>`;
 }
 

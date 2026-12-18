@@ -1,6 +1,6 @@
 /* Fantasy playoff planner (#planner): weeks 15 to 17, when most fantasy leagues crown a champion.
    Players ranked by projected points across the playoff weeks (with each week's matchup), the
-   handcuff RB behind every lead back, QB, TE, kicker and defense streamers for each week, a start or sit
+   handcuff RB behind every lead back, QB, TE, kicker, and defense streamers for each week, a start or sit
    call for any two players across the playoff weeks, and (with a Sleeper league connected) your best
    lineup for each playoff week with the close calls flagged. Uses the same weekly projection as start
    or sit. With a Sleeper league connected it marks your players and only suggests free agents. */
@@ -99,7 +99,7 @@ function lineups(ws, lg) {
 function view() {
   const ws = weeks(), lg = F.slState();
   if (F.SL && !lg) F.slEnsure();
-  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Fantasy playoff planner</h1><p>Most leagues are decided in weeks 15, 16 and 17. Get your best lineup for each playoff week, start or sit calls across the playoffs, the players with the friendliest playoff schedules, the handcuffs worth stashing, and a quarterback, tight end, kicker and defense to stream every week, in ${F.FMT[F.fmt]} scoring.${lg?.mine ? ` Showing ${esc(F.SL.lname)}: your players are highlighted and streamers are free agents.` : ' <a href="#fantasy">Connect your Sleeper league</a> in the Fantasy hub to mark your players and see only free agents.'}</p></div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Fantasy playoff planner</h1><p>Most leagues are decided in weeks 15, 16, and 17. Get your best lineup for each playoff week, start or sit calls across the playoffs, the players with the friendliest playoff schedules, the handcuffs worth stashing, and a quarterback, tight end, kicker, and defense to stream every week, in ${F.FMT[F.fmt]} scoring.${lg?.mine ? ` Showing ${esc(F.SL.lname)}: your players are highlighted and streamers are free agents.` : ' <a href="#fantasy">Connect your Sleeper league</a> in the Fantasy hub to mark your players and see only free agents.'}</p></div></section>`;
   if (!ws.length) return `${hero}<section class="sec"><div class="wrap"><div class="card"><p>The ${F.D.meta.season} fantasy playoffs are over. The planner comes back next December.</p></div></div></section>`;
   return `${hero}<section class="sec"><div class="wrap stack">${lineups(ws, lg)}${duel(ws)}${targets(ws, lg)}${handcuffs(ws, lg)}${streamers(ws, lg)}
     <p class="note">Also see the <a href="#fantasy">Schedule tab</a> for every team's matchups by position.</p></div></section>`;

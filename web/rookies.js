@@ -1,4 +1,4 @@
-/* Rookie tracker (#rookies): this season's QB, RB, WR and TE rookies ranked against every rookie class since
+/* Rookie tracker (#rookies): this season's QB, RB, WR, and TE rookies ranked against every rookie class since
    1999 at the same point of the season (running totals through the same week), the closest past rookie
    start for each, the best rookie starts ever through this week, and how the whole class stacks up.
    Data: data/rookies.json (this season's rookie ids and draft slots, daily) and data/rookies-past.json
@@ -73,17 +73,17 @@ function view() {
     <div class="figs">
       <div class="fig"><b>${esc_(top.name)}</b><span>Top rookie so far</span><small>${F.f1(top.ppr)} PPR points, ${F.ord(top.rank)} among ${top.pos} rookies since 1999</small></div>
       <div class="fig"><b>${F.ord(crank)} of ${cl.length}</b><span>Class strength</span><small>Top 10 rookies' points through week ${wk}</small></div>
-      <div class="fig"><b>${M.cur.length}</b><span>Rookies who have played</span><small>QB, RB, WR and TE</small></div>
+      <div class="fig"><b>${M.cur.length}</b><span>Rookies who have played</span><small>QB, RB, WR, and TE</small></div>
     </div></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card flush scroll"><h2>The ${R.season} class</h2><div class="controls">${F.seg('rkpos', ['ALL', ...POS], S.pos, 'Position')}</div>
       <table><thead><tr><th class="l">Player</th><th class="l">Pos</th><th class="l">Draft</th><th>G</th><th>PPR pts</th><th>Yards</th><th>TD</th><th>Rank since 1999</th><th class="l">Closest past start</th></tr></thead><tbody>${list.map(r => `<tr><td class="l">${link(r)} <span class="mute small">${esc(r.team)}</span></td><td class="l">${esc(r.pos)}</td><td class="l small">${esc(r.draft)}</td><td>${r.g}</td><td><b>${F.f1(r.ppr)}</b></td><td>${n0(r.yds)} <span class="mute small">${YD[r.pos].split(' ')[0].toLowerCase()}</span></td><td>${r.td}</td><td>${F.ord(r.rank)} <span class="mute small">of ${ofN(r.pos)}</span></td><td class="l small">${r.comp && r.ppr >= 20 ? `${link(r.comp)} ${r.comp.season} <span class="mute">(${F.f1(r.comp.ppr)}, finished with ${F.f1(r.comp.fin)})</span>` : ''}</td></tr>`).join('')}</tbody></table>
       ${full.length > 25 ? `<p class="note"><button class="btn ghost" data-rkall>${S.all ? 'Show the top 25' : `Show all ${full.length} rookies`}</button></p>` : ''}
-      <p class="note">Running totals through week ${wk}, regular season, PPR scoring for everyone. Yards are passing yards for QBs, rushing plus receiving for RBs, receiving for WRs and TEs; TDs count every kind. Rank is against the best rookies of every class since 1999 at the same position (the top 10 QBs, 24 RBs, 30 WRs and 12 TEs of each class). Closest past start is shown from 20 points up.</p></div>
+      <p class="note">Running totals through week ${wk}, regular season, PPR scoring for everyone. Yards are passing yards for QBs, rushing plus receiving for RBs, receiving for WRs and TEs; TDs count every kind. Rank is against the best rookies of every class since 1999 at the same position (the top 10 QBs, 24 RBs, 30 WRs, and 12 TEs of each class). Closest past start is shown from 20 points up.</p></div>
     <div class="card flush scroll"><h2>Best rookie starts through week ${wk}</h2><div class="controls">${F.seg('rkbest', POS, S.best, 'Position')}</div>
       <table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Season</th><th class="l">Draft</th><th>G</th><th>PPR pts</th><th>${YD[S.best]}</th><th>TD</th><th>Finished with</th></tr></thead><tbody>${best.map((r, i) => `<tr class="${r.cur ? 'me' : ''}"><td>${i + 1}</td><td class="l">${link(r)} <span class="mute small">${esc(r.team)}</span></td><td class="l">${r.season}</td><td class="l small">${esc(r.draft)}</td><td>${r.g}</td><td><b>${F.f1(r.ppr)}</b></td><td>${n0(r.yds)}</td><td>${r.td}</td><td>${r.cur ? '<span class="mute small">this season</span>' : F.f1(r.fin)}</td></tr>`).join('')}</tbody></table>
       <p class="note">Highlighted rows are this year's rookies. "Finished with" is that rookie's whole regular season in PPR points.</p></div>
-    <div class="card"><h2>Class strength through week ${wk}</h2><p class="mute small">Fantasy points of each class's 10 best QB, RB, WR and TE rookies at this point of the season.</p>
+    <div class="card"><h2>Class strength through week ${wk}</h2><p class="mute small">Fantasy points of each class's 10 best QB, RB, WR, and TE rookies at this point of the season.</p>
       ${cl.map(([s, v]) => `<div class="tdbar rkbar${s === R.season ? ' me' : ''}"><span class="l">${s === R.season ? `<b>${s}</b>` : `<a href="#s-${s}">${s}</a>`}</span><span class="tdtrack"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><span class="r"><b>${n0(v)}</b></span></div>`).join('')}</div>
   </div></section>`;
 }

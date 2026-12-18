@@ -20,7 +20,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-f5connect]
 /* ---------- Dynasty: My league ---------- */
 const AGES = [['24 and under', a => a <= 24], ['25 to 27', a => a >= 25 && a <= 27], ['28 to 30', a => a >= 28 && a <= 30], ['31 and up', a => a >= 31]];
 F.dynLeagueTab = () => {
-  if (!F.SL) return connectCard('Pull in your dynasty league from Sleeper to see every roster\'s total market value, its age curve and where your team ranks.');
+  if (!F.SL) return connectCard('Pull in your dynasty league from Sleeper to see every roster\'s total market value, its age curve, and where your team ranks.');
   F.slEnsure();
   const s = F.slState();
   if (!s) return `<div class="card">${F.loadingHTML('Loading your league from Sleeper…')}</div>`;
@@ -92,7 +92,7 @@ function prospectView(h) {
     <div class="figs"><div class="fig"><b>${i >= 0 ? '#' + (i + 1) : '–'}</b><span>Rookie big board</span></div><div class="fig"><b>${posRank ? pr.pos + posRank : '–'}</b><span>At his position</span></div><div class="fig"><b>${inch(ht)}</b><span>Height</span></div><div class="fig"><b>${wt ? wt + ' lb' : '–'}</b><span>Weight</span></div>${r?.pick ? `<div class="fig"><b>${esc(r.pick[3])}</b><span>Drafted Rd ${r.pick[1]}, #${r.pick[0]}</span></div>` : ''}</div>
     <p class="mt pl-links"><a class="btn" href="#college-p-${esc(id)}">College player page</a> <a class="btn" href="#nfldraft">NFL Draft tracker</a></p></div></section>
   <section class="sec"><div class="wrap stack">
-    <div class="card"><h2>${F.D.meta.season} college season</h2>${statRows.length ? `<div class="kv">${statRows.map(([c, o]) => `<div><span>${c[0].toUpperCase() + c.slice(1)}</span><b>${Object.entries(o).filter(([k]) => k !== 'LONG').map(([k, v]) => `${v ?? 0} ${k === 'COMPLETIONS' ? 'cmp' : k.toLowerCase()}`).join(' · ')}</b></div>`).join('')}</div>` : '<p class="mute">No passing, rushing or receiving stats this season.</p>'}
+    <div class="card"><h2>${F.D.meta.season} college season</h2>${statRows.length ? `<div class="kv">${statRows.map(([c, o]) => `<div><span>${c[0].toUpperCase() + c.slice(1)}</span><b>${Object.entries(o).filter(([k]) => k !== 'LONG').map(([k, v]) => `${v ?? 0} ${k === 'COMPLETIONS' ? 'cmp' : k.toLowerCase()}`).join(' · ')}</b></div>`).join('')}</div>` : '<p class="mute">No passing, rushing, or receiving stats this season.</p>'}
       ${r?.pts ? `<p class="small mute">${F.f1(r.pts)} college fantasy points (${F.FMT[F.fmt]}), big board value ${F.f1(r.v)}.</p>` : ''}${!ht ? '<p class="note">Height and weight arrive with the next college data update.</p>' : ''}</div>
     ${ok ? `<div class="card flush scroll"><h2>Plays like</h2><table><thead><tr><th class="l stk">NFL player</th><th class="l">Final college season</th><th>Size</th><th>Fantasy pts per game now</th><th>Match</th></tr></thead><tbody>
     ${cs.map(x => `<tr><td class="l stk">${F.pLink(x.p)} <span class="mute small">${esc(x.p.team)}</span></td><td class="l small">${x.yr} ${esc(x.school)}: ${esc(ftxt(pr.pos, x.st))}</td><td class="small">${inch(x.ht)}${x.wt ? ', ' + x.wt : ''}</td><td>${x.p.wk.length ? F.f1(F.ppg(x.p)) : '–'}</td><td><b>${Math.max(0, Math.round(100 - x.d * 40))}%</b></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No comparisons found.</td></tr>'}</tbody></table>

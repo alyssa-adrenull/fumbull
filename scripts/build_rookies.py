@@ -2,7 +2,7 @@
 
   rookies.json       this season's rookies: ids of players in players.json whose rookie season is this one,
                      with draft slot (from raw/players.csv). The browser works out their totals from players.json.
-  rookies-past.json  every rookie season since 1999 for QBs, RBs, WRs and TEs worth comparing (the best of each
+  rookies-past.json  every rookie season since 1999 for QBs, RBs, WRs, and TEs worth comparing (the best of each
                      class at each position), as running totals through each week of the regular season:
                      fantasy points (PPR), yards (passing for QBs, scrimmage for RBs, receiving for WR/TE),
                      touchdowns and games. Lets #rookies rank this class against past ones at the same point.

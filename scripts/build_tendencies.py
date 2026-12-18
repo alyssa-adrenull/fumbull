@@ -61,7 +61,7 @@ def main():
             season = season or r["game_id"][:4]
             down = f(r["down"])
             pt = r["play_type"]
-            # fourth-down decisions: go for it, punt or kick (plays wiped out by penalties are skipped)
+            # fourth-down decisions: go for it, punt, or kick (plays wiped out by penalties are skipped)
             if down == 4 and pt in ("pass", "run", "punt", "field_goal") and r.get("aborted_play") != "1":
                 ytg, yl = f(r["ydstogo"]) or 0, f(r["yardline_100"]) or 0
                 go = pt in ("pass", "run")

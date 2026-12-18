@@ -73,11 +73,11 @@ function view() {
       const best = bs.map(b => [b, s[b]]).filter(([, a]) => a && a[0] >= 8).map(([b, a]) => [b, ppg(a, p.pos) - avg]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
       return best && Math.abs(best[1]) >= 2.5 ? [p, best] : null; }).filter(Boolean).slice(0, 4);
     return hits.map(([p, [b, d]]) => `${F.pLink(p)} ${diffTxt(d)} <span class="mute small">${esc(B.find(x => x[0] === b)[1].toLowerCase())}</span>`).join(' · '); };
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Weather and venue splits</h1><p>How players do in domes and outdoors, on grass and turf, and in cold, heat, wind, rain and snow, against their own average. Careers since 1999 plus this season, in ${esc_(F.FMT[F.fmt])} points.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Weather and venue splits</h1><p>How players do in domes and outdoors, on grass and turf, and in cold, heat, wind, rain, and snow, against their own average. Careers since 1999 plus this season, in ${esc_(F.FMT[F.fmt])} points.</p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card flush scroll"><div class="head"><h2>Week ${sw} ${past ? 'conditions' : 'venues'}</h2><label class="wx-wk"><span class="vh">Week</span><select data-wxwk aria-label="Week">${weeks.map(w => `<option value="${w}"${w === sw ? ' selected' : ''}>Week ${w}${w === wk && !past ? ' (next)' : ''}</option>`).join('')}</select></label></div>
       <table><thead><tr><th class="l">Game</th><th class="l">${past ? 'Conditions' : 'Venue'}</th><th class="l">${past ? 'Top fantasy scores' : 'Splits worth knowing'}</th></tr></thead><tbody>${slate.map(g => `<tr><td class="l">${esc(g.awayT)} @ ${esc(g.homeT)}${score(g)}</td><td class="l small">${venue(W.games[g.gid]) || '<span class="mute">Not reported</span>'}</td><td class="l small">${past ? tops(g) : notes(g)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No games this week.</td></tr>'}</tbody></table>
-      <p class="note">${past ? `Kickoff temperature, wind and precipitation as reported for each game in week ${sw}, with the three best ${esc_(F.FMT[F.fmt])} scores from each game and the player's season average.` : 'Forecasts aren\'t in the data, so check the weather closer to kickoff. "Splits worth knowing" lists players averaging 2.5+ points more or less than usual in this venue type or surface (8+ games).'} Pick any week of the season above.</p></div>
+      <p class="note">${past ? `Kickoff temperature, wind, and precipitation as reported for each game in week ${sw}, with the three best ${esc_(F.FMT[F.fmt])} scores from each game and the player's season average.` : 'Forecasts aren\'t in the data, so check the weather closer to kickoff. "Splits worth knowing" lists players averaging 2.5+ points more or less than usual in this venue type or surface (8+ games).'} Pick any week of the season above.</p></div>
     <div class="controls">${F.seg('wxb', B.map(([k, l, ic]) => [k, `${ic} ${l.split(' (')[0]}`]), S.b, 'Conditions')}</div>
     <div class="controls">${F.seg('wxpos', ['ALL', 'QB', 'RB', 'WR', 'TE'], S.pos, 'Position')}</div>
     <div class="grid2">${tbl(up, `Better in ${esc(B.find(x => x[0] === S.b)[1].toLowerCase().replace('°f', '°F'))}`)}${tbl(down, `Worse in ${esc(B.find(x => x[0] === S.b)[1].toLowerCase().replace('°f', '°F'))}`)}</div>
@@ -97,5 +97,5 @@ document.addEventListener('change', e => { const w = e.target.closest('[data-wxw
   return playerCard(p);
 });
 F.pages.push({ id: 'weather', match: h => h === 'weather', nav: 'fantasy', need: () => W ? null : load(), view });
-F.search.push(q => /weather|dome|turf|grass|snow|rain|wind|cold/.test(q) ? [{ href: '#weather', l: 'Weather and venue splits', s: 'Domes, turf, cold, wind, rain and snow' }] : []);
+F.search.push(q => /weather|dome|turf|grass|snow|rain|wind|cold/.test(q) ? [{ href: '#weather', l: 'Weather and venue splits', s: 'Domes, turf, cold, wind, rain, and snow' }] : []);
 }

@@ -1,6 +1,6 @@
 /* Defense deep dive (#defense, #defense-<team>, and a card on team pages): each defense's pass rush,
    coverage, which receiver positions hurt them, where on the field passes beat them, run defense by
-   direction, third downs and red zone, ranked 1-32 (1 = stingiest). Data: data/defense.json from
+   direction, third downs, and red zone, ranked 1-32 (1 = stingiest). Data: data/defense.json from
    scripts/build_defense.py (daily, nflverse play-by-play). Fantasy points allowed by position come from
    teams.json. */
 {
@@ -38,7 +38,7 @@ function leagueView() {
   const c = col(S.sort) || COLS[0];
   ids.sort((a, b) => S.sort === 'team' ? name(a).localeCompare(name(b)) * S.dir : ((v(X.teams[a], c[0]) ?? 0) - (v(X.teams[b], c[0]) ?? 0)) * (c[3] ? 1 : -1) * S.dir);
   const th = (k, l, tip) => `<th${k === 'team' ? ' class="l stk"' : ''}><button class="tdsort${S.sort === k ? ' on' + (S.dir < 0 ? ' up' : '') : ''}" data-dfsort="${k}" title="${esc(tip || '')}">${esc(l)}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Defense deep dive</h1><p>Every defense this season: pass rush, coverage, run defense, third downs and the red zone. Sorted best first; click a column to re-sort and a team for its full breakdown, including which positions it gives up the most to and where passes beat it.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Defense deep dive</h1><p>Every defense this season: pass rush, coverage, run defense, third downs, and the red zone. Sorted best first; click a column to re-sort and a team for its full breakdown, including which positions it gives up the most to and where passes beat it.</p></div></section>
   <section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Every defense</h2>
     <table class="tdt"><thead><tr>${th('team', 'Team')}${COLS.map(c => th(c[0], c[1], c[4])).join('')}</tr></thead><tbody>${ids.map(id => { const t = X.teams[id];
       return `<tr><td class="l stk"><a href="#defense-${esc(id)}">${esc(name(id))}</a></td>${COLS.map(c => { const r = rank(id, c[0], c[3]); return `<td class="${r <= 8 ? 'good' : r >= 25 ? 'bad' : ''}">${c[2](v(t, c[0]))}</td>`; }).join('')}</tr>`; }).join('')}

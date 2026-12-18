@@ -1,6 +1,6 @@
 /* NFL playoff bracket and "what each team needs", on the Playoff picture page (#playoffs).
    Before the playoffs the bracket uses today's seeds from the simulator (poRun); once nflverse lists playoff
-   games (data/po.json from scripts/build_h2h.py) it fills in the real matchups, scores and live scores,
+   games (data/po.json from scripts/build_h2h.py) it fills in the real matchups, scores, and live scores,
    and advances the winners. The NFL reseeds after the wild card round: the 1 seed hosts the lowest seed left. */
 {
 const F = window.Fumbull;
@@ -9,7 +9,7 @@ const load = () => busy ||= F.getJSON('po.json').then(d => d || []).then(d => { 
 const nick = id => (F.D.T[id]?.name || id).split(' ').pop(); // Bills, 49ers, Commanders: fits the narrow bracket
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
 
-// a played, live or scheduled playoff game between two teams, if nflverse lists it
+// a played, live, or scheduled playoff game between two teams, if nflverse lists it
 function find(a, b) {
   const g = (PG || []).find(x => (x[4] === a && x[5] === b) || (x[4] === b && x[5] === a)); if (!g) return null;
   const [type, gid, day, time, away, home, as, hs] = g, L = F.LIVE?.[gid];

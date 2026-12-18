@@ -49,7 +49,7 @@ function races() {
   const dpoy = odds(A.def.map(r => ({ r, s: defScore(r), why: defLine(r) })));
   const droy = odds(A.def.filter(r => r[5]).map(r => ({ r, s: defScore(r), why: `${defLine(r)}. ${esc(r[6])}` })));
   return [
-    ['mvp', 'Most Valuable Player', mvp, 'Total EPA (expected points added) passing, rushing and receiving, scaled up for a winning team. Non-quarterbacks count at a little over half, as voters weigh them.'],
+    ['mvp', 'Most Valuable Player', mvp, 'Total EPA (expected points added) passing, rushing, and receiving, scaled up for a winning team. Non-quarterbacks count at a little over half, as voters weigh them.'],
     ['opoy', 'Offensive Player of the Year', opoy, 'Standard fantasy points plus half of total EPA: raw production with a nod to efficiency. Quarterbacks count at 70% since the award usually goes elsewhere.'],
     ['dpoy', 'Defensive Player of the Year', dpoy, 'Sacks ×4, interceptions ×5, forced fumbles ×3, defensive TDs ×6, tackles for loss ×1.5, passes defended ×1.2, QB hits ×0.8, fumble recoveries ×2, plus a little for tackles.'],
     ['oroy', 'Offensive Rookie of the Year', oroy, 'The Offensive Player of the Year score, rookies only.'],
@@ -71,7 +71,7 @@ function view() {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>Awards race</h1><p>Fumbull's odds for the ${F.D.meta.season} season awards through week ${wk}, worked out from the stats alone. The chances get sharper as the season goes on.</p>
     <div class="figs">${R.filter(r => r[2][0]).map(([id, t, l]) => `<a class="fig" href="#awards" data-awjump="${id}"><b>${esc((l[0].p || {}).name || l[0].r[1])}</b><span>${esc(t)}</span><small>${Math.round(l[0].c * 100)}% chance</small></a>`).join('')}</div></div></section>
   <section class="sec"><div class="wrap stack">${R.map(card).join('')}
-    <p class="note">A stats model for fun: real awards are voted on by media members, who also weigh narrative, team success and the season's story. These aren't betting odds. See <a href="/terms/">terms</a>.</p></div></section>`;
+    <p class="note">A stats model for fun: real awards are voted on by media members, who also weigh narrative, team success, and the season's story. These aren't betting odds. See <a href="/terms/">terms</a>.</p></div></section>`;
 }
 
 document.addEventListener('click', e => {
@@ -81,5 +81,5 @@ document.addEventListener('click', e => {
   if (j) { e.preventDefault(); document.getElementById('aw-' + j.dataset.awjump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
 F.pages.push({ id: 'awards', match: h => h === 'awards', nav: 'players', need: () => A ? null : load(), view });
-F.search.push(q => /award|mvp|rookie of|player of the year|dpoy|opoy|roy/.test(q) ? [{ href: '#awards', l: 'Awards race', s: 'MVP, OPOY, DPOY and Rookie of the Year odds' }] : []);
+F.search.push(q => /award|mvp|rookie of|player of the year|dpoy|opoy|roy/.test(q) ? [{ href: '#awards', l: 'Awards race', s: 'MVP, OPOY, DPOY, and Rookie of the Year odds' }] : []);
 }

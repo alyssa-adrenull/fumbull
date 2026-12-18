@@ -11,7 +11,7 @@ Once raw/games.csv has next season's regular-season games, those are used instea
 Strength measures, from this season's data in web/data/teams.json:
   - opponents' combined record and win %
   - average opponent point differential per game
-  - fantasy points the opponents allow per game to QB, RB, WR, TE, K and D/ST (higher = easier)
+  - fantasy points the opponents allow per game to QB, RB, WR, TE, K, and D/ST (higher = easier)
 """
 import csv
 import json

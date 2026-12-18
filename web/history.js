@@ -48,7 +48,7 @@ function historyView() {
   const S = H.seasons, at = S.alltime[hui.hcat] || [];
   const cur = F.D?.meta?.season;
   return `<section class="hero ink"><div class="wrap"><h1>NFL history since ${S.first}</h1>
-    <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls and every player's season line. Click a season, or search any player in the top bar for their full career.</p></div></section>
+    <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls, and every player's season line. Click a season, or search any player in the top bar for their full career.</p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card"><h2>Seasons</h2><div class="hseasons">
       ${cur && cur > S.last ? `<a class="hs" href="#home"><b>${cur}</b><span>This season</span><small>In progress</small></a>` : ''}
@@ -223,7 +223,7 @@ F.slots.team = [t => {
     ${rows.map(({ s, id, r }) => `<tr><td class="l"><a href="#ts-${esc(id)}-${s.season}">${s.season}</a></td><td class="l">${esc(id)}</td><td>${r[1]}-${r[2]}${r[3] ? '-' + r[3] : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td class="l ${r[6] === 'Won Super Bowl' ? 'good' : ''}">${r[6] == null ? '<span class="mute">–</span>' : esc(r[6] || 'Made playoffs')}</td></tr>`).join('')}</tbody></table></div></div>`;
 }];
 
-/* ---------- pages, search and clicks ---------- */
+/* ---------- pages, search, and clicks ---------- */
 F.pages.push(
   { match: h => h === 'history', nav: 'history', need: () => H.seasons ? null : loadSeasons(), view: historyView },
   { match: h => /^s-\d{4}$/.test(h), nav: 'history', need: h => (H.season[+h.slice(2)] && H.weeks[+h.slice(2)] !== undefined) || !/^\d{4}$/.test(h.slice(2)) ? null : loadSeason(+h.slice(2)).catch(() => loadSeasons()), view: h => seasonView(+h.slice(2)) },

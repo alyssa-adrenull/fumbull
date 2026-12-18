@@ -63,6 +63,6 @@
   }
 
   const p = q.get('p'), g = q.get('g'), t = q.get('t');
-  (p && /^[\w-]{3,24}$/.test(p) ? player(p) : g && /^\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}$/.test(g) ? game(g) : t && /^[A-Z]{2,3}$/.test(t) ? team(t) : Promise.resolve(fail('Pick a player, game or team on fumbull.com/#embed.')))
+  (p && /^[\w-]{3,24}$/.test(p) ? player(p) : g && /^\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}$/.test(g) ? game(g) : t && /^[A-Z]{2,3}$/.test(t) ? team(t) : Promise.resolve(fail('Pick a player, game, or team on fumbull.com/#embed.')))
     .catch(() => fail('Couldn\'t load this card.'));
 })();

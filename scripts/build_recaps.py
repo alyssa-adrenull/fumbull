@@ -260,7 +260,7 @@ def build_week(N, ctx):
     star = max((r for pos in ("QB", "RB", "WR", "TE") for r in top[pos]), key=lambda r: r["pts"])
     total = sum(g["hs"] + g["as"] for g in games)
     dates = [games[0]["date"], games[-1]["date"]]
-    # headline: the most remarkable of the biggest upset, the top fantasy day and a big new season high
+    # headline: the most remarkable of the biggest upset, the top fantasy day, and a big new season high
     cands = []
     if upsets:
         u = upsets[0]
@@ -579,10 +579,10 @@ def main():
         f'<small>{e(nice_date(r["dates"][0]))} – {e(nice_date(r["dates"][1]))} · {len(r["games"])} games · {len(r["upsets"])} upset{"s" if len(r["upsets"]) != 1 else ""}</small></a></li>'
         for r in reversed(weeks))
     body = (f'<section class="hero ink"><div class="wrap"><h1>NFL weekly recaps, {season}</h1><p>Every week of the {season} season: scores, upsets, '
-            f'top fantasy days, booms and busts, stat leaders and the playoff picture. A new recap appears the morning after Monday night.</p></div></section>'
+            f'top fantasy days, booms and busts, stat leaders, and the playoff picture. A new recap appears the morning after Monday night.</p></div></section>'
             f'<section class="sec"><div class="wrap"><ul class="rc-index">{items}</ul></div></section>')
     (OUT_WEB / "index.html").write_text(page(f"NFL Weekly Recaps {season} | Fumbull",
-                                             f"Recaps of every NFL week in {season}: scores, upsets, top fantasy scores, booms and busts, stat leaders and the playoff picture.",
+                                             f"Recaps of every NFL week in {season}: scores, upsets, top fantasy scores, booms and busts, stat leaders, and the playoff picture.",
                                              "/recap/", body, section="recap"))
     (OUT_DATA / "index.json").write_text(json.dumps({"season": season, "weeks": [
         {"week": r["week"], "headline": r["headline"], "dates": r["dates"], "games": len(r["games"]), "upsets": len(r["upsets"])} for r in weeks]},

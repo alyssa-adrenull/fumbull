@@ -32,7 +32,7 @@ F.mvRedChange = (k, n) => {
   const i = Math.max(0, a.length - 1 - n), then = a[i], now = a[a.length - 1];
   return then == null || now == null ? null : (now - then) / 100;
 };
-// everyone and everything with a dynasty value: our players, incoming rookies and other unmatched players, and picks
+// everyone and everything with a dynasty value: our players, incoming rookies, and other unmatched players, and picks
 F.mvAssets = () => {
   if (!V) return [];
   const out = [];

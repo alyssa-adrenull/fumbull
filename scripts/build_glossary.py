@@ -29,20 +29,20 @@ GROUPS = [
     ("receiving", "Rushing and receiving"),
     ("usage", "Usage and opportunity"),
     ("fantasy", "Fantasy"),
-    ("picks", "Picks, lines and odds"),
-    ("team", "Teams, standings and playoffs"),
+    ("picks", "Picks, lines, and odds"),
+    ("team", "Teams, standings, and playoffs"),
     ("defense", "Defense"),
-    ("special", "Kicking, punting and returns"),
+    ("special", "Kicking, punting, and returns"),
 ]
 
 # id, name, group, summary, explainer, example, labels
 TERMS = [
     # ---------- advanced ----------
     ("epa", "EPA (expected points added)", "advanced",
-     "How many points a play added to a team's expected score, given down, distance and field position.",
+     "How many points a play added to a team's expected score, given down, distance, and field position.",
      "Every situation on a football field is worth some number of points on average. First and 10 at your own 25 is worth about 1 point "
-     "to the offense, because of how often drives from there end in a touchdown, a field goal, a punt or a turnover. EPA is the change "
-     "in that value from before a play to after it. A big gain or a touchdown adds points; a sack, a penalty or a turnover takes them away. "
+     "to the offense, because of how often drives from there end in a touchdown, a field goal, a punt, or a turnover. EPA is the change "
+     "in that value from before a play to after it. A big gain or a touchdown adds points; a sack, a penalty, or a turnover takes them away. "
      "Adding up EPA, or averaging it per play, tells you how much a player or team helped their scoring chances, which yards alone can't: "
      "a 4-yard run on 3rd and 3 is worth far more than a 4-yard run on 3rd and 10. "
      "Per play, 0 is about league average, +0.1 is very good for an offense and +0.2 is elite. For a defense, lower (negative) is better.",
@@ -56,7 +56,7 @@ TERMS = [
      "Success rate counts a play as a success when its EPA is above zero. In practice that is roughly 40% or more of the yards needed on "
      "first down, 60% on second down, and a conversion on third or fourth down. It rewards staying on schedule rather than big plays, so "
      "it pairs well with EPA: a team with a high EPA but low success rate lives on explosive plays, while a high success rate means it "
-     "moves the ball steadily. League average is around 45%. Dropback, rush and target success rate are the same thing for pass plays, "
+     "moves the ball steadily. League average is around 45%. Dropback, rush, and target success rate are the same thing for pass plays, "
      "runs and plays where the player was targeted.",
      "On first and 10, a 5-yard run is a success and a 2-yard run usually is not. On 3rd and 6, a 5-yard catch is not; a 6-yard one is.",
      ["Success rate", "Dropback success rate", "Rush success rate", "Target success rate", "SR"]),
@@ -71,7 +71,7 @@ TERMS = [
     ("proe", "PROE (pass rate over expected)", "advanced",
      "How much more often a team passes than an average team would in the same situations.",
      "Teams pass more when they're behind, on third and long, and late in halves, so raw pass rate mostly reflects game script. "
-     "PROE compares a team's actual pass rate with the rate a model expects from the down, distance, score, time left and field position. "
+     "PROE compares a team's actual pass rate with the rate a model expects from the down, distance, score, time left, and field position. "
      "A positive PROE means the team chooses to throw more than the situation calls for; a negative one means it leans on the run. "
      "It's a good read on a coach's philosophy, and on which offenses will feed their receivers.",
      "In situations where an average team passes 58% of the time, a team throws 63% of the time. Its PROE is +5%.",
@@ -87,17 +87,17 @@ TERMS = [
      "The share of plays that gained 20+ yards through the air or 10+ yards on the ground.",
      "Big plays decide a lot of games. Fumbull counts a pass play gaining 20 or more yards, or a run gaining 10 or more, as explosive, and "
      "divides by all plays. A high rate means an offense can score from anywhere; on defense, a low rate means it limits big plays.",
-     "60 plays, 4 runs of 10+ yards and 3 passes of 20+ yards: 7 of 60, an explosive play rate of 11.7%.",
+     "60 plays, 4 runs of 10+ yards, and 3 passes of 20+ yards: 7 of 60, an explosive play rate of 11.7%.",
      ["Explosive play rate"]),
     ("yacoe", "YAC over expected", "advanced",
      "Yards after the catch beyond what a model expects, given where and how the ball was caught.",
      "Some catches come with open field in front of them, others in traffic. A model estimates the yards after the catch an average "
      "receiver would gain on each catch. YAC over expected is what the receiver actually gained minus that number, so it measures elusiveness "
      "and speed with the ball rather than scheme. Shown as a total and per catch.",
-     "A receiver catches a slant expected to produce 4 yards after the catch, breaks a tackle and gains 12. That's +8 YAC over expected.",
+     "A receiver catches a slant expected to produce 4 yards after the catch, breaks a tackle, and gains 12. That's +8 YAC over expected.",
      ["YAC over expected", "YAC over expected per catch", "YACOE"]),
     ("win-probability", "Win probability", "advanced",
-     "The chance a team wins from the current moment of a game, based on score, time, field position and the pre-game line.",
+     "The chance a team wins from the current moment of a game, based on score, time, field position, and the pre-game line.",
      "Win probability is estimated from thousands of past games in similar situations. The game page draws it as a line across the game, "
      "so you can see which plays swung it most. Win probability added (WPA) is how much a single play moved it.",
      "Down 3 with the ball at midfield and two minutes left, a team might have about a 35% chance to win.",
@@ -105,7 +105,7 @@ TERMS = [
     ("drive-chart", "Drive chart", "advanced",
      "Every possession in a game, where it started and ended on the field and how it finished.",
      "Each bar on the game page is one drive: its start and end on the field, how many plays it took, and whether it ended in a "
-     "touchdown, field goal, punt, turnover or the end of a half.",
+     "touchdown, field goal, punt, turnover, or the end of a half.",
      "A drive that starts at the 25 and ends in a touchdown fills the bar all the way to the end zone.",
      ["Drive chart"]),
 
@@ -155,10 +155,10 @@ TERMS = [
      "Better than yards per catch, because incompletions count against it. About 8 is good for a wide receiver.",
      "90 yards on 10 targets is 9.0 yards per target.", ["Yards per target"]),
     ("first-downs", "First downs", "receiving", "Plays that earned a new set of downs.",
-     "Moving the chains is the core job of an offense. Passing, rushing and receiving first downs are counted for the player who gained them.",
+     "Moving the chains is the core job of an offense. Passing, rushing, and receiving first downs are counted for the player who gained them.",
      "A 9-yard catch on 2nd and 7 is a receiving first down.", ["Passing first downs", "Rushing first downs", "Receiving first downs"]),
     ("two-point", "2-point conversion", "receiving", "A play from the 2-yard line after a touchdown, worth 2 points instead of a kick for 1.",
-     "Counted for the passer, rusher or receiver who scored it.", "A TD then a successful 2-point pass makes it an 8-point possession.",
+     "Counted for the passer, rusher, or receiver who scored it.", "A TD then a successful 2-point pass makes it an 8-point possession.",
      ["2-pt conversions"]),
     ("fumbles", "Fumbles and fumbles lost", "receiving", "A fumble is dropping the ball while carrying it; lost means the other team recovered.",
      "Only fumbles lost change possession, and they cost 2 points in most fantasy formats.", "2 fumbles, 1 lost.",
@@ -194,17 +194,17 @@ TERMS = [
      "11 drives, 5 scores: 45% of drives ended in points.", ["Drives ending in points", "Drives ending in a TD"]),
 
     # ---------- fantasy ----------
-    ("ppr", "PPR, half PPR and standard scoring", "fantasy", "Fantasy scoring formats that differ only in points per catch: 1, 0.5 or 0.",
+    ("ppr", "PPR, half PPR, and standard scoring", "fantasy", "Fantasy scoring formats that differ only in points per catch: 1, 0.5 or 0.",
      "All formats give 1 point per 10 rushing or receiving yards, 1 per 25 passing yards, 6 per rushing or receiving TD, 4 per passing TD, "
      "-2 per interception or fumble lost, and 2 per 2-point conversion. PPR (points per reception) adds a full point per catch, half PPR "
      "half a point, and standard none. PPR boosts pass-catching backs and high-volume receivers. Pick your format in the top bar and Fumbull "
-     "uses it everywhere.", "6 catches, 80 yards and a TD: 14 points in standard, 17 in half PPR, 20 in PPR.",
+     "uses it everywhere.", "6 catches, 80 yards, and a TD: 14 points in standard, 17 in half PPR, 20 in PPR.",
      ["PPR", "PPR points", "Half PPR points", "Standard points", "Pts", "PPR per game", "PPR points per game", "Career PPR points",
       "PPR points by week", "PPR points by season", "Fantasy"]),
     ("dst", "D/ST scoring", "fantasy", "Fantasy points for a team defense and special teams.",
      "Fumbull uses the common standard: 1 per sack, 2 per interception or fumble recovery, 2 per safety, 2 per blocked kick, 6 per defensive "
      "or return TD, plus points for holding opponents to few points (10 for a shutout, down to negative points for 35 or more).",
-     "3 sacks, 2 interceptions and 9 points allowed: 3 + 4 + 4 = 11 points.", ["D/ST", "DEF", "To DEFs"]),
+     "3 sacks, 2 interceptions, and 9 points allowed: 3 + 4 + 4 = 11 points.", ["D/ST", "DEF", "To DEFs"]),
     ("projection", "Projection", "fantasy", "Fumbull's estimate of a player's fantasy points this week.",
      "Half the player's average over the last 4 games plus half his season average, nudged up or down by up to 15% for how many points "
      "the opponent allows to his position. Players ruled out are projected 0. Simple on purpose, so you can see why a number is what it is.",
@@ -232,7 +232,7 @@ TERMS = [
      "12-team draft for next season. Three or more rounds saved is a clear keep; zero or less means you could draft him for the same price.",
      "Keeping a player for a 6th-round pick when he'd go in round 2 saves 4 rounds.", ["Rounds saved", "Keeper calculator"]),
     ("similarity", "Similarity (plays like)", "fantasy", "How close a past season is to a player's season so far, from 0 to 100.",
-     "Fumbull describes each season by per-game usage and efficiency for the position (for example targets, catch rate and yards per catch "
+     "Fumbull describes each season by per-game usage and efficiency for the position (for example targets, catch rate, and yards per catch "
      "for receivers), plus age and PPR points a game, puts every number on the same scale, and measures how far apart two seasons are. "
      "100 is a near copy; 80 or more is a close match.", "A receiver with 10 targets a game at age 24 matches other young, high-volume receivers.", ["Similarity", "Plays like"]),
     ("tiers", "Tiers", "fantasy", "Groups of players with similar value, used to plan a draft.",
@@ -243,7 +243,7 @@ TERMS = [
      "projection and VOR instead, because Sleeper's public API doesn't offer ADP. Compare the two in your draft room: a player your ranks "
      "like far more than his ADP is a value pick.", "A player with an ADP of 36 usually goes early in round 3 of a 12-team draft.", ["ADP"]),
     ("waivers", "Waivers", "fantasy", "Players not on a roster in your league, which you can claim.",
-     "Fumbull's waiver lists show players outside the top-rostered group whose role is growing: more snaps, targets or points lately. "
+     "Fumbull's waiver lists show players outside the top-rostered group whose role is growing: more snaps, targets, or points lately. "
      "Streaming means picking up a kicker or defense each week for a good matchup.", "A backup RB whose starter is out often tops the list.",
      ["Waiver risers", "Waivers"]),
     ("keeper-dynasty", "Dynasty and keeper leagues", "fantasy", "Leagues where you keep some (keeper) or all (dynasty) players from year to year.",
@@ -279,7 +279,7 @@ TERMS = [
      "396 scored, 258 allowed: +138.", ["Diff", "PF", "PA", "SF point differential"]),
     ("seeds", "Playoff seeds", "team", "Each conference sends 7 teams: 4 division winners (seeds 1-4) and 3 wild cards (5-7).",
      "Seed 1 gets a bye and home field. Ties in record are broken by the NFL's tiebreakers: head-to-head, division record, common games, "
-     "conference record, strength of victory and more. Fumbull's simulator uses a simplified version.",
+     "conference record, strength of victory, and more. Fumbull's simulator uses a simplified version.",
      "A 12-5 wild card can be the 5 seed behind a 10-7 division winner.", ["Seed", "No. 1 seed", "Now", "AFC if the season ended today",
                                                                          "NFC if the season ended today"]),
     ("playoff-odds", "Playoff odds", "team", "How often a team made the playoffs when Fumbull played out the rest of the season thousands of times.",
@@ -292,7 +292,7 @@ TERMS = [
     # ---------- defense ----------
     ("tackles", "Tackles (solo and assisted)", "defense", "A solo tackle is made by one player; an assisted tackle is shared.",
      "Total tackles is solo plus assisted. Tackles for loss (TFL) bring the ball carrier down behind the line of scrimmage.",
-     "2 solo tackles, 3 assists and 1 TFL.", ["Total tackles", "Solo tackles", "Assisted tackles", "Tackles with assist",
+     "2 solo tackles, 3 assists, and 1 TFL.", ["Total tackles", "Solo tackles", "Assisted tackles", "Tackles with assist",
                                                "Tackles for loss", "TFL yards", "Tackles", "TFL"]),
     ("sacks", "Sacks and QB hits", "defense", "A sack tackles the QB behind the line on a pass play; a QB hit is a hit as or after he throws.",
      "Two players sharing a sack get half each. QB hits show pressure that didn't become a sack.", "1.5 sacks and 4 QB hits.",
@@ -342,7 +342,7 @@ def main():
             for i, n, gg, s, b, x, L in TERMS if gg == g)
         secs.append(f'<section class="gl-group" id="{g}"><h2>{e(label)}</h2>{items}</section>')
     body = (f'<section class="hero ink"><div class="wrap"><h1>Stat glossary</h1><p>Every stat on Fumbull in plain English, with an example: '
-            f'EPA, CPOE, success rate, PROE, air yards, target share, WOPR, ADP, the betting line and more. Look for the small '
+            f'EPA, CPOE, success rate, PROE, air yards, target share, WOPR, ADP, the betting line, and more. Look for the small '
             f'<span class="gq" aria-hidden="true">?</span> next to a stat anywhere on the site.</p></div></section>'
             f'<section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="Glossary sections">{toc}</nav>{"".join(secs)}</div></section>')
     ld = [{"@context": "https://schema.org", "@type": "DefinedTermSet", "name": "Fumbull NFL stat glossary", "url": "https://fumbull.com/glossary/",
@@ -352,7 +352,7 @@ def main():
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("NFL Stat Glossary: EPA, CPOE, Success Rate, PROE, Target Share Explained | Fumbull",
                                        "Plain-English explanations, with examples, of every NFL stat on Fumbull: EPA, CPOE, success rate, PROE, "
-                                       "air yards, aDOT, target share, WOPR, PPR scoring, ADP, VOR, the point spread and more.",
+                                       "air yards, aDOT, target share, WOPR, PPR scoring, ADP, VOR, the point spread, and more.",
                                        "/glossary/", body, ld, section="glossary"))
     print(f"Wrote the glossary: {len(TERMS)} terms, {len(seen)} labels.", file=sys.stderr)
 

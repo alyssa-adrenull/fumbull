@@ -11,7 +11,7 @@ a SQLite database that keeps everything (values-hist.json only keeps 60 days):
   lists: dyn (dynasty, superflex-based), ppr, half, std, ppr_sf, half_sf, std_sf (redraft),
          dyn_dp (estimated dynasty history before Dynasty Dealer, from DynastyProcess: scripts/backfill_dp.py)
 
-  teamvals(team, day, src, value)                   a team's total dynasty value (its QBs, RBs, WRs and TEs) on a day;
+  teamvals(team, day, src, value)                   a team's total dynasty value (its QBs, RBs, WRs, and TEs) on a day;
                                                     src "dd" = Dynasty Dealer (daily), "dp" = DynastyProcess estimate (weekly)
 
 It then exports one small file per player for the site's value history charts:

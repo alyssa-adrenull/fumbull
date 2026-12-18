@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Player similarity ("plays like..."): for every QB, RB, WR and TE with enough volume this season,
+"""Player similarity ("plays like..."): for every QB, RB, WR, and TE with enough volume this season,
 find the five most similar player-seasons since 1999 at the same position.
 
 Each season becomes a profile of per-game usage and efficiency plus age, standardised within the

@@ -1,7 +1,7 @@
 /* Live game ticker on the home page: every game today (and any still running from last night) with the
-   score, quarter and clock. With play by play in data/live.json (BALLDONTLIE GOAT plan) it also shows who
+   score, quarter, and clock. With play by play in data/live.json (BALLDONTLIE GOAT plan) it also shows who
    has the ball, a field-position strip, down and distance and the latest plays; otherwise the leading
-   passer, rusher and receiver from the live box score (ALL-STAR plan). Collapsible; the open or closed
+   passer, rusher, and receiver from the live box score (ALL-STAR plan). Collapsible; the open or closed
    choice is saved in this browser (fumbull.ticker). Re-renders with the home page whenever live.json changes. */
 {
 const F = window.Fumbull, esc = (...a) => F.esc(...a);

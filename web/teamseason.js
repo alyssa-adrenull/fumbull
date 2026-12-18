@@ -1,4 +1,4 @@
-/* Team season pages (#ts-<team>-<year>): any team's season since 1999 with the record, schedule and results,
+/* Team season pages (#ts-<team>-<year>): any team's season since 1999 with the record, schedule, and results,
    stat leaders and the players who played. Data: data/history/season-<year>.json and weeks-<year>.json
    (build_history.py), shared with history.js through F.histGet. Linked from the franchise history card on team
    pages and from each season page's standings. */
@@ -66,5 +66,5 @@ F.pages.push({ id: 'teamseason', match: h => /^ts-[a-z]{2,3}-\d{4}$/i.test(h), n
 } });
 F.search.push(q => { const m = q.match(/\b(19|20)(\d{2})\b/); if (!m) return [];
   const y = +(m[1] + m[2]), t = (F.D?.teams || []).find(t => q.includes(t.name.split(' ').pop().toLowerCase()) || new RegExp(`\\b${t.id.toLowerCase()}\\b`).test(q));
-  return t && y >= 1999 && y < (F.D.meta?.season || 2100) ? [{ href: `#ts-${t.id}-${y}`, l: `${y} ${t.name}`, s: 'Season page: schedule, results and leaders' }] : []; });
+  return t && y >= 1999 && y < (F.D.meta?.season || 2100) ? [{ href: `#ts-${t.id}-${y}`, l: `${y} ${t.name}`, s: 'Season page: schedule, results, and leaders' }] : []; });
 }

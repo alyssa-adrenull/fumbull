@@ -1,7 +1,7 @@
 /* Offseason team needs (#needs, #needs-<team>, and a card on team pages): every team's position groups
    ranked 1-32 from this season's play-by-play, weakest first, plus ageing starters at QB, RB, WR and
    TE. Data: data/needs.json from scripts/build_needs.py (daily). Stats only: it knows nothing about
-   contracts, free agency or injuries, and the page says so. */
+   contracts, free agency, or injuries, and the page says so. */
 {
 const F = window.Fumbull, { esc } = F;
 let N = null, busy = null;
@@ -38,7 +38,7 @@ function leagueView() {
     ${ids.map(id => { const t = N.teams[id], ns = needsOf(id);
       return `<tr><td class="l stk"><a href="#needs-${esc(id)}">${esc(name(id))}</a></td><td class="l nd-chips">${ns.length ? ns.slice(0, 4).map(chip).join(' ') : '<span class="mute small">No glaring holes</span>'}</td>${N.units.map(u => `<td class="${tone(t.u[u.id][0])}">${t.u[u.id][0]}</td>`).join('')}</tr>`; }).join('')}
     </tbody></table>
-    <p class="note">Ranks, 1 = best. Red: 25th or worse. Orange: 21st to 24th. Green: top 8. Offense groups use the team's own plays (QB: EPA per dropback and CPOE; RB: EPA and success per RB carry; WR and TE: EPA and yards per target; line: sacks, QB hits and stuffed RB runs allowed). Defense groups use what opponents did against them. This is stats only: it doesn't know about contracts, free agency, injuries or who is already on the way.</p></div></div></section>`;
+    <p class="note">Ranks, 1 = best. Red: 25th or worse. Orange: 21st to 24th. Green: top 8. Offense groups use the team's own plays (QB: EPA per dropback and CPOE; RB: EPA and success per RB carry; WR and TE: EPA and yards per target; line: sacks, QB hits, and stuffed RB runs allowed). Defense groups use what opponents did against them. This is stats only: it doesn't know about contracts, free agency, injuries, or who is already on the way.</p></div></div></section>`;
 }
 function unitCard(id, x) {
   const t = N.teams[id], u = x.u;
@@ -55,7 +55,7 @@ function teamView(id) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#needs">← All teams' needs</a><h1>${esc(name(id))}: offseason needs</h1><p>${esc(lineTxt)}</p>
     <p class="mt pl-links"><a class="btn" href="#t-${esc(id)}">Team page</a> <a class="btn" href="#defense-${esc(id)}"><span class="bi" aria-hidden="true">🛡️</span>Defense deep dive</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="grid2 nd-grid">${all.map(x => unitCard(id, x)).join('')}</div>
-    <p class="note">Weakest group first. Ranks are 1 to 32 (1 = best), from ${N.season} play-by-play, regular season and playoffs. Green numbers beat the league average, red ones trail it. Stats only: contracts, free agency and injuries aren't counted.</p></div></section>`;
+    <p class="note">Weakest group first. Ranks are 1 to 32 (1 = best), from ${N.season} play-by-play, regular season and playoffs. Green numbers beat the league average, red ones trail it. Stats only: contracts, free agency, and injuries aren't counted.</p></div></section>`;
 }
 function view(h) {
   if (!Object.keys(N.teams || {}).length) return `<section class="sec"><div class="wrap">${F.empty('No play-by-play yet', 'Team needs fill in once this season\'s play-by-play is in.')}</div></section>`;

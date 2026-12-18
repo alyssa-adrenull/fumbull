@@ -1,5 +1,5 @@
 /* Keyboard shortcuts: "/" jumps to search, "g" then a letter goes to a section, "?" lists them, Esc closes.
-   Ignored while typing in a box or with Ctrl, Alt or Cmd held. */
+   Ignored while typing in a box or with Ctrl, Alt, or Cmd held. */
 {
 const KEYS = [['h', '#home', 'Home'], ['g', '#games', 'Games'], ['p', '#players', 'Players'], ['t', '#teams', 'Teams'], ['s', '#stats', 'Stats'],
   ['c', '#compare', 'Compare'], ['f', '#fantasy', 'Fantasy'], ['k', '#picks', 'Picks'], ['y', '#history', 'History'], ['o', '#college', 'College'],
