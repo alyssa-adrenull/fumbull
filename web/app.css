@@ -849,6 +849,11 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 17px var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
 .sidef .seg:has(>button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr} /* four options split 2 and 2 */
+/* On this day (onthisday.js) */
+.otd-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.otd-nav{margin-left:auto;display:flex;align-items:center;gap:6px}.otd-nav b{min-width:96px;text-align:center}
+.otd-top{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);color:var(--ink);text-decoration:none}.otd-top:hover{border-color:var(--accent)}
+.otd-top b{font:800 20px/1.2 var(--display)}.otd-y{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.otd-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px}.otd-list li{display:grid;grid-template-columns:20px 1fr;gap:6px;align-items:baseline}
 /* live game ticker (web/ticker.js) */
 .tk>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font:800 18px var(--display);margin:0}.tk>summary .mute{font:500 13px/1.2 Inter,system-ui,sans-serif}.tk>summary::-webkit-details-marker{display:none}
 .tk>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}.tk:not([open])>summary::after{transform:rotate(-90deg)}
