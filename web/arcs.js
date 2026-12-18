@@ -2,7 +2,7 @@
    same position since 1999. Data: data/arcs.json from scripts/build_arcs.py (daily refresh). Shown on
    player pages for QBs, RBs, WRs and TEs through the 'player' slot. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let A = null, busy = null;
 const load = () => busy ||= fetch('data/arcs.json').then(r => r.ok ? r.json() : null).catch(() => null)
   .then(d => { A = d || { curve: {}, players: {}, peak: {} }; if (location.hash.startsWith('#p-')) F.route(true); });

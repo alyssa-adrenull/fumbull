@@ -3,14 +3,12 @@
    The current season is added to careers from the daily build (stats.json). */
 {
 const F = window.Fumbull;
-const { esc, f1, empty } = F;
-const getJSON = async n => { const r = await fetch('data/history/' + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
+const { esc, f1 } = F;
 const once = {};
-const get = n => once[n] ||= getJSON(n).catch(e => { delete once[n]; throw e; });
+const get = F.histGet = n => once[n] ||= F.getJSON('history/' + n).catch(e => { delete once[n]; throw e; });
 const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {} };
-const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team page
-const tl = id => `<a href="#t-${esc(FR[id] || id)}">${esc(id)}</a>`;
-const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; }; // same as scripts/build_history.py
+const tl = id => `<a href="#t-${esc(F.FR[id] || id)}">${esc(id)}</a>`;
+const { shardOf } = F;
 const toObj = (cols, vals) => Object.fromEntries(cols.map((c, i) => [c, vals[i]]));
 const DEF = new Set(['DE', 'DT', 'NT', 'DL', 'LB', 'ILB', 'OLB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'SAF']);
 const grp = pos => DEF.has(pos) ? 'DEF' : ['QB', 'RB', 'WR', 'TE', 'K', 'P'].includes(pos) ? pos : pos === 'FB' ? 'RB' : 'Other';

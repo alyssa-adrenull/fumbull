@@ -5,7 +5,7 @@
    (past rookie seasons, week by week, yearly) from scripts/build_rookies.py. Also a card on rookies'
    player pages. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc, n0 } = F;
 let R = null, PAST = null, busy = null;
 const load = () => busy ||= Promise.all([
   fetch('data/rookies.json').then(r => r.ok ? r.json() : null).catch(() => null),
@@ -14,7 +14,6 @@ const load = () => busy ||= Promise.all([
 const POS = ['QB', 'RB', 'WR', 'TE'];
 const S = { pos: 'ALL', best: 'WR', all: false };
 const YD = { QB: 'Pass yds', RB: 'Scrimmage yds', WR: 'Rec yds', TE: 'Rec yds' };
-const n0 = v => Math.round(v).toLocaleString('en-US');
 const W = () => Math.min(F.D.meta.lastWeek, PAST.weeks || 18);
 
 // this season's rookies as rows shaped like the past ones: [id, name, pos, season, team, draft, ppr, yds, td, games]

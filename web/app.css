@@ -124,7 +124,6 @@ button,select,input{font:inherit;color:inherit}
 .sec+.sec{padding-top:0}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--gap);align-items:start}
-.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap);align-items:start}
 /* Division standings: nickname on one line, fixed number columns so nothing spills out of the card. */
 .stand{table-layout:fixed;font-size:14px}
 .stand th,.stand td{padding-left:5px;padding-right:0}
@@ -813,7 +812,6 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .nd-u .head h2{font-size:17px;margin:0}
 .sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
 .tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 17px var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
-.tv-share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .wx-wk select{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif}
 /* landscape side panel (web/sidepanel.js) */
 .sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;align-items:start}

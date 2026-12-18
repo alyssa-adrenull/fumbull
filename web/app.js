@@ -9,6 +9,10 @@ const sum = (a, k) => a.reduce((s, x) => s + (typeof k === 'function' ? k(x) : (
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 const getJSON = async n => { const r = await fetch('data/' + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+const n0 = v => Math.round(v).toLocaleString('en-US');
+// which of the 64 history/careers/NN.json files holds a player (FNV-1a hash; same as scripts/build_history.py)
+const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; };
+const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team
 const initials = name => name.split(' ').map(x => x[0]).slice(0, 2).join('');
 const pLabel = p => `${p.name} (${p.pos}, ${p.team})`;
 const FANT_KEY = { ppr: 'fantasy_points_ppr', half: 'half', std: 'fantasy_points', custom: 'fantasy_points_ppr' };
@@ -21,7 +25,6 @@ const SUPPORT_URL = 'https://ko-fi.com/fumbull';
 const FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard', custom: 'Custom' };
 const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']; // fantasy positions; DEF is a team defense (D/ST)
 const SKILL = POS.slice(0, 4);
-const POS_NAME = { QB: 'quarterback', RB: 'running back', WR: 'receiver', TE: 'tight end', K: 'kicker', DEF: 'team defense' };
 let fmt = store.get('fmt', 'ppr');
 let follow = new Set(store.get('follow', []));
 let D = null; // data
@@ -215,7 +218,7 @@ function playerView(id) {
   const weeks = Array.from({ length: D.meta.lastWeek }, (_, i) => i + 1);
   const byWk = Object.fromEntries(p.wk.map(w => [w.wk, w]));
   const posRank = D.players.filter(x => x.pos === p.pos).sort((a, b) => sum(b.wk, pts) - sum(a.wk, pts)).findIndex(x => x.id === p.id) + 1;
-  const isQB = p.pos === 'QB', isRB = p.pos === 'RB', isK = p.pos === 'K', isDEF = p.pos === 'DEF';
+  const isQB = p.pos === 'QB', isK = p.pos === 'K', isDEF = p.pos === 'DEF';
   const rush = w => w.car ? `${w.car} for ${w.ryd || 0}` : '–';
   const cols = isK ? [['FG', w => `${w.fgm || 0}/${w.fga || 0}`], ['40-49', w => w.fg40 || 0], ['50+', w => w.fg50 || 0], ['Long', w => w.fglng || '–'], ['XP', w => `${w.xpm || 0}/${w.xpa || 0}`]]
     : isDEF ? [['Pts allowed', w => w.pa ?? '–'], ['Sacks', w => w.dsk || 0], ['INT', w => w.dint || 0], ['Fum rec', w => w.fr || 0], ['TD', w => w.dtd || 0], ['Safety', w => w.sfty || 0], ['Blocks', w => w.blk || 0]]
@@ -1120,7 +1123,7 @@ function splitsCard(p) {
 function alertsFor() {
   const seen = store.get('seen', {}), out = [];
   for (const p of D.players.filter(p => follow.has(p.id))) {
-    const s = seen[p.id], st = injState(p), lw = p.wk[p.wk.length - 1], label = st ? st.label : '';
+    const s = seen[p.id], st = injState(p), label = st ? st.label : '';
     if (!s) { if (st) out.push({ p, kind: 'inj', txt: `is on the injury report: ${st.label}${st.note ? ' (' + st.note + ')' : ''}` }); continue; }
     if (label !== s.inj) out.push({ p, kind: 'inj', txt: label ? `injury status is now ${label}${st.note ? ' (' + st.note + ')' : ''}` : 'is off the injury report' });
     for (const w of p.wk.filter(w => w.wk > s.wk)) {
@@ -1360,6 +1363,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, liveTxt, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  getJSON, n0, shardOf, FR, trLoad: () => trLoad(),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   slEnsure: () => { if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
@@ -1829,7 +1833,6 @@ $('#view').addEventListener('input', e => {
 });
 /* ---------- shareable stat cards: drawn on a canvas in the browser, shared or saved as a PNG ---------- */
 const SC = { ink: '#0E2F36', card: '#15414A', line: '#2B5A63', teal: '#1E6C7B', teal2: '#5FB8C6', amber: '#C9533A', amberT: '#E0907F', cream: '#F4F2EC', mute: '#A9BEC2' };
-let shareData = null; // what the open page can share: { kind, file, draw(ctx) }
 let shareLogo = null;
 const loadLogo = () => shareLogo ??= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icon-192.png'; });
 const fileSlug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
