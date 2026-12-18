@@ -44,13 +44,14 @@ function dropify(side) {
     const bs = [...el.querySelectorAll(':scope > button, :scope > a')];
     if (bs.length < (el.matches('.seg') ? 5 : 2)) return;
     if (bs[0].matches('[data-ftab]')) return; // the Fantasy hub's sections stay a list of buttons (Aly's call)
-    const name = el.getAttribute('aria-label') || (el.matches('.tabs') ? (bs[0].matches('[data-scat]') ? 'Stat category' : 'View') : 'Show');
+    const name = el.getAttribute('aria-label') || (el.matches('.tfteams') ? 'Team' : '') || (el.matches('.tabs') ? (bs[0].matches('[data-scat]') ? 'Stat category' : 'View') : 'Show');
     const lab = document.createElement('label'); lab.className = 'sidesel';
     lab.innerHTML = `<span></span><select data-sidesel="${n}"></select>`;
     lab.firstChild.textContent = name;
     const sel = lab.lastChild;
+    if (!bs.some(b => b.classList.contains('on') || b.getAttribute('aria-current') === 'page')) sel.add(new Option(el.matches('.tfteams') ? 'Any team' : 'Pick one…', '', true, true));
     bs.forEach((b, i) => { const o = new Option(b.matches('.weeks > *') && b.title ? b.title : b.textContent.trim(), i); o.selected = b.classList.contains('on') || b.getAttribute('aria-current') === 'page'; sel.add(o); });
-    sel.addEventListener('change', () => { refocus = n; bs[+sel.value].click(); });
+    sel.addEventListener('change', () => { if (sel.value === '') return; refocus = n; bs[+sel.value].click(); });
     el.hidden = true; el.after(lab);
   });
   if (refocus != null) { side.querySelector(`[data-sidesel="${refocus}"]`)?.focus({ preventScroll: true }); refocus = null; }
