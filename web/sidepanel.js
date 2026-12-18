@@ -5,22 +5,25 @@
 {
 const view = document.getElementById('view');
 const MQ = matchMedia('(min-width: 900px), (orientation: landscape) and (min-width: 640px)');
-const FILT = '.controls,.tf,.tfsearch,.sv,.tabs';
+const FILT = '.controls,.tf,.tfsearch,.sv,.tabs,.weeks';
 const isFilt = el => el.matches(FILT) && !el.querySelector('.scroll,table');
-const hasTable = el => el.matches('.scroll') || !!el.querySelector('.scroll table');
+const plainDiv = el => el?.tagName === 'DIV' && !el.className;
 
 function wrap(c) {
-  const kids = [...c.children]; let i = 0;
-  if (kids[0]?.matches('.tabs')) return false; // page-section tabs (like the Fantasy hub's) are navigation, not filters
+  const kids = [...c.children], h = kids[0]?.matches('.head') && kids[1] && isFilt(kids[1]) ? 1 : 0; let i = h;
   while (i < kids.length && isFilt(kids[i])) i++;
-  if (!i || i >= kids.length || !kids.slice(i).some(hasTable)) return false;
+  if (i === h || i >= kids.length) return false;
+  // filters that open the next plain block (the Fantasy hub's position chips under its tabs) come along too
+  const nest = plainDiv(kids[i]) ? [...kids[i].children] : []; let j = 0;
+  while (j < nest.length - 1 && isFilt(nest[j])) j++;
   const a = document.activeElement, sel = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
   const lay = document.createElement('div'), side = document.createElement('aside'), main = document.createElement('div');
   lay.className = 'sidelay'; side.className = 'sidef'; side.setAttribute('aria-label', 'Sort and filter'); main.className = 'sidem';
   side.innerHTML = '<p class="sidef-h">Sort and filter</p>';
   c.insertBefore(lay, kids[0]);
-  kids.slice(0, i).forEach(k => side.appendChild(k));
-  kids.slice(i).forEach(k => main.appendChild(k));
+  kids.slice(h, i).forEach(k => side.appendChild(k));
+  nest.slice(0, j).forEach(k => side.appendChild(k));
+  [...kids.slice(0, h), ...kids.slice(i)].forEach(k => main.appendChild(k));
   lay.append(side, main);
   const q = side.querySelector('.tfsearch'); if (q) side.firstChild.after(q); // the name search goes first
   dropify(side);
@@ -31,15 +34,15 @@ function wrap(c) {
 // clicks the hidden button, so each page's own handlers do the work.
 let refocus = null;
 function dropify(side) {
-  side.querySelectorAll('.tabs, .seg').forEach((el, n) => {
-    const bs = [...el.querySelectorAll(':scope > button')];
-    if (bs.length < (el.matches('.tabs') ? 2 : 5)) return;
-    const name = el.getAttribute('aria-label') || (el.matches('.tabs') ? 'Stat category' : 'Show');
+  side.querySelectorAll('.tabs, .seg, .weeks').forEach((el, n) => {
+    const bs = [...el.querySelectorAll(':scope > button, :scope > a')];
+    if (bs.length < (el.matches('.seg') ? 5 : 2)) return;
+    const name = el.getAttribute('aria-label') || (el.matches('.tabs') ? (bs[0].matches('[data-scat]') ? 'Stat category' : 'View') : 'Show');
     const lab = document.createElement('label'); lab.className = 'sidesel';
     lab.innerHTML = `<span></span><select data-sidesel="${n}"></select>`;
     lab.firstChild.textContent = name;
     const sel = lab.lastChild;
-    bs.forEach((b, i) => { const o = new Option(b.textContent.trim(), i); o.selected = b.classList.contains('on'); sel.add(o); });
+    bs.forEach((b, i) => { const o = new Option(b.matches('.weeks > *') && b.title ? b.title : b.textContent.trim(), i); o.selected = b.classList.contains('on') || b.getAttribute('aria-current') === 'page'; sel.add(o); });
     sel.addEventListener('change', () => { refocus = n; bs[+sel.value].click(); });
     el.hidden = true; el.after(lab);
   });
