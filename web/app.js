@@ -1993,6 +1993,10 @@ function updBadge() { const n = D && follow.size ? alertsFor().length : 0, b = $
   qi.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(res.length - 1, sel + 1); paint(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); paint(); e.preventDefault(); } else if (e.key === 'Enter' && res[sel]) { location.hash = res[sel].href.slice(1); qi.value = ''; res = []; paint(); qi.blur(); } else if (e.key === 'Escape') { res = []; paint(); document.body.classList.remove('sopen'); qi.blur(); } });
   box.addEventListener('click', () => { qi.value = ''; res = []; setTimeout(paint, 0); });
   addEventListener('click', e => { if (!e.target.closest('.search')) { res = []; paint(); } });
+  // A search sent from a pre-rendered page arrives as /?q=...: open the search box with it.
+  const q0 = new URLSearchParams(location.search).get('q');
+  if (q0) { history.replaceState(null, '', location.pathname + location.hash); qi.value = q0.slice(0, 60); document.body.classList.add('sopen');
+    const go = () => { if (!D) return setTimeout(go, 200); loadStats().catch(() => {}).finally(() => { qi.focus(); qi.dispatchEvent(new Event('input')); }); }; go(); }
 }
 const sro = new ResizeObserver(() => { drawScatter(); drawWP(); drawCharts(); }); sro.observe(document.body);
 

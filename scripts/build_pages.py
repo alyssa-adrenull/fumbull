@@ -110,9 +110,29 @@ NAV = [("/#home", "Home", ""), ("/#games", "Games", ""), ("/players/", "Players"
        ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", ""), ("/#college", "College", "")]
 
 
+
+def header_html(section=""):
+    """The site header, the same on every pre-rendered page (the hand-written privacy and terms pages
+    carry a copy: keep them in step). Search sends the query to the app (/?q=...), which opens its search box."""
+    nav = "".join(f'<a href="{h}"{' class="on" aria-current="page"' if section and k == section else ''}>{t}</a>' for h, t, k in NAV)
+    return f"""<header class="top">
+  <div class="wrap bar">
+    <a class="mark" href="/"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
+    <nav class="nav" aria-label="Main">
+      {nav}
+    </nav>
+    <div class="tools">
+      <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <form class="search" action="/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats and pages" autocomplete="off"></form>
+      <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
+      <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</header>"""
+
+
 def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
     url = SITE + path
-    nav = "".join(f'<a href="{h}"{' class="on" aria-current="page"' if section and k == section else ''}>{t}</a>' for h, t, k in NAV)
     ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>\n" for x in (jsonld or []))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -142,19 +162,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 {ld}</head>
 <body class="static">
 <a class="skip" href="#view">Skip to content</a>
-<header class="top">
-  <div class="wrap bar">
-    <a class="mark" href="/"><img class="logo" src="/icon-192.png" width="38" height="38" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span> <span class="slogan">Never fumble the stats</span><span class="vh"> (home)</span></span></a>
-    <nav class="nav" aria-label="Main">
-      {nav}
-    </nav>
-    <div class="tools">
-      <a class="theme" href="/players/" aria-label="Search players" title="Search players"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
-      <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
-      <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
-    </div>
-  </div>
-</header>
+{header_html(section)}
 <main id="view" class="view">
 {body}
 </main>
