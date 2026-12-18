@@ -1747,6 +1747,7 @@ function tfPicker() {
 /* ---------- router ---------- */
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" id="reload-btn">Reload</button>')}</div></section>`; $('#reload-btn')?.addEventListener('click', () => location.reload()); }
 let statLink = '';
+let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
 function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
   tfRead(qs);
@@ -1776,7 +1777,7 @@ function route(keepScroll) {
   else if (h === 'trends') { html = trendsView(); nav = 'players'; }
   else if (h === 'trade') { ui.ftab = 'trade'; html = fantasyView(); nav = 'fantasy'; }
   else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, trends: trendsView, support: supportView, compare: compareView }[h] || notFound)();
-  const y = scrollY;
+  const y = lastY; // kept up to date by a scroll listener: reading scrollY here, right after other DOM changes, forced a layout
   // First home render: keep the pre-drawn banner (build_shell.py) when it already says the same thing, so the
   // browser doesn't paint it twice, and add the rest of the page under it.
   const view = $('#view'), shell = view.querySelector(':scope > .hero[data-shell]');

@@ -57,8 +57,6 @@ function dropify(side) {
   if (refocus != null) { side.querySelector(`[data-sidesel="${refocus}"]`)?.focus({ preventScroll: true }); refocus = null; }
 }
 function run() {
-  const hd = document.querySelector('.top'); // the site header stops being sticky on short landscape screens (app.css)
-  document.documentElement.style.setProperty('--hdrh', (hd && getComputedStyle(hd).position === 'sticky' ? hd.offsetHeight : 0) + 'px');
   if (!MQ.matches || view.querySelector('.sidelay')) return;
   for (const w of view.querySelectorAll('section.sec > .wrap')) {
     if (wrap(w)) break;
@@ -67,6 +65,12 @@ function run() {
     if (done) break;
   }
 }
+// The site header stops being sticky on short landscape screens (app.css). Its height is measured only when its
+// size changes (ResizeObserver runs after layout), not on every page change, which forced an extra layout.
+const hd = document.querySelector('.top');
+const hdrh = () => document.documentElement.style.setProperty('--hdrh', (hd && getComputedStyle(hd).position === 'sticky' ? hd.offsetHeight : 0) + 'px');
+if (hd) new ResizeObserver(hdrh).observe(hd);
+addEventListener('resize', hdrh, { passive: true });
 new MutationObserver(run).observe(view, { childList: true });
 MQ.addEventListener('change', () => window.Fumbull?.route(true));
 run();
