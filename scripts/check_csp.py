@@ -28,7 +28,7 @@ HANDLER = re.compile(r"<[^>]+\son[a-z]+\s*=", re.I)
 STYLE = re.compile(r"""\sstyle=["']|<style[\s>]""", re.I)
 missing, handlers, styles, pages = {}, [], [], 0
 for d, _, files in os.walk(os.path.join(ROOT, "web")):
-    if os.sep + "data" in d:
+    if os.sep + "data" in d or os.path.join("web", "min") in d:  # web/min/ = minified copies of the checked sources
         continue
     for f in files:
         if f.endswith(".js"):

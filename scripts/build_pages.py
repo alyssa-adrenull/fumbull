@@ -158,6 +158,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/more.css">
 {ld}</head>
 <body class="static">
 <a class="skip" href="#view">Skip to content</a>
