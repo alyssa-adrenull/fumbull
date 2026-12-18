@@ -23,7 +23,10 @@ function build(t) {
   head.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
   const src = t.tHead.rows[0].cells, dst = head.rows[0].cells;
   for (let i = 0; i < src.length; i++) dst[i].style.width = src[i].getBoundingClientRect().width + 'px';
-  c.appendChild(head); box.replaceChildren(c);
+  c.appendChild(head);
+  // the table's own title (the card's heading) rides along, so you still know which table you're in
+  const card = t.closest('.card'), h = card && [...card.querySelectorAll('h2, h3')].find(x => x.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING && !x.closest('table'));
+  if (h) { const d = document.createElement('div'); d.className = 'sth-t'; d.textContent = h.textContent.trim(); box.replaceChildren(d, c); } else box.replaceChildren(c);
   box.classList.toggle('in-card', !!t.closest('.card'));
   return { t, wrap, c };
 }
