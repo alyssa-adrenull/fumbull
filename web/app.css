@@ -803,3 +803,12 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tb-grid a{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;font-weight:600;font-size:15px}
 .tb-grid a.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
+/* live league scoreboard (web/sleeperlive.js) */
+.sbscore{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center}
+.sbscore span{display:block;font-weight:700}.sbscore b{display:block;font:800 40px/1.1 Rubik,sans-serif;font-variant-numeric:tabular-nums}.sbscore b.lose{color:var(--mute)}
+.sbscore small{color:var(--mute);font-size:12.5px}.sbscore em{font-style:normal;color:var(--mute);font-weight:700}
+.sbt td,.sbt th{vertical-align:top}.sbt .r{text-align:right}.sbt .sbslot{text-align:center;color:var(--mute);font-size:12px;font-weight:700}
+.sbst{font-size:12px;color:var(--mute)}.sbst.live{color:var(--good);font-weight:700}.sbst.later{color:var(--ink)}
+.sbrest{display:grid;gap:8px}.sbrest>div{display:grid;grid-template-columns:1fr auto auto 1fr;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.sbrest>div span:last-of-type{text-align:right}.sbrest small{grid-column:1/-1;text-align:center}
+@media(max-width:600px){.sbt .sbslot{display:none}.sbscore b{font-size:30px}}
