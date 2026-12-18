@@ -1569,7 +1569,7 @@ function drawCharts() {
     const cx = svg.querySelector('.cx');
     svg.onpointermove = e => { const r = e.target.closest('rect.hit'); if (!r) return; const i = +r.dataset.i;
       cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('visibility', 'visible');
-      tip.textContent = `${o.tipX ? o.tipX(i) : o.x[i]} · ${o.series.map(s => `${s.name} ${s.vals[i] == null ? (o.none || 'no game') : f(s.vals[i])}`).join(' · ')}`; tip.hidden = false; };
+      tip.innerHTML = multi ? `<b>${esc(o.tipX ? o.tipX(i) : o.x[i])}</b>${o.series.map((s, k) => `<span class="tiprow"><i class="s${k}"></i>${esc(s.name)} <b>${esc(s.vals[i] == null ? (o.none || 'no game') : f(s.vals[i]))}</b></span>`).join('')}` : esc(`${o.tipX ? o.tipX(i) : o.x[i]} · ${o.series.map(s => `${s.name} ${s.vals[i] == null ? (o.none || 'no game') : f(s.vals[i])}`).join(' · ')}`); tip.hidden = false; };
     svg.onpointerleave = () => { cx.setAttribute('visibility', 'hidden'); tip.hidden = true; };
   });
 }
