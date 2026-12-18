@@ -847,3 +847,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sidef .controls .sidesel{align-items:stretch}
 .sidef label.small{justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute)}.sidef .controls label.small select{width:auto;flex:none;font-weight:600;color:var(--ink)}
 .sv-pick .sv-row{flex:none}.sidef .sv-pick{flex:1 1 100%}
+.stack>.sidelay>.sidem{display:flex;flex-direction:column;gap:var(--gap)}

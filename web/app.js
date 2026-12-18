@@ -958,6 +958,12 @@ function picksView() {
   const wk = ui.pwk || String(weeks[weeks.length - 1] ?? 'all');
   const shown = done.filter(x => wk === 'all' || x.wk === +wk).sort((a, b) => b.wk - a.wk || a.date.localeCompare(b.date));
   const rmax = Math.max(...PR.ratings.map(r => Math.abs(r.r)));
+  // Pick cards for any week: the next week's locked picks by default, or any earlier week with its results.
+  const pkWeeks = [...new Set(gs.map(x => x.wk))].sort((a, b) => a - b);
+  const cw = pkWeeks.includes(ui.pkwk) ? ui.pkwk : (pkWeeks.includes(D.meta.nextWeek) ? D.meta.nextWeek : pkWeeks[pkWeeks.length - 1]);
+  const cPicks = gs.filter(x => x.wk === cw), cDone = cPicks.filter(x => x.win != null), cW = cDone.filter(x => x.win).length;
+  const cRec = cDone.length ? `: ${cW}-${cDone.length - cW}` : '', cMade = cPicks.find(x => x.made)?.made;
+  const cGames = cPicks.map(p => allGames().find(g => g.gid === p.gid)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
   return `<section class="hero"><div class="wrap"><h1>Fumbull picks every game. ${w}-${done.length - w} so far.</h1>
     <p>A small, open model rates every team in points and picks a winner and a side against the spread. Every result is public, wins and losses. Weeks 1 to ${D.meta.lastWeek} are a backtest: the model only used results from before each game. From week ${D.meta.nextWeek} on, picks are locked when made and never edited.</p>
     <div class="figs">
@@ -967,9 +973,10 @@ function picksView() {
       <div class="fig"><b>${liveDone.length ? `${liveDone.filter(x => x.win).length}-${liveDone.filter(x => !x.win).length}` : upcoming.length}</b><span>${liveDone.length ? 'Locked picks record' : 'Locked picks waiting'}</span><small>Week ${D.meta.nextWeek} and later</small></div>
     </div></div></section>
   <section class="sec"><div class="wrap stack">
+    <div class="controls"><div class="weeks" role="group" aria-label="Week">${pkWeeks.map(k => `<button data-pkwk="${k}" class="${k === cw ? 'on' : ''}${k === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${k === cw}" title="Week ${k}">${k}</button>`).join('')}</div></div>
     ${disclaimer('picks')}
-    <div><div class="head"><h2>Week ${D.meta.nextWeek} picks</h2>${upcoming[0]?.made ? `<span class="mute small">Locked ${esc(upcoming[0].made)}</span>` : ''}</div>
-      ${upcoming.length ? `<div class="games">${upcoming.map(p => allGames().find(g => g.gid === p.gid)).filter(Boolean).map(g => gameCard(g)).join('')}</div>` : empty('No upcoming games', 'Picks for the next week appear here once the schedule is set.')}</div>
+    <div><div class="head"><h2>Week ${cw} picks${cRec}</h2>${cMade ? `<span class="mute small">Locked ${esc(cMade)}</span>` : cw <= D.meta.lastWeek ? '<span class="mute small">Backtest</span>' : ''}</div>
+      ${cGames.length ? `<div class="games">${cGames.map(g => gameCard(g)).join('')}</div>` : empty('No picks this week', cw === D.meta.nextWeek ? 'Picks for the next week appear here once the schedule is set.' : 'Pick another week.')}</div>
     <div class="grid2">
     <div class="card"><h2>Winners picked by week</h2>${bars(byWk.map(x => x.w / x.n * 100), byWk.map(x => String(x.k)), { fmt: v => Math.round(v) + '%', aria: 'Share of winners picked each week' })}<p class="note">Share of games where the pick won. Coin-flipping would hover around 50%.</p></div>
     <div class="card"><h2>Power ratings</h2><div class="pr">${PR.ratings.map(r => `<div class="hrow pr"><a href="#t-${esc(r.team)}">${esc(D.T[r.team]?.name || r.team)}</a><span class="dv"><i style="${r.r >= 0 ? `left:50%;width:${r.r / rmax * 50}%;background:var(--good)` : `right:50%;width:${-r.r / rmax * 50}%;background:var(--bad)`}"></i></span><b>${r.r > 0 ? '+' : ''}${f1(r.r)}</b></div>`).join('')}</div><p class="note">Points better or worse than an average team on a neutral field.</p></div>
@@ -1766,6 +1773,7 @@ $('#view').addEventListener('click', e => {
   else if (d.sgrp) ui.sgrp = d.sgrp;
   else if (d.gq) ui.gq = +d.gq;
   else if (d.gwk) ui.gwk = +d.gwk;
+  else if (d.pkwk) ui.pkwk = +d.pkwk;
   else if (d.slfind) { const v = $('#sl-user')?.value || ''; if (v.trim()) slFind(v); return; }
   else if (d.sllink) { slLink(d.sllink); return; }
   else if (d.slunlink) slUnlink();
