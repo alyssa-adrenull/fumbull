@@ -22,6 +22,7 @@ function wrap(c) {
   kids.slice(0, i).forEach(k => side.appendChild(k));
   kids.slice(i).forEach(k => main.appendChild(k));
   lay.append(side, main);
+  const q = side.querySelector('.tfsearch'); if (q) side.firstChild.after(q); // the name search goes first
   dropify(side);
   if (a && lay.contains(a) && document.activeElement !== a) { a.focus({ preventScroll: true }); if (sel) try { a.setSelectionRange(...sel); } catch {} }
   return true;
