@@ -333,7 +333,7 @@ def main():
     out = {"groups": GROUPS, "terms": [{"id": i, "t": n, "g": g, "s": s, "b": b, "ex": x, "labels": L} for i, n, g, s, b, x, L in TERMS]}
     (DATA / "glossary.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
 
-    toc = " · ".join(f'<a href="#{g}">{e(l)}</a>' for g, l in GROUPS)
+    toc = " ".join(f'<a href="#{g}">{e(l)}</a>' for g, l in GROUPS)
     secs = []
     for g, label in GROUPS:
         items = "".join(
