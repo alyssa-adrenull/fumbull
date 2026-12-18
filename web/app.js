@@ -1799,7 +1799,7 @@ function route(keepScroll) {
     else view.innerHTML = html;
   } else view.innerHTML = html;
   document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav === nav; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  requestAnimationFrame(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; }); // keep the current page's tab centred when the nav scrolls on phones (next frame, so it doesn't force a layout mid-render)
+  requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
