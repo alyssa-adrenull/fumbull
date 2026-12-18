@@ -180,7 +180,7 @@ tr.me td{background:color-mix(in srgb,var(--amber) 16%,var(--card))}
 tr.tot td{border-top:2px solid var(--line)}
 th button{all:unset;cursor:pointer;white-space:normal;min-width:4.5em;display:inline-block;text-align:right;text-transform:none;letter-spacing:0;font-size:13px}
 th button:hover,th button.on{color:var(--ink)}
-th button.on::after{content:" ↓"}
+th button.on::after{content:" ↓"}th button.on.up::after{content:" ↑"}
 th button:focus-visible{outline:3px solid var(--amber)}
 td.srt{font-weight:700;background:color-mix(in srgb,var(--amber) 12%,transparent)}
 td.wrapc{white-space:normal;min-width:260px;max-width:620px}

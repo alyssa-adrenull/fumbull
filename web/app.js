@@ -642,6 +642,7 @@ function teamStatBlock(t) {
    min games and team filter, and get it back in one click. Kept in this browser's local storage only
    (fumbull.statviews, no cookies, never sent anywhere). The starred view opens when you come to Stats
    with no filters in the link. "Clear saved views" deletes them all. */
+let sortEff = ''; // the column the Stats table is actually ranked by (ui.ssort is '' for the category default)
 const SV_KEYS = ['scat', 'ssort', 'sasc', 'spg', 'smode', 'sgrp', 'smin'];
 let svViews = store.get('statviews', []), svArm = false, svDone = false;
 const svSave = () => store.set('statviews', svViews);
@@ -676,7 +677,7 @@ function statsView() {
   const cats = SX.cats;
   const c = cats.find(c => c.id === ui.scat) || cats[0];
   const stats = c.stats.filter(s => !s.t);
-  const sortS = stats.find(s => s.k === ui.ssort) || stats[0];
+  const sortS = stats.find(s => s.k === ui.ssort) || stats[0]; sortEff = sortS.k;
   const teamMode = ui.smode !== 'players';
   const sq = normQ(TF.q), nameHit = nm => normQ(nm).includes(sq);
   let head, body, n = 0, hits = [], missed = [];
@@ -722,7 +723,7 @@ function statsView() {
     <div class="tabs">${cats.map(x => `<button data-scat="${x.id}" class="${x.id === c.id ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     ${teamMode ? '' : `<div class="controls">${seg('sgrp', ['ALL', ...GRPS], ui.sgrp, 'Position')}
       <label class="small">Min games <select id="smin">${[1, 3, 5, 8, 10].map(m => `<option ${ui.smin === m ? 'selected' : ''}>${m}</option>`).join('')}</select></label></div>`}
-    <div class="card flush scroll"><table class="wide"><thead><tr>${head}${stats.map(s => `<th><button data-ssort="${s.k}" class="${s === sortS ? 'on' : ''}" title="Rank by ${esc(s.l)}">${esc(s.l)}</button></th>`).join('')}</tr></thead>
+    <div class="card flush scroll"><table class="wide"><thead><tr>${head}${stats.map(s => `<th${s === sortS ? ` aria-sort="${ui.sasc ? 'ascending' : 'descending'}"` : ''}><button data-ssort="${s.k}" class="${s === sortS ? 'on' + (ui.sasc ? ' up' : '') : ''}" title="Rank by ${esc(s.l)}">${esc(s.l)}</button></th>`).join('')}</tr></thead>
     <tbody>${body || `<tr><td colspan="${stats.length + (teamMode ? 3 : 5)}" class="empty">${sq ? `No ${teamMode ? 'team' : 'ranked player'} matches “${esc(TF.q)}” here.` : 'Nobody has recorded this stat yet.'}</td></tr>`}</tbody></table></div>
     ${sq ? `<p class="note" id="sq-n" role="status">${hits.length ? `${hits.length} match${hits.length > 1 ? 'es' : ''} for “${esc(TF.q)}”, shown at their rank out of ${n}. ` : ''}${missed.map(p => `<a href="#p-${esc(p.id)}">${esc(p.name)}</a>`).join(', ')}${missed.length ? ` ${missed.length > 1 ? 'aren’t' : 'isn’t'} ranked in ${esc(sortS.l)} with these filters (position, min games, or too few attempts for a rate).` : ''}${missed.length === 1 ? (() => { const vs = missed[0].wk.map(w => w.v), has = x => x.id !== c.id && x.id !== 'snaps' && x.stats.some(st => !st.t && agg(vs, st)), pref = { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'punting' }[missed[0].grp] || 'defense', alt = cats.find(x => x.id === pref && has(x)) || cats.find(has); return alt ? ` Try <button class="link" data-scat="${alt.id}">${esc(alt.label)}</button>.` : ''; })() : ''} <button class="link" data-sqclear>Clear search</button></p>` : ''}
     <p class="note">Ranked by ${esc(sortS.l)}${ui.sasc ? ', lowest first' : ''}. Click the same column again to flip the order. ${teamMode ? '' : `Showing the top ${Math.min(100, n)} of ${n}. `}Rates (percentages, per-carry and per-target numbers) use season totals, and to rank by one a player needs at least a quarter of the league leader's volume.</p>
@@ -1759,7 +1760,7 @@ $('#view').addEventListener('click', e => {
   else if (d.pcat) ui.pcat = d.pcat;
   else if (d.tcat) ui.tcat = d.tcat;
   else if (d.scat) { ui.scat = d.scat; ui.ssort = ''; ui.sasc = false; }
-  else if (d.ssort) { ui.sasc = ui.ssort === d.ssort ? !ui.sasc : false; ui.ssort = d.ssort; }
+  else if (d.ssort) { ui.sasc = (ui.ssort || sortEff) === d.ssort ? !ui.sasc : false; ui.ssort = d.ssort; }
   else if (d.smode) { ui.smode = d.smode; ui.sasc = false; }
   else if (d.spg) ui.spg = d.spg === '1';
   else if (d.sgrp) ui.sgrp = d.sgrp;
