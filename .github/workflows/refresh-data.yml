@@ -29,10 +29,14 @@ jobs:
       - name: Keep a copy of the current data
         run: cp -r web/data /tmp/prev-data
       - name: Download nflverse data
-        run: bash scripts/fetch_data.sh "${{ inputs.season || '2026' }}"
+        env:
+          SEASON: ${{ inputs.season || '2026' }}
+        run: bash scripts/fetch_data.sh "$SEASON"
       - name: Build web/data
         # Keeps the committed web/data/predictions.json so locked picks stay locked.
-        run: python3 scripts/build_data.py "${{ inputs.season || '2026' }}"
+        env:
+          SEASON: ${{ inputs.season || '2026' }}
+        run: python3 scripts/build_data.py "$SEASON"
       - name: Player similarity (plays like), milestones, this season's head-to-head games, play-calling tendencies, this year's rookies
         run: |
           python3 scripts/build_similar.py
@@ -52,6 +56,8 @@ jobs:
           python3 scripts/build_glossary.py
       - name: Pre-render player and team pages and the sitemap
         run: python3 scripts/build_pages.py
+      - name: Check the security policy still allows the pages' inline script
+        run: python3 scripts/check_csp.py
       - name: Commit if anything changed
         run: |
           git config user.name "fumbull-bot"

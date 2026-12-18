@@ -32,7 +32,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build web/data/history
-        run: python3 scripts/build_history.py ${{ inputs.first || '1999' }} ${{ inputs.last }}
+        env:
+          FIRST: ${{ inputs.first || '1999' }}
+          LAST: ${{ inputs.last }}
+        run: python3 scripts/build_history.py "$FIRST" $LAST
       - name: Build the trends file (past seasons for #trends and player pages)
         run: python3 scripts/build_trends.py
       - name: Head-to-head series since 1999 (uses the weekly files build_history downloaded)
