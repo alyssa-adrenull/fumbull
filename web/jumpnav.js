@@ -6,7 +6,20 @@ const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec details.card > summary > h2';
 let targets = [], obs;
 const label = h => [...h.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('button, .gq, [aria-hidden="true"]'))).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
-const offset = () => (document.querySelector('.top')?.offsetHeight || 64) + (document.querySelector('.jn')?.offsetHeight || 0) + 12;
+// Wide screens: a list on the right, beside the page (body.jn-rail makes room for it). Narrower: a bar under the hero.
+const WIDE = matchMedia('(min-width: 1100px)');
+const rail = () => WIDE.matches && !!view.querySelector('.jn-sec');
+const offset = () => (document.querySelector('.top')?.offsetHeight || 64) + (rail() ? 0 : document.querySelector('.jn')?.offsetHeight || 0) + 12;
+function place() {
+  const sec = view.querySelector('.jn-sec');
+  const on = !!sec && WIDE.matches;
+  if (document.body.classList.contains('jn-rail') !== on) { document.body.classList.toggle('jn-rail', on); window.Fumbull.redraw(); }
+  if (!sec) return;
+  const hero = sec.previousElementSibling;
+  sec.style.top = WIDE.matches && hero ? hero.offsetTop + hero.offsetHeight + 'px' : '';
+}
+WIDE.addEventListener('change', place);
+addEventListener('resize', place);
 function run() {
   obs.disconnect();
   view.querySelector('.jn-sec')?.remove();
@@ -18,10 +31,11 @@ function run() {
       const hero = view.querySelector(':scope > section.hero') || view.querySelector('section.hero');
       const sec = document.createElement('section');
       sec.className = 'jn-sec';
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page">${hs.map((h, i) => `<button type="button" data-jn="${i}">${label(h).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</button>`).join('')}</nav></div>`;
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><span class="jn-h" aria-hidden="true">On this page</span>${hs.map((h, i) => `<button type="button" data-jn="${i}">${label(h).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</button>`).join('')}</nav></div>`;
       if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
+  place();
   obs.observe(view, { childList: true });
 }
 let t = 0;
@@ -38,6 +52,6 @@ addEventListener('scroll', () => {
   let i = -1; targets.forEach((el, k) => { if (el.isConnected && el.getBoundingClientRect().top <= y) i = k; });
   const bs = [...nav.querySelectorAll('button')];
   bs.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-  if (bs[i] && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = bs[i].offsetLeft - 16;
+  if (bs[i] && !rail() && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = bs[i].offsetLeft - 16;
 }, { passive: true });
 }
