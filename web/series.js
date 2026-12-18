@@ -4,8 +4,8 @@
    scripts/build_series.py (full rebuild yearly, this season's games daily). Also a "Series records"
    card on team pages and a link from matchup previews. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
-const FR = { OAK: 'LV', SD: 'LAC', STL: 'LA' }, fr = t => FR[t] || t;
+const F = window.Fumbull, { esc } = F;
+const fr = t => F.FR[t] || t;
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conf. title', SB: 'Super Bowl' };
 const KIND = { p: 'Passing', r: 'Rushing', c: 'Receiving' };
 let IDX = null, idxBusy = null;

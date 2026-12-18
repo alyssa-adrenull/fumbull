@@ -4,11 +4,11 @@
    miss reveals another clue and shows how the guess compares (position, debut, last season, team,
    career points). Progress, streak and stats are saved in this browser (fumbull.trivia). */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc, n0 } = F;
 const T = { index: null, shard: {}, busy: null };
 const MAX = 6, POOL = 300, START = Date.UTC(2026, 11, 17); // puzzle #1 is 17 Dec 2026
-const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; }; // same as history.js
-const get = p => fetch('data/history/' + p).then(r => { if (!r.ok) throw new Error(p); return r.json(); });
+const { shardOf } = F;
+const get = p => F.histGet(p); // shares history.js's cache, so index.json and career files load once
 const today = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - START) / 864e5) + 1; };
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let pool = null;
@@ -51,7 +51,6 @@ function career(id) {
   const best = P.s.reduce((a, r) => (r[ix.fantasy_points_ppr] || 0) > (a?.[ix.fantasy_points_ppr] || 0) ? r : a, null);
   return { P, ix, tot, best };
 }
-const n0 = v => Math.round(v).toLocaleString('en-US');
 function line(pos, get) {
   if (pos === 'QB') return `${n0(get('passing_yards'))} passing yards, ${n0(get('passing_tds'))} TD, ${n0(get('passing_interceptions'))} INT, ${n0(get('rushing_yards'))} rushing yards`;
   if (pos === 'RB') return `${n0(get('rushing_yards'))} rushing yards, ${n0(get('rushing_tds'))} rushing TD, ${n0(get('receptions'))} catches for ${n0(get('receiving_yards'))} yards`;

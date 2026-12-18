@@ -4,7 +4,7 @@
    as the season goes on. A stats model, not betting odds and not a prediction of how voters will think.
    Data: players.json, rookies.json (rookie ids) and awards.json (defenders, scripts/build_awards.py). */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc, n0 } = F;
 let A = null, RK = null, busy = null;
 const load = () => busy ||= Promise.all([
   fetch('data/awards.json').then(r => r.ok ? r.json() : null).catch(() => null),
@@ -15,7 +15,6 @@ const SKILL = ['QB', 'RB', 'WR', 'TE'];
 const sum = (p, k) => p.wk.reduce((a, w) => a + (w[k] || 0), 0);
 const epa = p => sum(p, 'pepa') + sum(p, 'repa') + sum(p, 'cepa');
 const winPct = t => t ? (t.w + t.t / 2) / Math.max(1, t.w + t.l + t.t) : 0.5;
-const n0 = v => Math.round(v).toLocaleString('en-US');
 
 function offLine(p) {
   if (p.pos === 'QB') return `${n0(sum(p, 'pyd'))} pass yds, ${sum(p, 'ptd')} TD, ${sum(p, 'int')} INT${sum(p, 'ryd') >= 150 ? `, ${n0(sum(p, 'ryd'))} rush yds` : ''}`;

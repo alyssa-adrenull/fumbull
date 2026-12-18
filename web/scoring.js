@@ -3,7 +3,7 @@
    waivers, trades, player pages, history, draft kit...). Rules are saved in this browser only
    (fumbull.scoring). Presets, plus a copy of a linked Sleeper league's scoring. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 const PA = ['0', '1-6', '7-13', '14-20', '21-27', '28-34', '35+'];
 const GROUPS = [
   ['Passing', [['pyd', 'Per passing yard', 0.01], ['ptd', 'Passing TD', 1], ['int', 'Interception thrown', 1]]],
@@ -35,7 +35,6 @@ function fromSleeper(s) {
   return o;
 }
 const saved = () => F.store.get('scoring', {});
-const diff = () => { const c = F.SCU, d = F.SC_DEF, o = {}; for (const k in d) if (JSON.stringify(c[k]) !== JSON.stringify(d[k])) o[k] = c[k]; return o; };
 
 function preview() {
   const old = F.fmt, D = F.D, top = D.players.filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && p.wk.length >= 3);

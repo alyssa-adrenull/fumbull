@@ -4,7 +4,7 @@
    league average. Data: data/tendencies.json from scripts/build_tendencies.py (daily refresh, nflverse
    play-by-play). Also a short card on team pages. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let T = null, busy = null;
 const load = () => busy ||= fetch('data/tendencies.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { T = d || { teams: {}, lg: {} }; });
 const S = { sort: 'neu', dir: -1 };
@@ -33,7 +33,6 @@ const COLS = [
 
 function leagueView() {
   const L = T.lg, ids = Object.keys(T.teams).filter(id => F.D.T[id]);
-  const col = COLS.find(c => c[0] === S.sort) || COLS[0];
   ids.sort((a, b) => S.sort === 'team' ? name(a).localeCompare(name(b)) * -S.dir : ((v(T.teams[b], S.sort) ?? -9) - (v(T.teams[a], S.sort) ?? -9)) * -S.dir);
   const th = (k, l, tip) => `<th${k === 'team' ? ' class="l stk"' : ''}><button class="tdsort${S.sort === k ? ' on' + (S.dir > 0 ? ' up' : '') : ''}" data-tdsort="${k}" title="${esc(tip || '')}">${esc(l)}</button></th>`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Play-calling tendencies</h1><p>How every offense calls it in ${T.season}: when they throw, how aggressive they are on fourth down, and how they line up. Click a team for its full breakdown by down, distance and score.</p>

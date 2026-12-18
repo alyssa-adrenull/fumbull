@@ -4,7 +4,7 @@
    Routes: #college (scores), #college-leaders, #college-standings, #college-t-<team id>, #college-p-<player id>. */
 {
 const F = window.Fumbull;
-const { esc, f1, empty } = F;
+const { esc, empty } = F;
 const C = { meta: null, teams: null, T: {}, games: null, players: null, P: {}, live: null, busy: null };
 const cu = { wk: null, conf: 'top', lcat: 'passing', lconf: '', lpos: 'ALL', lsort: null, lasc: false, tcat: '' };
 const get = n => fetch('data/cfb/' + n, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); });
@@ -14,7 +14,6 @@ const load = () => C.busy ||= Promise.all([get('meta.json'), get('teams.json'), 
 const loadPlayers = () => C.pbusy ||= get('players.json').then(d => { C.players = d; for (const p of d.players) C.P[p[0]] = p; }).catch(() => { C.pbusy = null; });
 const ET = { timeZone: 'America/New_York' };
 const when = g => { if (!g.date) return 'TBD'; const d = new Date(g.date); return d.toLocaleDateString(undefined, { ...ET, weekday: 'short', month: 'short', day: 'numeric' }) + (g.tbd ? ', time TBD' : ', ' + d.toLocaleTimeString(undefined, { ...ET, hour: 'numeric', minute: '2-digit' }) + ' ET'); };
-const rankOf = id => { const r = (C.meta.ranks.cfp || C.meta.ranks.ap)?.teams.find(x => x[1] === id); return r ? r[0] : null; };
 const apRank = id => C.meta.ranks.ap?.teams.find(x => x[1] === id)?.[0] ?? null;
 const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `<a href="#college-t-${id}">${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</a>` : esc(name || '?'); };
 const recTxt = t => `${t.w}-${t.l}`;
@@ -199,7 +198,7 @@ function cfpView() {
   const S = cfpSeeds();
   const head = `<section class="hero ink"><div class="wrap"><h1>College Football Playoff</h1><p>The 12-team bracket with scores, live during games. Seeds follow the committee's final ranking.</p>${nav('college-playoff')}</div></section>`;
   if (!S) return head + `<section class="sec"><div class="wrap">${empty('No bracket yet', 'The bracket appears here once the playoff field is set in early December.')}</div></section>`;
-  const sd = S.seeds.map((id, i) => [i + 1, id]), seedOf = id => S.seeds.indexOf(id) + 1;
+  const sd = S.seeds.map((id, i) => [i + 1, id]);
   const res = (a, b) => { const g = cfpGame(a?.[1], b?.[1], S.start); if (!g) return { g: null, w: null };
     const L = liveOf(g), hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, done = g.done;
     return { g, L, sc: hp != null ? { [g.h]: hp, [g.a]: ap } : null, w: done ? (g.hp > g.ap ? g.h : g.a) : null }; };

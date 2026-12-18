@@ -13,7 +13,7 @@ const save = () => F.store.set('dyn', S);
 let BIO = null, CFB = null, busy = null, cbusy = null;
 const loadBio = () => busy ||= fetch('data/bio.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (BIO = d));
 const loadCfb = () => cbusy ||= Promise.all(['players.json', 'teams.json'].map(n => fetch('data/cfb/' + n).then(r => r.ok ? r.json() : null).catch(() => null))).then(([p, t]) => (CFB = { p, T: Object.fromEntries((t || []).map(x => [x.id, x])) }));
-const esc = s => F.esc(s);
+const { esc } = F;
 
 // how much of today's production a player keeps at a given age, relative to now
 function ageMult(pos, age, years) {
