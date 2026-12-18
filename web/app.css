@@ -840,3 +840,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sidef .sv{gap:6px}.sidef label.small,.sidef .controls label{justify-content:space-between}
 .sidem{min-width:0}
 @media (orientation:landscape) and (max-height:500px){.top{position:relative}}
+.wrap:has(.sidelay){max-width:calc(1240px + 266px)} /* the side panel adds its own width, so the table keeps its full size */
