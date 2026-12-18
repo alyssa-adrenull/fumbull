@@ -803,6 +803,10 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tb-grid a{display:flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:inherit;font-weight:600;font-size:15px}
 .tb-grid a.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
+/* acknowledgements page (/credits/) */
+.cr-card h2 a{color:inherit;text-decoration:none}.cr-card h2 a:hover{text-decoration:underline}
+.cr-card ul{margin:10px 0 0;padding-left:20px}.cr-card li{margin:4px 0}
+.cr-built{display:grid;gap:12px}.cr-built span{display:block;font-weight:700}.cr-built p{margin:2px 0 0}
 /* Glossary section links: pinned under the header while scrolling (web/gq.js sets --toph). */
 .gl-toc{position:sticky;top:var(--toph,64px);z-index:5;background:var(--bg);margin:0 -4px 12px;padding:10px 4px;border-bottom:1px solid var(--line);gap:6px}
 .gl-toc a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);white-space:nowrap;font-size:14px}
