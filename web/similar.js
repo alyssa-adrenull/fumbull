@@ -2,7 +2,7 @@
    QBs, RBs, WRs and TEs, with how those players did the following year. Data: data/similar.json from
    scripts/build_similar.py (daily refresh). Shown on player pages through the 'player' slot. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let SIM = null, busy = null;
 const load = () => busy ||= fetch('data/similar.json').then(r => r.ok ? r.json() : { comps: {} }).catch(() => ({ comps: {} })).then(d => { SIM = d; if (location.hash.startsWith('#p-')) F.route(true); });
 function card(p) {

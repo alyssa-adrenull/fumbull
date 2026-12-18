@@ -4,7 +4,7 @@
    scripts/build_defense.py (daily, nflverse play-by-play). Fantasy points allowed by position come from
    teams.json. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let X = null, busy = null;
 const load = () => busy ||= fetch('data/defense.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { X = d || { teams: {}, lg: {} }; });
 const S = { sort: 'epa_db', dir: 1 };

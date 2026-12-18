@@ -4,7 +4,7 @@
    players yet to play. Also every other matchup in the league. Refreshes every 30 seconds while games
    are on and the tab is visible. Calls Sleeper's public API from the browser, like the league sync. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 const API = 'https://api.sleeper.app/v1';
 const SB = { wk: null, mu: null, at: 0, err: '', busy: false };
 const get = path => fetch(API + path).then(r => { if (!r.ok) throw new Error(`Sleeper answered ${r.status}`); return r.json(); });

@@ -9,6 +9,10 @@ fumbull.com {
 
 	@data path /data/*
 	header @data Cache-Control "public, max-age=600"
+	# Pages, scripts and styles: browsers check for a newer copy on every visit (a quick "not modified"
+	# answer when nothing changed), so after an update nobody runs a new app.js with an old add-on script.
+	@code not path /data/* *.png *.ico *.ttf
+	header @code Cache-Control "no-cache"
 
 	# Security headers. The page may only run Fumbull's own scripts (plus the one-line theme
 	# script in every page, allowed by its hash), talk to Fumbull and Sleeper, and can't be framed.

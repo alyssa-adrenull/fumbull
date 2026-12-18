@@ -3,7 +3,7 @@
    TE. Data: data/needs.json from scripts/build_needs.py (daily). Stats only: it knows nothing about
    contracts, free agency or injuries, and the page says so. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let N = null, busy = null;
 const load = () => busy ||= fetch('data/needs.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { N = d || { units: [], teams: {}, lg: {} }; });
 const OLD = { QB: 35, RB: 28, WR: 31, TE: 32 };

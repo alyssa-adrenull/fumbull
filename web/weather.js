@@ -3,7 +3,7 @@
    and snow, against the player's own average. Careers since 1999 plus this season. Data:
    data/weather.json from scripts/build_weather.py (career splits yearly, this season's game conditions daily). */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 let W = null, busy = null;
 const load = () => busy ||= fetch('data/weather.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { W = d || { games: {}, players: {} }; memo = {}; });
 const COLS = ['fantasy_points', 'fantasy_points_ppr', 'receptions', 'passing_yards', 'passing_tds', 'passing_interceptions', 'rushing_yards', 'rushing_tds', 'receiving_yards', 'receiving_tds', 'fumbles_lost_total'];

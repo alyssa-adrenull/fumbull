@@ -46,7 +46,7 @@ function conf(c, seeds) {
 }
 
 function needs(R) {
-  const { C, n, now, nextK, left } = R, esc = F.esc;
+  const { C, n, nextK, left } = R, esc = F.esc;
   const pct = (x, m) => m ? Math.round(x / m * 100) : null;
   const rows = F.D.teams.map(t => ({ t, c: C[t.id], po: C[t.id].po / n })).filter(r => r.po > 0.005 && r.po < 0.995 && nextK[r.t.id] != null)
     .sort((a, b) => b.po - a.po);

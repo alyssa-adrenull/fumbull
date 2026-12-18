@@ -7,7 +7,7 @@
 const F = window.Fumbull;
 const SEASON_NEXT = () => F.D.meta.season + 1;
 let TR = null, trBusy = null;
-const trLoad = () => trBusy ||= fetch('data/history/trends.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => (TR = d || { cols: [], players: {} }));
+const trLoad = () => trBusy ||= F.trLoad().then(d => (TR = d));
 const S = Object.assign({ tab: 'rank', teams: 12, slot: 1, pos: 'ALL', crossed: [], picks: [] }, F.store.get('dk', {}));
 const save = () => F.store.set('dk', S);
 const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
@@ -61,7 +61,7 @@ function board() {
   return (BOARD = rows);
 }
 
-const esc = s => F.esc(s);
+const { esc } = F;
 const crossed = id => S.crossed.includes(id) || S.picks.includes(id);
 const settings = () => `<div class="controls">
   <label class="small">League size <select id="dk-teams">${[8, 10, 12, 14, 16].map(n => `<option ${S.teams === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>

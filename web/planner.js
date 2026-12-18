@@ -4,7 +4,7 @@
    weekly projection as start or sit. With a Sleeper league connected it marks your players and only
    suggests free agents. */
 {
-const F = window.Fumbull, esc = (...a) => F.esc(...a);
+const F = window.Fumbull, { esc } = F;
 const PO = [15, 16, 17];
 const S = { pos: 'ALL', only: 'all' };
 const weeks = () => PO.filter(w => w >= F.D.meta.nextWeek);
