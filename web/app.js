@@ -142,20 +142,28 @@ function hrows(items, max) {
 
 /* ---------- views ---------- */
 function home() {
-  const m = D.meta, wk = m.lastWeek;
+  const m = D.meta;
   const lead = [...D.teams].sort((a, b) => (b.w - b.l) - (a.w - a.l) || (b.pf - b.pa) - (a.pf - a.pa))[0];
-  const weekPts = D.players.map(p => ({ p, w: p.wk.find(x => x.wk === wk) })).filter(x => x.w).sort((a, b) => pts(b.w) - pts(a.w));
-  const star1 = weekPts[0];
   const slate = allGames().filter(g => g.wk === m.nextWeek).sort((a, b) => a.date.localeCompare(b.date));
+  // The hero follows the current week: once its first game (usually Thursday night) is played,
+  // it talks about that week so far; before then it looks back at the last finished week.
+  const weekOf = w => D.players.map(p => ({ p, w: p.wk.find(x => x.wk === w) })).filter(x => x.w).sort((a, b) => pts(b.w) - pts(a.w));
+  const played = slate.filter(g => g.pf != null).length, curPts = m.nextWeek > m.lastWeek && played ? weekOf(m.nextWeek) : [];
+  const now = curPts.length > 0, wk = now ? m.nextWeek : m.lastWeek, sofar = now && played < slate.length;
+  const weekPts = now ? curPts : weekOf(wk);
+  const star1 = weekPts[0];
+  const left = slate.length - played;
+  const crumb = !now ? `week ${wk} is in the books` : sofar ? `week ${wk} is under way, ${played} of ${slate.length} games played` : `week ${wk} is in the books`;
+  const slateTxt = !now ? `Week ${m.nextWeek} has ${slate.length} games on the slate.` : sofar ? `${left} more ${left === 1 ? 'game' : 'games'} to go this week.` : '';
   const mine = D.players.filter(p => follow.has(p.id));
   const bestOff = [...D.teams].sort((a, b) => b.offEpa - a.offEpa)[0];
   return `
   <section class="hero"><div class="wrap">
-    <span class="crumb">${m.season} season · week ${wk} is in the books</span>
+    <span class="crumb">${m.season} season · ${crumb}</span>
     <h1>${esc(lead.name)} lead the league at <span class="nw">${rec(lead)}</span></h1>
-    <p>Week ${wk}'s top fantasy score was ${esc(star1.p.name)} with ${f1(pts(star1.w))} ${FMT[fmt]} points. Week ${m.nextWeek} has ${slate.length} games on the slate.</p>
+    <p>Week ${wk}'s top fantasy score ${sofar ? 'so far is' : 'was'} ${esc(star1.p.name)} with ${f1(pts(star1.w))} ${FMT[fmt]} points. ${slateTxt}</p>
     <div class="figs">
-      <div class="fig"><b>${f1(pts(star1.w))}</b><span>Top score in week ${wk}</span><small>${esc(star1.p.name)}, ${esc(star1.p.pos)}</small></div>
+      <div class="fig"><b>${f1(pts(star1.w))}</b><span>Top score in week ${wk}${sofar ? ' so far' : ''}</span><small>${esc(star1.p.name)}, ${esc(star1.p.pos)}</small></div>
       <div class="fig"><b>${sgn(bestOff.offEpa)}</b><span>Best offense, EPA per play</span><small>${esc(bestOff.name)}</small></div>
       <div class="fig"><b>${lead.pf - lead.pa > 0 ? '+' : ''}${lead.pf - lead.pa}</b><span>${esc(lead.id)} point differential</span><small>${lead.pf} scored, ${lead.pa} allowed</small></div>
       <div class="fig"><b>${D.players.filter(p => injState(p)).length}</b><span>Fantasy players on injury watch</span><small>Latest reports, week ${m.nextWeek} practice included</small></div>
@@ -170,7 +178,7 @@ function home() {
     <div class="grid2">
       <div class="card"><h2>Your players</h2>${mine.length ? `<div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">Week ${m.nextWeek}</th><th>Proj</th><th>Last 3</th></tr></thead><tbody>${mine.map(p => { const pr = project(p), lv = liveOfPlayer(p.id); return `<tr><td class="l">${pLink(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span>${injPill(p)}</td><td class="l">${matchTxt(pr.g)}</td><td>${lv ? `<b class="live" title="Live ${FMT[fmt]} points">${f1(livePts(lv.s))}</b> <span class="small live">live</span>` : pr.bye || pr.stale ? '–' : f1(pr.pts)}</td><td>${f1(lastN(p, 3))}</td></tr>`; }).join('')}</tbody></table></div>`
         : empty('No players followed yet', 'Tap ☆ Follow on any player page. They show up here with their next matchup, projection and injury news, and you get alerts when something changes.', '<a class="btn" href="#players">Browse players</a>')}</div>
-      <div class="card"><h2>Week ${wk} top performers</h2><div class="tops">${POS.map(pos => { const b = weekPts.filter(x => x.p.pos === pos).slice(0, 3); return `<div><h3>${pos}</h3>${hrows(b.map(x => ({ label: pLink(x.p), v: pts(x.w) })), pts(weekPts[0].w))}</div>`; }).join('')}</div></div>
+      <div class="card"><h2>Week ${wk} top performers${sofar ? ' so far' : ''}</h2><div class="tops">${POS.map(pos => { const b = weekPts.filter(x => x.p.pos === pos).slice(0, 3); return `<div><h3>${pos}</h3>${hrows(b.map(x => ({ label: pLink(x.p), v: pts(x.w) })), pts(weekPts[0].w))}</div>`; }).join('')}</div></div>
     </div>
   </div></section>`;
 }
