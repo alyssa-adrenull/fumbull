@@ -46,6 +46,8 @@ jobs:
         run: python3 scripts/build_rookies.py --all
       - name: Weather and venue splits (streams each season's play-by-play for the weather text)
         run: python3 scripts/build_weather.py --all
+      - name: On this day (best games and performances for every date, from the week files)
+        run: python3 scripts/build_onthisday.py
       - name: Check it
         run: |
           python3 - <<'PY'
@@ -61,7 +63,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json
           if git diff --cached --quiet; then
             echo "No changes."
           else
