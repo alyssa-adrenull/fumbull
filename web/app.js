@@ -869,10 +869,10 @@ function gameView(gid) {
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${rows.map(([l, fn]) => `<tr><td class="l">${l}</td><td>${esc(fn(A))}</td><td>${esc(fn(H))}</td></tr>`).join('')}</tbody></table></div>
   </div></section>
   <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${big.map(playRow).join('')}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>
-  <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Play by play</h2>
+  <section class="sec"><div class="wrap"><details class="card flush scroll pbp" id="pbp"${ui.pbpOpen ? ' open' : ''}><summary><h2>Play by play</h2><span class="mute small">${g.plays.length} plays</span></summary>
     <div class="tabs">${[0, ...qs].map(x => `<button data-gq="${x}" class="${q === x ? 'on' : ''}">${x === 0 ? 'All' : x > 4 ? 'OT' : 'Q' + x}</button>`).join('')}</div>
     <table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${g.plays.filter(x => !q || x[0] === q).map(playRow).join('')}</tbody></table>
-    <p class="note">Highlighted rows are scoring plays.</p></div></div></section>`;
+    <p class="note">Highlighted rows are scoring plays.</p></details></div></section>`;
 }
 
 // Game flow: lead changes, biggest leads, the winner's low point and how much win probability swung.
@@ -1758,6 +1758,7 @@ FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade analyzer', s:
 addEventListener('hashchange', () => { ui.pcat = ''; ui.gq = 0; route(false); });
 $('#fmt').value = fmt;
 $('#fmt').addEventListener('change', e => { fmt = e.target.value; store.set('fmt', fmt); if (fmt === 'custom' && !localStorage.getItem('fumbull.scoring') && location.hash !== '#scoring') { location.hash = '#scoring'; return; } route(true); });
+$('#view').addEventListener('toggle', e => { if (e.target.id === 'pbp') ui.pbpOpen = e.target.open; }, true);
 $('#view').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;

@@ -918,3 +918,6 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .rp-field .ball{fill:#8B4A2B;stroke:#fff;stroke-width:2}.rp-field .lace{stroke:#fff;stroke-width:2}
 .rp-desc{min-height:3em;margin:10px 0 2px}.rp-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.rp-range{flex:1;min-width:160px}.rp-range input{width:100%}
 @media(max-width:600px){.rp-team b{font-size:22px}.rp-mid span{font-size:12px}}
+/* Collapsible play by play in the game centre */
+details.pbp>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;padding:16px 20px}details.pbp>summary::-webkit-details-marker{display:none}
+details.pbp>summary h2{margin:0}details.pbp>summary::after{content:'▾';margin-left:auto;color:var(--mute);font-size:18px;transition:transform .15s}details.pbp:not([open])>summary::after{transform:rotate(-90deg)}
