@@ -878,3 +878,11 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .ih .figs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
 .ih .fig{background:var(--soft);border:1px solid var(--line)}.ih .fig span{color:var(--mute)}
 @media(max-width:760px){.ih .figs{grid-template-columns:repeat(3,minmax(0,1fr))}.ih .fig b{font-size:22px}.ih .fig span{font-size:12px}}
+/* Team season pages (teamseason.js) */
+.ts-leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}.ts-lead h3{font-size:14px;margin:0 0 6px;color:var(--mute)}
+.ts-lead ol{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}.ts-lead li b{float:right;font-variant-numeric:tabular-nums}
+/* Keyboard shortcuts (keys.js) */
+.kb-help{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.kb-card{background:var(--card);color:var(--ink);border-radius:14px;padding:18px 20px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:var(--shadow)}
+.kb-card table{width:100%;font-size:14px}.kb-card td{padding:5px 4px}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--soft);font:600 13px/1.4 ui-monospace,monospace;text-align:center}
