@@ -812,4 +812,6 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sbrest{display:grid;gap:8px}.sbrest>div{display:grid;grid-template-columns:1fr auto auto 1fr;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .sbrest>div span:last-of-type{text-align:right}.sbrest small{grid-column:1/-1;text-align:center}
 @media(max-width:600px){.sbt .sbslot{display:none}.sbscore b{font-size:30px}}
+.nd-u .kv small{display:block;font-size:12px}.nd-u .kv b{font-size:20px}.nd-chips .pill{margin:2px 0}.nd-grid{align-items:start}
+.nd-u .head h2{font-size:17px;margin:0}
 .sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
