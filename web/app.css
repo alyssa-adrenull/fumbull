@@ -807,3 +807,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .cr-card h2 a{color:inherit;text-decoration:none}.cr-card h2 a:hover{text-decoration:underline}
 .cr-card ul{margin:10px 0 0;padding-left:20px}.cr-card li{margin:4px 0}
 .cr-built{display:grid;gap:12px}.cr-built span{display:block;font-weight:700}.cr-built p{margin:2px 0 0}
+.sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
