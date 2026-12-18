@@ -26,10 +26,10 @@ const capital = (pos, round) => round == null ? 0 : ({ QB: [15, 12, 10], RB: [13
 
 let VAL = null, valKey = '';
 function values() {
-  const key = F.fmt + (BIO ? 1 : 0);
+  const key = F.fmt + (BIO ? 1 : 0) + (F.sf() ? 'sf' : '');
   if (VAL && valKey === key) return VAL;
   const board = F.draftBoard(12), season = F.D.meta.season;
-  const rep = Object.fromEntries(POS.map(pos => { const l = board.filter(r => r.pos === pos); return [pos, l[Math.min(l.length - 1, { QB: 14, RB: 36, WR: 42, TE: 14 }[pos])]?.ppg / ageMult(pos, 0, 0) * 17 || 0]; }));
+  const rep = Object.fromEntries(POS.map(pos => { const l = board.filter(r => r.pos === pos); return [pos, l[Math.min(l.length - 1, { QB: F.sf() ? 26 : 14, RB: 36, WR: 42, TE: 14 }[pos])]?.ppg / ageMult(pos, 0, 0) * 17 || 0]; }));
   const seen = new Set(), rows = [];
   const add = (p, base, src) => {
     const age = +p.age || 25, dr = BIO?.[p.id]?.dr, rookie = dr && dr[0] === season;
@@ -117,7 +117,7 @@ function keepersTab() {
 function dynastyView() {
   const tabs = { values: 'Trade value chart', trade: 'Trade calculator', rookies: 'Rookies', devy: 'Devy watch', keepers: 'Keepers' };
   const body = { values: valuesTab, trade: tradeTab, rookies: rookiesTab, devy: devyTab, keepers: keepersTab }[S.tab] || valuesTab;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Dynasty and keeper tools</h1><p>Long-term player values in ${F.FMT[F.fmt]} scoring, a trade calculator, rookie rankings, a devy watch list and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p></div></section>
+  return `<section class="hero ink"><div class="wrap">${F.modeBar('dynasty')}<h1>Dynasty and keeper tools</h1><p>Long-term player values in ${F.FMT[F.fmt]} scoring${F.sf() ? ' and superflex' : ''}, a trade calculator, rookie rankings, a devy watch list and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dyntab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body()}</div></section>`;
 }
 

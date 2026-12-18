@@ -12,7 +12,9 @@ const S = Object.assign({ tab: 'rank', teams: 12, slot: 1, pos: 'ALL', crossed: 
 const save = () => F.store.set('dk', S);
 const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 // starters per team for replacement level: 1 QB, 2 RB, 2 WR, 1 TE, 1 flex (counted as half RB, half WR), 1 K, 1 DEF, plus bench depth
-const REP = { QB: 1.2, RB: 3, WR: 3.5, TE: 1.2, K: 1, DEF: 1 };
+const REP0 = { QB: 1.2, RB: 3, WR: 3.5, TE: 1.2, K: 1, DEF: 1 };
+// superflex: about two QBs start per team, so the replacement QB is much deeper
+const repOf = () => F.sf() ? { ...REP0, QB: 2.2 } : REP0;
 
 // last season's points per game in the chosen format, from trends.json
 function lastSeason(id) {
@@ -34,7 +36,7 @@ const ageF = (pos, age) => {
 
 let BOARD = null, boardKey = '';
 function board() {
-  const key = F.fmt + S.teams + (TR ? 1 : 0);
+  const key = F.fmt + S.teams + (TR ? 1 : 0) + (F.sf() ? 'sf' : '');
   if (BOARD && boardKey === key) return BOARD;
   const rows = [];
   for (const p of F.D.players) {
@@ -48,10 +50,10 @@ function board() {
   }
   for (const pos of POS) {
     const list = rows.filter(r => r.pos === pos).sort((a, b) => b.proj - a.proj);
-    const rep = list[Math.min(list.length - 1, Math.round(REP[pos] * S.teams) - 1)]?.proj || 0;
+    const rep = list[Math.min(list.length - 1, Math.round(repOf()[pos] * S.teams) - 1)]?.proj || 0;
     list.forEach((r, i) => { r.prank = i + 1; r.vor = r.proj - rep; });
     // tiers: a new tier starts where the drop to the next player is well above the typical drop near the top
-    const top = list.slice(0, Math.round(REP[pos] * S.teams * 1.5));
+    const top = list.slice(0, Math.round(repOf()[pos] * S.teams * 1.5));
     const gaps = top.slice(1).map((r, i) => top[i].proj - r.proj), typ = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
     let tier = 1; list.forEach((r, i) => { if (i && tier < 9 && list[i - 1].proj - r.proj > Math.max(typ * 1.8, 6) && i < top.length) tier++; r.tier = i < top.length ? tier : null; });
   }
@@ -113,7 +115,7 @@ function mockTab(B) {
 function draftView() {
   const B = board(), tabs = { rank: 'Rankings and tiers', sheet: 'Cheat sheet', mock: 'Mock draft' };
   const body = S.tab === 'sheet' ? sheetTab(B) : S.tab === 'mock' ? mockTab(B) : rankTab(B);
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet and a mock draft helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p></div></section>
+  return `<section class="hero ink"><div class="wrap">${F.modeBar('redraft')}<h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet and a mock draft helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dktab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}</div></section>`;
 }
 

@@ -443,6 +443,7 @@ const slLink = lid => slRun(async () => {
   SL = { user: u.display_name || u.username, uid: u.user_id, lid, lname: L?.name || 'League', fmt: rec >= 1 ? 'ppr' : rec >= 0.5 ? 'half' : 'std', slots: L?.roster_positions || [], sc: L?.scoring_settings || null };
   store.set('sleeper', SL); SLD.found = null; SLD.rosters = null;
   fmt = SL.fmt; store.set('fmt', fmt); $('#fmt').value = fmt;
+  FB.sfFromLeague?.(L);
   await slLoad();
 });
 async function slLoad() {
@@ -561,7 +562,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap">${FB.modeBar ? FB.modeBar('redraft') : ''}<h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#scoreboard">📺 Live league scoreboard →</a> <a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
