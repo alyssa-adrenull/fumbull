@@ -11,7 +11,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 const FP = ['QB', 'RB', 'WR', 'TE'];
-const getj = n => fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null);
+const getj = n => F.getJSON(n);
 const S = Object.assign({ mode: 'redraft', pos: 'ALL', free: false, roster: [] }, F.store.get('byes', {}));
 const save = () => F.store.set('byes', S);
 const connectCard = what => `<div class="card"><h2>Connect your Sleeper league</h2><p class="mute">${what}</p><button class="btn" data-f5connect>Connect Sleeper</button></div>`;

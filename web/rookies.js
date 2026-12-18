@@ -8,8 +8,8 @@
 const F = window.Fumbull, { esc, n0 } = F;
 let R = null, PAST = null, busy = null;
 const load = () => busy ||= Promise.all([
-  fetch('data/rookies.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch('data/rookies-past.json').then(r => r.ok ? r.json() : null).catch(() => null)
+  F.getJSON('rookies.json'),
+  F.getJSON('rookies-past.json')
 ]).then(([a, b]) => { R = a || { ids: {} }; PAST = b || { rows: [], weeks: 18 }; });
 const POS = ['QB', 'RB', 'WR', 'TE'];
 const S = { pos: 'ALL', best: 'WR', all: false };

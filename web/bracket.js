@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull;
 let PG = null, busy = null;
-const load = () => busy ||= fetch('data/po.json').then(r => r.ok ? r.json() : []).catch(() => []).then(d => { PG = d; if (location.hash.slice(1).split('?')[0] === 'playoffs') F.route(true); });
+const load = () => busy ||= F.getJSON('po.json').then(d => d || []).then(d => { PG = d; if (location.hash.slice(1).split('?')[0] === 'playoffs') F.route(true); });
 const nick = id => (F.D.T[id]?.name || id).split(' ').pop(); // Bills, 49ers, Commanders: fits the narrow bracket
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
 
