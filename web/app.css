@@ -928,3 +928,4 @@ table.trd td:last-child{padding-right:0}
 @media(max-width:600px){table.trd{font-size:13px}table.trd th,table.trd td{padding-left:3px;padding-right:3px}table.trd th{letter-spacing:0;font-size:11px}table.trd td.l>a{white-space:normal}table.trd .btn.sm{padding:4px 7px}}
 /* Emoji at the start of a button: its own item so the label sits optically centred (emoji fonts carry extra left bearing) */
 .btn .bi{margin-left:-3px;line-height:1}
+.fmode-sf:focus-visible+.sv-tip{opacity:1;visibility:visible}.hero .fmode .sv-tip{background:#fff;color:#16181D;width:280px}
