@@ -56,7 +56,7 @@ function table(a, b) {
 function view() {
   const hero = sub => `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Live league scoreboard</h1><p>${sub}</p></div></section>`;
   if (!F.SL) return hero('See your Sleeper matchup update live: both lineups, points so far, who is still to play and a projected final.') +
-    `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-ftab="league" onclick="location.hash=\'fantasy\'">Link a Sleeper league</button>')}</div></section>`;
+    `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}</div></section>`;
   F.slEnsure();
   const s = F.slState();
   if (!SB.mu || !s) { load(); return hero(`${esc(F.SL.lname)}`) + `<section class="sec"><div class="wrap">${SB.err ? F.empty('Couldn\'t load the scoreboard', esc(SB.err), '<button class="btn" data-sbre>Try again</button>') : '<p class="mute">Loading your league from Sleeper…</p>'}</div></section>`; }
@@ -76,7 +76,10 @@ function view() {
   return hero(`${esc(F.SL.lname)}, week ${SB.wk}. Points come straight from Sleeper, so your league's scoring rules apply.`) +
     `<section class="sec"><div class="wrap stack">${main}${rest}<p class="note">Updated ${ago < 5 ? 'just now' : ago + ' seconds ago'}; refreshes every 30 seconds while this page is open. <button class="btn ghost" data-sbre>Refresh now</button> "Proj" adds Fumbull's projection (${esc(F.FMT[F.fmt] || 'PPR')}) for starters whose game hasn't started; players already playing count only what they've scored. Projections are for fun, not betting advice.</p></div></section>`;
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-sbre]')) load(true); });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-sbre]')) load(true);
+  if (e.target.closest('[data-sblink]')) { location.hash = 'fantasy'; setTimeout(() => document.querySelector('#view [data-ftab="league"]')?.click(), 300); } // open the Sleeper league tab
+});
 setInterval(() => { if (!document.hidden && location.hash.startsWith('#scoreboard') && F.SL) load(); }, 30000);
 F.pages.push({ id: 'scoreboard', match: h => h === 'scoreboard', nav: 'fantasy', need: () => null, view });
 F.search.push(q => /scoreboard|live score|my matchup|sleeper/.test(q) ? [{ href: '#scoreboard', l: 'Live league scoreboard', s: 'Your Sleeper matchup, updating live' }] : []);
