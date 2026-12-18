@@ -7,7 +7,7 @@ const box = document.createElement('div');
 box.className = 'sth scroll'; box.hidden = true; box.setAttribute('aria-hidden', 'true');
 document.body.appendChild(box);
 let cur = null, clone = null, raf = 0;
-const top = () => document.querySelector('.top')?.getBoundingClientRect().bottom || 0;
+const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
 const pick = t0 => {
   for (const t of document.querySelectorAll('#view table')) {
     const th = t.tHead; if (!th || t.rows.length < 8 || !t.offsetParent) continue;

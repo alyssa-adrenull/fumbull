@@ -828,3 +828,15 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 17px var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
 .tv-share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .wx-wk select{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif}
+/* landscape side panel (web/sidepanel.js) */
+.sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;align-items:start}
+.sidef{position:sticky;top:calc(var(--hdrh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.sidef-h{margin:0;font:800 13px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.sidef>*{margin:0!important}
+.sidef .controls,.sidef .tf{flex-direction:column;align-items:stretch;gap:8px}
+.sidef .controls input,.sidef .controls select,.sidef .tfsearch,.sidef .tf select{width:100%;max-width:none;flex:none}
+.sidef .seg{flex-wrap:wrap;overflow:visible;width:100%}.sidef .seg button{flex:1 0 auto;min-height:40px;padding:6px 10px}
+.sidef .tabs{flex-direction:column;gap:4px}.sidef .tabs button{text-align:left;border-radius:10px;min-height:38px;white-space:normal}
+.sidef .sv{gap:6px}.sidef label.small,.sidef .controls label{justify-content:space-between}
+.sidem{min-width:0}
+@media (orientation:landscape) and (max-height:500px){.top{position:relative}}
