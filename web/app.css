@@ -809,3 +809,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .gl-toc a.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .gl-group,.gl-term{scroll-margin-top:calc(var(--toph,64px) + 64px)}
 @media(max-width:700px){.gl-toc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.gl-toc::-webkit-scrollbar{display:none}}
+.sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
