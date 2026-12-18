@@ -825,4 +825,6 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .nd-u .kv small{display:block;font-size:12px}.nd-u .kv b{font-size:20px}.nd-chips .pill{margin:2px 0}.nd-grid{align-items:start}
 .nd-u .head h2{font-size:17px;margin:0}
 .sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
+.tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 17px var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
+.tv-share{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .wx-wk select{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif}

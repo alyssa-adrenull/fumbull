@@ -20,13 +20,21 @@ const poolOf = () => pool ||= (() => {
 const S = Object.assign({ day: 0, g: [], done: false, won: false, played: 0, wins: 0, streak: 0, best: 0, last: 0, dist: [0, 0, 0, 0, 0, 0] }, F.store.get('trivia', {}));
 const save = () => F.store.set('trivia', S);
 let practice = null; // { n, g, done, won } for extra puzzles; not counted in stats
+let chal = null; // a friend's challenge from the link #trivia?c=<puzzle>.<guesses or x>: { n, k }
+function readChallenge() {
+  const m = /[?&]c=(\d{1,5})\.(\d|x)\b/i.exec(location.hash); if (!m) return;
+  const n = +m[1], k = m[2].toLowerCase() === 'x' ? 0 : +m[2];
+  if (chal && chal.n === n && chal.k === k) return;
+  chal = { n, k: k > MAX ? 0 : k };
+  practice = n === today() ? null : { n, g: [], done: false, won: false, chal: true };
+}
 
 const load = async () => {
   T.index ||= await get('index.json');
   const st = cur(), k = String(shardOf(st.target[0])).padStart(2, '0');
   T.shard[k] ||= await get(`careers/${k}.json`);
 };
-const need = () => { if (T.index) { const k = String(shardOf(cur().target[0])).padStart(2, '0'); if (T.shard[k]) return null; } return T.busy ||= load().finally(() => { T.busy = null; }); };
+const need = () => { readChallenge(); if (T.index) { const k = String(shardOf(cur().target[0])).padStart(2, '0'); if (T.shard[k]) return null; } return T.busy ||= load().finally(() => { T.busy = null; }); };
 
 function cur() {
   const n = practice ? practice.n : today(), ps = T.index ? poolOf() : null;
@@ -72,8 +80,32 @@ function cmp(g, t) {
 }
 const squares = (st, t) => st.g.map(id => id === t[0] ? '🟩' : '⬛').join('');
 
+const challengeLink = (n, st) => `https://fumbull.com/#trivia?c=${n}.${st.won ? st.g.length : 'x'}`;
+// Share image: the result as coloured squares, without giving the answer away.
+function resultCard(n, st) {
+  const K = F.cardKit;
+  return { title: `Fumbull trivia #${n}`, file: `fumbull-trivia-${n}.png`, draw(ctx, logo) {
+    K.frame(ctx, logo, `Daily trivia #${n}`);
+    ctx.textAlign = 'left';
+    ctx.font = `800 64px ${K.RUB}`; ctx.fillStyle = K.SC.cream; ctx.fillText(st.won ? `Got it in ${st.g.length}!` : 'Stumped this time', 60, 220);
+    ctx.font = `600 28px ${K.INT}`; ctx.fillStyle = K.SC.mute; ctx.fillText(st.won ? `${st.g.length} of ${MAX} guesses to name the mystery player` : `All ${MAX} guesses used on the mystery player`, 60, 270);
+    const sz = 96, gap = 18;
+    for (let i = 0; i < MAX; i++) {
+      const id = st.g[i], x = 60 + i * (sz + gap), y = 320;
+      ctx.fillStyle = id == null ? K.SC.card : st.won && i === st.g.length - 1 ? '#2E9E5B' : K.SC.line;
+      ctx.beginPath(); ctx.roundRect(x, y, sz, sz, 16); ctx.fill();
+      if (id != null && !(st.won && i === st.g.length - 1)) { ctx.strokeStyle = K.SC.mute; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x + 30, y + 30); ctx.lineTo(x + sz - 30, y + sz - 30); ctx.moveTo(x + sz - 30, y + 30); ctx.lineTo(x + 30, y + sz - 30); ctx.stroke(); }
+      if (st.won && i === st.g.length - 1) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x + 26, y + 50); ctx.lineTo(x + 42, y + 68); ctx.lineTo(x + 72, y + 30); ctx.stroke(); }
+    }
+    ctx.font = `700 30px ${K.INT}`; ctx.fillStyle = K.SC.amberT; ctx.fillText('Can you beat me? fumbull.com/#trivia', 60, 520);
+  } };
+}
 function view() {
+  readChallenge();
   const { n, st, target: t } = cur(), c = career(t[0]);
+  const friend = chal && chal.n === n ? chal : null;
+  const vs = friend && st.done ? (!st.won ? 'Your friend takes this one.' : !friend.k ? 'You beat your friend, who didn\'t get it.' : st.g.length < friend.k ? `You win: ${st.g.length} guesses to your friend's ${friend.k}.` : st.g.length === friend.k ? `A tie: you both took ${friend.k}.` : `Your friend wins: ${friend.k} guesses to your ${st.g.length}.`) : '';
+  const banner = friend ? `<div class="card tv-chal"><b>🏈 You've been challenged!</b> ${friend.k ? `A friend solved puzzle #${n} in ${friend.k} of ${MAX} guesses. Can you beat that?` : `A friend couldn't crack puzzle #${n}. Can you?`}${vs ? ` <b>${esc(vs)}</b>` : ''}${practice ? ' <span class="mute small">This one doesn\'t count toward your streak.</span>' : ''}</div>` : '';
   if (!c) return F.notFound();
   const cl = clues(t, c), shown = st.done ? MAX : Math.min(MAX, st.g.length + 1);
   const guesses = st.g.map(id => T.index.players.find(r => r[0] === id)).filter(Boolean);
@@ -82,12 +114,12 @@ function view() {
   const form = st.done ? '' : `<form class="tv-form" id="tv-form" autocomplete="off"><label class="grow">Your guess (${st.g.length + 1} of ${MAX}) <input id="tv-in" list="tv-list" placeholder="Start typing a name" required></label><button class="btn on" type="submit">Guess</button><button class="btn ghost" type="button" data-tvgive="1">Give up</button></form><p class="mute small" id="tv-msg" aria-live="polite"></p>`;
   const result = st.done ? `<div class="card tv-done"><h2>${st.won ? `Got it in ${st.g.length}!` : 'Not this time.'}</h2><p>It was <a href="#c-${esc(t[0])}"><b>${esc(c.P.name)}</b></a> (${esc(t[2])}, ${t[3]}-${t[4]}).</p>
     <p class="tv-sq" aria-label="${st.g.length} guesses">${squares(st, t) || '⬛'}</p>
-    <div class="controls">${practice ? '' : '<button class="btn on" data-tvshare="1">Copy result</button>'}<button class="btn" data-tvpractice="1">Play a practice puzzle</button>${practice ? '<button class="btn ghost" data-tvdaily="1">Back to today\'s puzzle</button>' : ''}</div><p class="mute small" id="tv-msg" aria-live="polite"></p></div>` : '';
+    <div class="controls"><button class="btn on" data-tvcard="1">📣 Share result card</button><button class="btn" data-tvchal="1">⚔️ Challenge a friend</button><button class="btn" data-tvshare="1">Copy result</button><button class="btn" data-tvpractice="1">Play a practice puzzle</button>${practice ? '<button class="btn ghost" data-tvdaily="1">Back to today\'s puzzle</button>' : ''}</div><p class="mute small" id="tv-msg" aria-live="polite"></p></div>` : '';
   const table = guesses.length ? `<div class="card flush scroll"><h2>Your guesses</h2><table><thead><tr><th class="l">Player</th><th>Position</th><th>Debut</th><th>Last season</th><th>Last team</th><th>Career PPR pts</th></tr></thead><tbody>${guesses.map(g => cmp(g, t)).join('')}</tbody></table>
     <p class="note">Arrows point toward the answer: ↑ later means the answer debuted or retired later than your guess. Career points count from 1999.</p></div>` : '';
   const stats = `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${S.played}</b></div><div><span>Win rate</span><b>${S.played ? Math.round(S.wins / S.played * 100) : 0}%</b></div><div><span>Streak</span><b>${S.streak}</b></div><div><span>Best streak</span><b>${S.best}</b></div></div>
     <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i style="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser only.</p></div>`;
-  return `${hero}<section class="sec"><div class="wrap stack">${result}${form}<datalist id="tv-list">${[...opts().keys()].map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+  return `${hero}<section class="sec"><div class="wrap stack">${banner}${result}${form}<datalist id="tv-list">${[...opts().keys()].map(l => `<option value="${esc(l)}">`).join('')}</datalist>
     <div class="grid2">${clueHTML}${stats}</div>${table}</div></section>`;
 }
 
@@ -115,16 +147,18 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('click', e => {
   if (!location.hash.startsWith('#trivia')) return;
-  const b = e.target.closest('[data-tvgive],[data-tvshare],[data-tvpractice],[data-tvdaily]'); if (!b) return;
+  const b = e.target.closest('[data-tvgive],[data-tvshare],[data-tvpractice],[data-tvdaily],[data-tvcard],[data-tvchal]'); if (!b) return;
   const d = b.dataset, { n, st, target: t } = cur();
   if (d.tvgive) { finish(st, false); if (st === S) save(); }
-  else if (d.tvshare) {
-    const txt = `Fumbull trivia #${n} ${S.won ? S.g.length : 'X'}/${MAX}\n${squares(S, t)}\nhttps://fumbull.com/#trivia`;
-    navigator.clipboard?.writeText(txt).then(() => msg('Copied! Paste it anywhere.'), () => msg(txt));
+  else if (d.tvshare || d.tvchal) {
+    const link = challengeLink(n, st), txt = d.tvchal ? `${st.won ? `I got Fumbull trivia #${n} in ${st.g.length}/${MAX}.` : `Fumbull trivia #${n} beat me.`} Think you can do better? ${link}` : `Fumbull trivia #${n} ${st.won ? st.g.length : 'X'}/${MAX}\n${squares(st, t)}\n${link}`;
+    if (d.tvchal && navigator.share) navigator.share({ title: `Fumbull trivia #${n}`, text: txt }).catch(() => {});
+    else navigator.clipboard?.writeText(txt).then(() => msg(d.tvchal ? 'Challenge link copied! Send it to a friend.' : 'Copied! Paste it anywhere.'), () => msg(txt));
     return;
   }
+  else if (d.tvcard) { F.share(resultCard(n, st)); return; }
   else if (d.tvpractice) practice = { n: today() + 1000 + Math.floor(Math.random() * POOL), g: [], done: false, won: false };
-  else if (d.tvdaily) practice = null;
+  else if (d.tvdaily) { practice = null; chal = null; if (location.hash !== '#trivia') { location.hash = 'trivia'; return; } }
   const w = need();
   w ? w.then(() => F.route(true)) : F.route(true);
 });
