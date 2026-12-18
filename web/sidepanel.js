@@ -1,10 +1,10 @@
-/* Landscape side panel: on phones and tablets held sideways, the sort and filter controls that sit above a
-   table (search, position chips, team filter, saved views, stat tabs) move into a sticky column on the
-   left, so the table gets the full height of the short screen. Works on any page whose list starts with
+/* Side panel: on desktop, wide screens and phones or tablets held sideways, the sort and filter controls
+   that sit above a table (search, position chips, team filter, saved views, stat tabs) move into a sticky
+   column on the left, so they stay in reach while the table scrolls. Works on any page whose list starts with
    those controls; nothing changes in portrait or on desktop. */
 {
 const view = document.getElementById('view');
-const MQ = matchMedia('(orientation: landscape) and (min-width: 640px) and (pointer: coarse), (orientation: landscape) and (min-width: 640px) and (max-height: 600px)');
+const MQ = matchMedia('(min-width: 900px), (orientation: landscape) and (min-width: 640px)');
 const FILT = '.controls,.tf,.tfsearch,.sv,.tabs';
 const isFilt = el => el.matches(FILT) && !el.querySelector('.scroll,table');
 const hasTable = el => el.matches('.scroll') || !!el.querySelector('.scroll table');
