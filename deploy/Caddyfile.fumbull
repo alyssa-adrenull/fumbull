@@ -1,4 +1,6 @@
 # Fumbull site block. setup-droplet.sh appends this to /etc/caddy/Caddyfile.
+# If fumbull.com is already in that file, copy this block over the old one by hand, then run
+#   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy
 fumbull.com {
 	reverse_proxy /push/* 127.0.0.1:8797
 	root * /opt/fumbull/web
@@ -7,7 +9,20 @@ fumbull.com {
 
 	@data path /data/*
 	header @data Cache-Control "public, max-age=600"
-	header -Server
+
+	# Security headers. The page may only run Fumbull's own scripts (plus the one-line theme
+	# script in every page, allowed by its hash), talk to Fumbull and Sleeper, and can't be framed.
+	# If the theme script in the pages ever changes, its sha256 hash below must change with it
+	# (scripts/check_csp.py prints the right value).
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-u3tG45fiG4LpY+tHryKB6t39YTCXyfHR41mPsVKDeQw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.sleeper.app; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	}
 }
 
 www.fumbull.com {
