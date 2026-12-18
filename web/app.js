@@ -806,7 +806,7 @@ function gameCard(g, { implied } = {}) {
 }
 
 function gamesView() {
-  const wk = ui.gwk || D.meta.lastWeek;
+  const wk = ui.gwk || (allGames().some(g => g.wk === D.meta.nextWeek) ? D.meta.nextWeek : D.meta.lastWeek); // open on the current week
   const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => a.date.localeCompare(b.date));
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>

@@ -850,3 +850,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .stack>.sidelay>.sidem{display:flex;flex-direction:column;gap:var(--gap)}
 .sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 17px var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
+.sidef .seg:has(>button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr} /* four options split 2 and 2 */
