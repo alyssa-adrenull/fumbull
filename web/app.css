@@ -851,3 +851,16 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 17px var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
 .sidef .seg:has(>button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr} /* four options split 2 and 2 */
+/* live game ticker (web/ticker.js) */
+.tk>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font:800 18px var(--display);margin:0}.tk>summary .mute{font:500 13px/1.2 Inter,system-ui,sans-serif}.tk>summary::-webkit-details-marker{display:none}
+.tk>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}.tk:not([open])>summary::after{transform:rotate(-90deg)}
+.tk-rail{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
+.tk-g{flex:0 0 250px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
+.tk-g.on{border-color:var(--accent)}.tk-g:hover{border-color:var(--ink)}
+.tk-st{font-size:12px;color:var(--mute);font-weight:600}
+.tk-row{display:flex;align-items:center;gap:6px;font-size:16px}.tk-sc{margin-left:auto;font:800 20px var(--display)}.tk-ball{font-size:13px}
+.tk-dd{font-size:12px;font-weight:700;margin-top:2px}
+.tk-field{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--mute)}.tk-turf{position:relative;flex:1;height:10px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--soft) 0 9%,var(--line) 9% 10%)}
+.tk-turf i{position:absolute;top:-2px;width:8px;height:14px;margin-left:-4px;border-radius:4px;background:var(--amber)}
+.tk-plays,.tk-lead{margin:4px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.35;display:grid;gap:3px}.tk-plays li.sc{font-weight:700}
+.tk-lead li{color:var(--mute)}

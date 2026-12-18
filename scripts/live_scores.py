@@ -13,7 +13,8 @@ free and checked again every 10 minutes.
 
 Writes web/data/live.json (not tracked in git):
   {"updated": "...Z", "week": 15, "plan": "free"|"allstar", "games": {"2026_15_SF_LAC": {"st": "in_progress",
-   "status": "...", "as": 7, "hs": 10, "aq": [...], "hq": [...], "box": [player rows, ALL-STAR only]}}}
+   "status": "...", "as": 7, "hs": 10, "aq": [...], "hq": [...], "box": [player rows, ALL-STAR only],
+   "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games)}}}
 
 The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
 Standard library only.
@@ -37,6 +38,7 @@ STATE = os.path.join(DATA, ".live-state.json")
 API = "https://api.balldontlie.io/nfl/v1"
 FREE_GAP = 28        # seconds between calls on the free plan (timer fires every 15)
 PLAN_RECHECK = 600   # seconds before asking the stats endpoint again after a 401
+PLAYS_RECHECK = 1800 # seconds before asking the plays endpoint (GOAT plan) again after a 401
 # Stat fields kept from /stats, renamed short for the browser.
 FIELDS = {
     "passing_completions": "cmp", "passing_attempts": "att", "passing_yards": "pyd", "passing_touchdowns": "ptd",
@@ -114,6 +116,29 @@ def fetch_box(key, bdl_ids, gid_of, team_fix):
         cursor = (body.get("meta") or {}).get("next_cursor")
         if not cursor or pages >= 15:
             return box
+
+
+def fetch_plays(key, bdl_id, team_fix):
+    """Ball position, down and distance and the latest plays for one live game (GOAT plan only).
+    Plays come oldest first, so page to the end (a full game is about 2 pages of 100)."""
+    rows, cursor, pages = [], None, 0
+    while True:
+        body = get("plays", [("game_id", bdl_id), ("per_page", 100)] + ([("cursor", cursor)] if cursor else []), key)
+        rows += body.get("data", [])
+        pages += 1
+        cursor = (body.get("meta") or {}).get("next_cursor")
+        if not cursor or pages >= 5:
+            break
+    if not rows:
+        return None
+    def team(p):
+        t = p.get("team") or {}
+        return team_fix(t.get("abbreviation") or "") if isinstance(t, dict) else ""
+    last = rows[-1]
+    recent = [{"t": (p.get("text") or p.get("short_text") or "").strip()[:220], "q": p.get("period"), "c": p.get("clock_display") or "",
+               "tm": team(p), "sc": bool(p.get("scoring_play")), "yd": p.get("stat_yardage")} for p in rows[-6:]][::-1]
+    return {"pos": team(last), "ytg": last.get("end_yards_to_endzone"), "dd": last.get("end_down_distance_text") or "",
+            "spot": last.get("end_possession_text") or "", "wp": last.get("home_win_probability"), "plays": recent}
 
 
 def week_games(teams, season, wk):
@@ -194,6 +219,24 @@ def main():
                 for gid in out:
                     if prev.get(gid, {}).get("box"):
                         out[gid]["box"] = prev[gid]["box"]
+    # Field position and play by play need the GOAT plan; on a 401 the ticker just shows scores and stats.
+    live_ids = [b for b, gid in gid_of.items() if out[gid]["st"] == "in_progress"]
+    if live_ids and (state.get("plays") != "no" or t0 - state.get("plays_checked", 0) > PLAYS_RECHECK):
+        for b in live_ids:
+            gid = gid_of[b]
+            try:
+                d = fetch_plays(key, b, team_fix)
+                state["plays"] = "yes"
+                if d:
+                    out[gid]["drive"] = d
+            except Exception as e:
+                if isinstance(e, urllib.error.HTTPError) and e.code in (401, 403):
+                    state["plays"], state["plays_checked"] = "no", t0
+                    break
+                log(f"BALLDONTLIE plays request failed: {e}")
+                prev = load_prev().get(gid, {})
+                if prev.get("drive"):
+                    out[gid]["drive"] = prev["drive"]
     state["plan"] = plan
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
            "plan": plan, "source": "BALLDONTLIE", "games": out})
