@@ -53,7 +53,7 @@ function pushCard() {
   const pushOn = !!F.store.get('push', null);
   return `<div class="card"><h2>Get it every week</h2>${pushOn
     ? `<label class="chk"><input type="checkbox" data-digest ${on() ? 'checked' : ''}> Send me a short digest as a phone alert every week, after Monday night's game</label><p class="note">It lists your top scorers and your team's result. Tap it to open this page.</p>`
-    : `<p>Turn on phone alerts in the Alerts card on <a href="#home">Home</a>, then tick the weekly digest box here or there. Free, no account and no email address needed.</p>`}</div>`;
+    : `<p>Turn on phone alerts in the Alerts card on <a href="#home">Home</a>, then tick the weekly digest box here or there. Free, no account, and no email address needed.</p>`}</div>`;
 }
 document.addEventListener('change', e => {
   const c = e.target.closest('[data-digest]');

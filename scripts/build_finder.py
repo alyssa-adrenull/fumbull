@@ -10,7 +10,7 @@ Writes web/data/finder/<season>.json and web/data/finder/index.json (seasons, co
         kind: "" regular season, or WC/DIV/CON/SB. precip: "rain", "snow" or "". temp/wind null indoors.
   c     stat columns
   r     rows [player index, game id index, team is home 1/0, *stats in c order]
-Kept: games with an offensive or kicking stat, and defenders with a sack, interception, forced fumble or 8+ solo tackles.
+Kept: games with an offensive or kicking stat, and defenders with a sack, interception, forced fumble, or 8+ solo tackles.
 """
 import csv
 import gzip

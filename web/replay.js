@@ -1,5 +1,5 @@
 /* Game replay (game centre, 'gameReplay' slot): step through every play of a finished game on a field diagram:
-   line of scrimmage, first-down line, the yards gained, down and distance, score and win probability.
+   line of scrimmage, first-down line, the yards gained, down and distance, score, and win probability.
    Built from the play-by-play already in data/games/week-NN.json (nflverse). Buttons, a slider, the arrow keys,
    "Next score" and autoplay. The away team defends the left end zone, the home team the right one, all game. */
 {

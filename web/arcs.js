@@ -1,6 +1,6 @@
 /* Career arc: a player's fantasy points per game by age, against the typical arc for a starter at the
    same position since 1999. Data: data/arcs.json from scripts/build_arcs.py (daily refresh). Shown on
-   player pages for QBs, RBs, WRs and TEs through the 'player' slot. */
+   player pages for QBs, RBs, WRs, and TEs through the 'player' slot. */
 {
 const F = window.Fumbull, { esc } = F;
 let A = null, busy = null;

@@ -1,5 +1,5 @@
 /* Head-to-head history (#h2h, #h2h-<A>-<B>): every meeting between two franchises since 1999, playoffs
-   included, with the series record, streaks, biggest wins and the best passing, rushing and receiving
+   included, with the series record, streaks, biggest wins, and the best passing, rushing, and receiving
    games in the series. Data: data/series/<A>-<B>.json and data/series/index.json from
    scripts/build_series.py (full rebuild yearly, this season's games daily). Also a "Series records"
    card on team pages and a link from matchup previews. */
@@ -62,7 +62,7 @@ function landing() {
   const most = rows.map(([k, r]) => { const [a, b] = k.split('-'); return `<tr><td class="l"><a href="#h2h-${a}-${b}">${esc(name(a))} vs ${esc(name(b))}</a></td><td>${r[3]}</td><td class="l">${r[0] === r[1] ? `Level ${r[0]}-${r[1]}` : `${esc(r[0] > r[1] ? a : b)} lead ${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}`}${r[2] ? `-${r[2]}` : ''}</td></tr>`; }).join('');
   const lop = Object.entries(P).filter(([, r]) => r[3] >= 8).map(([k, r]) => [k, r, Math.max(r[0], r[1]) / (r[0] + r[1] + r[2])]).sort((a, b) => b[2] - a[2] || b[1][3] - a[1][3]).slice(0, 8);
   const lops = lop.map(([k, r]) => { const [a, b] = k.split('-'), lead = r[0] > r[1] ? a : b; return `<tr><td class="l"><a href="#h2h-${a}-${b}">${esc(name(lead))} over ${esc(name(lead === a ? b : a))}</a></td><td>${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}${r[2] ? `-${r[2]}` : ''}</td><td>${Math.round(Math.max(r[0], r[1]) / r[3] * 100)}%</td></tr>`; }).join('');
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Head-to-head history</h1><p>Every meeting between two teams since 1999, playoffs included: the series record, streaks, biggest wins and the best individual games.</p>${picker(typeof my === 'string' && ok(my) ? my : '', '')}</div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Head-to-head history</h1><p>Every meeting between two teams since 1999, playoffs included: the series record, streaks, biggest wins, and the best individual games.</p>${picker(typeof my === 'string' && ok(my) ? my : '', '')}</div></section>
   <section class="sec"><div class="wrap stack"><div class="grid2">
     <div class="card flush scroll"><h2>Most-played series</h2><table><thead><tr><th class="l">Series</th><th>Games</th><th class="l">Record</th></tr></thead><tbody>${most}</tbody></table></div>
     <div class="card flush scroll"><h2>Most one-sided</h2><table><thead><tr><th class="l">Series</th><th>Record</th><th>Win %</th></tr></thead><tbody>${lops}</tbody></table><p class="note">Series with at least 8 meetings since 1999.</p></div>
@@ -97,7 +97,7 @@ function pairView(A, B) {
     </div>
     <div class="card flush scroll"><h2>Best games in this series</h2><div class="controls">${F.seg('h2k', Object.entries(KIND), S.kind, 'Stat')}</div>
       <table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Team</th><th class="l">Stat line</th><th>Yards</th><th class="l">Game</th></tr></thead><tbody>${bp.map(([l, m], i) => `<tr><td>${i + 1}</td><td class="l">${pl(l[1], l[2])}</td><td class="l">${esc(l[3])}</td><td class="l small">${line(l)}</td><td><b>${l[4]}</b></td><td class="l small">${m[0]} ${gameTxt(m)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No lines kept for these games.</td></tr>'}</tbody></table>
-      <p class="note">Each team's top passer, top two rushers and top two receivers in every meeting (20+ yards to count), from nflverse weekly stats.</p></div>
+      <p class="note">Each team's top passer, top two rushers, and top two receivers in every meeting (20+ yards to count), from nflverse weekly stats.</p></div>
     <div class="card flush scroll"><h2>Every meeting</h2><table><thead><tr><th class="l">Season</th><th class="l">Game</th><th class="l">Result</th><th class="l">Top player</th></tr></thead><tbody>${shown.map(m => { const w = winner(m);
       return `<tr><td class="l"><a href="#s-${m[0]}">${m[0]}</a></td><td class="l">${gameTxt(m)}</td><td class="l">${esc(m[3])} ${m[5]}, <span class="mute">@</span> ${esc(m[4])} ${m[6]}${m[7] ? ' <span class="mute small">OT</span>' : ''} <span class="mute small">(${w ? esc(w) + ' won' : 'tie'})</span></td><td class="l">${top(m)}</td></tr>`; }).join('')}</tbody></table>
       ${gs.length > 12 ? `<p class="note"><button class="btn ghost" data-h2all>${S.all ? 'Show fewer' : `Show all ${gs.length} meetings`}</button></p>` : ''}

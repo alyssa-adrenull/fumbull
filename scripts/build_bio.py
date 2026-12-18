@@ -2,7 +2,7 @@
 
 Sources (nflverse, CC-BY 4.0): draft_picks.csv (has gsis ids) and combine.csv (pfr ids, joined to
 gsis ids through players.csv). Combine percentiles compare each result with every combine result
-at the same position group since 2000 (for 40, cone and shuttle, faster is better).
+at the same position group since 2000 (for 40, cone, and shuttle, faster is better).
 Output: {id: {"dr": [season, round, pick, team] | absent, "cmb": {metric: value}, "pc": {metric: percentile}}}
 """
 import bisect

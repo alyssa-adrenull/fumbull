@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draft pick hit rates -> web/data/drafthits.json.
 
-How often QBs, RBs, WRs and TEs drafted in each round became fantasy starters in their first four seasons, for every
+How often QBs, RBs, WRs, and TEs drafted in each round became fantasy starters in their first four seasons, for every
 draft class since 1999 that has played four seasons. A "starter season" is a top-12 QB or TE, top-24 RB or top-36 WR
 finish in full-season PPR points (the usual 12-team starter cut-offs).
 

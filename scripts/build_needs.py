@@ -8,7 +8,7 @@ playoffs) and ranks them 1-32, so the weakest spots stand out for draft season:
   defense: pass rush (sack + hit rate), run defense (EPA per rush, stuff rate), coverage (EPA and
            yards per pass attempt, 20+ yard completions allowed)
 Each metric becomes a z-score across the 32 teams (signed so higher is better); a group's score is
-the average of its metrics. Also lists each team's lead QB, RB, WR and TE with age (from
+the average of its metrics. Also lists each team's lead QB, RB, WR, and TE with age (from
 web/data/players.json), so ageing starters can be flagged. Used by web/needs.js (#needs, team pages).
 Positions come from raw/players.csv. Runs daily; needs raw/pbp.csv.gz.
 """

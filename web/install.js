@@ -1,5 +1,5 @@
 /* Install Fumbull as an app (#install): home screen icon, its own window, and an offline copy (web/sw.js).
-   Chrome, Edge and Android offer a one-tap install through the beforeinstallprompt event; iPhone and iPad
+   Chrome, Edge, and Android offer a one-tap install through the beforeinstallprompt event; iPhone and iPad
    use Share > Add to Home Screen, so those get short steps instead. Also shows an "offline" strip while
    the phone has no connection, so old numbers aren't mistaken for fresh ones. */
 {
@@ -39,7 +39,7 @@ function view() {
       <li><b>Home screen icon</b> that opens straight into Fumbull, full screen.</li>
       <li><b>Works offline.</b> Pages and stats you've opened are saved on your device, so they load with no connection. When you're back online everything refreshes on its own.</li>
       <li><b>Phone alerts and a weekly digest</b> for players you follow (turn them on in the Alerts card on <a href="#home">Home</a>; iPhone needs the installed app for these).</li>
-      <li><b>Shortcuts:</b> press and hold the icon to jump to Games, the Fantasy hub, your digest or the clinch tracker.</li></ul>
+      <li><b>Shortcuts:</b> press and hold the icon to jump to Games, the Fantasy hub, your digest, or the clinch tracker.</li></ul>
       <p class="note">The offline copy stays in your browser's storage on this device. Clearing site data removes it. Live scores always need a connection.</p></div>
   </div></section>`;
 }
@@ -47,7 +47,7 @@ function view() {
 // a small, dismissible nudge on Home when the browser offers install
 (F.slots.home ||= []).push(() => {
   if (standalone() || done || !prompt || F.store.get('installHide', false)) return '';
-  return `<div class="card inst-nudge"><div><b>Get the Fumbull app</b><p class="small mute">Home screen icon, offline stats and phone alerts. Free, no app store.</p></div><div class="acts">${btn('on sm')}<button class="btn sm" data-install-hide>Not now</button></div></div>`;
+  return `<div class="card inst-nudge"><div><b>Get the Fumbull app</b><p class="small mute">Home screen icon, offline stats, and phone alerts. Free, no app store.</p></div><div class="acts">${btn('on sm')}<button class="btn sm" data-install-hide>Not now</button></div></div>`;
 });
 
 document.addEventListener('click', e => {

@@ -1,5 +1,5 @@
 /* Team (and, on /players/, position) filter for the static directory pages (/players/, /teams/).
-   Same picker as the app: a team dropdown plus AFC/NFC, division and team chips.
+   Same picker as the app: a team dropdown plus AFC/NFC, division, and team chips.
    Items carry data-team="BUF"; boxes with data-tfbox hide when none of their items show.
    The choice lives in the link (?div=afc-west&team=kc) so a filtered page can be shared. */
 (function () {

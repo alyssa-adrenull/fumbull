@@ -1,5 +1,5 @@
 /* Incoming rookies (Dynasty → Incoming rookies) and the NFL Draft tracker (#nfldraft).
-   Prospects: this season's FBS producers at QB, RB, WR and TE who are draft eligible (juniors and older, from the
+   Prospects: this season's FBS producers at QB, RB, WR, and TE who are draft eligible (juniors and older, from the
    class year in data/cfb/players.json), ranked by fantasy production. "Declared" comes from data/declared.json,
    filled by hand from the NFL's official underclassmen list (late January). Once the draft starts,
    data/nfldraft.json (scripts/build_nfldraft.py, every 10 minutes during the draft) adds each player's NFL team
@@ -51,7 +51,7 @@ function boardView(B) {
   const list = B.rows.filter(r => R.pos === 'ALL' || r.pos === R.pos).slice(0, 150);
   return `<div class="card flush scroll"><h2>${YEAR()} rookie big board</h2><table><thead><tr><th>#</th><th class="l stk">Prospect</th><th>Pos</th><th class="l">School</th><th>Class</th><th class="l">${YEAR() - 1} season</th><th>Fantasy pts</th><th class="l">NFL team</th><th>Value</th></tr></thead><tbody>
     ${list.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk">${who(r)}</td><td>${r.pos}</td><td class="l">${school(r)}</td><td>${CLS[r.cls] || '–'}</td><td class="l small">${esc(line(r))}</td><td>${r.pts ? F.f1(r.pts) : '–'}</td><td class="l">${nflPick(r.pick)}</td><td><b>${F.f1(r.v)}</b></td></tr>`).join('') || '<tr><td colspan="9" class="empty">No prospects yet. College stats load with the next college data update.</td></tr>'}</tbody></table>
-    <p class="note">${B.hasCls ? 'Draft eligible: juniors, seniors and fifth-year players. ' : 'Class years arrive with the next college data update; until then every producer is listed. '}Value blends college fantasy production (${F.FMT[F.fmt]}, against the best at the position${F.sf() ? ', superflex' : ''}) and, once the draft starts, draft capital, which takes over the order. "Declared" follows the NFL's official list of underclassmen, published in late January. College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>; not official NCAA data.</p></div>`;
+    <p class="note">${B.hasCls ? 'Draft eligible: juniors, seniors, and fifth-year players. ' : 'Class years arrive with the next college data update; until then every producer is listed. '}Value blends college fantasy production (${F.FMT[F.fmt]}, against the best at the position${F.sf() ? ', superflex' : ''}) and, once the draft starts, draft capital, which takes over the order. "Declared" follows the NFL's official list of underclassmen, published in late January. College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>; not official NCAA data.</p></div>`;
 }
 
 // fantasy rookie mock draft: you pick on your turn, the other teams take the best available

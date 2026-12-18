@@ -2,7 +2,7 @@
 
   games    this season's games (played and scheduled): [indoors 1/0, grass 1/0, temp F, wind mph, precip]
            precip: "rain", "snow" or "" (from the play-by-play weather text). Temp and wind are null indoors.
-  players  career splits before this season, for every QB, RB, WR and TE in players.json:
+  players  career splits before this season, for every QB, RB, WR, and TE in players.json:
            bucket -> [games, std pts, ppr pts, rec, pass yds, pass td, int, rush yds, rush td, rec yds, rec td, fumbles lost]
            The browser adds this season from players.json and "games", so the daily build only redoes "games".
 

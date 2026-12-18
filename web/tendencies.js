@@ -22,7 +22,7 @@ const lean = (x, lg) => x == null ? '' : x - lg >= 0.04 ? 'pass-heavy' : lg - x 
 // [key, header, format, higher means..., tooltip]
 const COLS = [
   ['neu', 'Neutral pass rate', P, 'How often they pass on 1st to 3rd down when the game is close (win chance 20-80%), outside the last 2 minutes of a half.'],
-  ['proe', 'Pass rate over expected', PP, 'How much more often they pass than an average team would in the same down, distance, field position, score and time.'],
+  ['proe', 'Pass rate over expected', PP, 'How much more often they pass than an average team would in the same down, distance, field position, score, and time.'],
   ['neu12', 'Early-down pass rate', P, 'Pass rate on 1st and 2nd down in neutral situations.'],
   ['go4sm', '4th & short go rate', P, 'How often they go for it on 4th and 1 or 2 past their own 40, instead of punting or kicking.'],
   ['gun', 'Shotgun', P, 'Share of plays from shotgun or pistol.'],
@@ -35,13 +35,13 @@ function leagueView() {
   const L = T.lg, ids = Object.keys(T.teams).filter(id => F.D.T[id]);
   ids.sort((a, b) => S.sort === 'team' ? name(a).localeCompare(name(b)) * -S.dir : ((v(T.teams[b], S.sort) ?? -9) - (v(T.teams[a], S.sort) ?? -9)) * -S.dir);
   const th = (k, l, tip) => `<th${k === 'team' ? ' class="l stk"' : ''}><button class="tdsort${S.sort === k ? ' on' + (S.dir > 0 ? ' up' : '') : ''}" data-tdsort="${k}" title="${esc(tip || '')}">${esc(l)}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Play-calling tendencies</h1><p>How every offense calls it in ${T.season}: when they throw, how aggressive they are on fourth down, and how they line up. Click a team for its full breakdown by down, distance and score.</p>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Play-calling tendencies</h1><p>How every offense calls it in ${T.season}: when they throw, how aggressive they are on fourth down, and how they line up. Click a team for its full breakdown by down, distance, and score.</p>
     <div class="figs"><div class="fig"><b>${P(v(L, 'neu'))}</b><span>League pass rate in neutral situations</span></div><div class="fig"><b>${P(v(L, 'go4sm'))}</b><span>League go rate on 4th and short</span><small>past their own 40</small></div><div class="fig"><b>${P(v(L, 'gun'))}</b><span>Plays from shotgun</span></div></div></div></section>
   <section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Every offense</h2>
     <table class="tdt"><thead><tr>${th('team', 'Team')}<th class="l">Head coach</th>${COLS.map(c => th(c[0], c[1], c[3])).join('')}</tr></thead><tbody>${ids.map(id => { const t = T.teams[id];
       return `<tr><td class="l stk"><a href="#tendencies-${esc(id)}">${esc(name(id))}</a></td><td class="l small">${esc(t.coach || '')}</td>${COLS.map(c => `<td${c[0] === 'neu' || c[0] === 'neu12' ? tint(v(t, c[0]), v(L, c[0]), 0.12) : ''}>${c[2](v(t, c[0]))}</td>`).join('')}</tr>`; }).join('')}
       <tr class="tdlg"><td class="l stk"><b>League</b></td><td></td>${COLS.map(c => `<td><b>${c[2](v(L, c[0]))}</b></td>`).join('')}</tr></tbody></table>
-    <p class="note">Pass plays include sacks and scrambles (they were called passes). Kneel-downs, spikes and two-point tries are left out. Orange cells pass more than average, teal cells run more. Regular season and playoffs, from nflverse play-by-play.</p></div></div></section>`;
+    <p class="note">Pass plays include sacks and scrambles (they were called passes). Kneel-downs, spikes, and two-point tries are left out. Orange cells pass more than average, teal cells run more. Regular season and playoffs, from nflverse play-by-play.</p></div></div></section>`;
 }
 
 function grid(t, L) {

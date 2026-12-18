@@ -54,7 +54,7 @@ def call(path, key, calls):
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                sys.exit("CollegeFootballData said 401: the API key is missing, wrong or expired.")
+                sys.exit("CollegeFootballData said 401: the API key is missing, wrong, or expired.")
             if e.code == 429:
                 sys.exit("CollegeFootballData said 429: this month's call allowance is used up.")
             if e.code >= 500 and attempt < 2:

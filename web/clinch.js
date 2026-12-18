@@ -1,5 +1,5 @@
 /* Playoff clinch tracker (#clinch): for this week's games, what each contender needs to clinch a playoff
-   spot, its division or the No. 1 seed ("clinches with a win plus a DAL loss"), and what would knock it out.
+   spot, its division, or the No. 1 seed ("clinches with a win plus a DAL loss"), and what would knock it out.
 
    How: for each team, the rest of the season is played out V times in two stress tests. For clinching, the
    team loses every game after this week; for elimination, it wins every game after this week. All other
@@ -101,7 +101,7 @@ function confCard(c) {
 }
 function view() {
   const D = F.D, k = D.meta.built + '|' + D.meta.lastWeek + '|' + JSON.stringify(D.teams.map(t => t.w + t.l + t.t));
-  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff clinch tracker</h1><p>What each team needs this week to clinch a playoff spot, its division or the No. 1 seed, and what would knock it out. "+" means all of those results; "or" separates different ways.</p></div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff clinch tracker</h1><p>What each team needs this week to clinch a playoff spot, its division, or the No. 1 seed, and what would knock it out. "+" means all of those results; "or" separates different ways.</p></div></section>`;
   if (!R && !busy) { const c = F.store.get('clinch', null); if (c?.k === k) { R = c.R; key = k; } }
   if (R && R.over) return `${hero}<section class="sec"><div class="wrap">${F.empty('The regular season is over', 'Every playoff spot is settled. See the bracket on the Playoff picture page.', '<a class="btn" href="#playoffs">Playoff picture</a>')}</div></section>`;
   if (!R || key !== k) {
@@ -110,7 +110,7 @@ function view() {
   }
   const games = R.W.map(([a, h]) => `${esc(a)} at ${esc(h)}`).join(', ');
   return `${hero}<section class="sec"><div class="wrap stack">${confCard('AFC')}${confCard('NFC')}
-    <p class="note">Week ${R.wk} games still to play: ${games}. Teams with nothing to clinch or lose this week are left out. How it works: for every team, the rest of the season is played out ${(2 * V).toLocaleString()} times as coin flips, once with the team losing every game after this week (to test clinching) and once with it winning every game after this week (to test elimination), using the NFL tiebreakers in simplified form (head-to-head, division, common games, conference, strength of victory and schedule). A scenario is listed when the team got in (or was out) in every simulated finish with those results, and there were enough of them to rule out luck. That's very reliable but not a mathematical proof: a rare tiebreaker path can slip through, and ties aren't modelled. The NFL publishes the official scenarios each week. Odds are on the <a href="#playoffs">Playoff picture</a>.</p></div></section>`;
+    <p class="note">Week ${R.wk} games still to play: ${games}. Teams with nothing to clinch or lose this week are left out. How it works: for every team, the rest of the season is played out ${(2 * V).toLocaleString()} times as coin flips, once with the team losing every game after this week (to test clinching) and once with it winning every game after this week (to test elimination), using the NFL tiebreakers in simplified form (head-to-head, division, common games, conference, strength of victory, and schedule). A scenario is listed when the team got in (or was out) in every simulated finish with those results, and there were enough of them to rule out luck. That's very reliable but not a mathematical proof: a rare tiebreaker path can slip through, and ties aren't modelled. The NFL publishes the official scenarios each week. Odds are on the <a href="#playoffs">Playoff picture</a>.</p></div></section>`;
 }
 (F.slots.playoffsTop ||= []).unshift(() => `<section class="sec"><div class="wrap"><p><a class="btn" href="#clinch"><span class="bi" aria-hidden="true">🔒</span>Clinch scenarios for this week</a></p></div></section>`);
 F.pages.push({ id: 'clinch', match: h => h === 'clinch', nav: 'teams', need: () => F.PR ? null : F.prLoad(), view });

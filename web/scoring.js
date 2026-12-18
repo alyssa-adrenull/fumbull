@@ -49,7 +49,7 @@ function view() {
   const c = F.SCU, on = F.fmt === 'custom', sl = F.SL;
   const field = ([k, l, st]) => `<label class="sc-f"><span>${esc(l)}</span><input type="number" step="${st}" inputmode="decimal" data-sc="${k}" value="${c[k]}" aria-label="${esc(l)} points"></label>`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Custom scoring</h1>
-    <p>Enter your league's points for each stat. With <b>Custom</b> picked in the scoring menu at the top, every fantasy number on Fumbull uses these rules: rankings, projections, start or sit, waivers, trades, player pages, history and the draft kit.</p>
+    <p>Enter your league's points for each stat. With <b>Custom</b> picked in the scoring menu at the top, every fantasy number on Fumbull uses these rules: rankings, projections, start or sit, waivers, trades, player pages, history, and the draft kit.</p>
     <p class="mt pl-links">${on ? '<span class="btn on" aria-current="true"><span class="bi" aria-hidden="true">✓</span>Custom scoring is on</span>' : '<button class="btn on" data-scon>Use custom scoring</button>'} ${on ? `<button class="btn" data-scoff="ppr">Back to PPR</button>` : ''}</p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card"><h2>Start from</h2><div class="pl-links sc-pre">${Object.entries(PRESETS).map(([k, [l]]) => `<button class="btn ghost" data-scpre="${k}">${esc(l)}</button>`).join('')}${sl?.sc ? `<button class="btn" data-scsl>Copy ${esc(sl.lname)} (Sleeper)</button>` : ''}</div>
@@ -57,7 +57,7 @@ function view() {
     <div class="sc-grid">${GROUPS.map(([g, fs]) => `<fieldset class="card sc-card"><legend><h2>${esc(g)}</h2></legend>${fs.map(field).join('')}${g.startsWith('Team') ? `<p class="sc-sub">Points allowed</p><div class="sc-pa">${PA.map((l, i) => `<label class="sc-f"><span>${l}</span><input type="number" step="1" inputmode="decimal" data-scpa="${i}" value="${c.pa[i]}" aria-label="Points for allowing ${l} points"></label>`).join('')}</div>` : ''}</fieldset>`).join('')}</div>
     <p class="mt pl-links"><button class="btn ghost" data-screset>Reset to the defaults</button></p>
     <div id="sc-prev">${preview()}</div>
-    <p class="note">Saved in this browser only (no cookies). Not counted: bonuses for big games, first downs, return yards and individual defensive players. Two-point conversions and kick return TDs count the standard way. Phone alerts use the closest of PPR, half or standard.</p>
+    <p class="note">Saved in this browser only (no cookies). Not counted: bonuses for big games, first downs, return yards, and individual defensive players. Two-point conversions and kick return TDs count the standard way. Phone alerts use the closest of PPR, half, or standard.</p>
   </div></section>`;
 }
 

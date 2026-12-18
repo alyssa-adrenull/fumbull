@@ -10,7 +10,7 @@ Downloads (cached in raw/history/, not committed):
 
 Writes web/data/history/ (loaded lazily by web/history.js, so the home page stays small):
   seasons.json          one line per season: champion, runner-up, MVP-style leaders
-  season-<year>.json    standings, playoff results and every player's season line
+  season-<year>.json    standings, playoff results, and every player's season line
   weeks-<year>.json     every week of that season: scores and top performers
   index.json            every player since 1999 for search: id, name, position, years, last team
   careers/<xx>.json     career lines, split into 64 files by player id so a career page loads ~100 KB
