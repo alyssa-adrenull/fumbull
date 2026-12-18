@@ -1150,15 +1150,66 @@ function scheduleTab() {
 }
 
 /* ---------- search ---------- */
-function searchResults(q) {
-  q = q.trim().toLowerCase(); if (q.length < 2) return [];
-  const teams = D.teams.filter(t => t.name.toLowerCase().includes(q) || t.id.toLowerCase() === q).map(t => ({ href: '#t-' + t.id, l: t.name, s: `Team · ${rec(t)}` }));
+/* ---------- search: players, teams, stats and pages, with typo tolerance ---------- */
+const lev = (a, b, max) => { // Damerau-Levenshtein (adjacent swaps count once), gives up past max
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      c.push(v); lo = Math.min(lo, v);
+    }
+    if (lo > max) return max + 1;
+    p2 = p; p = c;
+  }
+  return p[b.length];
+};
+const tol = n => n >= 8 ? 2 : n >= 4 ? 1 : 0;
+const tokHit = (q, t) => t === q ? 3 : t.startsWith(q) ? 2.5 : q.length >= 4 && (lev(q, t, tol(q.length)) <= tol(q.length) || (t.length > q.length && lev(q, t.slice(0, q.length), 1) <= 1)) ? 1 : 0;
+// How well a normalised query matches a normalised text: 100 exact, 75-92 for substrings, 40-55 for typo matches, 0 for none.
+function fuzzy(q, text) {
+  if (!q || !text) return 0;
+  if (text === q) return 100;
+  if (text.startsWith(q)) return 92;
+  if (text.includes(' ' + q)) return 85;
+  if (text.includes(q)) return 75;
+  if (q.length < 3) return 0;
+  const qt = q.split(' '), tt = text.split(' ');
+  let s = 0;
+  for (const a of qt) { let best = 0; for (const b of tt) { best = Math.max(best, tokHit(a, b)); if (best === 3) break; } if (!best) return 0; s += best; }
+  return 40 + 15 * s / (3 * qt.length);
+}
+const TEAM_ALIAS = { SF: 'niners', NE: 'pats', TB: 'bucs', JAX: 'jags', ARI: 'cards', MIA: 'fins phins', SEA: 'hawks', GB: 'pack', NYG: 'gmen big blue', LAC: 'bolts', PHI: 'birds', DAL: 'boys', CLE: 'dawgs', LV: 'raiders', WAS: 'commies', IND: 'colts', KC: 'chiefs kingdom' };
+const PAGES = [['home', 'Home', 'front page today'], ['games', 'Games', 'scores schedule scoreboard results week'], ['players', 'Players', 'rankings season fantasy'], ['teams', 'Teams', 'epa scatter'],
+  ['stats', 'Stats', 'leaderboards leaders'], ['compare', 'Compare players', 'versus side by side'], ['fantasy', 'Fantasy hub', 'start sit waivers injuries matchups'], ['picks', 'Picks', 'predictions spread betting'],
+  ['history', 'History', 'seasons since 1999 past champions'], ['college', 'College football', 'ncaa cfb'], ['playoffs', 'Playoff odds', 'playoff picture simulator seeds bracket'], ['trends', 'Trends', 'risers fallers breakout'],
+  ['glossary', 'Stat glossary', 'definitions what is epa cpoe'], ['support', 'Support Fumbull', 'donate ko-fi'], ['recap', 'Weekly recap', 'review summary'], ['trade', 'Trade analyzer', 'trade value']];
+function searchResults(q0) {
+  const raw = String(q0 || '').trim().toLowerCase(), q = normQ(q0); if (q.length < 2) return [];
+  const out = new Map(), add = (score, r) => { if (score > 0 && !(out.get(r.href)?.score >= score)) out.set(r.href, { ...r, score }); };
+  for (const t of D.teams) {
+    const nick = normQ(t.name.split(' ').pop()), al = (TEAM_ALIAS[t.id] || '').split(' ').filter(Boolean);
+    const ts = Math.max(fuzzy(q, normQ(t.name)), fuzzy(q, nick), t.id.toLowerCase() === q ? 100 : 0, ...al.map(a => fuzzy(q, a)));
+    if (ts) add(ts + 3, { href: '#t-' + t.id, l: t.name, s: `Team · ${rec(t)}` });
+  }
   const src = SX ? SX.players : D.players;
-  const ps = src.filter(p => p.name.toLowerCase().includes(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || ((D.P[b.id]?.tot || 0) - (D.P[a.id]?.tot || 0)) || b.wk.length - a.wk.length)
-    .map(p => ({ href: '#p-' + p.id, l: p.name, s: `${p.pos} · ${p.team}` }));
-  const seen = new Set(ps.map(r => r.href.slice(3)));
-  const more = FB.search.flatMap(f => f(q, seen) || []);
-  return [...teams, ...ps, ...more].slice(0, 8);
+  for (const p of src) {
+    const sc = fuzzy(q, normQ(p.name)); if (!sc) continue;
+    add(sc + Math.min(2.5, (D.P[p.id]?.tot || 0) / 120) + Math.min(.5, p.wk.length / 34), { href: '#p-' + p.id, l: p.name, s: `${p.pos} · ${p.team}` });
+  }
+  if (SX) for (const c of SX.cats) for (const st of c.stats) {
+    if (st.t) continue;
+    const sc = fuzzy(q, normQ(st.l)); if (sc) add(sc, { href: `#stats?cat=${c.id}&sort=${st.k}`, l: st.l, s: `Stat · ${c.label} leaders` });
+  }
+  for (const [id, l, kw] of PAGES) add(Math.max(fuzzy(q, normQ(l)), ...kw.split(' ').map(k => fuzzy(q, k) * .9)) - 1, { href: '#' + id, l, s: 'Page' });
+  const seen = new Set([...out.keys()].filter(h => h.startsWith('#p-')).map(h => h.slice(3)));
+  FB.search.flatMap(f => { try { return f(raw, seen) || []; } catch { return []; } }).forEach(r => { const f = fuzzy(q, normQ(r.l)); add(r.score ?? (f ? f + 2 : 52), r); }); // keyword-only hits rank below real name matches
+  // Typo matches only show when nothing matches properly, so a correct search never gets cluttered.
+  let res = [...out.values()].sort((a, b) => b.score - a.score);
+  if (res.some(r => r.score >= 70)) res = res.filter(r => r.score >= 58);
+  return res.slice(0, 8);
 }
 
 /* ---------- percentile ranks vs position ---------- */
@@ -1642,6 +1693,7 @@ function tfPicker() {
 
 /* ---------- router ---------- */
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" id="reload-btn">Reload</button>')}</div></section>`; $('#reload-btn')?.addEventListener('click', () => location.reload()); }
+let statLink = '';
 function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
   tfRead(qs);
@@ -1650,6 +1702,10 @@ function route(keepScroll) {
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
   if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
   if (h === 'stats' && SX && !svDone) { svOpenDefault(qs); return route(keepScroll); }
+  if (h === 'stats' && SX && qs && /(^|&)(cat|sort)=/.test(qs) && statLink !== location.hash) { // a search result points at one stat
+    statLink = location.hash; const u = new URLSearchParams(qs), c = SX.cats.find(x => x.id === u.get('cat'));
+    if (c) { ui.scat = c.id; ui.ssort = c.stats.some(x => x.k === u.get('sort')) ? u.get('sort') : ''; ui.sasc = false; }
+  }
   if ((h === 'picks' || h === 'playoffs' || h === 'games' || h === 'home' || h === 'compare' || gid) && !PR) waits.push(prLoad());
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
   if (h === 'trends' && !TR) waits.push(trLoad());
@@ -1930,13 +1986,17 @@ addEventListener('pointerover', e => { const t = e.target.closest('[data-tip]');
 addEventListener('pointermove', e => { if (!tip.hidden) { tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } });
 function updBadge() { const n = D && follow.size ? alertsFor().length : 0, b = $('#alert-badge'); if (b) { b.textContent = n; b.hidden = !n; } }
 { const qi = $('#search'), box = $('#sresults'); let sel = -1, res = [];
-  const paint = () => { box.innerHTML = res.map((r, i) => `<a href="${esc(r.href)}" class="${i === sel ? 'on' : ''}" role="option"><b>${esc(r.l)}</b><span>${esc(r.s)}</span></a>`).join(''); box.hidden = !res.length; };
+  const paint = () => { const q = qi.value.trim(); box.innerHTML = res.length ? res.map((r, i) => `<a href="${esc(r.href)}" class="${i === sel ? 'on' : ''}" role="option"><b>${esc(r.l)}</b><span>${esc(r.s)}</span></a>`).join('') : `<p class="sempty">No matches for “${esc(q)}”. Try a last name, a team, or a stat like “rushing yards”.</p>`; box.hidden = !res.length && (q.length < 2 || document.activeElement !== qi); };
   qi.addEventListener('focus', () => { if (D) loadStats().catch(() => {}); });
   $('#sbtn').addEventListener('click', () => { const open = document.body.classList.toggle('sopen'); $('#sbtn').setAttribute('aria-expanded', open); if (open) qi.focus(); });
   qi.addEventListener('input', () => { if (!D) return; res = searchResults(qi.value); sel = res.length ? 0 : -1; paint(); });
   qi.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(res.length - 1, sel + 1); paint(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); paint(); e.preventDefault(); } else if (e.key === 'Enter' && res[sel]) { location.hash = res[sel].href.slice(1); qi.value = ''; res = []; paint(); qi.blur(); } else if (e.key === 'Escape') { res = []; paint(); document.body.classList.remove('sopen'); qi.blur(); } });
   box.addEventListener('click', () => { qi.value = ''; res = []; setTimeout(paint, 0); });
   addEventListener('click', e => { if (!e.target.closest('.search')) { res = []; paint(); } });
+  // A search sent from a pre-rendered page arrives as /?q=...: open the search box with it.
+  const q0 = new URLSearchParams(location.search).get('q');
+  if (q0) { history.replaceState(null, '', location.pathname + location.hash); qi.value = q0.slice(0, 60); document.body.classList.add('sopen');
+    const go = () => { if (!D) return setTimeout(go, 200); loadStats().catch(() => {}).finally(() => { qi.focus(); qi.dispatchEvent(new Event('input')); }); }; go(); }
 }
 const sro = new ResizeObserver(() => { drawScatter(); drawWP(); drawCharts(); }); sro.observe(document.body);
 

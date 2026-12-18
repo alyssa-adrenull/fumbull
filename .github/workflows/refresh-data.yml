@@ -40,6 +40,7 @@ jobs:
       - name: Player similarity (plays like), milestones, this season's head-to-head games, play-calling tendencies, this year's rookies
         run: |
           python3 scripts/build_similar.py
+          python3 scripts/build_arcs.py
           python3 scripts/build_milestones.py
           python3 scripts/build_series.py
           python3 scripts/build_tendencies.py

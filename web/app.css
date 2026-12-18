@@ -805,3 +805,4 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tb-grid a.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,transparent)}
 .nd-u .kv small{display:block;font-size:12px}.nd-u .kv b{font-size:20px}.nd-chips .pill{margin:2px 0}.nd-grid{align-items:start}
 .nd-u .head h2{font-size:17px;margin:0}
+.sres .sempty{margin:0;padding:12px 14px;font-size:14px;color:var(--mute)}
