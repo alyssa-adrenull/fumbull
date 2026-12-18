@@ -478,7 +478,7 @@ function leagueTab() {
       <p class="mute">Enter your Sleeper username. Start or sit, waivers and the trade analyzer will then use your real roster and your league's free agents. Fumbull asks Sleeper directly and keeps the choice in this browser only.</p>
       <div class="controls"><label class="grow">Sleeper username <input id="sl-user" autocomplete="off" placeholder="e.g. fumbullfan" value="${esc(f?.u?.username || '')}"></label><button class="btn" data-slfind="1" ${SLD.busy ? 'disabled' : ''}>${SLD.busy ? 'Looking…' : 'Find my leagues'}</button></div>
       ${SLD.err ? `<p class="bad">${esc(SLD.err)}</p>` : ''}
-      ${f?.leagues.length ? `<h3>Pick a league</h3><div class="leagues">${f.leagues.map(L => `<button class="btn ghost" data-sllink="${esc(L.league_id)}"><b>${esc(L.name)}</b><span class="mute small">${L.total_rosters} teams · ${(L.scoring_settings?.rec ?? 1) >= 1 ? 'PPR' : (L.scoring_settings?.rec ?? 1) >= 0.5 ? 'Half PPR' : 'Standard'}</span></button>`).join('')}</div>` : ''}
+      ${f?.leagues.length ? `<h3>Pick a league</h3><div class="leagues">${f.leagues.map(L => `<button class="btn ghost" data-sllink="${esc(L.league_id)}"><b>${esc(L.name)}</b><span class="mute small">${esc(L.total_rosters)} teams · ${(L.scoring_settings?.rec ?? 1) >= 1 ? 'PPR' : (L.scoring_settings?.rec ?? 1) >= 0.5 ? 'Half PPR' : 'Standard'}</span></button>`).join('')}</div>` : ''}
       <p class="note">Only Sleeper for now. Sleeper's API is free for non-commercial use, which Fumbull is.</p></div>`;
   }
   const s = slState();
@@ -558,7 +558,7 @@ function fantasyView() {
     ${ts.map(t => { const g = t.games.find(x => x.wk === wk); return `<tr><td class="l"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td>${POS.map(p => cell(t, p)).join('')}<td>${matchTxt(g)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Average PPR points per game each defense allows to the position. Green cells are soft matchups to target, red are tough ones.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. Getting ready for the fantasy playoffs? Try the <a href="#planner">playoff planner</a>. Season rankings are on the <a href="#players">Players</a> page.</p><p><a class="btn" href="#draft">${D.meta.season + 1} draft kit: early rankings, cheat sheet, mock draft</a> <a class="btn" href="#dynasty">Dynasty and keeper tools</a> <a class="btn" href="#scoring">⚙️ Custom league scoring</a> <a class="btn" href="#weather">🌧️ Weather and venue splits</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Fantasy hub, week ${wk}</h1><p>Start or sit calls, waiver risers, injuries, matchups, the rest-of-season schedule and a trade analyzer, all in ${FMT[fmt]} scoring. </p><p class="mt pl-links"><a class="btn" href="#planner">🏆 Playoff planner →</a> <a class="btn" href="#players">📊 Season rankings →</a> <a class="btn" href="#scoring">⚙️ Custom league scoring →</a> <a class="btn" href="#weather">🌧️ Weather and venue splits →</a> <a class="btn" href="#draft">📋 ${D.meta.season + 1} draft kit →</a> <a class="btn" href="#dynasty">🔑 Dynasty and keeper tools →</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${ui.ftab === k}" data-ftab="${k}" class="${ui.ftab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}${disclaimer('fantasy')}</div></section>`;
 }
 
@@ -1316,7 +1316,7 @@ function tradeTab() {
     const other = lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0];
     const chip = (k, id) => { const p = D.P[id]; return p && !t.a.includes(id) && !t.b.includes(id) ? `<button class="chip" data-tadd="${k}:${esc(id)}">${esc(p.name)} <span class="mute">${esc(p.pos)}</span></button>` : ''; };
     chips = `<div class="grid2" style="margin-bottom:var(--gap)"><div class="card"><h2>Your roster</h2><div class="chips">${lg.ids(lg.mine).map(id => chip('a', id)).join('')}</div></div>
-      <div class="card"><h2><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${r.roster_id}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h2><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
+      <div class="card"><h2><label>Trade with <select id="sl-team">${lg.teams.map(r => `<option value="${esc(r.roster_id)}" ${r === other ? 'selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></h2><div class="chips">${other ? lg.ids(other).map(id => chip('b', id)).join('') : ''}</div></div></div>`;
   }
   return `${playerList('trade-list', opts)}${chips}
     <div class="grid2">${A.html}${B.html}</div>${verdict}${tradeImpact(lg, t, lg?.mine ? lg.teams.find(r => String(r.roster_id) === String(ui.slTeam)) || lg.teams[0] : null)}
@@ -1692,7 +1692,7 @@ function tfPicker() {
 }
 
 /* ---------- router ---------- */
-function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" onclick="location.reload()">Reload</button>')}</div></section>`; }
+function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" id="reload-btn">Reload</button>')}</div></section>`; $('#reload-btn')?.addEventListener('click', () => location.reload()); }
 let statLink = '';
 function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
