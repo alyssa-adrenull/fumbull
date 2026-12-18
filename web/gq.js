@@ -12,6 +12,17 @@ const load = () => loading ||= fetch('/data/glossary.json').then(r => r.json()).
   for (const t of x.terms) for (const l of t.labels) byLabel.set(l.toLowerCase(), t);
 }).catch(() => { loading = null; });
 const href = t => APP ? `#glossary-${t.id}` : `/glossary/#${t.id}`;
+// Glossary section links stay pinned under the site header (CSS reads --toph), and the current section is highlighted.
+const topH = () => document.documentElement.style.setProperty('--toph', (document.querySelector('.top')?.offsetHeight || 64) + 'px');
+topH(); addEventListener('resize', topH);
+addEventListener('scroll', () => {
+  const toc = document.querySelector('.gl-toc'); if (!toc) return;
+  const y = (document.querySelector('.top')?.offsetHeight || 64) + toc.offsetHeight + 8;
+  let cur = null; for (const s of document.querySelectorAll('.gl-group')) if (s.getBoundingClientRect().top <= y + 4) cur = s;
+  const links = [...toc.querySelectorAll('a')], i = cur ? [...document.querySelectorAll('.gl-group')].indexOf(cur) : -1;
+  links.forEach((a, k) => a.classList.toggle('on', k === i));
+  const on = links[i]; if (on && toc.scrollWidth > toc.clientWidth) toc.scrollLeft = on.offsetLeft - 16;
+}, { passive: true });
 const SEL = 'th, .fig span, .kv span, .hrow > span:first-child, .card > h2, .card > h3, .head > h2, .rc-pos > h3';
 
 // ---------- "?" marks ----------
@@ -72,7 +83,7 @@ if (APP) {
     const id = h.startsWith('glossary-') ? h.slice(9) : null;
     if (id) requestAnimationFrame(() => { const el = document.getElementById('gl-' + id); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('hl'); } });
     return `<section class="hero ink"><div class="wrap"><h1>Stat glossary</h1><p>Every stat on Fumbull in plain English, with an example. Tap the small <span class="gq" aria-hidden="true">?</span> next to a stat anywhere in the app for a quick explainer.</p></div></section>
-    <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="Glossary sections">${G.groups.map(([g, l]) => `<a href="#glossary-${G.terms.find(t => t.g === g)?.id}">${esc(l)}</a>`).join(' · ')}</nav>
+    <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="Glossary sections">${G.groups.map(([g, l]) => `<a href="#glossary-${G.terms.find(t => t.g === g)?.id}">${esc(l)}</a>`).join(' ')}</nav>
     ${G.groups.map(([g, l]) => `<section class="gl-group"><h2>${esc(l)}</h2>${G.terms.filter(t => t.g === g).map(term).join('')}</section>`).join('')}
     <p class="note">Also on the web at <a href="/glossary/">fumbull.com/glossary</a>.</p></div></section>`;
   };

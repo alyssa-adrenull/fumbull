@@ -15,9 +15,9 @@
   const TABS = [['home', 'Home'], ['games', 'Games'], ['players', 'Players'], ['fantasy', 'Fantasy']];
   const MORE = [
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'College']]],
-    ['Teams and games', [['playoffs', 'Playoff odds'], ['h2h', 'Head-to-head'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
+    ['Teams and games', [['playoffs', 'Playoff odds'], ['h2h', 'Head-to-head'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
     ['Players', [['trends', 'Trends'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['trivia', 'Daily trivia']]],
-    ['Fantasy tools', [['trade', 'Trade analyzer'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['dynasty', 'Dynasty']]],
+    ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['trade', 'Trade analyzer'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['dynasty', 'Dynasty']]],
     ['Help', [['glossary', 'Stat glossary'], ['support', 'Support Fumbull']]]
   ];
   const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${I[k]}</svg>`;
