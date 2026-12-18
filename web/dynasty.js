@@ -106,8 +106,11 @@ function tradeTab() {
   let fix = '';
   if (both && Math.abs(pct) >= 5) {
     const gap = Math.abs(d), used = new Set([...S.a, ...S.b]), short = d > 0 ? 'you add' : 'they add';
-    const opts = F.mvAssets().filter(a => !used.has(a.k) && a.v > 0 && eff(a.v) <= gap).sort((x, y) => y.v - x.v).slice(0, 8).map(a => ({ a }));
-    fix = `<h3>To even it out, ${short} one of</h3><p class="small mute">Each is worth no more than the gap, so adding any one closes it without tipping the trade the other way. Closest first.</p><div class="chips">${opts.map(({ a }) => `<button class="chip" data-dynfix="${d > 0 ? 'a' : 'b'}|${esc(a.k)}">${esc(a.name)} <span class="mute">${a.pick ? 'Pick' : a.pos} · ${F.mvTxt(a.v)}</span></button>`).join('')}</div>`;
+    const fits = F.mvAssets().filter(a => !used.has(a.k) && a.v > 0 && eff(a.v) <= gap).sort((x, y) => y.v - x.v);
+    // players, and separately the picks (one per value, so 1.06 and "Round 1 Mid" at the same price don't both show)
+    const seen = new Set(), picks = fits.filter(a => a.pick && !seen.has(a.v) && seen.add(a.v)).slice(0, 4);
+    const chip = a => `<button class="chip" data-dynfix="${d > 0 ? 'a' : 'b'}|${esc(a.k)}">${esc(a.name)} <span class="mute">${a.pick ? 'Pick' : a.pos} · ${F.mvTxt(a.v)}</span></button>`;
+    fix = `<h3>To even it out, ${short} one of</h3><p class="small mute">Each is worth no more than the gap, so adding any one closes it without tipping the trade the other way. Closest first.</p><div class="chips">${fits.filter(a => !a.pick).slice(0, 6).map(chip).join('')}</div>${picks.length ? `<h3>Or a draft pick</h3><div class="chips">${picks.map(chip).join('')}</div>` : ''}`;
   }
   const bar = both ? `<div class="dyn-bal" role="img" aria-label="You give ${F.mvTxt(A.adj)}, you get ${F.mvTxt(B.adj)}"><i class="a" style="flex:${A.adj}"></i><i class="b" style="flex:${B.adj}"></i></div><div class="dyn-bal-l small"><span>You give ${F.mvTxt(A.adj)}</span><span>You get ${F.mvTxt(B.adj)}</span></div>` : '';
   return `${assetList()}<div class="grid2">${A.html}${B.html}</div><div class="card mt"><h2>Verdict</h2>${bar}<p class="dyn-verdict">${verdict}</p>${fix}<button class="btn" data-dynclear>Clear both sides</button>
