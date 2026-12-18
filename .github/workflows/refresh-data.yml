@@ -49,6 +49,7 @@ jobs:
           python3 scripts/build_defense.py
           python3 scripts/build_needs.py
           python3 scripts/build_awards.py
+          python3 scripts/build_sos.py
           python3 scripts/build_injuries.py
       - name: Check the new data (fails the run, so nothing broken is committed)
         run: python3 scripts/check_data.py --prev /tmp/prev-data
