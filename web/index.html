@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fumbull</title>
+<title>Fumbull: Free NFL Stats, Fantasy Tools and Live Scores</title>
 <meta name="claude:search" content="Fumbull is an NFL statistics web app built on open play-by-play data. Fans search any player or team, get alerts on followed players, see splits and rest-of-season schedules, compare two players or teams head to head, follow each game's drive chart, win probability and play by play, check Fumbull's picks and their track record, search players and teams, read every tracked stat from targets and catches to tackles and punts, weekly fantasy points, usage and EPA, compare matchups, and get start or sit calls, waiver risers and injury news. It looks like a sports stats site in rust, amber and ink, similar to a fantasy football companion or team stats dashboard.">
-<meta name="description" content="Free NFL stats, advanced analytics and fantasy tools: every player and team stat, game centre with win probability, start or sit, waiver risers and weekly picks.">
+<meta name="description" content="Fumbull is a free NFL stats site: live scores, every player and team stat back to 1999, fantasy start or sit, dynasty trade values, playoff odds and weekly picks.">
+<link rel="canonical" href="https://fumbull.com/">
 <meta name="theme-color" content="#0E2F36">
 <script>try{var t=JSON.parse(localStorage.getItem('fumbull.theme'));if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
@@ -15,13 +16,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fumbull">
-<meta property="og:title" content="Fumbull: free NFL stats and fantasy tools">
-<meta property="og:description" content="Every player and team stat, a game centre with win probability, start or sit, waiver risers and weekly picks with a public track record.">
+<meta property="og:title" content="Fumbull: Free NFL Stats, Fantasy Tools and Live Scores">
+<meta property="og:description" content="Fumbull is a free NFL stats site: live scores, every player and team stat back to 1999, fantasy start or sit, dynasty trade values, playoff odds and weekly picks.">
 <meta property="og:url" content="https://fumbull.com/">
 <meta property="og:image" content="https://fumbull.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fumbull logo: a charging bull and the words Never fumble the stats">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://fumbull.com/#website","name":"Fumbull","alternateName":["fumbull.com","Fumbull NFL stats"],"url":"https://fumbull.com/","description":"Fumbull is a free NFL stats site: live scores, every player and team stat back to 1999, fantasy start or sit, dynasty trade values, playoff odds and weekly picks.","publisher":{"@id":"https://fumbull.com/#org"}},{"@type":"Organization","@id":"https://fumbull.com/#org","name":"Fumbull","url":"https://fumbull.com/","logo":"https://fumbull.com/icon-512.png","slogan":"Never fumble the stats"}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -47,7 +50,7 @@
       <a href="#history" data-nav="history">History</a>
       <a href="#college" data-nav="college">College</a>
     </nav>
-    <div class="tools">
+    <div class="tools" data-nosnippet>
       <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <div class="search"><input id="search" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats and pages" autocomplete="off"><div id="sresults" class="sres" role="listbox" hidden></div></div>
       <a class="support-badge" href="#support" data-support aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
@@ -64,7 +67,7 @@
   </div>
 </header>
 <main id="view" class="view" tabindex="-1">
-  <div class="wrap loading" id="loading" role="status"><span class="spin" aria-hidden="true"></span>Loading the latest NFL numbers…</div>
+  <div class="wrap loading" id="loading" role="status" data-nosnippet><span class="spin" aria-hidden="true"></span>Loading the latest NFL numbers…</div>
 </main>
 <footer class="foot">
   <div class="wrap foot-grid">
@@ -77,7 +80,7 @@
       <p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data (player and team stats, snap counts, injury reports, schedule and lines). Projections, waiver picks and game picks come from simple in-house formulas, not a betting or ranking service. Not affiliated with the NFL or any team.</p>
       <p>Picks and projections are for fun, not betting advice. Bet only if you are of legal age. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>. <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p>
     </div>
-    <div class="foot-support">
+    <div class="foot-support" data-nosnippet>
       <a class="support-badge" href="#support" data-support><span aria-hidden="true">♥</span> Support Fumbull</a>
       <p>Fumbull is free. If it helps you, you can chip in to keep it that way.</p>
     </div>

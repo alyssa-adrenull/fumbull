@@ -1772,7 +1772,7 @@ function route(keepScroll) {
   drawScatter(); drawWP(); drawCharts();
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
   const name = $('#view h1')?.textContent;
-  document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull';
+  document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull: Free NFL Stats, Fantasy Tools and Live Scores';
 }
 
 FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade calculator', s: 'Rest-of-season trade values and lineup impact' }] : []);
