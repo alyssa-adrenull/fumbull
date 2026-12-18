@@ -4,7 +4,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let SIM = null, busy = null;
-const load = () => busy ||= fetch('data/similar.json').then(r => r.ok ? r.json() : { comps: {} }).catch(() => ({ comps: {} })).then(d => { SIM = d; if (location.hash.startsWith('#p-')) F.route(true); });
+const load = () => busy ||= F.getJSON('similar.json').then(d => d || ({ comps: {} })).then(d => { SIM = d; if (location.hash.startsWith('#p-')) F.route(true); });
 function card(p) {
   if (!SIM) { load(); return ''; }
   const cs = SIM.comps[p.id];

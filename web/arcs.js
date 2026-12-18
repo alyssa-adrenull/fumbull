@@ -4,7 +4,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let A = null, busy = null;
-const load = () => busy ||= fetch('data/arcs.json').then(r => r.ok ? r.json() : null).catch(() => null)
+const load = () => busy ||= F.getJSON('arcs.json')
   .then(d => { A = d || { curve: {}, players: {}, peak: {} }; if (location.hash.startsWith('#p-')) F.route(true); });
 const FI = { ppr: 0, half: 1, std: 2 };
 const POSN = { QB: 'quarterbacks', RB: 'running backs', WR: 'receivers', TE: 'tight ends' };

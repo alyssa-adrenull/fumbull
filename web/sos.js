@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let X = null, busy = null;
-const load = () => busy ||= fetch('data/sos.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { X = d || { teams: [] }; });
+const load = () => busy ||= F.getJSON('sos.json').then(d => { X = d || { teams: [] }; });
 const S = { sort: 'pct', dir: 1 };
 const name = id => F.D.T[id]?.name || id;
 const rec = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;

@@ -1373,7 +1373,9 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 // Other scripts add pages and bits of pages here, so app.js stays the one router.
 // page: { match(h) -> bool, nav, need(h) -> Promise|null (data to load first), view(h) -> html }
 // slots: named places in a page that add-ons can fill, e.g. slots.alerts = [() => html]
+const JSONC = {};
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
+  getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),

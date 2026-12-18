@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let W = null, busy = null;
-const load = () => busy ||= fetch('data/weather.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { W = d || { games: {}, players: {} }; memo = {}; });
+const load = () => busy ||= F.getJSON('weather.json').then(d => { W = d || { games: {}, players: {} }; memo = {}; });
 const COLS = ['fantasy_points', 'fantasy_points_ppr', 'receptions', 'passing_yards', 'passing_tds', 'passing_interceptions', 'rushing_yards', 'rushing_tds', 'receiving_yards', 'receiving_tds', 'fumbles_lost_total'];
 const B = [['dome', 'Dome or closed roof', '🏟️'], ['out', 'Outdoors', '🌤️'], ['grass', 'Grass', '🌱'], ['turf', 'Artificial turf', '🟩'],
   ['cold', 'Cold (40°F or colder)', '🥶'], ['hot', 'Hot (80°F or warmer)', '🥵'], ['wind', 'Windy (15+ mph)', '💨'], ['rain', 'Rain', '🌧️'], ['snow', 'Snow', '🌨️']];

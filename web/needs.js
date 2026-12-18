@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let N = null, busy = null;
-const load = () => busy ||= fetch('data/needs.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { N = d || { units: [], teams: {}, lg: {} }; });
+const load = () => busy ||= F.getJSON('needs.json').then(d => { N = d || { units: [], teams: {}, lg: {} }; });
 const OLD = { QB: 35, RB: 28, WR: 31, TE: 32 };
 const UPOS = { qb: 'QB', rb: 'RB', wr: 'WR', te: 'TE' };
 const FMTS = {

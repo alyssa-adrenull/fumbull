@@ -11,7 +11,7 @@ const W = [1, 0.75, 0.55];
 const S = Object.assign({ tab: 'values', pos: 'ALL', keepers: [], a: [], b: [], dpos: 'QB' }, F.store.get('dyn', {}));
 const save = () => F.store.set('dyn', S);
 let BIO = null, CFB = null, busy = null, cbusy = null;
-const loadBio = () => busy ||= fetch('data/bio.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (BIO = d));
+const loadBio = () => busy ||= F.getJSON('bio.json').then(d => d || ({})).then(d => (BIO = d));
 const loadCfb = () => cbusy ||= Promise.all(['players.json', 'teams.json'].map(n => fetch('data/cfb/' + n).then(r => r.ok ? r.json() : null).catch(() => null))).then(([p, t]) => (CFB = { p, T: Object.fromEntries((t || []).map(x => [x.id, x])) }));
 const { esc } = F;
 

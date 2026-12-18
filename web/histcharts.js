@@ -8,7 +8,7 @@
 const F = window.Fumbull, FP = ['QB', 'RB', 'WR', 'TE'];
 const S = { acpos: 'RB', dhpos: 'ALL', cspos: 'WR', rcpos: 'ALL' };
 const C = {};
-const getJ = n => C[n] !== undefined ? C[n] : (C[n] = null, fetch('data/' + n).then(r => r.ok ? r.json() : false).catch(() => false).then(j => { C[n] = j; F.route(true); }), null);
+const getJ = n => C[n] !== undefined ? C[n] : (C[n] = null, F.getJSON(n).then(j => { C[n] = j || false; F.route(true); }), null);
 const fi = () => ({ ppr: 0, half: 1, std: 2 }[F.fmt] ?? 0);
 const fmtName = () => F.FMT[['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr'];
 const pct = (n, d) => d ? Math.round(n / d * 100) : null;
@@ -51,11 +51,11 @@ function dhView() {
   const best = (pos === 'ALL' ? FP.flatMap(p => H.best[p].map(b => [...b, p])).sort((a, b) => b[2] - a[2] || b[4] - a[4]).slice(0, 8) : H.best[pos].map(b => [...b, pos]));
   return `<section class="hero ink"><div class="wrap"><h1>Draft pick hit rates</h1><p>How often a pick in each round turned into a fantasy starter: a top-${H.cut.QB} QB or TE, top-${H.cut.RB} RB or top-${H.cut.WR} WR season in PPR, within the player's first ${H.years} seasons. Every draft class from ${H.first} to ${H.last}.</p></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${F.seg('dhpos', ['ALL', ...FP], pos, 'Position')}</div>
-  <div class="card"><h2>${pos === 'ALL' ? 'QBs, RBs, WRs and TEs' : pos + 's'}: hit rate by round</h2><table><thead><tr><th class="l">Round</th><th>Picks</th><th class="l">Became a starter</th><th>2+ starter seasons</th></tr></thead><tbody>
+  <div class="card flush scroll"><h2>${pos === 'ALL' ? 'QBs, RBs, WRs and TEs' : pos + 's'}: hit rate by round</h2><table><thead><tr><th class="l">Round</th><th>Picks</th><th class="l">Became a starter</th><th>2+ starter seasons</th></tr></thead><tbody>
     ${rows.map((c, i) => `<tr><td class="l">Round ${i + 1}</td><td>${c[0]}</td><td class="l">${bar(c[1], c[0])}<b>${pct(c[1], c[0]) ?? '–'}%</b></td><td>${pct(c[2], c[0]) ?? '–'}%</td></tr>`).join('')}
     ${r1.map((c, i) => `<tr class="sub"><td class="l">Round 1, picks ${['1–10', '11–20', '21–32'][i]}</td><td>${c[0]}</td><td class="l">${bar(c[1], c[0])}<b>${pct(c[1], c[0]) ?? '–'}%</b></td><td>${pct(c[2], c[0]) ?? '–'}%</td></tr>`).join('')}</tbody></table></div>
   ${grid}
-  <div class="card flush"><h2>Late-round steals</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Drafted</th><th>Starter seasons in first ${H.years}</th></tr></thead><tbody>${best.map(b => `<tr><td class="l">${F.esc(b[0])}</td><td>${b[5]}</td><td>${b[1]}, round ${b[2]} (#${b[3]})</td><td>${b[4]}</td></tr>`).join('')}</tbody></table><p class="note">Players from round 3 or later with two or more starter seasons. Draft data from nflverse.</p></div></div></section>`;
+  <div class="card flush scroll"><h2>Late-round steals</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Drafted</th><th>Starter seasons in first ${H.years}</th></tr></thead><tbody>${best.map(b => `<tr><td class="l">${F.esc(b[0])}</td><td>${b[5]}</td><td>${b[1]}, round ${b[2]} (#${b[3]})</td><td>${b[4]}</td></tr>`).join('')}</tbody></table><p class="note">Players from round 3 or later with two or more starter seasons. Draft data from nflverse.</p></div></div></section>`;
 }
 
 /* ---------- weekly consistency ---------- */

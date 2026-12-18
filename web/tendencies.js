@@ -6,7 +6,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 let T = null, busy = null;
-const load = () => busy ||= fetch('data/tendencies.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { T = d || { teams: {}, lg: {} }; });
+const load = () => busy ||= F.getJSON('tendencies.json').then(d => { T = d || { teams: {}, lg: {} }; });
 const S = { sort: 'neu', dir: -1 };
 const v = (o, k) => o?.[k]?.[0];
 const n = (o, k) => o?.[k]?.[1] || 0;

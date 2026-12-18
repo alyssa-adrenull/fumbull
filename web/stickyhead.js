@@ -57,7 +57,16 @@ addEventListener('scroll', e => { // capture also catches sideways scrolls insid
 }, { passive: true, capture: true });
 addEventListener('resize', () => { cur = null; queue(); });
 addEventListener('hashchange', () => { cur = null; box.hidden = true; });
-new MutationObserver(() => { cur = null; queue(); }).observe(document.getElementById('view'), { childList: true, subtree: true });
+// Tables that scroll sideways can be scrolled from the keyboard: focusable, named after their card.
+let fq = 0;
+const focusable = () => { const seen = new Map(); for (const s of document.querySelectorAll('#view .scroll')) {
+  const wide = s.scrollWidth > s.clientWidth + 1;
+  if (wide && !s.hasAttribute('tabindex')) { const n = (s.closest('.card')?.querySelector('h2, h3, summary')?.textContent.trim() || 'Table'), k = (seen.get(n) || 0) + 1; seen.set(n, k);
+    s.tabIndex = 0; s.setAttribute('role', 'region'); s.setAttribute('aria-label', `${n}${k > 1 ? ` (${k})` : ''}, scrolls sideways`); }
+  else if (!wide && s.getAttribute('role') === 'region' && s.tabIndex === 0 && !s.matches('details, a, button')) { s.removeAttribute('tabindex'); s.removeAttribute('role'); s.removeAttribute('aria-label'); }
+} };
+new MutationObserver(() => { cur = null; queue(); clearTimeout(fq); fq = setTimeout(focusable, 120); }).observe(document.getElementById('view'), { childList: true, subtree: true });
+addEventListener('resize', () => { clearTimeout(fq); fq = setTimeout(focusable, 200); });
 // Clicks on the pinned copy act on the real header: same cell, same element inside it.
 box.addEventListener('click', e => {
   if (!cur) return;

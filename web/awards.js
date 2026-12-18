@@ -7,8 +7,8 @@
 const F = window.Fumbull, { esc, n0 } = F;
 let A = null, RK = null, busy = null;
 const load = () => busy ||= Promise.all([
-  fetch('data/awards.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch('data/rookies.json').then(r => r.ok ? r.json() : null).catch(() => null)
+  F.getJSON('awards.json'),
+  F.getJSON('rookies.json')
 ]).then(([a, r]) => { A = a || { cols: [], def: [] }; RK = r || { ids: {} }; });
 const S = { all: {} };
 const SKILL = ['QB', 'RB', 'WR', 'TE'];

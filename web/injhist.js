@@ -4,7 +4,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 const S = { now: null, shard: {}, busy: {} };
-const getj = n => fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null);
+const getj = n => F.getJSON(n);
 const k2 = id => String(F.shardOf(id)).padStart(2, '0');
 function load(id) {
   const k = k2(id);

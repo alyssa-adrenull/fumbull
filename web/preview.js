@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull;
 let H2H = null, h2hBusy = null;
-const h2hLoad = () => h2hBusy ||= fetch('data/h2h.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (H2H = d));
+const h2hLoad = () => h2hBusy ||= F.getJSON('h2h.json').then(d => d || ({})).then(d => (H2H = d));
 const gidOf = h => h.slice(8).replace(/-/g, '_');
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conf. title', SB: 'Super Bowl' };
 
