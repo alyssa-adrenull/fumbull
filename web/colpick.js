@@ -22,7 +22,7 @@ function setup(t) {
   const id = 'cp' + (++n);
   const d = document.createElement('details');
   d.className = 'cp';
-  d.innerHTML = `<summary aria-label="Choose columns">Columns</summary><div class="cp-menu" id="${id}"><b>Show columns</b>${labels.map((l, i) => can[i] ? `<label><input type="checkbox" data-cpi="${i}"> ${esc(l)}</label>` : '').join('')}<button type="button" class="btn sm" data-cp-all>Show all</button></div>`;
+  d.innerHTML = `<summary aria-label="Choose columns">Columns</summary><div class="cp-menu" id="${id}"><b>Show columns</b>${labels.map((l, i) => can[i] ? `<label><input type="checkbox" data-cpi="${i}"> ${esc(l)}</label>` : '').join('')}<div class="cp-btns"><button type="button" class="btn sm" data-cp-all>Show all</button><button type="button" class="btn sm" data-cp-none>Clear all</button></div></div>`;
   card.classList.add('cp-host'); card.prepend(d);
   const apply = () => {
     const off = new Set(all()[key] || []);
@@ -41,6 +41,8 @@ function setup(t) {
     F.store.set('cols', A); apply();
   });
   d.querySelector('[data-cp-all]').addEventListener('click', () => { const A = all(); delete A[key]; F.store.set('cols', A); apply(); });
+  // Clear all unticks every column but the name, so you can tick back only the few you want
+  d.querySelector('[data-cp-none]').addEventListener('click', () => { const A = all(); A[key] = labels.filter((l, i) => can[i]); F.store.set('cols', A); apply(); });
   apply();
 }
 let tm = 0;
