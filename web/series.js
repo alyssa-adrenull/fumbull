@@ -82,7 +82,7 @@ function pairView(A, B) {
   const shown = S.all ? gs.slice().reverse() : gs.slice().reverse().slice(0, 12);
   const top = m => { const l = (m[10] || []).slice().sort((x, y) => y[8] - x[8])[0]; return l ? `${pl(l[1], l[2])} <span class="mute small">${esc(l[3])}, ${line(l)}</span>` : '<span class="mute">–</span>'; };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#h2h">← Head-to-head</a>
-    <p class="pv-k">All-time series since 1999</p><h1>${esc(name(A))} vs ${esc(name(B))}</h1>${picker(A, B)}
+    <p class="pv-k">All-time series since 1999</p><h1>${esc(name(A))} vs ${esc(name(B))}</h1>${picker(A, B)}${F.pages.some(p => p.id === 'rivalry') ? `<p class="mt"><a class="btn" href="#rivalry-${esc(A)}-${esc(B)}"><span class="bi" aria-hidden="true">🔥</span>The full rivalry back to 1920</a></p>` : ''}
     <div class="figs">
       ${fig(lead + (s.t ? `-${s.t}` : ''), 'Series record', `${s.n} games, playoffs included`)}
       ${s.pw + s.pl ? fig(`${s.pw}-${s.pl}`, `${esc(A)} in the playoffs`, `${s.pw + s.pl} playoff meeting${s.pw + s.pl > 1 ? 's' : ''}`) : ''}

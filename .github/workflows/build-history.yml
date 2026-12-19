@@ -52,6 +52,10 @@ jobs:
         run: |
           curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_injuries.py --all
+      - name: Fourth down grades (refit the model on the last seven finished seasons, regrade from 2016)
+        run: |
+          curl -sSfL -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          python3 scripts/build_fourth.py --all
       - name: On this day (best games and performances for every date, from the week files)
         run: python3 scripts/build_onthisday.py
       - name: Check it
@@ -69,7 +73,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth
           if git diff --cached --quiet; then
             echo "No changes."
           else
