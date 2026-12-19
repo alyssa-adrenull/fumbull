@@ -12,14 +12,15 @@ const load = () => loading ||= fetch('/data/glossary.json').then(r => r.json()).
   for (const t of x.terms) for (const l of t.labels) byLabel.set(l.toLowerCase(), t);
 }).catch(() => { loading = null; });
 const href = t => APP ? `#glossary-${t.id}` : `/glossary/#${t.id}`;
+const SECS = '.gl-group, .prose > .card[id]'; // sections the .gl-toc links point to (guide pages, privacy, terms)
 // Glossary section links stay pinned under the site header (CSS reads --toph), and the current section is highlighted.
 const topH = () => document.documentElement.style.setProperty('--toph', (document.querySelector('.top')?.offsetHeight || 64) + 'px');
 topH(); addEventListener('resize', topH);
 addEventListener('scroll', () => {
   const toc = document.querySelector('.gl-toc'); if (!toc) return;
   const y = (document.querySelector('.top')?.offsetHeight || 64) + toc.offsetHeight + 8;
-  let cur = null; for (const s of document.querySelectorAll('.gl-group')) if (s.getBoundingClientRect().top <= y + 4) cur = s;
-  const links = [...toc.querySelectorAll('a')], i = cur ? [...document.querySelectorAll('.gl-group')].indexOf(cur) : -1;
+  let cur = null; for (const s of document.querySelectorAll(SECS)) if (s.getBoundingClientRect().top <= y + 4) cur = s;
+  const links = [...toc.querySelectorAll('a')], i = cur ? [...document.querySelectorAll(SECS)].indexOf(cur) : -1;
   links.forEach((a, k) => a.classList.toggle('on', k === i));
   const on = links[i]; if (on && toc.scrollWidth > toc.clientWidth) toc.scrollLeft = on.offsetLeft - 16;
 }, { passive: true });
