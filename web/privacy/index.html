@@ -35,9 +35,9 @@
 </header>
 <main id="view" class="view">
 <section class="hero"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no accounts, no ads, no analytics, and no tracking cookies. Your follows and settings stay in your own browser. Last updated 19 December 2026.</p></div></section>
-<section class="sec"><div class="wrap stack prose">
+<section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page"><a href="#what-stays-in-your-browser">In your browser</a><a href="#phone-alerts">Phone alerts</a><a href="#fumbull-cards-on-other-sites">Embeds</a><a href="#our-server">Our server</a><a href="#other-services-your-browser-talks-to">Other services</a><a href="#what-fumbull-doesnt-do">What we don't do</a><a href="#questions">Questions</a></nav><div class="stack prose">
 
-<div class="card">
+<div class="card" id="what-stays-in-your-browser">
   <h2>What stays in your browser</h2>
   <p>Fumbull saves a few settings in your browser's local storage so they're still there next time. They never leave your device unless a section below says so.</p>
   <ul>
@@ -56,24 +56,24 @@
   <p>To clear all of it, unlink Sleeper and turn alerts off, or clear this site's data in your browser settings.</p>
 </div>
 
-<div class="card">
+<div class="card" id="phone-alerts">
   <h2>Phone alerts</h2>
   <p>Phone alerts are optional. When you turn them on, your browser creates a push subscription. Fumbull's server stores it with the IDs of the players you follow, your scoring format, your team (if you picked one under My team) and whether you want the weekly digest, so it can send you injury news, big-game alerts and, if you ticked it, a weekly summary. The subscription is a web address at your browser's push service (Google, Apple, Mozilla, or Microsoft) plus encryption keys. It contains no name, email, or phone number.</p>
   <p>The push service delivers the alerts, so it sees that an alert was sent to your device. Alert text is encrypted on the way.</p>
   <p><b>To turn alerts off,</b> go to the <a href="/#home">home page</a> and press <b>Turn off</b> in the Phone alerts box. Fumbull deletes your subscription from its server straight away. Blocking notifications for fumbull.com in your browser or phone settings also stops them, and the server deletes the subscription the next time the push service reports it's gone.</p>
 </div>
 
-<div class="card">
+<div class="card" id="fumbull-cards-on-other-sites">
   <h2>Fumbull cards on other sites</h2>
   <p>Other sites can show a Fumbull player, team, or score card (an embed). Your browser then loads that card from fumbull.com, the same way it loads any Fumbull page: no cookies, no tracking, and Fumbull isn't told who you are. The site showing the card has its own privacy policy.</p>
 </div>
 
-<div class="card">
+<div class="card" id="our-server">
   <h2>Our server</h2>
   <p>Fumbull runs on a DigitalOcean server. To send you a page, the server sees your IP address and the address of the page you asked for, like any website. Fumbull's own server setup doesn't turn on access logs for fumbull.com. The alerts service keeps recent IP addresses in memory only, to limit abuse, and never writes them to disk.</p>
 </div>
 
-<div class="card">
+<div class="card" id="other-services-your-browser-talks-to">
   <h2>Other services your browser talks to</h2>
   <ul>
     <li><b>Sleeper.</b> Sleeper is only contacted if you link a league. Your browser then calls Sleeper's public API directly with your username and league ID. Fumbull's server isn't involved and stores nothing. See <a href="https://support.sleeper.com/en/articles/5486618-privacy-notice">Sleeper's privacy notice</a>.</li>
@@ -82,7 +82,7 @@
   <p>The site's fonts (Inter and Rubik) are stored on Fumbull's own server, so loading a page doesn't contact Google. College scores and stats (CollegeFootballData.com) and fantasy market values (Dynasty Dealer, with older estimates from DynastyProcess) are fetched only by Fumbull's server, never by your browser. Live scores come from <a href="https://www.balldontlie.io">BALLDONTLIE</a>, but only Fumbull's server talks to them. Your browser never contacts them, and nothing about you is sent. Stats data comes from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> and is downloaded ahead of time. Links to other sites, like GitHub, only share something with them if you click.</p>
 </div>
 
-<div class="card">
+<div class="card" id="what-fumbull-doesnt-do">
   <h2>What Fumbull doesn't do</h2>
   <ul>
     <li>No accounts, sign-ups, or passwords</li>
@@ -92,12 +92,12 @@
   </ul>
 </div>
 
-<div class="card">
+<div class="card" id="questions">
   <h2>Questions</h2>
   <p>Ask on <a href="https://github.com/alyssa-adrenull/fumbull/issues">Fumbull's GitHub issues page</a>. Fumbull's code is public, so you can check all of this yourself.</p>
 </div>
 
-</div></section>
+</div></div></section>
 </main>
 <footer class="foot">
   <div class="wrap">
@@ -121,5 +121,6 @@
   </div>
 </footer>
 <script src="/static.js"></script>
+<script src="/gq.js" defer></script>
 </body>
 </html>

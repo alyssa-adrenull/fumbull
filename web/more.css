@@ -174,7 +174,7 @@ table.h2h td.mid .lab{display:block;font-size:13px;color:var(--mute);white-space
 .tfpos{flex-basis:100%;display:flex}
 
 /* privacy and other plain text pages */
-.prose .card{max-width:820px}
+.prose>.card[id]{scroll-margin-top:calc(var(--toph,64px) + 64px)}
 .prose ul{margin:0 0 10px;padding-left:20px}.prose li{margin:4px 0}
 .prose a{color:var(--accent)}
 
