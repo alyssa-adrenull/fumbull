@@ -15,10 +15,10 @@
   const TABS = [['home', 'Home'], ['games', 'Games'], ['players', 'Players'], ['fantasy', 'Fantasy']];
   const MORE = [
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'College']]],
-    ['Teams and games', [['playoffs', 'Playoff odds'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
-    ['Players', [['trends', 'Trends'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['trivia', 'Daily trivia'], ['yir', 'Year in review']]],
-    ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['waiver', 'Waiver assistant'], ['playbook', 'Season Playbook'], ['trade', 'Trade calculator'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['dynasty', 'Dynasty']]],
-    ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['support', 'Support Fumbull']]]
+    ['Teams and games', [['playoffs', 'Playoff odds'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['offseason', 'Offseason hub'], ['pickvalue', 'Draft pick values'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
+    ['Players', [['news', 'Player news'], ['trends', 'Trends'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['trivia', 'Daily trivia'], ['yir', 'Year in review']]],
+    ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['power', 'Power rankings'], ['waiver', 'Waiver assistant'], ['playbook', 'Season Playbook'], ['trade', 'Trade calculator'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['dynasty', 'Dynasty']]],
+    ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['a11y', 'Display settings'], ['support', 'Support Fumbull']]]
   ];
   const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${I[k]}</svg>`;
   const bar = document.createElement('nav');
@@ -28,7 +28,7 @@
   const sheet = document.createElement('dialog');
   sheet.id = 'tb-sheet'; sheet.className = 'tb-sheet'; sheet.setAttribute('aria-label', 'All sections');
   sheet.innerHTML = `<div class="tb-head"><b>All of Fumbull</b><button type="button" class="tb-x" aria-label="Close">✕</button></div>`
-    + MORE.map(([h, ls]) => `<h2>${h}</h2><div class="tb-grid">${ls.map(([k, t]) => `<a href="${pre}#${k}" data-more="${k}">${t}</a>`).join('')}</div>`).join('');
+    + MORE.map(([h, ls]) => `<h2>${h}</h2><div class="tb-grid">${ls.map(([k, t]) => `<a href="${pre}#${k}" data-more="${k}"${k === 'a11y' ? ' data-a11y role="button"' : ''}>${t}</a>`).join('')}</div>`).join('');
   document.body.append(bar, sheet);
   document.body.classList.add('has-tabbar');
   const more = bar.querySelector('.tb-more');

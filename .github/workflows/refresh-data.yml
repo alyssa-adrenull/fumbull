@@ -54,6 +54,10 @@ jobs:
           python3 scripts/build_finder.py
           python3 scripts/build_values.py
           python3 scripts/build_injuries.py
+          python3 scripts/build_news.py
+          python3 scripts/build_pickvalue.py
+          pip install --quiet pyarrow
+          python3 scripts/build_offseason.py
       - name: Check the new data (fails the run, so nothing broken is committed)
         run: python3 scripts/check_data.py --prev /tmp/prev-data
       - name: Weekly recaps and their share images (a new week appears the morning after Monday night)

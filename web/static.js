@@ -24,6 +24,7 @@
   const sb = document.getElementById('sbtn'); // phones: the search box opens from the icon, like in the app
   sb?.addEventListener('click', () => { const open = document.body.classList.toggle('sopen'); sb.setAttribute('aria-expanded', open); if (open) document.getElementById('search')?.focus(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); // offline copy (web/sw.js)
+  if (!window.FumbullPrefs) { const sc = document.createElement('script'); sc.src = '/prefs.js'; document.head.append(sc); } // display settings, for pages built before it was in their <head>
   for (const src of ['/tabbar.js', '/keys.js']) { const sc = document.createElement('script'); sc.src = src; document.body.append(sc); } // phone bottom menu, keyboard shortcuts
   const bl = document.getElementById('built'); // footer data line, same wording as builtLine in app.js
   if (bl) fetch('/data/meta.json').then(r => r.json()).then(m => {

@@ -99,7 +99,7 @@ function draftView() {
     body = `<div class="card flush scroll"><h2>Projected first-round order</h2><table><thead><tr><th>#</th><th class="l">Team</th><th>Record</th></tr></thead><tbody>${ts.map((t, i) => `<tr><td>${i + 1}</td><td class="l">${F.tLink(t.id)} ${esc(t.name)}</td><td>${t.w}-${t.l}${t.t ? '-' + t.t : ''}</td></tr>`).join('')}</tbody></table>
       <p class="note">By current record, worst first, with point differential as a rough tiebreaker. The real order also uses strength of schedule and the playoffs, and trades move picks. Picks appear here live once the draft starts.</p></div>`;
   }
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#dynasty">← Dynasty and keeper tools</a><p class="pv-k">${picks.length ? 'Live' : 'April 29 to May 1'}</p><h1>${y} NFL Draft</h1><p>On the National Mall in Washington, D.C. ${picks.length ? `${picks.length} picks so far.` : 'Every pick shows up here as it happens, updated every 10 minutes.'}</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#dynasty">← Dynasty and keeper tools</a><p class="pv-k">${picks.length ? 'Live' : 'April 29 to May 1'}</p><h1>${y} NFL Draft</h1><p>On the National Mall in Washington, D.C. ${picks.length ? `${picks.length} picks so far.` : 'Every pick shows up here as it happens, updated every 10 minutes.'}</p><p class="mt pl-links"><a class="btn" href="#pickvalue"><span class="bi" aria-hidden="true">💱</span>Draft pick trade value chart</a> <a class="btn" href="#offseason"><span class="bi" aria-hidden="true">📝</span>Offseason hub</a></p></div></section>
   <section class="sec"><div class="wrap stack">${body}</div></section>`;
 }
 F.draftHref = '#nfldraft';

@@ -14,7 +14,9 @@ free and checked again every 10 minutes.
 Writes web/data/live.json (not tracked in git):
   {"updated": "...Z", "week": 15, "plan": "free"|"allstar", "games": {"2026_15_SF_LAC": {"st": "in_progress",
    "status": "...", "as": 7, "hs": 10, "aq": [...], "hq": [...], "box": [player rows, ALL-STAR only],
-   "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games)}}}
+   "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games),
+   "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
+   "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart)}}}
 
 The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
 Standard library only.
@@ -54,6 +56,34 @@ FIELDS = {
 }
 # BALLDONTLIE abbreviations that differ from nflverse's.
 ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
+
+
+def game_clock(g, status):
+    """Quarter and seconds left in it, from the game's own fields when it has them, else from the status text
+    ("2nd 8:42", "Q3 - 05:21", "Halftime", "End of 1st", "OT 3:00"). None when the game hasn't started or is final."""
+    st = (status or "").lower()
+    if (g.get("status_state") or "") != "in_progress":
+        return None
+    q = g.get("period") or g.get("quarter")
+    clk = g.get("clock") or g.get("time") or g.get("display_clock") or ""
+    if "half" in st and "1st half" not in st and "2nd half" not in st:
+        return 2, 0
+    if not q:
+        m = re.search(r"\b(\d)(?:st|nd|rd|th)\b|\bq(\d)\b", st)
+        q = 5 if re.search(r"\bot\b|overtime", st) else int(m.group(1) or m.group(2)) if m else None
+    if not q:
+        return None
+    q = int(q)
+    if re.search(r"\bend\b", st):
+        return q, 0
+    m = re.search(r"(\d{1,2}):(\d{2})", str(clk) or "") or re.search(r"(\d{1,2}):(\d{2})", st)
+    full = 600 if q > 4 else 900
+    left = min(full, int(m.group(1)) * 60 + int(m.group(2))) if m else full
+    return q, left
+
+
+def elapsed(q, left):
+    return (q - 1) * 900 + 900 - left if q <= 4 else 3600 + (q - 5) * 600 + 600 - left
 
 
 def log(msg):
@@ -201,6 +231,23 @@ def main():
             hs, as_, hq, aq = as_, hs, aq, hq
         st = g.get("status_state") or "unknown"
         out[gid] = {"st": st, "status": g.get("status") or "", "hs": hs, "as": as_, "hq": hq, "aq": aq}
+        clock = game_clock(g, out[gid]["status"])
+        trail = state.setdefault("trail", {}).setdefault(gid, [])
+        if clock and hs is not None and as_ is not None:
+            q, left = clock
+            el = elapsed(q, left)
+            out[gid].update(q=q, left=left, el=el)
+            last = trail[-1] if trail else None
+            # a point when the score changes, or every game minute
+            if not last or (last[1], last[2]) != (as_, hs) or el - last[0] >= 60:
+                if last and el < last[0]:
+                    el = last[0]  # the clock never runs backwards on the chart
+                trail.append([el, as_, hs])
+                del trail[:-400]
+        elif st == "final" and trail and hs is not None and (trail[-1][1], trail[-1][2]) != (as_, hs):
+            trail.append([max(3600, trail[-1][0]), as_, hs])
+        if trail:
+            out[gid]["tr"] = trail
         if st in ("in_progress", "final"):
             gid_of[g["id"]] = gid
 
@@ -238,6 +285,7 @@ def main():
                 if prev.get("drive"):
                     out[gid]["drive"] = prev["drive"]
     state["plan"] = plan
+    state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
            "plan": plan, "source": "BALLDONTLIE", "games": out})
     with open(STATE, "w") as f:
