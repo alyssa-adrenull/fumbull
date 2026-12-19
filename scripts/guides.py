@@ -80,6 +80,17 @@ FEATURES = [
     ("College football", [
         ("College section", "/#college", "Scores (live during games), leaders, standings, team and player pages, and the College Football Playoff bracket."),
     ]),
+    ("Quick pages", [
+        ("Stat leaders", "/stats/", "Leaderboards for 36 popular stats, each on its own fast page that's easy to share."),
+        ("Fantasy rankings", "/fantasy/rankings/", "Season fantasy rankings overall and for each position."),
+        ("Standings", "/standings/", "Every division and conference, updated each morning."),
+        ("Scores", "/scores/", "Every week's scores, with a page for each game."),
+        ("Matchup pages", "/scores/", "A page for every game this season: before kick-off, both records, the pick, the line, head-to-head history, and key fantasy players; after, the final score and top performers."),
+        ("Start or sit pages", "/start-sit/", "Next week's projections by position, plus a page for every fantasy-relevant player with a start, flex, or sit call."),
+        ("Player comparison pages", "/compare/", "Side-by-side pages for the top players at each position, with season totals and fantasy points."),
+        ("Picks page", "/picks/", "This week's picks and the season's record on one page."),
+        ("Past seasons", "/history/", "A page for every season since 1999."),
+    ]),
     ("Your settings and alerts", [
         ("Follow players", "/", "Follow players to get alerts on the home page."),
         ("Phone alerts", "/", "Optional push alerts for injury news and big games for the players you follow."),
@@ -90,7 +101,7 @@ FEATURES = [
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
         ("Search and keyboard shortcuts", "/", "Search players, teams, stats, and pages from the header (or press /). Press ? for all shortcuts."),
-        ("Share cards", "/#compare", "Share images for players, comparisons, trivia, and weekly recaps."),
+        ("Share cards", "/#compare", "Share images for players, comparisons, trivia, and weekly recaps, plus a preview image for every matchup, start or sit, and comparison page when you share its link."),
     ]),
 ]
 
@@ -109,9 +120,11 @@ METHODS = [
     ("Fantasy points and projections", [
         ("Fantasy points", "Everywhere", "nflverse stats.",
          "Standard: 1 point per 25 passing yards, 4 per passing TD, -2 per interception, 1 per 10 rushing or receiving yards, 6 per rushing or receiving TD, -2 per fumble lost. Half PPR adds 0.5 per catch, PPR adds 1. Custom scoring uses your own rules."),
-        ("Weekly projection", "Fantasy hub, start or sit, player pages", "This season's games.",
+        ("Weekly projection", "Fantasy hub, start or sit, start or sit pages, player pages", "This season's games.",
          "Base = half the average of the last 4 games + half the season average. Multiplied by the opponent's matchup factor: points that defense allows to the position, divided by the league average (kept between 0.85 and 1.15). A player listed out projects to 0."),
         ("Start or sit", "Fantasy hub", "Weekly projection.", "The higher projection wins; within 1.5 points it's called close."),
+        ("Start or sit pages", "/start-sit/", "Weekly projection in PPR.",
+         "Players are ranked by projection within their position, for a 12-team, 1QB league. Start: top 12 QBs, 24 RBs, 30 WRs, or 10 TEs. Next tier: QBs 13 to 18 are superflex starts, RBs 25 to 36 and WRs 31 to 42 are flex plays, and TEs 11 to 14 are streaming options. Everyone else is a sit, as is any player ruled out or on bye."),
         ("Waiver risers", "Fantasy hub", "This season's games.",
          "Score = change in points (last 2 games vs before) + snap share change / 8 + target share change x 40 + last-2 average / 3. Only players outside the usual starters (or free agents in your linked league)."),
         ("Waiver wire assistant", "#waiver", "Weekly projection; your Sleeper league's rosters and lineup slots.",
