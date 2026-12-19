@@ -1,4 +1,4 @@
-/* Year-End Playbook (#playbook): your own fantasy season in your Sleeper league, told like a season on tape.
+/* Fumbull Season Playbook (#playbook, titled with the data's season, e.g. "Fumbull 2026 Season Playbook"): your own fantasy season in your Sleeper league, told like a season on tape.
    The final score (record, points, finish), the MVP and the rest of the starting lineup, the highlight reel
    (best week, biggest win, closest escape), the "Fumbull of the year" (the costliest bench call, the lowest week,
    and the heartbreaker), the front office (best waiver pickups and how each trade turned out), rivalries,
@@ -108,7 +108,7 @@ const recTxt = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
 const vsTxt = w => w.opp ? `${F.f1(w.pts)} to ${F.f1(w.opp.pts)} vs ${esc(w.opp.name)}` : `${F.f1(w.pts)} points`;
 function view() {
   const D = F.D, season = D.meta.season;
-  const hero = (h1, sub, extra = '') => `<section class="hero ink yir-h"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><p class="kicker">${season} Year-End Playbook</p><h1>${h1}</h1><p>${sub}</p>${extra}</div></section>`;
+  const hero = (h1, sub, extra = '') => `<section class="hero ink yir-h"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><p class="kicker">Fumbull ${season} Season Playbook</p><h1>${h1}</h1><p>${sub}</p>${extra}</div></section>`;
   if (!F.SL) return hero('Your fantasy season on tape', 'Your record and finish, your MVP, the highlight reel, the costliest bench call, your best pickups and trades, and your rivalries, from your Sleeper league.') +
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}<p class="note">Want a player's or an NFL team's season instead? Try the <a href="#yir">Year in review</a>.</p></div></section>`;
   F.slEnsure(); load();
@@ -145,8 +145,8 @@ function view() {
 function card() {
   const s = F.slState(); if (!s?.mine || !PB.data) return null;
   const b = build(s), K = F.cardKit, SC = K.SC, team = s.name(s.mine), season = F.D.meta.season, mvp = b.lineup[0];
-  return { file: `fumbull-playbook-${season}.png`, title: `${team}: ${season} Year-End Playbook`, draw(ctx, logo) {
-    K.frame(ctx, logo, `${season} Year-End Playbook`);
+  return { file: `fumbull-playbook-${season}.png`, title: `${team}: Fumbull ${season} Season Playbook`, draw(ctx, logo) {
+    K.frame(ctx, logo, `${season} Season Playbook`);
     K.fit(ctx, team, 800, 72, K.RUB, 1080, 40); ctx.fillStyle = SC.cream; ctx.fillText(team, 60, 196);
     ctx.font = `500 26px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(`${F.SL.lname}${b.done ? '' : ' · season so far'}`, 60, 238);
     const tiles = [[recTxt(b.r), 'Record'], [b.finish, 'Finish'], [Math.round(b.iq * 100) + '%', 'Lineup IQ']];
@@ -161,5 +161,5 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-pbre]')) { PB.data = null; PB.err = ''; F.slReload(); load(true); F.route(true); }
 });
 F.pages.push({ id: 'playbook', match: h => h === 'playbook', nav: 'fantasy', view });
-F.search.push(q => /playbook|wrapped|my season|fantasy recap|year end|end of year|eoy/.test(q) ? [{ href: '#playbook', l: 'Year-End Playbook', s: 'Your own fantasy season from your Sleeper league' }] : []);
+F.search.push(q => /playbook|season playbook|wrapped|my season|fantasy recap|year end|end of year|eoy/.test(q) ? [{ href: '#playbook', l: `Fumbull ${F.D.meta.season} Season Playbook`, s: 'Your own fantasy season from your Sleeper league' }] : []);
 }
