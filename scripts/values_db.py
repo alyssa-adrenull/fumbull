@@ -144,6 +144,14 @@ def main():
 
     per = export(db, day)
     export_teams(db, day)
+    if "--seed" not in sys.argv and not db.execute("SELECT 1 FROM teamvals WHERE src = 'dp' LIMIT 1").fetchone():
+        # Team value history before Dynasty Dealer comes from the DynastyProcess backfill. If it never ran with the
+        # team totals (an older copy of backfill_dp.py, or a failed first run), run it once now so the chart fills in.
+        try:
+            import backfill_dp
+            backfill_dp.main()
+        except Exception as e:  # the daily save above already succeeded; try again tomorrow
+            print(f"DynastyProcess backfill skipped: {e}", file=sys.stderr)
     rows = db.execute("SELECT COUNT(*) FROM vals").fetchone()[0]
     days = db.execute("SELECT COUNT(DISTINCT day) FROM vals").fetchone()[0]
     print(f"values db: {n} changes stored for {day}; {rows} rows over {days} days; exported {len(per)} players to {OUT}")
