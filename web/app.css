@@ -641,7 +641,7 @@ details.cp>summary::after{content:"▾";margin-left:5px}
 .cp-menu b{display:block;font-size:0.8125rem;margin-bottom:6px}
 .cp-menu label{display:flex;gap:8px;align-items:center;font-size:0.875rem;padding:3px 0;white-space:nowrap;cursor:pointer}
 .cp-menu input{accent-color:var(--accent)}
-.cp-menu .btn{margin-top:8px}
+.cp-btns{display:flex;gap:6px;margin-top:8px}
 .cp-off{display:none!important}
 h2.sh{margin:0}
 
