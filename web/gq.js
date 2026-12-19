@@ -12,7 +12,7 @@ const load = () => loading ||= fetch('/data/glossary.json').then(r => r.json()).
   for (const t of x.terms) for (const l of t.labels) byLabel.set(l.toLowerCase(), t);
 }).catch(() => { loading = null; });
 const href = t => APP ? `#glossary-${t.id}` : `/glossary/#${t.id}`;
-const SECS = '.gl-group, .prose > .card[id]'; // sections the .gl-toc links point to (guide pages, privacy, terms)
+const SECS = '.gl-group, .prose > .card[id], .toc-sec'; // sections the .gl-toc links point to (guide pages, privacy, terms)
 // Glossary section links stay pinned under the site header (CSS reads --toph), and the current section is highlighted.
 const topH = () => document.documentElement.style.setProperty('--toph', (document.querySelector('.top')?.offsetHeight || 64) + 'px');
 topH(); addEventListener('resize', topH);

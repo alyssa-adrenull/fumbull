@@ -313,14 +313,16 @@ def guide_pages():
 
 def credits_page():
     """/credits/: thanks to the data sources and tools Fumbull is built on."""
+    sid = lambda n: "".join(c if c.isalnum() else "-" for c in n.lower()).strip("-")
     cards = "".join(
-        f'<div class="card cr-card"><div class="head"><h2><a href="{u}">{e(n)}</a></h2></div><p>{e(d)}</p>'
+        f'<div class="card cr-card toc-sec" id="{sid(n)}"><div class="head"><h2><a href="{u}">{e(n)}</a></h2></div><p>{e(d)}</p>'
         f'<ul>{"".join(f"<li>{x}</li>" for x in xs)}</ul></div>' for n, u, d, xs in CREDITS)
+    toc = "".join(f'<a href="#{sid(n)}">{e(n)}</a>' for n, *_ in CREDITS) + '<a href="#built-with">Built with</a>'
     built = "".join(f"<div><span>{e(k)}</span><p>{v}</p></div>" for k, v in BUILT_WITH)
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
-<section class="sec"><div class="wrap stack">{cards}
-<div class="card"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, or DynastyProcess. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></section>"""
+<section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page">{toc}</nav><div class="stack">{cards}
+<div class="card toc-sec" id="built-with"><h2>Built with</h2><div class="cr-built">{built}</div></div>
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, or DynastyProcess. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))
