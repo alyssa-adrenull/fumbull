@@ -263,7 +263,7 @@ CREDITS = [
     ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
-    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, the fantasy playoff helper, the waiver wire assistant, the Year-End Playbook, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
+    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, the fantasy playoff helper, the waiver wire assistant, the Season Playbook, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
     ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts, and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
@@ -288,7 +288,9 @@ def guide_pages():
                                      ("how-it-works", "How the charts work", "Where every Fumbull chart and number comes from, and the formulas behind them.", guides.methods_body())]:
         d = WEB / slug_
         d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(page(f"{title} - Fumbull", desc, f"/{slug_}/", body))
+        # entry names can carry {season} (the Season Playbook), filled from the data so it rolls over each year
+        season = json.loads((WEB / "data" / "meta.json").read_text())["season"]
+        (d / "index.html").write_text(page(f"{title} - Fumbull", desc, f"/{slug_}/", body.replace("{season}", str(season))))
 
 
 def credits_page():
