@@ -94,7 +94,22 @@ const eff = v => Math.pow(Math.max(0, v) / 100, 1.5) * 100;
 const assetOf = k => F.mvAssets().find(a => a.k === k);
 const assetList = () => `<datalist id="dyn-al">${F.mvAssets().slice(0, 600).map(a => `<option value="${esc(a.name)}${a.pick ? '' : ` (${a.pos}${a.team ? ', ' + esc(a.team) : ''})`}">`).join('')}</datalist>`;
 const assetByLabel = v => F.mvAssets().find(a => (a.pick ? a.name : `${a.name} (${a.pos}${a.team ? ', ' + a.team : ''})`) === v);
+// Sleeper league (when linked): every asset key on a roster, players and the draft picks it owns
+function league() {
+  if (!F.SL) return null;
+  F.slEnsure();
+  const s = F.slState(); if (!s?.mine) return null;
+  return { ...s, keys: r => [...(r.players || []).map(id => s.M[id]?.id || 'sl:' + id), ...s.picks(r)] };
+}
+// the other team: the one picked in "Trade with", else the roster holding most of "You get", else the first
+function partner(lg) {
+  const chosen = lg.teams.find(r => String(r.roster_id) === String(S.with));
+  if (chosen) return chosen;
+  const best = lg.teams.map(r => { const ks = new Set(lg.keys(r)); return [r, S.b.filter(k => ks.has(k)).length]; }).sort((x, y) => y[1] - x[1])[0];
+  return best?.[1] ? best[0] : lg.teams[0];
+}
 function tradeTab() {
+  const lg = league(), other = lg ? partner(lg) : null;
   const side = k => { const rows = S[k].map(assetOf).filter(Boolean), raw = rows.reduce((a, r) => a + r.v, 0), adj = rows.reduce((a, r) => a + eff(r.v), 0);
     return { raw, adj, rows, html: `<div class="card"><h2>${k === 'a' ? 'You give' : 'You get'}</h2><label class="tfsearch"><span class="vh">Add a player or pick</span><input list="dyn-al" id="dyn-add-${k}" placeholder="Add a player or pick" autocomplete="off"></label>
       ${rows.length ? `<ul class="mt-list">${rows.map(r => `<li>${F.mvLink(r)} <span class="mute small">${r.pick ? 'Pick' : `${r.pos}${r.team ? ' · ' + esc(r.team) : ''}${r.age ? ' · age ' + r.age : ''}`}</span> <b class="fr">${F.mvTxt(r.v)}</b> <button class="link" data-dynrm="${k}|${esc(r.k)}" aria-label="Remove ${esc(r.name)}">✕</button></li>`).join('')}</ul>` : '<p class="mute">Nothing added yet.</p>'}
@@ -106,14 +121,18 @@ function tradeTab() {
   let fix = '';
   if (both && Math.abs(pct) >= 5) {
     const gap = Math.abs(d), used = new Set([...S.a, ...S.b]), short = d > 0 ? 'you add' : 'they add';
-    const fits = F.mvAssets().filter(a => !used.has(a.k) && a.v > 0 && eff(a.v) <= gap).sort((x, y) => y.v - x.v);
+    // with a Sleeper league, suggestions come only from the roster (players and picks) of the side that adds them
+    const pool = lg?.mine ? new Set(d > 0 ? lg.keys(lg.mine) : other ? lg.keys(other) : []) : null;
+    const fits = F.mvAssets().filter(a => !used.has(a.k) && a.v > 0 && eff(a.v) <= gap && (!pool || pool.has(a.k))).sort((x, y) => y.v - x.v);
     // players, and separately the picks (one per value, so 1.06 and "Round 1 Mid" at the same price don't both show)
     const seen = new Set(), picks = fits.filter(a => a.pick && !seen.has(a.v) && seen.add(a.v)).slice(0, 4);
     const chip = a => `<button class="chip" data-dynfix="${d > 0 ? 'a' : 'b'}|${esc(a.k)}">${esc(a.name)} <span class="mute">${a.pick ? 'Pick' : a.pos} · ${F.mvTxt(a.v)}</span></button>`;
-    fix = `<h3>To even it out, ${short} one of</h3><p class="small mute">Each is worth no more than the gap, so adding any one closes it without tipping the trade the other way. Closest first.</p><div class="chips">${fits.filter(a => !a.pick).slice(0, 6).map(chip).join('')}</div>${picks.length ? `<h3>Or a draft pick</h3><div class="chips">${picks.map(chip).join('')}</div>` : ''}`;
+    const who = pool ? (d > 0 ? ' from your roster' : other ? ` from ${esc(lg.name(other))}` : '') : '';
+    fix = !fits.length ? `<p class="small mute">Nothing on ${d > 0 ? 'your roster' : 'their roster'} is worth the gap or less without tipping the trade the other way.</p>` : `<h3>To even it out, ${short} one of these${who}</h3><p class="small mute">Each is worth no more than the gap, so adding any one closes it without tipping the trade the other way. Closest first.</p>${fits.some(a => !a.pick) ? `<div class="chips">${fits.filter(a => !a.pick).slice(0, 6).map(chip).join('')}</div>` : ''}${picks.length ? `<h3>${fits.some(a => !a.pick) ? 'Or a draft pick' : 'Draft picks'}</h3><div class="chips">${picks.map(chip).join('')}</div>` : ''}`;
   }
   const bar = both ? `<div class="dyn-bal" role="img" aria-label="You give ${F.mvTxt(A.adj)}, you get ${F.mvTxt(B.adj)}"><i class="a" data-s="flex:${A.adj}"></i><i class="b" data-s="flex:${B.adj}"></i></div><div class="dyn-bal-l small"><span>You give ${F.mvTxt(A.adj)}</span><span>You get ${F.mvTxt(B.adj)}</span></div>` : '';
-  return `${assetList()}<div class="grid2">${A.html}${B.html}</div><div class="card mt"><h2>Verdict</h2>${bar}<p class="dyn-verdict">${verdict}</p>${fix}<button class="btn" data-dynclear>Clear both sides</button>
+  const withSel = lg ? `<div class="controls"><label class="vc-add">Trade with <select id="dyn-with">${lg.teams.map(r => `<option value="${esc(r.roster_id)}"${r === other ? ' selected' : ''}>${esc(lg.name(r))}</option>`).join('')}</select></label></div>` : '';
+  return `${assetList()}${withSel}<div class="grid2">${A.html}${B.html}</div><div class="card mt"><h2>Verdict</h2>${bar}<p class="dyn-verdict">${verdict}</p>${fix}<button class="btn" data-dynclear>Clear both sides</button>
     <p class="note">${F.mvCredit()} Trade value counts each piece as its market value to the power 1.5, scaled so a 10,000 stays 10,000. That makes one star worth more than two good players with the same total. Dynasty Dealer's dynasty values are superflex-based.</p></div>`;
 }
 
@@ -156,7 +175,7 @@ function keepersTab() {
 function dynastyView() {
   const tabs = { league: 'My league', values: 'Trade value chart', young: 'Young players', trade: 'Trade calculator', incoming: 'Incoming rookies', rookies: 'This year’s rookies', devy: 'Devy watch', keepers: 'Keepers' };
   const body = { league: () => F.dynLeagueTab ? F.dynLeagueTab() : '', values: valuesTab, young: youngTab, trade: tradeTab, incoming: () => F.incomingTab ? F.incomingTab() : '', rookies: rookiesTab, devy: devyTab, keepers: keepersTab }[S.tab] || valuesTab;
-  return `<section class="hero ink"><div class="wrap">${F.modeBar('dynasty')}<h1>Dynasty and keeper tools</h1><p>A trade value chart from real dynasty trades${F.sf() ? ' (superflex)' : ''}, young risers and fallers, a trade calculator, rookie rankings, a devy watch list, and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p><p class="mt pl-links"><a class="btn" href="#movers"><span class="bi" aria-hidden="true">📈</span>Waiver value tracker</a> <a class="btn" href="#nfldraft"><span class="bi" aria-hidden="true">🏈</span>NFL Draft tracker</a> <a class="btn" href="#valueprod"><span class="bi" aria-hidden="true">⚖️</span>Value vs production</a> <a class="btn" href="#valcompare"><span class="bi" aria-hidden="true">📉</span>Compare value history</a> <a class="btn" href="#teamvalue"><span class="bi" aria-hidden="true">🏟️</span>Team value over time</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a>${F.modeBar('dynasty')}<h1>Dynasty and keeper tools</h1><p>A trade value chart from real dynasty trades${F.sf() ? ' (superflex)' : ''}, young risers and fallers, a trade calculator, rookie rankings, a devy watch list, and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p><p class="mt pl-links"><a class="btn" href="#movers"><span class="bi" aria-hidden="true">📈</span>Waiver value tracker</a> <a class="btn" href="#nfldraft"><span class="bi" aria-hidden="true">🏈</span>NFL Draft tracker</a> <a class="btn" href="#valueprod"><span class="bi" aria-hidden="true">⚖️</span>Value vs production</a> <a class="btn" href="#valcompare"><span class="bi" aria-hidden="true">📉</span>Compare value history</a> <a class="btn" href="#teamvalue"><span class="bi" aria-hidden="true">🏟️</span>Team value over time</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dyntab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body()}</div></section>`;
 }
 
@@ -177,8 +196,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const m = /^dyn-add-([ab])$/.exec(e.target.id || ''); if (!m) return;
   const a = assetByLabel(e.target.value); if (!a) return;
-  if (!S[m[1]].includes(a.k)) S[m[1]].push(a.k); save(); F.route(true);
+  if (!S[m[1]].includes(a.k)) S[m[1]].push(a.k);
+  // adding a player you get from a league mate makes them the trade partner
+  const lg = m[1] === 'b' && league(), r = lg && lg.teams.find(t => lg.keys(t).includes(a.k));
+  if (r && !a.pick) S.with = r.roster_id;
+  save(); F.route(true);
 });
+document.addEventListener('change', e => { if (e.target.id === 'dyn-with') { S.with = e.target.value; save(); F.route(true); } });
 
 F.pages.push({ id: 'dynasty', match: h => h === 'dynasty', nav: 'fantasy', need: () => { const w = [F.draftLoad(), BIO ? null : loadBio(), F.mvReady() ? null : F.mvLoad()].filter(Boolean); return w.length ? Promise.all(w) : null; }, view: dynastyView });
 F.search.push(q => /dynasty|keeper|devy|rookie|trade value/.test(q) ? [{ href: '#dynasty', l: 'Dynasty and keeper tools', s: 'Trade values, rookies, devy, keepers' }] : []);

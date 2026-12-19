@@ -452,7 +452,7 @@ function teamTrends(t) {
    roster file (players.json "sl"). */
 const SL_API = 'https://api.sleeper.app/v1';
 let SL = store.get('sleeper', null); // { user, uid, lid, lname, fmt }
-const SLD = { rosters: null, users: null, found: null, err: '', busy: false, map: null };
+const SLD = { rosters: null, users: null, league: null, tpicks: null, found: null, err: '', busy: false, map: null };
 const slMap = () => SLD.map ||= Object.fromEntries(D.players.filter(p => p.sl).map(p => [p.sl, p]));
 async function slGet(path) {
   const r = await fetch(SL_API + path);
@@ -477,8 +477,10 @@ const slLink = lid => slRun(async () => {
   await slLoad();
 });
 async function slLoad() {
-  const [rosters, users] = await Promise.all([slGet(`/league/${SL.lid}/rosters`), slGet(`/league/${SL.lid}/users`)]);
-  SLD.rosters = rosters || []; SLD.users = users || [];
+  // the league itself and its traded picks only feed draft-pick ownership, so a failure there doesn't stop the sync
+  const [rosters, users, league, tpicks] = await Promise.all([slGet(`/league/${SL.lid}/rosters`), slGet(`/league/${SL.lid}/users`),
+    slGet(`/league/${SL.lid}`).catch(() => null), slGet(`/league/${SL.lid}/traded_picks`).catch(() => null)]);
+  SLD.rosters = rosters || []; SLD.users = users || []; SLD.league = league; SLD.tpicks = tpicks;
 }
 const slUnlink = () => { SL = null; store.set('sleeper', null); SLD.rosters = SLD.users = SLD.found = null; };
 // League state, once loaded: my roster, everyone's rostered players, team names.
@@ -487,8 +489,23 @@ function slState() {
   const M = slMap(), mine = SLD.rosters.find(r => r.owner_id === SL.uid || (r.co_owners || []).includes(SL.uid));
   const name = r => { const u = SLD.users.find(x => x.user_id === r.owner_id); return u?.metadata?.team_name || u?.display_name || `Team ${r.roster_id}`; };
   const taken = new Set(SLD.rosters.flatMap(r => r.players || []));
-  return { mine, name, taken, M, teams: SLD.rosters.filter(r => r !== mine),
+  return { mine, name, taken, M, teams: SLD.rosters.filter(r => r !== mine), picks: slPicks,
     ids: r => (r?.players || []).map(id => M[id]?.id).filter(Boolean), unmatched: r => (r?.players || []).filter(id => !M[id]).length };
+}
+// The rookie draft picks a roster owns for the next three drafts, as Dynasty Dealer pick ids: its own picks unless
+// traded away, plus the ones it got in trades. Next year's picks are early, mid, or late by the original team's
+// place in the current standings (fewest wins picks first); later years count as mid. Rounds 1 to 4 only.
+function slPicks(r) {
+  if (!r || !SLD.rosters) return [];
+  const season = +(SLD.league?.season || D.meta.season), rounds = Math.min(4, SLD.league?.settings?.draft_rounds || 4);
+  const owner = new Map((SLD.tpicks || []).map(t => [`${t.season}-${t.round}-${t.roster_id}`, t.owner_id]));
+  const order = SLD.rosters.slice().sort((x, y) => (x.settings?.wins || 0) - (y.settings?.wins || 0) || (x.settings?.fpts || 0) - (y.settings?.fpts || 0)).map(x => x.roster_id);
+  const n = order.length || 12, tier = (y, orig) => { if (y !== season + 1) return 'mid'; const i = order.indexOf(orig); return i < n / 3 ? 'early' : i < n * 2 / 3 ? 'mid' : 'late'; };
+  const out = [];
+  for (let y = season + 1; y <= season + 3; y++) for (let rd = 1; rd <= rounds; rd++) for (const o of SLD.rosters) {
+    if ((owner.get(`${y}-${rd}-${o.roster_id}`) ?? o.roster_id) === r.roster_id) out.push(`pick_${y}_${rd}_${tier(y, o.roster_id)}`);
+  }
+  return out;
 }
 const slTaken = p => { const s = slState(); return !!(s && p.sl && s.taken.has(p.sl)); };
 const slMine = p => { const s = slState(); return !!(s?.mine && p.sl && (s.mine.players || []).includes(p.sl)); };
@@ -1697,7 +1714,7 @@ function trendsView() {
       <td data-tip="Touches per game: ${r.p.pos === 'QB' ? 'pass attempts plus carries' : r.p.pos === 'RB' ? 'carries plus targets' : 'targets'}. ${thenTh}: ${f1(r.tThen)}">${f1(r.tNow)} <span class="mute small">${r.tNow >= r.tThen ? '▲' : '▼'} ${f1(Math.abs(r.tNow - r.tThen))}</span></td>
       <td class="l" data-tip="${esc(r.arc.map(s => `${s.season}: ${f1(s.ppg)}`).join(' · '))}">${trSpark(r.arc)}</td></tr>`).join('')}</tbody></table></div>`
     : `<p class="mute">Nobody here yet with these filters.</p>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Trends</h1><p>Who's playing above or below their usual level? Each player's ${FMT[fmt]} points per game this season against ${vs === 'last' ? 'last season' : 'their career before this season'}, with how much work they're getting. Past seasons go back to ${TR.first}.</p>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>Trends</h1><p>Who's playing above or below their usual level? Each player's ${FMT[fmt]} points per game this season against ${vs === 'last' ? 'last season' : 'their career before this season'}, with how much work they're getting. Past seasons go back to ${TR.first}.</p>
     <div class="controls mt">${seg('trvs', [['career', 'vs career average'], ['last', 'vs last season']], vs, 'Compare with')}${seg('trpos', ['ALL', ...SKILL], pos, 'Position')}</div></div></section>
   <section class="sec"><div class="wrap stack">
     ${tfPicker()}
