@@ -12,6 +12,7 @@ FEATURES = [
     ("Games and scores", [
         ("Home", "/", "This week's slate, live scores with a game ticker, alerts for the players you follow, top performers, and the NFL Draft countdown."),
         ("Games", "/#games", "Every game by week, with scores, kick-off times, spreads, and Fumbull's pick. Opens on the current week."),
+        ("Live win probability", "/#games", "During a game, each team's win chance on the game page, swinging with every score and as the clock runs, with the biggest swing and every score's effect."),
         ("Game centre", "/#games", "Box score, win probability chart, game flow, drive chart, biggest plays, a play-by-play replay field you can step through, and the full play by play."),
         ("Matchup previews", "/#games", "For upcoming games: head-to-head history, both teams' form, key players, and the pick."),
         ("Weekly recaps", "/recap/", "A write-up of every week with the best performances and a share image."),
@@ -22,6 +23,7 @@ FEATURES = [
     ]),
     ("Players", [
         ("Player pages", "/#players", "Season stats, game log, every stat, splits, usage, and efficiency trends, percentiles, career arc, injury history, similar players, college stats, draft, and combine, market value, and value history."),
+        ("Player news", "/#news", "Injury report listings, depth chart moves, and roster moves for the players you follow, your Sleeper roster, or everyone, with what's new since your last visit. The latest five are on each player page."),
         ("Players list", "/#players", "Season fantasy rankings for every position, filterable by team, division, and position."),
         ("Compare players", "/#compare", "Two players side by side, with a share card."),
         ("Trends", "/#trends", "Who's up and down against their career average or last season."),
@@ -40,6 +42,7 @@ FEATURES = [
         ("Play-calling tendencies", "/#tendencies", "Pass rate by down, distance, and score, pass rate over expected, fourth-down decisions."),
         ("Defense deep dive", "/#defense", "Pass rush, coverage, where passes beat each defense, run defense, and situations."),
         ("Offseason needs", "/#needs", "Every team's position groups ranked 1 to 32, with ageing starters flagged."),
+        ("Offseason hub", "/#offseason", "Next season's free agents and where they sign, every team's cap room, and how long each contract runs, with a page for each team."),
         ("Strength of schedule", "/#sos", "Next season's opponents and how hard they are, overall and for each fantasy position."),
         ("Team value over time", "/#teamvalue", "Each team's total dynasty value since 2019, against the league average."),
     ]),
@@ -54,6 +57,7 @@ FEATURES = [
     ("Fantasy", [
         ("Fantasy hub", "/#fantasy", "Start or sit, waiver risers, injuries, matchups, the rest-of-season schedule, and a trade calculator, in PPR, half PPR, standard, or your own scoring."),
         ("Sleeper league sync", "/#fantasy", "Link your Sleeper league to see your roster, free agents, and lineup impact."),
+        ("League power rankings", "/#power", "Your Sleeper league ranked each week by all-play record, recent form, and wins, with luck and schedule strength shown and a rank-by-week chart."),
         ("Waiver wire assistant", "/#waiver", "Free agents in your Sleeper league ranked by how much they'd add to your starting lineup, with the player to drop, where your roster is thin, and a FAAB bid guide."),
         ("Fumbull {season} Season Playbook", "/#playbook", "Your own fantasy season from your Sleeper league: record and finish, MVP, highlight reel, the Fumbull of the year bench call, best pickups and trades, rivalries, and a share card."),
         ("Live league scoreboard", "/#scoreboard", "Your Sleeper matchup with live points during games."),
@@ -72,6 +76,7 @@ FEATURES = [
         ("Draft kit", "/#draft", "Next season's rankings with tiers, a cheat sheet, and a mock draft."),
         ("Incoming rookies and prospect pages", "/#dynasty", "A college big board, rookie mock draft, and a page for every prospect with NFL comparisons."),
         ("NFL Draft tracker", "/#nfldraft", "Every pick live during the draft."),
+        ("Draft pick trade value chart", "/#pickvalue", "What every pick in next year's NFL Draft is worth, from what each slot has given teams since 2000, with a draft day trade calculator you can share by link."),
         ("Draft pick hit rates", "/#drafthits", "How often each round finds a fantasy starter, by position."),
     ]),
     ("Picks", [
@@ -100,6 +105,7 @@ FEATURES = [
         ("Embeds", "/#embed", "Player, team, and live score cards to put on your own blog or site."),
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
+        ("Display settings", "/", "Larger text and a high-contrast theme, from the Aa button in the header (or Display settings in the phone menu)."),
         ("Search and keyboard shortcuts", "/", "Search players, teams, stats, and pages from the header (or press /). Press ? for all shortcuts."),
         ("Share cards", "/#compare", "Share images for players, comparisons, trivia, and weekly recaps, plus a preview image for every matchup, start or sit, and comparison page when you share its link."),
     ]),
@@ -115,7 +121,8 @@ METHODS = [
         ("Market values", "Trade calculators, dynasty tools, value charts", "Dynasty Dealer, fetched once a day. Values are Dynasty Dealer's own 0 to 10,000 numbers, from real fantasy trades.", "Fumbull saves each day's values in its own database, so history builds up over time."),
         ("Estimated value history", "Value history charts before December 18, 2026", "DynastyProcess weekly dynasty values since 2019 (GPL-3.0).",
          "Converted to Dynasty Dealer's scale by rank: on the first day both were available, both lists were sorted and each DynastyProcess value maps to the Dynasty Dealer value at the same rank (straight lines between). Each player's estimate is then eased over the final year so it meets their first Dynasty Dealer value without a jump."),
-        ("Sleeper leagues", "League sync, scoreboard", "Sleeper's public API, called by your browser.", "Fumbull only reads; it never changes anything in your league."),
+        ("Contracts and cap", "Offseason hub, team pages", "OverTheCap.com contract data, via nflverse, downloaded each morning.", "Free agents to be: players whose latest contract ends this season. A signing shows up once OverTheCap lists the new contract. Committed: the sum of each player's cap number for next season; cap room = the cap (estimated at 7% above this year's until the league sets it) minus that. Dead money, carryover, and the top-51 rule aren't counted."),
+        ("Sleeper leagues", "League sync, scoreboard, power rankings", "Sleeper's public API, called by your browser.", "Fumbull only reads; it never changes anything in your league."),
     ]),
     ("Fantasy points and projections", [
         ("Fantasy points", "Everywhere", "nflverse stats.",
@@ -127,6 +134,8 @@ METHODS = [
          "Players are ranked by projection within their position, for a 12-team, 1QB league. Start: top 12 QBs, 24 RBs, 30 WRs, or 10 TEs. Next tier: QBs 13 to 18 are superflex starts, RBs 25 to 36 and WRs 31 to 42 are flex plays, and TEs 11 to 14 are streaming options. Everyone else is a sit, as is any player ruled out or on bye."),
         ("Waiver risers", "Fantasy hub", "This season's games.",
          "Score = change in points (last 2 games vs before) + snap share change / 8 + target share change x 40 + last-2 average / 3. Only players outside the usual starters (or free agents in your linked league)."),
+        ("League power rankings", "#power", "Your Sleeper league's weekly scores (regular season).", "Power (0 to 100) = 50% all-play win rate (a team's score against every other team's that week) + 30% form (average points over the last three weeks, as a percentile in the league) + 20% actual win rate. Luck = actual wins minus all-play win rate x games. Schedule = average points opponents scored against the team minus the league's average score."),
+        ("Player news", "#news, player pages", "nflverse depth charts (twice a day), weekly injury reports, and weekly rosters.", "A depth chart move counts when a player's place at his position changes from one day to the next and one of the two places was 1st or 2nd; moves that flip straight back the next day are dropped. Injury listings are dated the Friday before the game, roster moves the Wednesday of the game week."),
         ("Waiver wire assistant", "#waiver", "Weekly projection; your Sleeper league's rosters and lineup slots.",
          "For each free agent, your best lineup is filled slot by slot (strictest slots first) for every week in the chosen range, with and without him. Lineup gain = the difference, after dropping the rostered player whose loss costs the lineup least (no drop if you have an open spot). Thin spots rank your lineup's points from each position against every team in the league. FAAB bid = your budget left x gain / (weeks x 25), up to half."),
         ("Fumbull {season} Season Playbook", "#playbook", "Your Sleeper league's matchups, transactions, and playoff bracket.",
@@ -161,6 +170,7 @@ METHODS = [
         ("Playoff odds", "#playoffs", "Standings and the pick model.", "5,000 simulated rest-of-seasons using the pick model's win chances, then seeding with simplified tiebreakers."),
         ("Clinch scenarios", "#clinch", "Standings and the schedule.", "12,000 simulated rest-of-seasons where every game is a coin flip (so unlikely paths get explored), seeded with the same simplified tiebreakers. A scenario is up to three of this week's results after which the team got in (or was out) in every simulated finish that had them, with at least 40 such finishes. Ties aren't modelled; the NFL's official scenarios win if they differ."),
         ("Win probability and game flow", "Game pages", "nflverse play by play.", "Win probability after every play, from nflverse's model. Game flow is the score margin over time."),
+        ("Live win probability", "Game pages during games", "Live score and clock from BALLDONTLIE; the pregame pick.", "The home team's final margin is taken as the current margin plus the pick's predicted margin times the share of the game left, give or take 13.5 points times the square root of that share (a normal distribution, like the picks). So a lead is worth more as time runs out. It doesn't know who has the ball or where, so it moves on scores and the clock, not every play. After the game, nflverse's play-by-play model replaces it."),
         ("Efficiency by week, pass or run", "Team pages", "nflverse play by play.", "Offense and defense EPA per play each week. Pass rate over expected = actual pass rate minus nflverse's expected pass rate for the situations faced."),
         ("Tendencies", "#tendencies", "nflverse play by play.", "Pass rate by down, distance, and score; neutral situations are 1st-3rd down, 20%-80% win probability, outside the last two minutes of a half. League average shown alongside."),
         ("Defense deep dive", "#defense", "nflverse play by play.", "Sack rate, QB hit rate, completion %, yards and EPA per attempt, CPOE allowed, explosive plays, targets by receiver position, and pass location, and run defense by direction."),
@@ -174,6 +184,8 @@ METHODS = [
          "A hit is a top-12 QB or TE, top-24 RB or top-36 WR season in PPR within a player's first four seasons. Hit rate = hits / picks, for draft classes that have played four seasons."),
         ("Rookie class comparisons", "#rookieclasses", "Rookie seasons since 1999.", "Combined PPR points of each class's top rookies (top 10 overall, or top 5 RBs or WRs, top 3 QBs or TEs) through the same week."),
         ("Rookie tracker", "#rookies", "Rookie seasons since 1999.", "Each rookie's running total compared with past rookies at the same position at the same week."),
+        ("Draft pick trade value chart", "#pickvalue", "nflverse draft picks with Pro Football Reference's Approximate Value (AV) for the drafting team, 2000 to 2021 drafts.",
+         "Average AV each pick gave its team, smoothed with a curve value = a x e^(-b x (pick - 1)^c) fitted by least squares. What pick 260 gives (about an undrafted player) is taken off and pick 1 is set to 1,000. Rookie contract cost isn't counted. Picks in the draft after next count as the middle of the next round down. Until the draft starts, the order comes from the standings (worst first) without traded or compensatory picks."),
     ]),
 ]
 
