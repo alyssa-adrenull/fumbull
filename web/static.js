@@ -24,5 +24,12 @@
   const sb = document.getElementById('sbtn'); // phones: the search box opens from the icon, like in the app
   sb?.addEventListener('click', () => { const open = document.body.classList.toggle('sopen'); sb.setAttribute('aria-expanded', open); if (open) document.getElementById('search')?.focus(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); // offline copy (web/sw.js)
-  const tb = document.createElement('script'); tb.src = '/tabbar.js'; document.body.append(tb); // phone bottom menu
+  for (const src of ['/tabbar.js', '/keys.js']) { const sc = document.createElement('script'); sc.src = src; document.body.append(sc); } // phone bottom menu, keyboard shortcuts
+  const bl = document.getElementById('built'); // footer data line, same wording as builtLine in app.js
+  if (bl) fetch('/data/meta.json').then(r => r.json()).then(m => {
+    const wk = m.nextWeek && m.nextWeek > m.lastWeek ? m.nextWeek : m.lastWeek;
+    const d = new Date(String(m.built).replace(' UTC', 'Z').replace(' ', 'T'));
+    const at = isNaN(d) ? m.built : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+    bl.textContent = `${m.season} season, week ${wk}. Data updated ${at}.`;
+  }).catch(() => {});
 })();

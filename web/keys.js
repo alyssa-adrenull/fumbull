@@ -26,7 +26,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '?') { e.preventDefault(); help(); return; }
   if (Date.now() - gAt < 1200) {
     const hit = KEYS.find(([k]) => k === e.key.toLowerCase()); gAt = 0;
-    if (hit) { e.preventDefault(); close(); location.hash = hit[1]; }
+    if (hit) { e.preventDefault(); close(); if (document.body.classList.contains('static')) location.href = '/' + hit[1]; else location.hash = hit[1]; }
     return;
   }
   if (e.key === 'g') gAt = Date.now();
