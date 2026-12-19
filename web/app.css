@@ -529,7 +529,7 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .gl-toc{position:sticky;top:var(--toph,64px);z-index:5;background:var(--bg);margin:0 -4px 12px;padding:10px 4px;border-bottom:1px solid var(--line);gap:6px}
 .gl-toc a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);white-space:nowrap;font-size:14px}
 .gl-toc a.on{background:var(--teal);border-color:var(--teal);color:#fff}
-.gl-group,.gl-term{scroll-margin-top:calc(var(--toph,64px) + 64px)}
+.gl-group,.gl-term{scroll-margin-top:calc(var(--toph,64px) - 52px)} /* html scroll-padding-top (120px) adds to this: lands just under the pinned links */
 @media(max-width:700px){.gl-toc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.gl-toc::-webkit-scrollbar{display:none}}
 /* live league scoreboard (web/sleeperlive.js) */
 .tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 17px var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
