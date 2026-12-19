@@ -156,7 +156,7 @@ function view() {
     <label>Weather <select data-fdwx>${WX.map(([v, l]) => `<option value="${v}"${v === f.wx ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
     <label>Games <select data-fdkind>${[['', 'All games'], ['REG', 'Regular season'], ['POST', 'Playoffs'], ['SB', 'Super Bowls']].map(([v, l]) => `<option value="${v}"${v === f.kind ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
     <label>Team <select data-fdteam><option value="">Any team</option>${TEAMS().slice().sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}"${t.id === f.team ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
-    <label class="fd-yrs">Seasons ${yearSel('from', f.from)} <span>to</span> ${yearSel('to', f.to, true)}</label>
+    <label class="fd-yrs"><span class="fd-yl">Seasons</span> ${yearSel('from', f.from)} <span>to</span> ${yearSel('to', f.to, true)}</label>
     <button class="btn sm" data-fdreset>Start over</button>
   </div>`;
   let body;
