@@ -18,6 +18,12 @@ import shutil
 from collections import defaultdict
 
 from build_pages import DATA, SITE, WEB, agg, e, load, page, show, slugify
+from ogcard import card
+
+
+def img(path, kicker, title, sub="", tiles=()):
+    """Draw the page's share card at <path>card.png; returns its site path, or None without Pillow."""
+    return path + "card.png" if card(WEB / (path.strip("/") + "/card.png"), kicker, title, sub, tiles) else None
 
 # The leaderboards worth a page of their own, in hub order. Rate stats need a minimum
 # denominator (40% of the leader's volume) so a one-catch player doesn't top yards per catch.
@@ -117,7 +123,9 @@ def build(players, teams, meta, stat_by_key, T):
                     + f'<section class="sec"><div class="wrap stack"><p class="lead">{plink(lead[2])} of the {tlink(lead[2]["team"])} leads the league in {e(lw)} with {e(show(s, lead[0]))}'
                     + (f', ahead of {plink(rows[1][2])} ({e(show(s, rows[1][0]))})' if len(rows) > 1 else "") + ".</p>"
                     + f'<div class="card">{table(head, tr)}</div></div></section>')
-            write(f"/stats/{slug}/", page(title, desc, f"/stats/{slug}/", body, [crumbs(("Stat leaders", "/stats/"), (label, f"/stats/{slug}/"))], section=""))
+            im = img(f"/stats/{slug}/", f"{season} · through week {last}", f"{label} leaders", "Top 50 on Fumbull",
+                     [(show(s, x), p["name"]) for x, _, p, _ in rows[:3]])
+            write(f"/stats/{slug}/", page(title, desc, f"/stats/{slug}/", body, [crumbs(("Stat leaders", "/stats/"), (label, f"/stats/{slug}/"))], image=im))
             urls.append((f"/stats/{slug}/", "daily"))
             items.append(f'<li><a href="/stats/{slug}/">{e(label)}</a> <span class="mute">{e(lead[2]["name"])}, {e(show(s, lead[0]))}</span></li>')
         if items:
@@ -127,7 +135,7 @@ def build(players, teams, meta, stat_by_key, T):
                           "/stats/", hero(f"NFL stat leaders, {season}", f"Who leads the league in each stat, {thru}. Pick a stat for its top 50.", ink=True,
                                           acts='<a class="btn" href="/#stats">All 150 stats with filters</a> <a class="btn ghost" href="/fantasy/rankings/">Fantasy rankings</a>')
                           + f'<section class="sec"><div class="wrap"><div class="grid-dir">{"".join(hub)}</div></div></section>',
-                          [crumbs(("Stat leaders", "/stats/"))]))
+                          [crumbs(("Stat leaders", "/stats/"))], image=img("/stats/", f"{season} · through week {last}", "NFL stat leaders", "Passing, rushing, receiving, defense, kicking, and fantasy")))
     urls.append(("/stats/", "daily"))
 
     # ---------- fantasy rankings ----------
@@ -154,7 +162,8 @@ def build(players, teams, meta, stat_by_key, T):
                     + f'<div class="card">{table(["#", "Player", "Pos", "Team", "G", "PPR", "PPR/G", "Half", "Std"], tr)}</div>'
                     + '<aside class="disclaimer" role="note"><b>Season totals, not projections.</b> Rankings are points scored so far this season.</aside></div></section>')
             cr = [("Fantasy rankings", "/fantasy/rankings/")] + ([(crumb_name, path)] if crumb_name else [])
-            write(path, page(title, desc, path, body, [crumbs(*cr)]))
+            im = img(path, f"{season} · through week {last}", h1.replace(f", {season}", ""), "Season PPR points", [(f"{a:.1f}", p["name"]) for a, _, _, p, _ in rows[:3]])
+            write(path, page(title, desc, path, body, [crumbs(*cr)], image=im))
             urls.append((path, "daily"))
 
         rank_page(fr, "/fantasy/rankings/", f"Fantasy football rankings, {season}",
@@ -186,7 +195,8 @@ def build(players, teams, meta, stat_by_key, T):
                               "/standings/", hero(f"NFL standings, {season}", f"All eight divisions, {thru}. Ties in the table are ordered by point differential, not the NFL's tiebreakers.", ink=True,
                                                   acts='<a class="btn" href="/#playoffs">Playoff odds and simulator</a> <a class="btn ghost" href="/#clinch">Clinch tracker</a>')
                               + f'<section class="sec"><div class="wrap"><div class="grid-dir">{"".join(cards)}</div></div></section>',
-                              [crumbs(("Standings", "/standings/"))]))
+                              [crumbs(("Standings", "/standings/"))], image=img("/standings/", f"{season} · through week {last}", "NFL standings", "All eight divisions",
+                                                                                [(rec(t), t["name"]) for t in sorted(teams, key=lambda t: (-win_pct(t), -(t["pf"] - t["pa"])))[:3]])))
     urls.append(("/standings/", "daily"))
 
     # ---------- scores by week ----------
@@ -217,7 +227,7 @@ def build(players, teams, meta, stat_by_key, T):
         for g in gs:
             score = f'{g["as"]}-{g["hs"]}' if g["done"] else "–"
             tops = " · ".join(f'{plink(top[(w, s)][1])} {top[(w, s)][0]:.1f}' for s in (g["away"], g["home"]) if (w, s) in top) if g["done"] else ""
-            tr.append(f'<tr><td class="l">{e(g["date"])}</td><td class="l">{tlink(g["away"])} at {tlink(g["home"])}</td><td><a href="/#g-{g["gid"].replace("_", "-")}">{score}</a></td><td class="l">{tops}</td></tr>')
+            tr.append(f'<tr><td class="l">{e(g["date"])}</td><td class="l"><a href="/matchup/{season}-week-{w}-{g["away"].lower()}-at-{g["home"].lower()}/">{e(tname(g["away"]))} at {e(tname(g["home"]))}</a></td><td><a href="/#g-{g["gid"].replace("_", "-")}">{score}</a></td><td class="l">{tops}</td></tr>')
         path = f"/scores/week-{w}/"
         nav = " ".join(x for x in (f'<a class="btn ghost" href="/scores/week-{w - 1}/">Week {w - 1}</a>' if w - 1 in by_wk and w - 1 in weeks else "",
                                    f'<a class="btn ghost" href="/scores/week-{w + 1}/">Week {w + 1}</a>' if w + 1 in weeks else "") if x)
@@ -228,14 +238,17 @@ def build(players, teams, meta, stat_by_key, T):
         body = (hero(f"Week {w} {'schedule' if upcoming else 'scores'}, {season}", f"{len(gs)} games. Click a score for the drive chart, win probability, and box score.", ("All weeks", "/scores/"),
                      acts=nav + (' <a class="btn" href="/picks/">This week\'s picks</a>' if upcoming else ""))
                 + f'<section class="sec"><div class="wrap stack"><div class="card">{table(["Date", "Matchup", "Score", "Top scorers"] if not upcoming else ["Date", "Matchup", "Score", ""], tr)}</div></div></section>')
-        write(path, page(title, desc, path, body, [crumbs(("Scores", "/scores/"), (f"Week {w}", path))]))
+        hi = max(done, key=lambda g: g["hs"] + g["as"]) if done else None
+        im = img(path, f"{season} · week {w}", f"NFL week {w} {'schedule' if upcoming else 'scores'}", f"{len(gs)} games",
+                 [] if upcoming else [(f"{hi['as']}-{hi['hs']}", f"{tname(hi['away']).split()[-1]} at {tname(hi['home']).split()[-1]}, most points")])
+        write(path, page(title, desc, path, body, [crumbs(("Scores", "/scores/"), (f"Week {w}", path))], image=im))
         urls.append((path, "daily" if w >= last else "monthly"))
         wk_items.append(f'<li><a href="{path}">Week {w}</a> <span class="mute">{"upcoming" if upcoming else f"{len(done)} games"}</span></li>')
     write("/scores/", page(f"NFL Scores {season}: Every Week | Fumbull", f"{season} NFL scores and results week by week, {thru}, with top fantasy performers and play-by-play for every game.",
                            "/scores/", hero(f"NFL scores, {season}", "Results for every week of the season. Live scores are on the Fumbull home page during games.", ink=True,
                                             acts='<a class="btn" href="/#games">Games and live scores</a>')
                            + f'<section class="sec"><div class="wrap"><div class="card"><ul class="plist">{"".join(reversed(wk_items))}</ul></div></div></section>',
-                           [crumbs(("Scores", "/scores/"))]))
+                           [crumbs(("Scores", "/scores/"))], image=img("/scores/", f"{season} season", "NFL scores, every week", "Results, top performers, and play-by-play")))
     urls.append(("/scores/", "daily"))
 
     # ---------- picks ----------
@@ -252,7 +265,7 @@ def build(players, teams, meta, stat_by_key, T):
             fav = g["pick"]
             margin = abs(g["pred"])
             wp = g["wp"] if fav == g["home"] else 1 - g["wp"]
-            tr.append(f'<tr><td class="l">{e(g["date"])}</td><td class="l">{tlink(g["away"])} at {tlink(g["home"])}</td><td class="l"><b>{e(tname(fav))}</b></td><td>{margin:.1f}</td><td>{wp * 100:.0f}%</td></tr>')
+            tr.append(f'<tr><td class="l">{e(g["date"])}</td><td class="l"><a href="/matchup/{season}-week-{g["wk"]}-{g["away"].lower()}-at-{g["home"].lower()}/">{e(tname(g["away"]))} at {e(tname(g["home"]))}</a></td><td class="l"><b>{e(tname(fav))}</b></td><td>{margin:.1f}</td><td>{wp * 100:.0f}%</td></tr>')
         wk_rows = []
         for w in sorted({g["wk"] for g in played}, reverse=True):
             gw = [g for g in played if g["wk"] == w]
@@ -267,7 +280,9 @@ def build(players, teams, meta, stat_by_key, T):
                 + '</div></section>')
         write("/picks/", page(f"NFL Week {nxt} Picks {season}: Every Game | Fumbull",
                               f"Fumbull's NFL week {nxt} picks for every game, with predicted margin and win chance. Season record {su}-{len(played) - su} straight up. Free, for fun.",
-                              "/picks/", body, [crumbs(("Picks", "/picks/"))]))
+                              "/picks/", body, [crumbs(("Picks", "/picks/"))],
+                              image=img("/picks/", f"{season} · week {nxt}", f"Fumbull's week {nxt} picks", "Every game, with predicted margin and win chance",
+                                        [(f"{su}-{len(played) - su}", "Straight up"), (f"{atsw}-{len(ats) - atsw}", "Against the spread")])))
         urls.append(("/picks/", "daily"))
 
     # ---------- past seasons ----------
@@ -322,7 +337,8 @@ def build(players, teams, meta, stat_by_key, T):
                     + f'<h2 class="sh">Stat leaders</h2><div class="grid-dir">{"".join(leaders)}</div>'
                     + (f'<div class="card"><h2>Playoffs</h2>{po}</div>' if s.get("playoffs") else "")
                     + f'<h2 class="sh">Final standings</h2><div class="grid-dir">{stand}</div></div></section>')
-            write(py, page(f"{y} NFL Season: Standings, Playoffs, Stat Leaders | Fumbull", desc, py, body, [crumbs(("Past seasons", "/history/"), (str(y), py))]))
+            im = img(py, "NFL history", f"The {y} NFL season", sb, [(f"{int(r[ci[k]]):,}", f"{r[1]}, {k.split('_')[0]} yds") for k, r in first.items()])
+            write(py, page(f"{y} NFL Season: Standings, Playoffs, and Stat Leaders | Fumbull", desc, py, body, [crumbs(("Past seasons", "/history/"), (str(y), py))], image=im))
             urls.append((py, "monthly"))
             years.append((y, sb))
         at = []
@@ -337,7 +353,7 @@ def build(players, teams, meta, stat_by_key, T):
                                                   acts='<a class="btn" href="/#history">Season explorer and careers</a>')
                                 + f'<section class="sec"><div class="wrap stack"><div class="card"><h2>Seasons</h2><ul class="plist">{ylist}</ul></div>'
                                 + f'<h2 class="sh">All-time leaders since {hs["first"]}</h2><div class="grid-dir">{"".join(at)}</div></div></section>',
-                                [crumbs(("Past seasons", "/history/"))]))
+                                [crumbs(("Past seasons", "/history/"))], image=img("/history/", f"{hs['first']} to {hs['last']}", "Every NFL season and all-time leaders", "Standings, playoffs, and stat leaders")))
         urls.append(("/history/", "monthly"))
     return urls
 

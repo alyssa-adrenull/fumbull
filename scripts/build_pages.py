@@ -30,6 +30,11 @@ WEB = ROOT / "web"
 DATA = WEB / "data"
 
 e = html.escape
+try:
+    import PIL  # noqa: F401  share cards (scripts/ogcard.py) need Pillow
+    PIL_OK = True
+except ImportError:
+    PIL_OK = False
 
 
 def load(name):
@@ -131,8 +136,10 @@ def header_html(section=""):
 </header>"""
 
 
-def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
+def page(title, desc, path, body, jsonld=None, og_type="website", section="", image=None):
+    """image: site path of this page's 1200x630 share card (scripts/ogcard.py); default /og.png."""
     url = SITE + path
+    img = SITE + (image or "/og.png")
     ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>\n" for x in (jsonld or []))
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -153,8 +160,12 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section=""):
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/og.png">
+<meta property="og:image" content="{img}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(title)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{img}">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
@@ -407,7 +418,7 @@ def main():
                   {"@type": "ListItem", "position": 2, "name": p["name"], "item": f"{SITE}/player/{p['slug']}/"}]}]
         d = out_p / p["slug"]
         d.mkdir()
-        (d / "index.html").write_text(page(title, desc, f"/player/{p['slug']}/", body, ld, "profile", section="players"))
+        (d / "index.html").write_text(page(title, desc, f"/player/{p['slug']}/", body, ld, "profile", section="players", image=f"/team/{p['team'].lower()}/card.png" if team and PIL_OK else None))
         urls.append((f"/player/{p['slug']}/", "weekly"))
         roster[p["team"]].append(p)
 
@@ -457,7 +468,10 @@ def main():
                "memberOf": {"@type": "SportsOrganization", "name": "NFL"}, "url": f"{SITE}/team/{tid}/"}]
         d = out_t / tid
         d.mkdir()
-        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld, section="teams"))
+        from ogcard import card
+        has = card(d / "card.png", f"{season} season · through week {last}", t["name"], f"{t['conf']} {t['div']}",
+                   [(rec, "Record"), (f"{t['pf'] / max(1, t['gp']):.1f}", "Points per game"), (f"{t['pa'] / max(1, t['gp']):.1f}", "Allowed per game")])
+        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld, section="teams", image=f"/team/{tid}/card.png" if has else None))
         urls.append((f"/team/{tid}/", "daily"))
 
     # ---------- directories ----------
@@ -502,6 +516,8 @@ def main():
     # ---------- leaderboards, rankings, standings, scores, picks, past seasons ----------
     from build_seo import build as build_seo
     urls += build_seo(players, teams, meta, stat_by_key, T)
+    from build_matchups import build as build_matchups
+    urls += build_matchups(players, teams, meta, T)[0]
     import build_shell
     build_shell.main()  # the home page's pre-drawn banner, with today's numbers
 

@@ -146,7 +146,7 @@ button,select,input{font:inherit;color:inherit}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bar2);color:var(--ink);white-space:nowrap;vertical-align:1px;margin-left:4px}
 .pill.out{background:var(--bad);color:light-dark(#fff,#16181D)}
 .pill.q{background:var(--amber-fill);color:#fff}
-.good{color:var(--good)}.bad{color:var(--bad)}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
 @media(max-width:600px){.card{padding:16px}.sec{padding:20px 0}.sec+.sec{padding-top:0}:root{--gap:16px}}
 
 /* empty and loading states */
