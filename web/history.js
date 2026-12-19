@@ -79,7 +79,7 @@ function seasonView(y) {
     <a class="crumb" href="#history">← All seasons</a>
     <h1>${y} NFL season</h1>
     <p>${meta.champ ? `🏆 The ${esc(meta.champName)} won the Super Bowl, beating the ${esc(meta.runnerName)} ${Math.max(...meta.sb)}-${Math.min(...meta.sb)}.` : 'Season in progress.'}</p>
-    <div class="acts" data-s="margin-top:14px">${prev ? `<a class="btn sm" href="#s-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#s-${next}">${next}</a>` : ''}</div>
+    <div class="acts" data-s="margin-top:14px">${prev ? `<a class="btn sm" href="#s-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#s-${next}">${next}</a>` : ''}<a class="btn sm" href="#yir-${y}">${y} year in review</a></div>
     <div class="figs">${Object.entries(LEADS).slice(0, 4).map(([k, l]) => { const x = meta.leaders[k]; return x ? `<div class="fig"><b>${show([0, 0, k === 'def_sacks' ? 1 : 0], x[3])}</b><span>${esc(l)}</span><small><a href="#c-${esc(x[0])}">${esc(x[1])}</a>, ${esc(x[2])}</small></div>` : ''; }).join('')}</div>
   </div></section>
   <section class="sec"><div class="wrap stack">
@@ -168,6 +168,7 @@ function careerView(id) {
   const cat = cats.find(c => c[0] === hui.ccat) || cats.find(c => c[0] === pref) || cats[0] || CATS[0];
   const years = seasons.map(s => s.season), first = Math.min(...years, ...post.map(s => s.season)), last = Math.max(...years, ...post.map(s => s.season));
   const teams = [...new Set(seasons.map(s => s.team))];
+  const yirY = Math.max(0, ...years.filter(y => y < (F.D?.meta.season || 9999))); // newest finished season, for Year in review
   const ht = C?.ht || sx?.ht, wt = C?.wt || sx?.wt;
   const facts = [esc(pos), `${first === last ? first : `${first} to ${last}`}`, teams.map(tl).join(', '),
     C?.born && `Born ${esc(C.born)}`, ht && `${Math.floor(ht / 12)}′${ht % 12}″${wt ? `, ${esc(wt)} lb` : ''}`, (C?.college || sx?.college) && esc(C?.college || sx.college), C?.draft && esc(C.draft)].filter(Boolean);
@@ -196,7 +197,7 @@ function careerView(id) {
     <a class="crumb" href="${isNow ? `#p-${esc(id)}` : '#history'}">← ${isNow ? `${esc(name)} this season` : 'History'}</a>
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials)}</div>
       <div class="who-t"><h1>${esc(name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div></div>
-      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}</div></div>
+      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}${yirY ? `<a class="btn" href="#yir-${yirY}-p-${esc(id)}"><span class="bi" aria-hidden="true">🗓️</span>${yirY} year in review</a>` : ''}</div></div>
     ${figs}
   </div></section>
   <section class="sec"><div class="wrap stack">
