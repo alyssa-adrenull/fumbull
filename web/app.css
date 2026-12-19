@@ -312,9 +312,16 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot a,.foot button.link{color:var(--onink)}
 .foot .mark{margin-bottom:12px;color:var(--cream)}
 .foot .mark .name{font-size:22px}
-.foot-grid{display:grid;grid-template-columns:1.1fr 1.6fr 1.1fr;gap:28px;align-items:start}
+.foot-top{display:grid;grid-template-columns:minmax(180px,1fr) 3.4fr;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.14)}
+.foot-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.foot-h{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cream);margin:0 0 10px}
+.foot-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.foot-nav a,.foot-nav button.link{text-decoration:none;font-size:14px}
+.foot-nav a:hover,.foot-nav button.link:hover,.foot-nav a:focus-visible{text-decoration:underline}
+.foot-base{display:grid;grid-template-columns:2.4fr 1fr;gap:32px;align-items:start;padding-top:20px}
+.foot-base p{margin:0 0 8px}
 .foot-support .support-badge{margin-bottom:8px;color:#fff}
-@media(max-width:800px){.foot-grid{grid-template-columns:1fr;gap:14px}}
+@media(max-width:900px){.foot-top{grid-template-columns:1fr;gap:22px}.foot-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.foot-base{grid-template-columns:1fr;gap:14px}}
 
 /* history (web/history.js) */
 .hs{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;background:var(--card)}
