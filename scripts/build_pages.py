@@ -182,7 +182,7 @@ def page(title, desc, path, body, jsonld=None, og_type="website", section="", im
     <div><a class="mark" href="/"><img class="logo" src="/logo.webp" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics, and fantasy tools.</p></div>
     <div><p>Data: <a href="https://github.com/nflverse/nflverse-data">nflverse</a> open NFL data. Not affiliated with the NFL or any team. Picks and projections are for fun, not betting advice. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</p></div>
-    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/stats/">Stat leaders</a> · <a href="/fantasy/rankings/">Fantasy rankings</a> · <a href="/standings/">Standings</a> · <a href="/scores/">Scores</a> · <a href="/picks/">Picks</a> · <a href="/history/">Past seasons</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
+    <div><p><a href="/players/">All players</a> · <a href="/teams/">All teams</a> · <a href="/stats/">Stat leaders</a> · <a href="/fantasy/rankings/">Fantasy rankings</a> · <a href="/standings/">Standings</a> · <a href="/scores/">Scores</a> · <a href="/picks/">Picks</a> · <a href="/start-sit/">Start or sit</a> · <a href="/compare/">Player comparisons</a> · <a href="/history/">Past seasons</a> · <a href="/recap/">Weekly recaps</a> · <a href="/glossary/">Stat glossary</a> · <a href="/features/">All features</a> · <a href="/how-it-works/">How the charts work</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/credits/">Credits</a></p></div>
   </div>
 </footer>
 <script src="/static.js"></script>
@@ -256,14 +256,14 @@ CREDITS = [
      ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks, and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
       "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, and betting lines.",
-      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, and the game centre are all built from it."]),
-    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, home page, and alerts update during the game instead of the next morning.",
+      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
     ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
       "Live college scores are checked every two minutes during games, from Fumbull's server."]),
-    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
+    ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, the fantasy playoff helper, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
     ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts, and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
@@ -272,7 +272,9 @@ CREDITS = [
 ]
 BUILT_WITH = [
     ("Bull logo", "<a href=\"https://openclipart.org/\">Openclipart</a> art (public domain, CC0), reworked for Fumbull."),
-    ("Fonts", "<a href=\"https://fonts.google.com/specimen/Rubik\">Rubik</a> and <a href=\"https://fonts.google.com/specimen/Inter\">Inter</a>, both under the SIL Open Font License."),
+    ("Fonts", "<a href=\"https://fonts.google.com/specimen/Rubik\">Rubik</a> and <a href=\"https://fonts.google.com/specimen/Inter\">Inter</a>, both under the SIL Open Font License and served from Fumbull's own server."),
+    ("Share images", "Drawn with <a href=\"https://python-pillow.org/\">Pillow</a>."),
+    ("Phone alerts", "Sent with <a href=\"https://github.com/web-push-libs/pywebpush\">pywebpush</a>."),
     ("Hosting", "Runs on a <a href=\"https://www.digitalocean.com/\">DigitalOcean</a> droplet."),
     ("Web server", "<a href=\"https://caddyserver.com/\">Caddy</a>, which also handles HTTPS."),
     ("Code", "On <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
