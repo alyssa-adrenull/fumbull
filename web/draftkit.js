@@ -1,4 +1,5 @@
-/* Draft kit for 2027 fantasy drafts (#draft): rankings with tiers, a printable cheat sheet, and a mock draft helper.
+/* Draft kit for 2027 fantasy drafts (#draft): rankings with tiers, a printable cheat sheet, and a draft day helper
+   (mark picks as they happen in your real draft; the full mock draft against bots is mockdraft.js).
    Built in the browser from this season's points (players.json) and last season's (data/history/trends.json),
    with a simple age curve. Value over replacement (VOR) sets the overall order; tiers break where the
    projected points drop off. League size and scoring come from the page (scoring from the top bar).
@@ -113,9 +114,9 @@ function mockTab(B) {
 }
 
 function draftView() {
-  const B = board(), tabs = { rank: 'Rankings and tiers', sheet: 'Cheat sheet', mock: 'Mock draft' };
+  const B = board(), tabs = { rank: 'Rankings and tiers', sheet: 'Cheat sheet', mock: 'Draft day helper' };
   const body = S.tab === 'sheet' ? sheetTab(B) : S.tab === 'mock' ? mockTab(B) : rankTab(B);
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a>${F.modeBar('redraft')}<h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet, and a mock draft helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a>${F.modeBar('redraft')}<h1>${SEASON_NEXT()} draft kit</h1><p>Early rankings and tiers for ${SEASON_NEXT()} fantasy drafts, a printable cheat sheet, and a draft day helper, in ${F.FMT[F.fmt]} scoring. Built from this season and last, so rookies and offseason moves come later. Dynasty or keeper league? See the <a href="#dynasty">dynasty and keeper tools</a>.</p><p class="mt pl-links"><a class="btn on" href="#mockdraft"><span class="bi" aria-hidden="true">🤖</span>Mock draft against bots</a></p></div></section>
   <section class="sec"><div class="wrap"><div class="tabs" role="tablist">${Object.entries(tabs).map(([k, v]) => `<button role="tab" aria-selected="${S.tab === k}" data-dktab="${k}" class="${S.tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>${body}</div></section>`;
 }
 
@@ -155,5 +156,5 @@ document.addEventListener('change', e => {
 F.draftBoard = teams => { const keep = S.teams; S.teams = teams || keep; const b = board(); S.teams = keep; return b; };
 F.draftLoad = () => TR ? null : trLoad();
 F.pages.push({ id: 'draft', match: h => h === 'draft', nav: 'fantasy', need: () => TR ? null : trLoad(), view: draftView });
-F.search.push(q => /draft|cheat|mock|tier|rank/.test(q) ? [{ href: '#draft', l: `${SEASON_NEXT()} draft kit`, s: 'Rankings, tiers, cheat sheet, mock draft' }] : []);
+F.search.push(q => /draft|cheat|mock|tier|rank/.test(q) ? [{ href: '#draft', l: `${SEASON_NEXT()} draft kit`, s: 'Rankings, tiers, cheat sheet, draft day helper' }] : []);
 }

@@ -679,3 +679,5 @@ h2.sh{margin:0}
 :root[data-contrast=high] .sec a:not(.btn),:root[data-contrast=high] .note a,:root[data-contrast=high] footer p a{text-decoration:underline;text-underline-offset:2px}
 :root[data-contrast=high] .card,:root[data-contrast=high] .btn{border-width:2px}
 :root[data-contrast=high] :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* stat of the day (sotd.js) */
+.sotd-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;text-decoration:none;color:var(--ink);margin:4px 0 2px}.sotd-big{font:800 3rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}.sotd-unit{font-weight:700;font-size:1rem}.sotd-t{margin:6px 0 2px}.sotd .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
