@@ -101,7 +101,7 @@ FEATURES = [
         ("Phone alerts", "/", "Optional push alerts for injury news and big games for the players you follow."),
         ("Weekly digest", "/#digest", "How your followed players and your team did each week, with an optional weekly phone alert."),
         ("Install as an app", "/#install", "Add Fumbull to your home screen. It opens full screen and keeps working offline with the stats you've seen."),
-        ("Column picker", "/#stats", "Hide and show columns in any big table with the Columns menu; your choice is remembered."),
+        ("Column picker", "/#stats", "Hide and show columns in any big table with the Columns menu, or clear them all and pick just the ones you want; your choice is remembered."),
         ("Embeds", "/#embed", "Player, team, and live score cards to put on your own blog or site."),
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
