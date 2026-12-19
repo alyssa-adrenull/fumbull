@@ -5,7 +5,10 @@
 const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec details.card > summary > h2';
 let targets = [], obs;
-const label = h => [...h.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('button, .gq, [aria-hidden="true"]'))).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
+// a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
+const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
+  : n.matches('select') ? ' ' + (n.selectedOptions[0]?.textContent || '') : [...n.childNodes].map(words).join('');
+const label = h => words(h).replace(/\s+/g, ' ').trim();
 // Wide screens: a list on the right, beside the page (body.jn-rail makes room for it). Narrower: a bar under the hero.
 const WIDE = matchMedia('(min-width: 1100px)');
 const rail = () => WIDE.matches && !!view.querySelector('.jn-sec');
