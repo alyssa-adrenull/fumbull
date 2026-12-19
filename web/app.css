@@ -548,6 +548,17 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sidesel{display:flex;flex-direction:column;gap:4px;font-size:0.8125rem;font-weight:700;color:var(--mute)}
 .sidesel select{min-height:44px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:600 1rem Inter,sans-serif}
 .sidef [hidden]{display:none!important}
+/* labelled controls in the panel: name above, control full width (like the dropdowns made by sidepanel.js) */
+.sidef .controls>label:not(.small):not(.tfsearch):not(.sidesel){flex-direction:column;align-items:stretch;gap:4px;font-size:0.8125rem;font-weight:700;color:var(--mute)}
+.sidef .controls>label:not(.small) select,.sidef .controls>label:not(.small) input{color:var(--ink);font-weight:600;min-width:0}
+.sidef .fd-rules{display:flex;flex-direction:column;gap:8px}
+.sidef .fd-rule{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center}
+.sidef .fd-rule>label:first-child{grid-column:1/-1}
+.sidef .fd-rule>label{display:flex;align-items:center;gap:8px;min-width:0}
+.sidef .fd-rule input{flex:1 1 auto;width:auto;min-width:0}
+.sidef .fd-rule .link{font-size:1.25rem;line-height:1;padding:4px 6px}
+.sidef .fd-yrs{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
+.sidef .fd-yrs>select{width:100%}.sidef .fd-yrs>.fd-yl{grid-column:1/-1}.sidef .fd-yrs>span{color:var(--mute);font-weight:600}
 .wrap:has(.sidelay){max-width:calc(1240px + 266px)} /* the side panel adds its own width, so the table keeps its full size */
 .sv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .sidef .sv{position:relative}
@@ -641,7 +652,8 @@ details.cp>summary::after{content:"▾";margin-left:5px}
 .cp-menu b{display:block;font-size:0.8125rem;margin-bottom:6px}
 .cp-menu label{display:flex;gap:8px;align-items:center;font-size:0.875rem;padding:3px 0;white-space:nowrap;cursor:pointer}
 .cp-menu input{accent-color:var(--accent)}
-.cp-btns{display:flex;gap:6px;margin-top:8px}
+.cp-menu{padding-top:0}.cp-top{position:sticky;top:0;z-index:1;background:var(--card);padding:10px 0 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.cp-btns{display:flex;gap:6px}
 .cp-off{display:none!important}
 h2.sh{margin:0}
 

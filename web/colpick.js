@@ -22,7 +22,7 @@ function setup(t) {
   const id = 'cp' + (++n);
   const d = document.createElement('details');
   d.className = 'cp';
-  d.innerHTML = `<summary aria-label="Choose columns">Columns</summary><div class="cp-menu" id="${id}"><b>Show columns</b>${labels.map((l, i) => can[i] ? `<label><input type="checkbox" data-cpi="${i}"> ${esc(l)}</label>` : '').join('')}<div class="cp-btns"><button type="button" class="btn sm" data-cp-all>Show all</button><button type="button" class="btn sm" data-cp-none>Clear all</button></div></div>`;
+  d.innerHTML = `<summary aria-label="Choose columns">Columns</summary><div class="cp-menu" id="${id}"><div class="cp-top"><b>Show columns</b><div class="cp-btns"><button type="button" class="btn sm" data-cp-all>Show all</button><button type="button" class="btn sm" data-cp-none>Clear all</button></div></div>${labels.map((l, i) => can[i] ? `<label><input type="checkbox" data-cpi="${i}"> ${esc(l)}</label>` : '').join('')}</div>`;
   card.classList.add('cp-host'); card.prepend(d);
   const apply = () => {
     const off = new Set(all()[key] || []);
