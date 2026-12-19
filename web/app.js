@@ -1435,7 +1435,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, liveTxt, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
-  getJSON, n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
+  n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),
   slReload: () => { if (SL && !SLD.busy) slRun(slLoad); }, get SLD() { return SLD; },
@@ -2108,5 +2108,8 @@ $('#view').addEventListener('click', e => {
   else return;
   route(true);
 });
-load().then(() => { route(false); updBadge(); }).catch(loadFail);
+// First draw waits for every add-on script too: the preloaded data can arrive while the browser is still fetching
+// later <script> tags, and an add-on page drawn before its script registers showed "Page not found".
+const domReady = document.readyState === 'loading' ? new Promise(r => addEventListener('DOMContentLoaded', r, { once: true })) : null;
+Promise.all([load(), domReady]).then(() => { route(false); updBadge(); }).catch(loadFail);
 }

@@ -5,7 +5,7 @@
 const F = window.Fumbull;
 const { esc, f1 } = F;
 const once = {};
-const get = F.histGet = n => once[n] ||= F.getJSON('history/' + n).catch(e => { delete once[n]; throw e; });
+const get = F.histGet = n => once[n] ||= F.getJSON('history/' + n).then(d => d ?? Promise.reject(new Error(n + ' missing'))).catch(e => { delete once[n]; throw e; });
 const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {} };
 const tl = id => `<a href="#t-${esc(F.FR[id] || id)}">${esc(id)}</a>`;
 const { shardOf } = F;

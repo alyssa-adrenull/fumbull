@@ -13,7 +13,6 @@ Writes web/data/finder/<season>.json and web/data/finder/index.json (seasons, co
 Kept: games with an offensive or kicking stat, and defenders with a sack, interception, forced fumble, or 8+ solo tackles.
 """
 import csv
-import gzip
 import json
 import os
 import sys

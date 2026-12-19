@@ -41,7 +41,7 @@ function view() {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>Player news</h1><p>Injury reports, depth chart moves, and roster moves for ${who === 'follow' ? 'the players you follow' : who === 'sleeper' ? 'your Sleeper roster' : 'every fantasy-relevant player'}, newest first.${nNew ? ` <b>${nNew} new</b> since your last visit.` : ''}</p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">${F.seg('nwwho', whoOpts, who, 'Whose news')}${F.seg('nwkind', [['all', 'Everything'], ['inj', 'Injuries'], ['depth', 'Depth charts'], ['move', 'Roster moves']], S.kind, 'Kind')}${F.seg('nwpos', ['ALL', 'QB', 'RB', 'WR', 'TE', 'K'], S.pos, 'Position')}${!ids && F.tfPicker ? F.tfPicker() : ''}</div>
-    ${days.length ? `<div class="stack">${days.map(d => `<div class="card"><h2>${esc(dayTxt(d.d))}</h2><ul class="nw">${d.ev.map(e => item(e, { fresh: S.seenNow && e[0] > S.seenNow })).join('')}</ul></div>`).join('')}</div>` : emptyMsg}
+    ${days.length ? `<div class="stack">${days.map(d => `<div class="card"><h2>${esc(dayTxt(d.d))}</h2><ul class="nwl">${d.ev.map(e => item(e, { fresh: S.seenNow && e[0] > S.seenNow })).join('')}</ul></div>`).join('')}</div>` : emptyMsg}
     <p class="note">From nflverse's depth charts (checked twice a day), weekly injury reports, and weekly rosters, refreshed every morning. Depth chart moves only count when a player becomes or stops being a starter or backup (1st or 2nd at his position), and a move that flips straight back the next day is left out. Injury listings are dated the Friday before the game and roster moves the Wednesday of that week, since the source doesn't date them. Not official NFL news.</p>
   </div></section>`;
 }
@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
   if (!N) { load(); return ''; }
   const ev = N.ev.filter(e => e[1] === p.id).slice(0, 5);
   if (!ev.length) return '';
-  return `<div class="card"><div class="head"><h2>Latest news</h2><a class="more" href="#news">All player news</a></div><ul class="nw">${ev.map(e => item(e, { name: false }).replace('<div>', `<div><small class="mute">${esc(new Date(e[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</small> `)).join('')}</ul></div>`;
+  return `<div class="card"><div class="head"><h2>Latest news</h2><a class="more" href="#news">All player news</a></div><ul class="nwl">${ev.map(e => item(e, { name: false }).replace('<div>', `<div><small class="mute">${esc(new Date(e[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</small> `)).join('')}</ul></div>`;
 });
 // home alerts card: a pointer to this week's news for followed players
 (F.slots.alerts ||= []).push(() => {

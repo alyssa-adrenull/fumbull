@@ -13,7 +13,6 @@ build(...) returns (path, changefreq) pairs for the sitemap.
 """
 import json
 import shutil
-from collections import defaultdict
 from datetime import date
 from itertools import combinations
 
@@ -194,7 +193,6 @@ def build(players, teams, meta, T):
         if g["done"]:
             won = g["home"] if g["hs"] > g["as"] else g["away"] if g["as"] > g["hs"] else None
             score = f"{nick(g['away'])} {g['as']}, {nick(g['home'])} {g['hs']}"
-            head = f"{e(A['name'])} {g['as']}, {e(Hm['name'])} {g['hs']}"
             lead = (f"The {e(tname(won))} beat the {e(tname(g['home'] if won == g['away'] else g['away']))} {max(g['hs'], g['as'])}-{min(g['hs'], g['as'])}"
                     if won else f"The {e(A['name'])} and {e(Hm['name'])} tied {g['hs']}-{g['as']}") + f" in week {wk} of the {season} season"
             lead += f", at {e(stadium)}." if stadium else "."
@@ -265,7 +263,9 @@ def build(players, teams, meta, T):
         img = path + "card.png"
         has = card(WEB / img.strip("/"), f"Week {wk} · {nice(g['date'])}", title_teams if not g["done"] else f"{nick(g['away'])} {g['as']}, {nick(g['home'])} {g['hs']}", sub, tiles)
         g["img"] = img if has else None
-        body = (hero(h1, lead, (f"Week {wk} scores", f"/scores/week-{wk}/"), ink=True, acts=cta)
+        # upcoming weeks have no scores page yet (build_seo makes one through next week), so those link to /scores/
+        wk_path = f"/scores/week-{wk}/" if (WEB / f"scores/week-{wk}/index.html").exists() else "/scores/"
+        body = (hero(h1, lead, (f"Week {wk} scores", wk_path), ink=True, acts=cta)
                 + f'<section class="sec"><div class="wrap stack">{"".join(parts)}'
                 + '<aside class="disclaimer" role="note"><b>Just for fun, not betting advice.</b> Fumbull\'s picks come from a simple public rating model. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</aside>'
                 + '</div></section>')
@@ -277,7 +277,7 @@ def build(players, teams, meta, T):
               "organizer": {"@type": "SportsOrganization", "name": "National Football League", "url": "https://www.nfl.com/"},
               **({"location": {"@type": "Place", "name": stadium}} if stadium else {}),
               **({"image": SITE + g["img"]} if g["img"] else {})}
-        write(path, page(ttl, desc, path, body, [ev, crumbs(("Scores", "/scores/"), (f"Week {wk}", f"/scores/week-{wk}/"), (title_teams, path))], image=g["img"]))
+        write(path, page(ttl, desc, path, body, [ev, crumbs(("Scores", "/scores/"), (f"Week {wk}", wk_path), (title_teams, path))], image=g["img"]))
         urls.append((path, "daily" if wk in (last, nxt) else "monthly" if g["done"] else "weekly"))
 
     # ---------- start/sit ----------
@@ -328,8 +328,8 @@ def build(players, teams, meta, T):
             # close calls: the players ranked just above and below
             rs = ranked[pos]
             near = [x for x in rs[max(0, p["rk"] - 3):p["rk"] + 2] if x is not p]
-            nrow = [f'<tr><td class="l">{x["rk"]}</td><td class="l">{sslink(x)}</td><td class="l">{"vs" if x["pj"]["g"]["home"] else "@"} {e(x["pj"]["g"]["opp"])}</td><td>{x["pj"]["pts"]:.1f}</td>'
-                    f'{"<td class=l><a href=/compare/" + cmp_slug(p, x) + "/>Compare</a></td>" if False else ""}</tr>' for x in near]
+            nrow = [f'<tr><td class="l">{x["rk"]}</td><td class="l">{sslink(x)}</td><td class="l">{"vs" if x["pj"]["g"]["home"] else "@"} {e(x["pj"]["g"]["opp"])}</td><td>{x["pj"]["pts"]:.1f}</td></tr>'
+                    for x in near]
             path = f"/start-sit/{p['slug']}/"
             title = f"Should I Start {p['name']} in Week {nxt}? {pos} Start/Sit {season} | Fumbull"
             desc = (f"{v.split(':')[0]}: Fumbull projects {p['name']} ({pos}, {p['team']}) for {pj['pts']:.1f} PPR points vs {opp['name']} in week {nxt}, "

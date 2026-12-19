@@ -5,7 +5,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 const S = { idx: null, data: {}, busy: {}, sort: null, dir: -1 };
-const getj = n => fetch('data/finder/' + n).then(r => r.ok ? r.json() : null).catch(() => null);
+const getj = n => F.getJSON('finder/' + n);
 const STATS = [
   ['pyd', 'Passing yards'], ['ptd', 'Passing TDs'], ['cmp', 'Completions'], ['att', 'Pass attempts'], ['int', 'Interceptions thrown'],
   ['ryd', 'Rushing yards'], ['rtd', 'Rushing TDs'], ['car', 'Carries'],
