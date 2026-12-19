@@ -3,7 +3,7 @@
    Superflex deepens the QB replacement level, so QBs gain value in the draft kit, dynasty values, and trade charts.
    A Sleeper league with a SUPER_FLEX spot switches it on the first time it loads. */
 {
-const F = window.Fumbull, { esc } = F;
+const F = window.Fumbull;
 F.sf = () => F.store.get('sf', false) === true;
 F.setSf = on => { F.store.set('sf', !!on); F.route(true); };
 F.modeBar = cur => `<div class="fmode"><div class="seg fmode-seg" role="group" aria-label="League type">${[['redraft', 'Redraft', '#fantasy'], ['dynasty', 'Dynasty', '#dynasty']].map(([k, l, h]) => `<a href="${h}" class="${k === cur ? 'on' : ''}"${k === cur ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>

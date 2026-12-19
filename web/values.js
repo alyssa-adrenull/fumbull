@@ -9,7 +9,6 @@ let V = null, Hh = null, busy = null;
 F.mvLoad = () => busy ||= Promise.all(['values.json', 'values-hist.json'].map(n => F.getJSON(n)))
   .then(([v, h]) => { V = v || { dyn: {}, red: {}, picks: [], who: {} }; Hh = h || { days: [], v: {} }; });
 F.mvReady = () => !!V;
-const pos = k => F.D.P[k]?.pos || V?.who[k]?.[1];
 // dynasty market value 0-100 for our id or "sl:<id>"; picks by their id
 F.mvDyn = k => {
   if (!V) return null;
@@ -75,7 +74,7 @@ function histChart(p, vh) {
   const d = F.mvDyn(p.id), r = F.mvRed(p.id), c = F.mvChange(p.id, Math.min(7, Math.max(1, F.mvDays() - 1)));
   if (d == null && r == null) return '';
   const vh = VH[p.id];
-  if (vh === undefined) { VH[p.id] = null; fetch(`data/vh/${p.id.replace(':', '-')}.json`).then(r => r.ok ? r.json() : false).catch(() => false).then(j => { VH[p.id] = j; if (j && location.hash.startsWith('#p-')) F.route(true); }); }
+  if (vh === undefined) { VH[p.id] = null; F.getJSON(`vh/${p.id.replace(':', '-')}.json`).then(j => { j = j || false; VH[p.id] = j; if (j && location.hash.startsWith('#p-')) F.route(true); }); }
   return `<div class="card"><h2>Trade market value</h2><div class="kv"><div><span>Redraft</span><b>${F.mvTxt(r)}</b><small>${F.FMT[F.fmt] || ''}${F.sf() ? ', superflex' : ''}</small></div><div><span>Dynasty</span><b>${F.mvTxt(d)}</b><small>Superflex-based</small></div><div><span>Dynasty change</span><b>${F.mvTxt(c, true)}</b><small>Last week</small></div></div>
     ${histChart(p, vh)}${vh ? `<p><a class="btn sm" href="#valcompare?p=${F.esc(p.id)}">Compare with other players</a></p>` : ''}<p class="note">Dynasty Dealer's values, 0 to 10,000, from real fantasy trades. ${F.mvCredit()}</p></div>`;
 });

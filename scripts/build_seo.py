@@ -149,7 +149,8 @@ def build(players, teams, meta, stat_by_key, T):
                 if x > 0:
                     fr.append((x, agg(vs, half) or 0, agg(vs, std) or 0, p, len(vs)))
         fr.sort(key=lambda r: -r[0])
-        tabs = '<a class="btn" href="/fantasy/rankings/">All</a> ' + " ".join(f'<a class="btn ghost" href="/fantasy/rankings/{s}/">{P}</a>' for s, P, _ in FPOS)
+        have = {r[3]["grp"] for r in fr}  # kickers can have no fantasy points in the data: no page, so no tab either
+        tabs = '<a class="btn" href="/fantasy/rankings/">All</a> ' + " ".join(f'<a class="btn ghost" href="/fantasy/rankings/{s}/">{P}</a>' for s, P, _ in FPOS if P in have)
 
         def rank_page(rows, path, h1, title, desc, crumb_name, n):
             tr = [f'<tr><td class="l">{i + 1}</td><td class="l">{plink(p)}</td><td class="l">{e(p["pos"] or "")}</td><td class="l">{tlink(p["team"])}</td><td>{g}</td>'

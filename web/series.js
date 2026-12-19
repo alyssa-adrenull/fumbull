@@ -13,7 +13,7 @@ const PAIR = {}, busy = {};
 const S = { kind: 'p', all: false };
 const key = (a, b) => [a, b].sort().join('-');
 const loadIdx = () => idxBusy ||= F.getJSON('series/index.json').then(d => d || ({ pairs: {} })).then(d => { IDX = d; });
-const loadPair = k => busy[k] ||= fetch(`data/series/${k}.json`).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { PAIR[k] = d || { games: [] }; });
+const loadPair = k => busy[k] ||= F.getJSON(`series/${k}.json`).then(d => { PAIR[k] = d || { games: [] }; });
 const parse = h => { const m = /^h2h-([a-z]{2,3})-([a-z]{2,3})$/i.exec(h); return m ? [m[1].toUpperCase(), m[2].toUpperCase()] : null; };
 const ok = id => !!F.D.T[id];
 const name = id => F.D.T[id]?.name || id;

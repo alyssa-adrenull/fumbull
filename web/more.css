@@ -534,7 +534,7 @@ ul.cl-l li.bad b{color:var(--bad)}
 .wf .seg button.wiflip{outline:2px dashed var(--amber-fill);outline-offset:-2px}
 
 /* ---------- player news (web/news.js) ---------- */
-.nw{list-style:none;margin:0;padding:0}
+.nwl{list-style:none;margin:0;padding:0}
 .nw-i{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
 .nw-i:first-child{border-top:0}
 .nw-k{flex:none;width:1.4em;text-align:center}

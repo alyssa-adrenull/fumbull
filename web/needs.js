@@ -15,7 +15,7 @@ const FMTS = {
   f1: x => x == null ? '–' : x.toFixed(1)
 };
 const name = id => F.D.T[id]?.name || id;
-const ord = n => n + ([, 'st', 'nd', 'rd'][n % 100 >> 3 ^ 1 && n % 10] || 'th');
+const ord = n => F.ord(n);
 const tone = r => r >= 25 ? 'bad' : r >= 21 ? 'warn' : r <= 8 ? 'good' : '';
 // Needs for one team: groups ranked 21st or worse, worst first, plus ageing starters in groups that are otherwise fine.
 function needsOf(id) {
