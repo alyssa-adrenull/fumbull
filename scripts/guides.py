@@ -61,7 +61,7 @@ FEATURES = [
         ("Waiver wire assistant", "/#waiver", "Free agents in your Sleeper league ranked by how much they'd add to your starting lineup, with the player to drop, where your roster is thin, and a FAAB bid guide."),
         ("Fumbull {season} Season Playbook", "/#playbook", "Your own fantasy season from your Sleeper league: record and finish, MVP, highlight reel, the Fumbull of the year bench call, best pickups and trades, rivalries, and a share card."),
         ("Live league scoreboard", "/#scoreboard", "Your Sleeper matchup with live points during games."),
-        ("Trade calculator", "/#trade", "Weigh a trade with market values and projections, plus players or picks to even it out."),
+        ("Trade calculator", "/#trade", "Weigh a trade with market values and projections, plus players or picks to even it out, taken from the two teams' rosters when your Sleeper league is linked."),
         ("Waiver value tracker", "/#movers", "Whose market value is climbing fastest."),
         ("Weekly consistency", "/#consistency", "Each player's weekly range, floor, ceiling, boom, and bust rates."),
         ("Bye week planner", "/#byes", "Which weeks your lineup comes up short."),
@@ -145,7 +145,7 @@ METHODS = [
     ]),
     ("Market value charts", [
         ("Trade calculator", "Fantasy hub, dynasty tools", "Dynasty Dealer values.",
-         "Each side's total = sum of value^1.5, so one star counts for more than several lesser players adding up to the same raw value. \"Even it out\" lists players and picks worth up to the gap, closest first."),
+         "Each side's total = sum of value^1.5, so one star counts for more than several lesser players adding up to the same raw value. \"Even it out\" lists players and picks worth up to the gap, closest first. With a Sleeper league linked, it only suggests players and picks from your roster and your trade partner's (pick the partner under Trade with); pick ownership follows Sleeper's traded picks, next year's picks count as early, mid, or late by the current standings, and later years as mid."),
         ("Value vs production", "#valueprod", "Dynasty Dealer values; this season's points per game (4+ games, value 500+).",
          "A straight best-fit line (least squares) of value on points per game for the position. \"Pricey\" and \"cheap\" are players more than one standard deviation above or below the line."),
         ("Team value over time", "#teamvalue", "Dynasty Dealer daily; DynastyProcess weekly before December 18, 2026.",

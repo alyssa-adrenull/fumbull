@@ -277,7 +277,7 @@ CREDITS = [
       "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, and betting lines.",
       "Depth charts, injury reports, and weekly rosters for the player news feed, and draft picks with <a href=\"https://www.pro-football-reference.com/\">Pro Football Reference</a>'s Approximate Value for the draft pick trade value chart.",
       "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
-    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
     ("OverTheCap.com", "https://overthecap.com", "Contracts, cap numbers, and free agents in the offseason hub and the offseason card on team pages, through nflverse's copy of OverTheCap's contract data.",
