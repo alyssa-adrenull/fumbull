@@ -62,7 +62,7 @@ async function load() {
   for (const p of players) for (const w of p.wk) Object.defineProperty(w, 'pos', { value: p.pos, enumerable: false, writable: true });
   D = { meta, teams, players, T, P, lg };
   liveLoad();
-  $('#built').textContent = `Season ${meta.season}, through week ${meta.lastWeek}. Data built ${meta.built}.`;
+  $('#built').textContent = builtLine(meta);
 }
 
 /* ---------- player maths ---------- */
@@ -74,6 +74,13 @@ async function load() {
 const SC_DEF = { pyd: 0.04, ptd: 4, int: -2, ryd: 0.1, rtd: 6, rec: 1, reyd: 0.1, retd: 6, fl: -2, tep: 0, rbrec: 0, fg0: 3, fg40: 4, fg50: 5, xp: 1, fgmiss: -1, xpmiss: -1, dsk: 1, dint: 2, fr: 2, sfty: 2, blk: 2, dtd: 6, pa: [10, 7, 4, 1, 0, -1, -4] };
 let SCU = { ...SC_DEF, ...store.get('scoring', {}) };
 const paTier = pa => pa === 0 ? 0 : pa <= 6 ? 1 : pa <= 13 ? 2 : pa <= 20 ? 3 : pa <= 27 ? 4 : pa <= 34 ? 5 : 6;
+// Footer data line, shared wording with static.js: "2026 season, week 15. Data updated Dec 18, 8:30 AM ET."
+function builtLine(m) {
+  const wk = m.nextWeek && m.nextWeek > m.lastWeek ? m.nextWeek : m.lastWeek;
+  const d = new Date(String(m.built).replace(' UTC', 'Z').replace(' ', 'T'));
+  const at = isNaN(d) ? m.built : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+  return `${m.season} season, week ${wk}. Data updated ${at}.`;
+}
 function custPts(w) {
   const c = SCU, v = k => w[k] || 0;
   if (w.pos === 'K') { const short = v('fgm') - v('fg40') - v('fg50');
