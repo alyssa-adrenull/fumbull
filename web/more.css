@@ -528,3 +528,6 @@ ul.cl-l li.bad b{color:var(--bad)}
   .cl-t td{border:0;padding:2px 6px;position:static}
   .cl-t td.wrapc{min-width:0}
 }
+/* what-if simulator (whatif.js) */
+.wf.wion{border-left:3px solid var(--accent);padding-left:9px}
+.wf .seg button.wiflip{outline:2px dashed var(--amber-fill);outline-offset:-2px}
