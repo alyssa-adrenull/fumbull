@@ -198,7 +198,7 @@
     <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${d(a)} win probability through the game"></svg>
     <p class="note">Score after every play, and the chance that ${d(a)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
   <section class="sec"><div class="wrap grid2">
-    ${q.driveChart($.map(f=>[f.team===a?"h":"a",f.q,"",f.start,f.end,f.plays,null,f.top||"",f.res||"",f.score?1:0]),o,a)}
+    ${q.driveChart($.map(f=>[f.team===a?"h":"a",f.q,(f.clock||"").replace(/^0(\d:)/,"$1"),f.start,/touchdown/i.test(f.res)&&!/opp/i.test(f.res)?100:f.end,f.plays,null,f.top||"",f.res||"",f.score?1:0]),o,a,{as:e.as,hs:e.hs})}
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${d(o)}</th><th>${d(a)}</th></tr></thead><tbody>${c.map(([f,y])=>`<tr><td class="l">${f}</td><td>${d(y(o))}</td><td>${d(y(a))}</td></tr>`).join("")}</tbody></table></div>
   </div></section>
   <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${d(a)} win %</th></tr></thead><tbody>${m.map(u).join("")}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>
