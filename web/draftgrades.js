@@ -16,8 +16,8 @@ const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
 const tName = t => F.D.T[t]?.name || t;
 const done = () => I.years.filter(y => !I.early.includes(y));
 const vb = v => v ? `<span class="pill${v === 'Bust' ? ' out' : ''}">${v}</span>` : '';
-const yearSel = y => `<label class="small">Draft class <select data-dgyear>${[...I.years].reverse().map(x => `<option value="${x}" ${x === y ? 'selected' : ''}>${x}${I.early.includes(x) ? ' (early)' : ''}</option>`).join('')}</select></label>`;
-const teamSel = t => `<label class="small">Team <select data-dgteam><option value="">All teams</option>${F.D.teams.map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
+const yearSel = y => `<label>Draft class <select data-dgyear>${[...I.years].reverse().map(x => `<option value="${x}" ${x === y ? 'selected' : ''}>${x}${I.early.includes(x) ? ' (early)' : ''}</option>`).join('')}</select></label>`;
+const teamSel = t => `<label>Team <select data-dgteam><option value="">All teams</option>${F.D.teams.map(x => `<option value="${x.id}" ${x.id === t ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>`;
 const pickName = p => p[12] ? `<a href="#c-${esc(p[12])}">${esc(p[3])}</a>` : esc(p[3]);
 const early = y => I.early.includes(y) ? `<p class="note">Early grade: the ${y} class has only played ${I.years[I.years.length - 1] - y + 1} season${I.years[I.years.length - 1] - y ? 's' : ''}, so this can still swing a lot.</p>` : '';
 

@@ -565,3 +565,4 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .ask-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ask-ex p{width:100%;margin:0}
 .ask-a{display:grid;gap:10px}.ask-r{margin:0}.ask-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
 .pad{padding:14px 18px;margin:0}
+.sidef .controls label.chk{justify-content:flex-start;align-items:center;margin:0;color:var(--ink);font-weight:600}.sidef .controls .chk input{width:auto;flex:none;margin:0}
