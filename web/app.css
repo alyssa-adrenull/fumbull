@@ -757,10 +757,11 @@ a.cf-go:hover h2{text-decoration:underline}
 .cf-hf>summary::after,.cf-hsub>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
 .cf-hf:not([open])>summary::after,.cf-hsub:not([open])>summary::after{transform:rotate(-90deg)}
 .cf-hf[open]>summary{margin-bottom:10px}
-.card.flush.cf-hf>summary{padding:16px 18px 0}
-.card.flush.cf-hf:not([open])>summary{padding-bottom:16px}
 .cf-hsub{border-top:1px solid var(--line);padding:12px 0}
 .cf-hsub:first-of-type{border-top:0}
 .cf-hsub[open]>summary{margin-bottom:8px}
 table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
-.cp-host.cf-hf>summary,.card.flush.cp-host.cf-hf>summary{padding-right:110px}
+.cp-host.cf-hf>summary h2{margin-right:120px}
+.cp-host.cf-hf>details.cp,.card.flush.cp-host.cf-hf>details.cp{right:46px}
+.card.flush.cf-hf:not([open]){padding-bottom:20px}
+@media(max-width:600px){.card.flush.cf-hf>summary{padding:0 6px}.card.flush.cf-hf:not([open]){padding-bottom:16px}}
