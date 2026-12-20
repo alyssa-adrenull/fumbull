@@ -71,6 +71,8 @@ jobs:
           pip install --quiet pillow
           python3 scripts/build_recaps.py
           python3 scripts/build_glossary.py
+      - name: TV channels for the schedule pages (ESPN's public scoreboard; keeps the old list if it fails)
+        run: python3 scripts/fetch_tv.py "${{ inputs.season || '2026' }}" || true
       - name: Pre-render player and team pages and the sitemap
         run: python3 scripts/build_pages.py
       - name: Check the security policy still allows the pages' inline script

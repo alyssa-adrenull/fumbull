@@ -44,12 +44,16 @@ jobs:
           python3 scripts/build_data.py 2026
           python3 scripts/check_data.py --prev /tmp/prev-data
           python3 scripts/build_shell.py
+          # game and schedule pages, so "<team> vs. <team> score" searches find the final within minutes
+          pip install --quiet pillow
+          python3 scripts/build_pages.py
+          python3 scripts/check_csp.py
       - name: Commit
         if: steps.changed.outputs.run == 'yes'
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data web/index.html
+          git add -A web
           if git diff --cached --quiet; then echo "No data changes."; else
             git commit -m "Game-day scores ($(date -u +%Y-%m-%dT%H:%MZ))"
             git pull --rebase --autostash origin main && git push
