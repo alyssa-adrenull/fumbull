@@ -170,7 +170,7 @@ def build(teams, meta, T, preds=None):
         desc = (f"NFL week {w} {season} schedule ({span}): all {len(gs)} games with kickoff times, TV channels, and "
                 + ("final scores." if done == len(gs) else "Fumbull's picks.") + (f" Byes: {', '.join(tname(b) for b in byes)}." if byes else ""))
         body = (hero(f"NFL week {w} schedule, {season}", f"{e(span)}. Kickoff times are Eastern unless your browser shows your own timezone.", ("Full season schedule", "/schedule/"),
-                     acts=nav + scores + ' <a class="btn" href="/#games">Live scores</a>')
+                     acts=nav + scores + ' <a class="btn" href="/#games">Live scores</a> <a class="btn ghost" href="/#redzone">Red Zone (live)</a>')
                 + f'<section class="sec"><div class="wrap stack"><p class="lead">{lead}</p>{"".join(cards)}'
                 + ('<p class="mute small">Times or TV channels for late-season games are set by the NFL a few weeks ahead (flexible scheduling), so a dash means not announced yet.</p>' if tbd else "")
                 + "</div></section>")
@@ -229,7 +229,7 @@ def build(teams, meta, T, preds=None):
         title = f"{t['name']} Schedule {season}: Dates, Kickoff Times, TV, and Results | Fumbull"
         body = (hero(f"{e(t['name'])} schedule, {season}", f"{e(t['conf'])} {e(t['div'])} · {rec(t)}. Kickoff times are Eastern unless your browser shows your own timezone.",
                      (f"{t['name']} stats", f"/team/{slug}/"), ink=True,
-                     acts=f'<a class="btn" href="/#t-{e(tid)}">Open the {e(nick(tid))} in Fumbull</a> <a class="btn ghost" href="/schedule/">Every team\'s schedule</a>')
+                     acts=f'<a class="btn" href="/#t-{e(tid)}">Open the {e(nick(tid))} in Fumbull</a> <a class="btn ghost" href="/schedule/">Every team\'s schedule</a> <a class="btn ghost" href="/#redzone">Red Zone (live)</a>')
                 + f'<section class="sec"><div class="wrap stack"><p class="lead">{lead}</p>'
                 + f'<div class="card"><h2>{season} schedule and results</h2>{table(["Week", "Date", "Kickoff", "Opponent", "TV", "Result"], rows)}</div>'
                 + '<p class="mute small">Late-season kickoff times and channels are set by the NFL a few weeks ahead, so a dash means not announced yet. '
@@ -256,7 +256,7 @@ def build(teams, meta, T, preds=None):
     write(path, page(f"NFL Schedule {season}: Every Week and Team, With Kickoff Times and TV | Fumbull",
                      f"The full {season} NFL schedule: all 18 weeks and all 32 team schedules, with kickoff times, TV channels, final scores, and Fumbull's picks. Free on Fumbull.",
                      path, hero(f"NFL schedule, {season}", "Every week and every team, with kickoff times, TV channels, and results.", ink=True,
-                                acts=(f'<a class="btn" href="/schedule/week-{nxt}/">Week {nxt} schedule</a> ' if nxt in by_wk else "") + '<a class="btn ghost" href="/scores/">Scores</a> <a class="btn ghost" href="/standings/">Standings</a>')
+                                acts=(f'<a class="btn" href="/schedule/week-{nxt}/">Week {nxt} schedule</a> ' if nxt in by_wk else "") + '<a class="btn ghost" href="/scores/">Scores</a> <a class="btn ghost" href="/#redzone">Red Zone (live)</a> <a class="btn ghost" href="/standings/">Standings</a>')
                      + '<section class="sec"><div class="wrap stack">'
                      + (f'<div class="card"><h2>Coming up</h2><ul class="plist">{soon}</ul></div>' if soon else "")
                      + f'<div class="card"><h2>By week</h2><ul class="plist">{"".join(wk_items)}</ul></div>'

@@ -237,7 +237,7 @@ def build(players, teams, meta, stat_by_key, T):
         desc = (f"NFL week {w} {season} schedule: all {len(gs)} games with dates. Fumbull's picks for every game are on the Picks page." if upcoming else
                 f"NFL week {w} {season} scores: final results for all {len(done)} games, with each team's top fantasy scorer and a link to every game's play-by-play.")
         body = (hero(f"Week {w} {'schedule' if upcoming else 'scores'}, {season}", f"{len(gs)} games. Click a score for the drive chart, win probability, and box score.", ("All weeks", "/scores/"),
-                     acts=nav + (' <a class="btn" href="/picks/">This week\'s picks</a>' if upcoming else ""))
+                     acts=nav + (' <a class="btn" href="/picks/">This week\'s picks</a>' if upcoming else "") + (' <a class="btn ghost" href="/#redzone">Red Zone (live)</a>' if w >= last else ""))
                 + f'<section class="sec"><div class="wrap stack"><div class="card">{table(["Date", "Matchup", "Score", "Top scorers"] if not upcoming else ["Date", "Matchup", "Score", ""], tr)}</div></div></section>')
         hi = max(done, key=lambda g: g["hs"] + g["as"]) if done else None
         im = img(path, f"{season} · week {w}", f"NFL week {w} {'schedule' if upcoming else 'scores'}", f"{len(gs)} games",
@@ -246,8 +246,8 @@ def build(players, teams, meta, stat_by_key, T):
         urls.append((path, "daily" if w >= last else "monthly"))
         wk_items.append(f'<li><a href="{path}">Week {w}</a> <span class="mute">{"upcoming" if upcoming else f"{len(done)} games"}</span></li>')
     write("/scores/", page(f"NFL Scores {season}: Every Week | Fumbull", f"{season} NFL scores and results week by week, {thru}, with top fantasy performers and play-by-play for every game.",
-                           "/scores/", hero(f"NFL scores, {season}", "Results for every week of the season. Live scores are on the Fumbull home page during games.", ink=True,
-                                            acts='<a class="btn" href="/#games">Games and live scores</a>')
+                           "/scores/", hero(f"NFL scores, {season}", "Results for every week of the season. During games, watch every live game at once on the Red Zone page.", ink=True,
+                                            acts='<a class="btn" href="/#games">Games and live scores</a> <a class="btn ghost" href="/#redzone">Red Zone (live)</a>')
                            + f'<section class="sec"><div class="wrap"><div class="card"><ul class="plist">{"".join(reversed(wk_items))}</ul></div></div></section>',
                            [crumbs(("Scores", "/scores/"))], image=img("/scores/", f"{season} season", "NFL scores, every week", "Results, top performers, and play-by-play")))
     urls.append(("/scores/", "daily"))

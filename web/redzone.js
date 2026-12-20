@@ -24,7 +24,7 @@ function track(gid, L) {
   return Date.now() - s.at < 60000 ? s : null;
 }
 function card(x) {
-  const html = F.tickerCard(x), s = track(x.g.gid, x.L);
+  const html = F.tickerCard(x).replace('<a class="tk-g', `<a data-jnsub="${esc(x.g.awayT)} at ${esc(x.g.homeT)}" class="tk-g`), s = track(x.g.gid, x.L);
   if (!s) return html;
   const fresh = Date.now() - s.at < 20000, team = s.who === 'h' ? x.g.homeT : x.g.awayT;
   return html.replace('class="tk-g', `class="tk-g rz-sc${fresh ? ' rz-new' : ''}`)
@@ -48,16 +48,16 @@ function view() {
   }
   const fieldsBox = !live.length ? '' : fields.length
     ? `<div class="rzf-grid">${fields.join('')}</div>`
-    : `<div class="card rzf-none"><p><b>Nobody is in the red zone right now.</b> The field for a game shows up here the moment a team with the ball gets inside the opponent’s 20.</p></div>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a><h1>Red Zone</h1>
+    : `<div class="card rzf-none"><h2>In the red zone</h2><p><b>Nobody is in the red zone right now.</b> The field for a game shows up here the moment a team with the ball gets inside the opponent’s 20.</p></div>`;
+  return `<section class="hero ink" data-jnall><div class="wrap"><a class="crumb" href="#games">← Games</a><h1>Red Zone</h1>
     <p>Every game today on one screen, updating every 15 seconds. When a team gets inside the opponent’s 20, its field pops up at the top.</p>
     ${all.length ? `<div class="figs"><div class="fig"><b>${live.length}</b><span>Live now</span></div><div class="fig"><b class="${rz.length ? 'rz-tag' : ''}">${rz.length}</b><span>In the red zone</span></div><div class="fig"><b>${fin}</b><span>Final</span></div><div class="fig"><b>${all.length - live.length - fin}</b><span>Still to come</span></div></div>` : ''}
   </div></section>
   <section class="sec"><div class="wrap">
     ${live.length ? `<div class="controls">${F.seg('rzshow', [['rz', 'Red zone only'], ['all', 'Every live game']], S.show, 'Fields')}</div>` : ''}
     <div>${fieldsBox}
-    ${all.length ? `<h2 class="rz-h">${cardsLive ? 'Live now' : live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${(cardsLive ? live : all).map(card).join('')}</div>
-      <p class="note">Scores and stats from BALLDONTLIE. Who has the ball, down and distance, the red zone, timeouts, and the last play from ESPN’s public scoreboard, read by Fumbull’s server. Tap a game for its full live page.</p>` : later}</div>
+    ${all.length ? `<div class="card rz-list"><h2 class="rz-h">${cardsLive ? 'Live now' : live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${(cardsLive ? live : all).map(card).join('')}</div>
+      <p class="note">Scores and stats from BALLDONTLIE. Who has the ball, down and distance, the red zone, timeouts, and the last play from ESPN’s public scoreboard, read by Fumbull’s server. Tap a game for its full live page.</p></div>` : later}</div>
   </div></section>`;
 }
 
