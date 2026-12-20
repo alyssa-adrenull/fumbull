@@ -52,7 +52,7 @@ jobs:
         run: |
           curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_injuries.py --all
-      - name: Fourth down grades (refit the model on the last seven finished seasons, regrade from 2016)
+      - name: Fourth down grades (refit the model on the last seven finished seasons, regrade from 1999)
         run: |
           curl -sSfL -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           python3 scripts/build_fourth.py --all
