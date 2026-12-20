@@ -4,7 +4,7 @@
    live game instead. Below, a card for every game today (the home ticker's cards, F.tickerCard): score, clock,
    ball, timeouts, down and distance, field strip, last play, and leaders. A card flashes when its score changes
    and says what it was (touchdown, field goal, and so on) for a minute. The field and cards reuse replay.js
-   (F.liveCard) and ticker.js; nothing here asks any server for more than the rest of the site already does. */
+   (F.liveCard) and ticker.js. Fields always span the full width, one per row (Aly's call); nothing here asks any server for more than the rest of the site already does. */
 {
 const F = window.Fumbull, { esc } = F;
 const S = { show: F.store.get('rzshow', 'rz') }; // 'rz': fields for red zone trips only, 'all': every live game
@@ -38,6 +38,7 @@ function view() {
   const fin = all.filter(x => x.L?.st === 'final').length;
   const shown = S.show === 'all' ? [...rz, ...live.filter(x => !rz.includes(x))] : rz;
   const fields = shown.map(field).filter(Boolean);
+  const cardsLive = S.show === 'rz' && live.length; // Aly: with "Red zone only", the cards are just the games on now
   // nothing today: the next game day's games, with kickoff times in the visitor's time zone
   let later = '';
   if (!all.length) {
@@ -55,7 +56,7 @@ function view() {
   <section class="sec"><div class="wrap">
     ${live.length ? `<div class="controls">${F.seg('rzshow', [['rz', 'Red zone only'], ['all', 'Every live game']], S.show, 'Fields')}</div>` : ''}
     <div>${fieldsBox}
-    ${all.length ? `<h2 class="rz-h">${live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${all.map(card).join('')}</div>
+    ${all.length ? `<h2 class="rz-h">${cardsLive ? 'Live now' : live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${(cardsLive ? live : all).map(card).join('')}</div>
       <p class="note">Scores and stats from BALLDONTLIE. Who has the ball, down and distance, the red zone, timeouts, and the last play from ESPN’s public scoreboard, read by Fumbull’s server. Tap a game for its full live page.</p>` : later}</div>
   </div></section>`;
 }
