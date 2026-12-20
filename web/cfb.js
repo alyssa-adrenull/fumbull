@@ -151,7 +151,7 @@ function gamePage(id) {
     <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
     <p class="note">Score after every play, and the chance that ${esc(nm(g.h, g.hn))} wins, from ESPN’s win probability model. Hover either chart to see the play.</p></div></div></section>` : '';
   const drives = d.dr.filter(x => x[0]);
-  const driveCard = drives.length && F.driveChart ? F.driveChart(d.dr, A, H, { cur: on ? d.cur : null, live: on }) : '';
+  const driveCard = drives.length && F.driveChart ? F.driveChart(d.dr, A, H, { cur: on ? d.cur : null, live: on, as: ap, hs: hp }) : '';
   const statCard = d.ts.length ? `<div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${d.ts.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>` : '';
   const shut = F.store.get('bxshut', []);
   const boxCard = d.box.length ? `<section class="sec"><div class="wrap"><div class="card flush scroll"><h2>${on ? 'Live box score' : 'Box score'}</h2>
