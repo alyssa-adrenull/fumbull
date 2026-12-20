@@ -29,6 +29,7 @@ COLS = [
     ("fl", "fumbles_lost_total"), ("sk", "def_sacks"), ("dint", "def_interceptions"), ("tkl", "def_tackles_solo"),
     ("ff", "def_fumbles_forced"), ("fgm", "fg_made"), ("fga", "fg_att"), ("fgl", "fg_long"), ("ppr", "fantasy_points_ppr"),
 ]
+FR = {"SD": "LAC", "OAK": "LV", "STL": "LA"}
 KIND = {"WC": "WC", "DIV": "DIV", "CON": "CON", "SB": "SB"}
 
 
@@ -69,7 +70,8 @@ def build_season(season, rows, games, wx_of):
             gidx[gid] = len(gl)
             gl[gid] = [g["gameday"], g["away_team"], g["home_team"], int(num(g["away_score"])), int(num(g["home_score"])),
                        int(g["week"]), KIND.get(g["game_type"], ""), c[0], c[2], c[3], pr]
-        home = 1 if r.get("team") == G[gid]["home_team"] else 0
+        # nflverse stats use today's abbreviations (LAC, LV, LA) where nfldata keeps the old ones (SD, OAK, STL)
+        home = 1 if FR.get(r.get("team"), r.get("team")) == FR.get(G[gid]["home_team"], G[gid]["home_team"]) else 0
         out.append([pidx[pid], gidx[gid], home] + [tidy(v) for v in vals])
     return {"season": season, "p": players, "g": gl, "gi": list(gl), "c": [k for k, _ in COLS], "r": out}
 

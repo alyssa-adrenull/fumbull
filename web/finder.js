@@ -219,4 +219,5 @@ F.search.push(q => {
   return [{ href: toHash(f), l: 'Find games: ' + q, s: f.rules.map(([k, n]) => `${SL[k]} ≥ ${n}`).join(', ') + (f.wx ? `, ${WX.find(w => w[0] === f.wx)[1].toLowerCase()}` : '') }];
 });
 F.finderParse = parse;
+F.finderKit = { wxOk, val, posOf, FIX, toHash, SL, WX };
 }

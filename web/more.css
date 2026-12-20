@@ -559,3 +559,9 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .md-QB{border-left-color:#C9533A!important}.md-RB{border-left-color:#2E7D4F!important}.md-WR{border-left-color:#0A8AA0!important}.md-TE{border-left-color:#CF8A22!important}.md-K,.md-DEF{border-left-color:#6B7A80!important}
 .md-bd summary{cursor:pointer;font-weight:700;padding:4px 0}.md-bd .card{box-shadow:none;border:0;padding:0;margin-top:8px}
 .md-find{display:grid!important;gap:4px}.md-find input{width:100%;box-sizing:border-box}
+/* snap count trends, Ask Fumbull (batch 8) */
+.sn-t td.sn-c{background:rgba(30,108,123,var(--a,.1))}
+.ask-f{display:flex;gap:8px;margin-top:14px;max-width:640px}.ask-f input{flex:1;min-width:0;font:inherit;font-size:1rem;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ask-ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ask-ex p{width:100%;margin:0}
+.ask-a{display:grid;gap:10px}.ask-r{margin:0}.ask-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.pad{padding:14px 18px;margin:0}

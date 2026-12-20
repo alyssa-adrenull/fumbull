@@ -8,6 +8,10 @@ Once he signs again, OverTheCap lists the new deal, so the tracker shows "Re-sig
 Extensions signed during this season aren't free agents. Cap commitments are each team's sum of next year's
 cap numbers on current contracts: no dead money, rollover, or top-51 rule, so treat cap room as a rough guide.
 
+Also writes web/data/contracts.json for the contract value page (#contracts): every current contract of a player in
+players.json (the fantasy positions): {"built", "season", "cap", "p": [[id, apy, apy share of the cap when signed,
+years, year signed, total value, guaranteed, cap number this season, rookie deal 1/0], ...]}.
+
 Output: {"built", "season", "next", "cap": {"value", "est"}, "teams": {abbr: committed next year ($M)},
          "fa": [[id, name, pos, team, apy, years, age, new team|null, new years, new value, new apy, new guaranteed]],
          "deals": {abbr: [[id, name, pos, last year, apy, guaranteed, cap next year], ...]}}   money in $ millions
@@ -65,6 +69,7 @@ def main():
         by_player.setdefault(key, []).append(r)
 
     fa, deals, committed = [], {t["id"]: [] for t in teams}, {t["id"]: 0.0 for t in teams}
+    paid = []
     for key, rs in by_player.items():
         rs.sort(key=lambda r: (r["year_signed"] or 0, r["is_active"]))
         latest = rs[-1]
@@ -78,6 +83,11 @@ def main():
                 if s["year"] == str(nxt) and tm(s["team"]):
                     cap_next = s["cap_number"] or 0.0
                     committed[tm(s["team"])] += cap_next
+            if key in players and end(latest) >= season:
+                cap_now = next((x["cap_number"] for x in latest["season_history"] or [] if x["year"] == str(season)), None)
+                kind = next((x["contract_type"] for x in reversed(latest["contract_history"] or []) if x["year_signed"] == latest["year_signed"]), "")
+                paid.append([key, r1(latest["apy"]), latest["apy_cap_pct"], latest["years"], latest["year_signed"], r1(latest["value"]),
+                             r1(latest["guaranteed"]), r1(cap_now), 1 if kind == "Drafted" else 0])
             if team and end(latest) >= season:
                 deals[team].append([key, latest["player"], latest["position"], end(latest), r1(latest["apy"]), r1(latest["guaranteed"]), r1(cap_next)])
         # free agents: the latest contract ending this season, or a new one signed for next year after one that did
@@ -115,6 +125,9 @@ def main():
            "teams": {k: round(v, 2) for k, v in committed.items()}, "fa": fa, "deals": deals}
     with open(os.path.join(WEB, "offseason.json"), "w") as f:
         json.dump(out, f, separators=(",", ":"))
+    with open(os.path.join(WEB, "contracts.json"), "w") as f:
+        json.dump({"built": out["built"], "season": season, "cap": CAP.get(season), "p": paid}, f, separators=(",", ":"))
+    print(f"contracts.json: {len(paid)} contracts for players on players.json")
     print(f"offseason.json: {len(fa)} free agents for {nxt} ({sum(1 for x in fa if x[7])} signed), {sum(len(d) for d in deals.values())} contracts")
     return 0
 
