@@ -13,7 +13,7 @@
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${nt("home")}
-    <div><div class="head"><h2>Week ${t.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
+    <div data-jnsec><div class="head"><h2 data-jnh>Week ${t.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
       <div class="games rail">${s.map(f=>se(f,{implied:!0})).join("")}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${Y.size?va():""}
