@@ -2,7 +2,10 @@
    Players come from the history data (data/history/index.json + careers/<shard>.json, 1999 on): the
    300 skill players with the most career PPR points who played in 2005 or later. Six guesses; each
    miss reveals another clue and shows how the guess compares (position, debut, last season, team,
-   career points). Progress, streak, and stats are saved in this browser (fumbull.trivia). */
+   career points). Progress, streak, and stats are saved in this browser (fumbull.trivia).
+   The history files stop at the last finished season, so players with games this season (players.json) get
+   this season added: their last season, last team, career totals, and labels run to now. The daily pool still
+   picks from the plain history numbers, so every puzzle stays the same for everyone. */
 {
 const F = window.Fumbull, { esc, n0 } = F;
 const T = { index: null, shard: {}, busy: null };
@@ -43,10 +46,33 @@ function cur() {
   return { n, st, target: ps ? ps[((n - 1) % ps.length + ps.length) % ps.length] : [''] };
 }
 
+// This season so far, for players who have played in it (history covers finished seasons only).
+const SEASON_COLS = { completions: 'cmp', attempts: 'att', passing_yards: 'pyd', passing_tds: 'ptd', passing_interceptions: 'int', carries: 'car', rushing_yards: 'ryd', rushing_tds: 'rtd', targets: 'tgt', receptions: 'rec', receiving_yards: 'yd', receiving_tds: 'td', fantasy_points_ppr: 'ppr' };
+const thisSeason = id => {
+  const D = F.D, p = D?.P?.[id], yr = D?.meta?.season;
+  if (!p || !yr || !p.wk?.length) return null;
+  const sum = k => Math.round(p.wk.reduce((a, w) => a + (w[k] || 0), 0) * 10) / 10;
+  return { yr, team: p.team, ppr: sum('ppr'), games: p.wk.length, sum };
+};
+const nowCache = new Map();
+// An index row [id, name, pos, first, last, team, career PPR] brought up to date with this season.
+const now = r => {
+  if (nowCache.has(r)) return nowCache.get(r);
+  const c = thisSeason(r[0]), out = c && c.yr > r[4] ? [r[0], r[1], r[2], r[3], c.yr, c.team, Math.round((r[6] + c.ppr) * 10) / 10, true] : r;
+  if (F.D?.P) nowCache.set(r, out);
+  return out;
+};
 function career(id) {
-  const k = String(shardOf(id)).padStart(2, '0'), sh = T.shard[k], P = sh?.players[id];
-  if (!P) return null;
+  const k = String(shardOf(id)).padStart(2, '0'), sh = T.shard[k], H = sh?.players[id];
+  if (!H) return null;
   const ix = Object.fromEntries(sh.cols.map((c, i) => [c, i + 2]));
+  let P = H; const c = thisSeason(id);
+  if (c && !H.s.some(r => r[0] >= c.yr)) {
+    const row = [c.yr, c.team, ...sh.cols.map(() => 0)];
+    row[ix.games] = c.games;
+    for (const [col, k] of Object.entries(SEASON_COLS)) if (ix[col] != null) row[ix[col]] = c.sum(k);
+    P = { ...H, s: [...H.s, row], active: true };
+  }
   const tot = c => P.s.reduce((a, r) => a + (r[ix[c]] || 0), 0);
   const best = P.s.reduce((a, r) => (r[ix.fantasy_points_ppr] || 0) > (a?.[ix.fantasy_points_ppr] || 0) ? r : a, null);
   return { P, ix, tot, best };
@@ -61,7 +87,7 @@ function clues(t, c) {
   const teams = [...new Set(P.s.map(r => r[1]))], b = c.best, initials = P.name.split(/\s+/).map(w => w[0]).join('. ') + '.';
   const ht = P.ht ? `${Math.floor(P.ht / 12)}'${P.ht % 12}"` : '';
   return [
-    ['Position and era', `${P.pos}, played ${first === last ? first : `${first} to ${last}`} (${new Set(yrs).size} season${new Set(yrs).size === 1 ? '' : 's'}${first === 1999 ? ', counting from 1999' : ''})`],
+    ['Position and era', `${P.pos}, ${P.active ? `playing since ${first}` : `played ${first === last ? first : `${first} to ${last}`}`} (${new Set(yrs).size} season${new Set(yrs).size === 1 ? '' : 's'}${first === 1999 ? ', counting from 1999' : ''}${P.active ? ', still active' : ''})`],
     ['Career, 1999 on', `${line(P.pos, c.tot)} in ${n0(c.tot('games'))} games`],
     ['Best season', `${b[0]} with ${esc(b[1])}: ${line(P.pos, k => b[c.ix[k]] || 0)}, ${F.f1(b[c.ix.fantasy_points_ppr])} PPR points`],
     ['Teams', teams.map(esc).join(', ')],
@@ -69,10 +95,12 @@ function clues(t, c) {
     ['Last hint', `${ht}${ht && P.wt ? ', ' : ''}${P.wt ? P.wt + ' lb' : ''}. Initials ${esc(initials)}`]
   ];
 }
-const label = r => `${r[1]} (${r[2]}, ${r[3]}-${r[4]})`;
+const span = r => r[7] ? `${r[3]}-now` : `${r[3]}-${r[4]}`;
+const label = r => (r = now(r), `${r[1]} (${r[2]}, ${span(r)})`);
 let byLabelMap = null;
 const opts = () => byLabelMap ||= new Map(T.index.players.filter(r => ['QB', 'RB', 'WR', 'TE', 'FB'].includes(r[2])).map(r => [label(r), r]));
 function cmp(g, t) {
+  g = now(g); t = now(t);
   const arrow = (a, b, unit) => a === b ? '<span class="good">✓</span>' : `<span class="bad">${a < b ? '↑' : '↓'}</span> <span class="mute small">${a < b ? 'later' : 'earlier'}${unit || ''}</span>`;
   const more = (a, b) => Math.abs(a - b) < 1 ? '<span class="good">✓</span>' : `<span class="bad">${a < b ? '↑ more' : '↓ fewer'}</span>`;
   return `<tr class="${g[0] === t[0] ? 'me' : ''}"><td class="l"><b>${F.nm(g[1])}</b></td><td>${g[2] === t[2] ? '<span class="good">✓</span>' : `<span class="bad">✗</span> ${esc(g[2])}`}</td><td>${g[3]} ${arrow(g[3], t[3])}</td><td>${g[4]} ${arrow(g[4], t[4])}</td><td>${esc(g[5])} ${g[5] === t[5] ? '<span class="good">✓</span>' : '<span class="bad">✗</span>'}</td><td>${n0(g[6])} ${more(g[6], t[6])}</td></tr>`;
@@ -111,11 +139,11 @@ function view() {
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>${practice ? 'Practice puzzle' : `Daily trivia #${n}`}</h1><p>Guess the player in ${MAX} tries. Every miss reveals another clue and shows how your guess compares. ${practice ? 'Practice puzzles don\'t count toward your streak.' : 'A new player every day at midnight, the same puzzle for everyone.'}</p></div></section>`;
   const clueHTML = `<div class="card"><h2>Clues</h2><ol class="tv-clues">${cl.map(([h, v], i) => `<li class="${i < shown ? '' : 'locked'}"><b>${h}</b><span>${i < shown ? v : 'Unlocks after ' + (i === 1 ? 'a miss' : `${i} misses`)}</span></li>`).join('')}</ol></div>`;
   const form = st.done ? '' : `<form class="tv-form" id="tv-form" autocomplete="off"><label class="grow">Your guess (${st.g.length + 1} of ${MAX}) <input id="tv-in" list="tv-list" placeholder="Start typing a name" required></label><button class="btn on" type="submit">Guess</button><button class="btn ghost" type="button" data-tvgive="1">Give up</button></form><p class="mute small" id="tv-msg" aria-live="polite"></p>`;
-  const result = st.done ? `<div class="card tv-done"><h2>${st.won ? `Got it in ${st.g.length}!` : 'Not this time.'}</h2><p>It was <a href="#c-${esc(t[0])}"><b>${esc(c.P.name)}</b></a> (${esc(t[2])}, ${t[3]}-${t[4]}).</p>
+  const result = st.done ? `<div class="card tv-done"><h2>${st.won ? `Got it in ${st.g.length}!` : 'Not this time.'}</h2><p>It was <a href="#c-${esc(t[0])}"><b>${esc(c.P.name)}</b></a> (${esc(t[2])}, ${span(now(t))}).</p>
     <p class="tv-sq" aria-label="${st.g.length} guesses">${squares(st, t) || '⬛'}</p>
     <div class="controls"><button class="btn on" data-tvcard="1"><span class="bi" aria-hidden="true">📣</span>Share result card</button><button class="btn" data-tvchal="1"><span class="bi" aria-hidden="true">⚔️</span>Challenge a friend</button><button class="btn" data-tvshare="1">Copy result</button><button class="btn" data-tvpractice="1">Play a practice puzzle</button>${practice ? '<button class="btn ghost" data-tvdaily="1">Back to today\'s puzzle</button>' : ''}</div><p class="mute small" id="tv-msg" aria-live="polite"></p></div>` : '';
   const table = guesses.length ? `<div class="card flush scroll"><h2>Your guesses</h2><table><thead><tr><th class="l">Player</th><th>Position</th><th>Debut</th><th>Last season</th><th>Last team</th><th>Career PPR pts</th></tr></thead><tbody>${guesses.map(g => cmp(g, t)).join('')}</tbody></table>
-    <p class="note">Arrows point toward the answer: ↑ later means the answer debuted or retired later than your guess. Career points count from 1999.</p></div>` : '';
+    <p class="note">Arrows point toward the answer: ↑ later means the answer debuted or retired later than your guess. Players still in the league show this season as their last. Career points count from 1999.</p></div>` : '';
   const stats = `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${S.played}</b></div><div><span>Win rate</span><b>${S.played ? Math.round(S.wins / S.played * 100) : 0}%</b></div><div><span>Streak</span><b>${S.streak}</b></div><div><span>Best streak</span><b>${S.best}</b></div></div>
     <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i data-s="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser only.</p></div>`;
   return `${hero}<section class="sec"><div class="wrap stack">${banner}${result}${form}<datalist id="tv-list">${[...opts().keys()].map(l => `<option value="${esc(l)}">`).join('')}</datalist>
