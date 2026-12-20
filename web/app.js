@@ -237,11 +237,27 @@ function playersView() {
   </div></section>`;
 }
 
+// Birthdays and zodiac signs. born is "YYYY-MM-DD"; signs use the usual Western (tropical) dates.
+const ZODIAC = [[120, '♑', 'Capricorn'], [219, '♒', 'Aquarius'], [321, '♓', 'Pisces'], [420, '♈', 'Aries'], [521, '♉', 'Taurus'],
+  [621, '♊', 'Gemini'], [723, '♋', 'Cancer'], [823, '♌', 'Leo'], [923, '♍', 'Virgo'], [1023, '♎', 'Libra'], [1122, '♏', 'Scorpio'],
+  [1222, '♐', 'Sagittarius'], [1300, '♑', 'Capricorn']];
+const zodiac = born => { const md = +born.slice(5, 7) * 100 + +born.slice(8, 10), z = ZODIAC.find(x => md < x[0]); return { sym: z[1], name: z[2] }; };
+const ageOn = (born, d = new Date()) => { const [y, m, dd] = born.split('-').map(Number); return d.getFullYear() - y - ((d.getMonth() + 1) * 100 + d.getDate() < m * 100 + dd ? 1 : 0); };
+const isBday = (born, d = new Date()) => born.slice(5) === `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const bornDate = born => new Date(born + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+// Facts-line pieces: "Born Dec 20, 1994 (age 32)", "♐ Sagittarius", and a birthday pill on the day. Age only for current players.
+function bornFacts(born, { age = true } = {}) {
+  if (!born || !/^\d{4}-\d\d-\d\d/.test(born)) return [];
+  const z = zodiac(born), bd = isBday(born);
+  return [`Born ${esc(bornDate(born))}${age ? ` (age ${ageOn(born)})` : ''}`, `<span title="Zodiac sign"><span aria-hidden="true">${z.sym}</span> ${z.name}</span>`,
+    bd && `<span class="pill bday">🎂 ${age ? `Turns ${ageOn(born)} today` : 'Birthday today'}</span>`].filter(Boolean);
+}
+
 // Shared header for every player page (fantasy positions and everyone else).
 function playerHero(p, { crumb, follow: canFollow, figs = '' }) {
   const t = D.T[p.team], fp = D.P[p.id], st = fp ? injState(fp) : null, inj = fp?.inj || {};
   const facts = [`${esc(p.pos)}${p.jersey ? ' #' + esc(p.jersey) : ''}, <a href="#t-${esc(p.team)}">${esc(t?.name || p.team)}</a>`,
-    p.age && `Age ${esc(p.age)}`, p.ht && `${Math.floor(p.ht / 12)}′${p.ht % 12}″, ${esc(p.wt)} lb`, p.college && esc(p.college), p.draft && esc(p.draft)].filter(Boolean);
+    ...(p.born ? bornFacts(p.born) : [p.age && `Age ${esc(p.age)}`]), p.ht && `${Math.floor(p.ht / 12)}′${p.ht % 12}″, ${esc(p.wt)} lb`, p.college && esc(p.college), p.draft && esc(p.draft)].filter(Boolean);
   return `<section class="hero"><div class="wrap">
     <a class="crumb" href="${crumb[0]}">← ${crumb[1]}</a>
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials(p.name))}</div>
@@ -1447,6 +1463,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),

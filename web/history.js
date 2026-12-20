@@ -171,7 +171,7 @@ function careerView(id) {
   const yirY = Math.max(0, ...years.filter(y => y < (F.D?.meta.season || 9999))); // newest finished season, for Year in review
   const ht = C?.ht || sx?.ht, wt = C?.wt || sx?.wt;
   const facts = [esc(pos), `${first === last ? first : `${first} to ${last}`}`, teams.map(tl).join(', '),
-    C?.born && `Born ${esc(C.born)}`, ht && `${Math.floor(ht / 12)}′${ht % 12}″${wt ? `, ${esc(wt)} lb` : ''}`, (C?.college || sx?.college) && esc(C?.college || sx.college), C?.draft && esc(C.draft)].filter(Boolean);
+    ...F.bornFacts(C?.born || sx?.born, { age: !!cur }), ht && `${Math.floor(ht / 12)}′${ht % 12}″${wt ? `, ${esc(wt)} lb` : ''}`, (C?.college || sx?.college) && esc(C?.college || sx.college), C?.draft && esc(C.draft)].filter(Boolean);
   const fant = grp(pos) !== 'DEF' && grp(pos) !== 'K' && grp(pos) !== 'P' && fpts(tot) > 0;
   const fig = (b, s, sm = '') => `<div class="fig"><b>${b}</b><span>${s}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
   const keyFigs = {
