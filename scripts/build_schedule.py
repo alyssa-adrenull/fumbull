@@ -211,7 +211,7 @@ def build(teams, meta, T, preds=None):
         lw = sum(o["w"] for o in left)
         ll = sum(o["l"] for o in left)
         homes = sum(g["home"] == tid for g in tg)
-        def opp_of(g):
+        def opp_of(g, tid=tid):
             return g["away"] if g["home"] == tid else g["home"]
         nx_txt = ""
         if nx:
