@@ -93,7 +93,7 @@ FEATURES = [
         ("Draft pick hit rates", "/#drafthits", "How often each round finds a fantasy starter, by position."),
     ]),
     ("Picks", [
-        ("Game picks", "/#picks", "A pick and win chance for every game from a simple, public rating model, with its full track record."),
+        ("Game picks", "/#picks", "A pick and win chance for every game from a simple, public rating model, with its full track record. Picks are marked right or wrong minutes after each game ends."),
     ]),
     ("College football", [
         ("College section", "/#college", "Scores (live during games), leaders, standings, team and player pages, and the College Football Playoff bracket."),
@@ -191,7 +191,7 @@ METHODS = [
     ]),
     ("Team and game charts", [
         ("Picks and win chance", "#picks, game pages", "Game results since last season.",
-         "Every team has a rating in points. Predicted home margin = home rating - away rating + 1.5. After each game both ratings move 10% of the way toward the actual margin; ratings carry over a season pulled a third of the way back to average. Win chance assumes a normal spread of about 13.5 points. Past weeks are a backtest using only results known before each game; future picks are locked once made."),
+         "Every team has a rating in points. Predicted home margin = home rating - away rating + 1.5. After each game both ratings move 10% of the way toward the actual margin; ratings carry over a season pulled a third of the way back to average. Win chance assumes a normal spread of about 13.5 points. Past weeks are a backtest using only results known before each game; future picks are locked once made. A locked pick is marked right or wrong as soon as the live feed calls the game final, and the official result replaces it when nflverse posts it."),
         ("Playoff odds", "#playoffs", "Standings and the pick model.", "5,000 simulated rest-of-seasons using the pick model's win chances, then seeding with simplified tiebreakers."),
         ("Clinch scenarios", "#clinch", "Standings and the schedule.", "12,000 simulated rest-of-seasons where every game is a coin flip (so unlikely paths get explored), seeded with the same simplified tiebreakers. A scenario is up to three of this week's results after which the team got in (or was out) in every simulated finish that had them, with at least 40 such finishes. Ties aren't modelled; the NFL's official scenarios win if they differ."),
         ("Year in review", "#yir", "This season's stats; for past seasons, nflverse season totals, scores, and player games since 1999.",

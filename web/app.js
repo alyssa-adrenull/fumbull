@@ -814,7 +814,13 @@ const gHash = gid => '#g-' + gid.replace(/_/g, '-');
 const gLoad = async gid => { const wk = String(+gid.split('_')[1]).padStart(2, '0'); const all = await fetch(`data/games/week-${wk}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})); Object.assign(GC, all); if (!(gid in GC)) GC[gid] = null; };
 const prLoad = async () => PR ??= await fetch('data/predictions.json').then(r => r.json());
 const allGames = () => { const seen = {}; D.teams.forEach(t => t.games.forEach(g => { if (!seen[g.gid]) seen[g.gid] = g.home ? { ...g, homeT: t.id, awayT: g.opp } : { ...g, homeT: g.opp, awayT: t.id, pf: g.pa, pa: g.pf, spread: g.spread != null ? -g.spread : null }; })); return Object.values(seen); };
-const pickOf = gid => PR?.games.find(x => x.gid === gid);
+// Picks are graded by the data build once nflverse posts the final, which can lag by hours. Until then a final
+// score from data/live.json grades the pick in the browser, with predict.py's rules. The locked pick never changes.
+const gradeLive = p => { const L = p && p.hs == null && LIVE[p.gid]; if (!L || L.st !== 'final' || L.hs == null || L.as == null) return p;
+  const m = L.hs - L.as, q = { ...p, hs: L.hs, as: L.as, liveFinal: true, win: m === 0 ? null : p.pick === (m > 0 ? p.home : p.away), err: Math.round(Math.abs(m - p.pred) * 10) / 10 };
+  if (p.spread != null) { q.vegasErr = Math.round(Math.abs(m - p.spread) * 10) / 10; if (p.ats) { const c = m - p.spread; q.atsWin = c === 0 ? null : p.ats === (c > 0 ? p.home : p.away); } }
+  return q; };
+const pickOf = gid => gradeLive(PR?.games.find(x => x.gid === gid));
 const spot = (yl, pos, opp) => yl == null ? '' : yl === 50 ? 'midfield' : yl > 50 ? `${pos} ${100 - yl}` : `${opp} ${yl}`;
 const ddTxt = (d, t) => d ? `${['', '1st', '2nd', '3rd', '4th'][d]} & ${t}` : '';
 
@@ -889,9 +895,9 @@ function gameCard(g, { implied } = {}) {
   const imp = implied && !done && g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null; // away, home
   const side = (id, score, won, i) => `<div class="row${fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${esc(id)}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
   const rz = L && redZone(L), on = rz ? `<span class="live rz-tag">● ${esc(rz)} in the red zone</span>` : '<span class="live">● Live</span>';
-  const foot = L ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
+  const foot = L && L.st !== 'final' ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
     : done
-    ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
+    ? (p ? `<span>Pick ${esc(p.pick)}</span>${p.win == null ? (p.hs != null ? '<span class="mute">Tie</span>' : '') : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
   const tv = !fin && LIVE[g.gid]?.tv; // national TV channel on game day (ESPN's scoreboard)
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
@@ -1046,7 +1052,7 @@ const disclaimer = kind => `<aside class="disclaimer" role="note"><b>${kind === 
   ? `Fumbull's picks come from a simple model and are for entertainment and information only. They aren't betting or financial advice, nothing is guaranteed, and the record so far, including the backtest, doesn't predict future results. If you bet, you must be of legal age where you live. If gambling stops being fun, call ${HELPLINE} for free, confidential help.`
   : `Projections and start or sit calls come from simple formulas and are for fun and information only. Football is unpredictable, so use your own judgement. If you play paid fantasy contests, you must be of legal age where you live. If it stops being fun, call ${HELPLINE}.`} <a href="/terms/">More</a></aside>`;
 function picksView() {
-  const gs = PR.games, done = gs.filter(x => x.win != null), live = gs.filter(x => x.kind === 'locked'), upcoming = live.filter(x => x.hs == null);
+  const gs = PR.games.map(gradeLive), done = gs.filter(x => x.win != null), live = gs.filter(x => x.kind === 'locked'), upcoming = live.filter(x => x.hs == null);
   const w = done.filter(x => x.win).length, ats = gs.filter(x => x.atsWin != null), aw = ats.filter(x => x.atsWin).length;
   const merr = avg(done.map(x => x.err)), verr = avg(done.filter(x => x.vegasErr != null).map(x => x.vegasErr));
   const weeks = [...new Set(done.map(x => x.wk))].sort((a, b) => a - b);
