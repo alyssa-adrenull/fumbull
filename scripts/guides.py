@@ -43,7 +43,7 @@ FEATURES = [
         ("Daily trivia", "/#trivia", "Guess the player from their stat line, a new puzzle every day, with a share card."),
     ]),
     ("Teams", [
-        ("Team pages", "/#teams", "Record, schedule, efficiency by week, pass-or-run tendencies, roster leaders, injuries and their impact, defense, and offseason needs."),
+        ("Team pages", "/#teams", "Record, schedule, efficiency by week, pass-or-run tendencies, roster leaders, injuries and their impact, defense, and offseason needs. Fold any full-width section shut from its heading, and Fumbull remembers it for every team."),
         ("Team season pages", "/#teams", "Any team's season since 1999: results, leaders, and standings."),
         ("Head-to-head", "/#h2h", "Every meeting between two franchises since 1999."),
         ("Rivalries", "/#rivalries", "The all-time series between any two teams back to 1920: the record at home, on the road, and in the playoffs, decade by decade, the longest streaks, the biggest wins, and the classic games, with the famous rivalries listed."),

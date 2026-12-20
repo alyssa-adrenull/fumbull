@@ -51,6 +51,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-jn],[data-jns]'); if (!b) return;
   const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
   if (el.matches('details') && !el.open) el.open = true;
+  el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded team page card opens when you jump to it
   scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 addEventListener('scroll', () => {
