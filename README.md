@@ -97,7 +97,7 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 
 ### Live college scores
 
-`scripts/cfb_live.py` runs every 15 seconds but only does anything while an FBS game is on. It reads ESPN's public college scoreboard each run and CollegeFootballData's `/scoreboard` every 2 minutes as the backup, spaced so the month stays under `CFB_LIVE_CAP` (3,800 by default). It writes `web/data/cfb/live.json`. CollegeFootballData's Tier 1 plan is needed.
+`scripts/cfb_live.py` runs every 15 seconds but only does anything while an FBS game is on. It reads ESPN's public college scoreboard each run and CollegeFootballData's `/scoreboard` every 2 minutes as the backup, spaced so the month stays under `CFB_LIVE_CAP` (3,800 by default). It writes `web/data/cfb/live.json`. It also calls `scripts/cfb_box.py`, which saves each college game's box score, drives, and plays from ESPN's public game summary to `web/data/cfb/box/<id>.json` (gitignored): live games about every minute, finished games once, and between games a slow backfill of the season, two games a run. CollegeFootballData's Tier 1 plan is needed.
 
 ### Phone alerts
 

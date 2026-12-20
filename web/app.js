@@ -988,12 +988,13 @@ const playT = x => x[0] > 4 ? 3600 + (600 - x[16]) : 3600 - x[16];
 // Running score after each play. Scores only go up, so a running max hides rows (timeouts) that carry a stale score.
 const flowPts = g => { let h = 0, a = 0; return g.plays.map(x => ({ t: playT(x), h: h = Math.max(h, x[11] || 0), a: a = Math.max(a, x[12] || 0), x })); };
 function flowSummary(g) {
-  let changes = 0, ties = 0, lead = 0, big = { [g.home]: 0, [g.away]: 0 }, swing = 0, cross = 0, prevWp = null;
+  let changes = 0, ties = 0, lead = 0, was = 0, big = { [g.home]: 0, [g.away]: 0 }, swing = 0, cross = 0, prevWp = null;
   for (const { h, a, x } of flowPts(g)) {
     const d = h - a, l = Math.sign(d);
     if (l && lead && l !== lead) changes++;
-    if (!l && lead) ties++;
+    if (!l && lead && was) ties++; // count each time the game becomes tied, not every play while it stays tied
     if (l) lead = l;
+    was = l;
     if (d > big[g.home]) big[g.home] = d; if (-d > big[g.away]) big[g.away] = -d;
     if (x[9] != null) { if (prevWp != null) { swing += Math.abs(x[9] - prevWp); if ((x[9] - .5) * (prevWp - .5) < 0) cross++; } prevWp = x[9]; }
   }
@@ -1005,7 +1006,7 @@ function flowSummary(g) {
     ${fig(`${big[g.home]} / ${big[g.away]}`, 'Biggest lead', `${esc(g.home)} / ${esc(g.away)}`)}${low != null ? fig(`${Math.round(low * 100)}%`, `${esc(win)}'s lowest win chance`, low < .2 ? 'A comeback win' : low < .4 ? 'Had to battle back' : 'Never in real trouble') : ''}</div>`;
 }
 function drawFlow() {
-  const svg = $('#flowchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid];
+  const svg = $('#flowchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.(); // chartGame: college game pages (cfb.js)
   if (!svg || !g) return;
   const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
   if (W < 120) return;
@@ -1031,7 +1032,7 @@ function drawFlow() {
 }
 function drawWP() {
   drawFlow();
-  const svg = $('#wpchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid];
+  const svg = $('#wpchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.();
   if (!svg || !g) return;
   const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
   if (W < 120) return;
@@ -1494,7 +1495,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   // for them (briefly), so home is drawn once instead of once per card.
   homeWait: [],
   esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
+  lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,

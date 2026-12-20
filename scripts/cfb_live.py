@@ -44,6 +44,10 @@ ESPN_FRESH = 60      # seconds an ESPN score beats CollegeFootballData's
 KEEP_SIT = 180       # ESPN sometimes drops who has the ball between plays: keep the last spot this long
 DROP = 6 * 3600      # forget a game this long after its last update
 WINDOW = 4 * 3600
+BOX_LIVE = 90        # seconds between box score refreshes of one live game
+BOX_LIVE_RUN = 6     # live box scores per run (every 15 s), longest-waiting first
+BOX_BACKFILL = 2     # finished games per run that have no final box score yet
+BOX_RETRY = 6 * 3600 # wait this long before trying a finished game again after a failed fetch
 MIN_GAP = int(os.environ.get("CFB_LIVE_MIN", 120))
 MAX_GAP = max(MIN_GAP, int(os.environ.get("CFB_LIVE_MAX", 300)))
 
@@ -195,6 +199,43 @@ def fetch_cfbd(key):
     return out
 
 
+def boxes(games, live, t0, st):
+    """Box scores for the game pages (scripts/cfb_box.py): live games every ~90 s (a few per run, the
+    longest-waiting first), each finished game once, and a slow backfill of the season's earlier games."""
+    try:
+        import cfb_box
+    except Exception as e:
+        log(f"box scores: {e}")
+        return 0
+    tried, boxed = st.setdefault("bt", {}), set(st.get("boxed", []))
+    live_ids = sorted((gid for gid, g in live.items() if g.get("st") == "in_progress" and t0 - tried.get(gid, 0) >= BOX_LIVE), key=lambda k: tried.get(k, 0))
+    fin = [gid for gid, g in live.items() if g.get("st") == "completed"] + [str(gm["id"]) for gm in reversed(games) if gm.get("done")]
+    todo, seen = live_ids[:BOX_LIVE_RUN], set()
+    for gid in fin:
+        if len(todo) >= BOX_LIVE_RUN + BOX_BACKFILL:
+            break
+        if gid in boxed or gid in seen or t0 - tried.get(gid, 0) < BOX_RETRY:
+            continue
+        seen.add(gid)
+        if cfb_box.state(gid) == "post":
+            boxed.add(gid)
+            continue
+        todo.append(gid)
+    n = 0
+    for gid in todo:
+        tried[gid] = t0
+        try:
+            if cfb_box.update(int(gid)) == "post":
+                boxed.add(gid)
+            n += 1
+        except Exception as e:
+            log(f"box {gid}: {e}")
+    keep = {str(gm["id"]) for gm in games} | set(live)
+    st["boxed"] = sorted(b for b in boxed if b in keep)
+    st["bt"] = {k: v for k, v in tried.items() if k in keep and k not in boxed}
+    return n
+
+
 def main():
     force = "--force" in sys.argv
     key = os.environ.get("CFBD_API_KEY", "").strip()
@@ -210,6 +251,9 @@ def main():
     on_now = any(not gm.get("done") and str(gm["id"]) not in done and utc(gm.get("date")) and utc(gm["date"]) - dt.timedelta(minutes=10) <= now <= utc(gm["date"]) + dt.timedelta(seconds=WINDOW)
                  for gm in games)
     if not on_now and not force:
+        # between games: fill in box scores for the season's finished games, a couple at a time
+        if boxes(games, load(OUT, {}).get("games", {}), t0, st):
+            json.dump(st, open(STATE, "w"))
         return
     prev = load(OUT, {}).get("games", {})
     out = {gid: g for gid, g in prev.items() if t0 - g.get("t", 0) < DROP}
@@ -271,6 +315,9 @@ def main():
     st["brk"] = {k: v for k, v in brk.items() if k in out}
     st["sit"] = {k: v for k, v in last_sit.items() if k in out}
     st["done"] = sorted(done)[-400:]
+    nb = boxes(games, out, t0, st)
+    if nb:
+        msg.append(f"{nb} box score{'s' if nb > 1 else ''}")
 
     doc = {"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "gap": round(gap), "calls": st["calls"], "cap": cap, "games": out}
     tmp = OUT + ".tmp"
