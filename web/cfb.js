@@ -13,7 +13,7 @@ const load = () => C.busy ||= Promise.all([get('meta.json'), get('teams.json'), 
 }).catch(e => { C.busy = null; C.err = e.message; });
 const loadPlayers = () => C.pbusy ||= get('players.json').then(d => { C.players = d; for (const p of d.players) C.P[p[0]] = p; }).catch(() => { C.pbusy = null; });
 const ET = { timeZone: 'America/New_York' };
-const when = g => { if (!g.date) return 'TBD'; const d = new Date(g.date); return d.toLocaleDateString(undefined, { ...ET, weekday: 'short', month: 'short', day: 'numeric' }) + (g.tbd ? ', time TBD' : ', ' + d.toLocaleTimeString(undefined, { ...ET, hour: 'numeric', minute: '2-digit' }) + ' ET'); };
+const when = g => { if (!g.date) return 'TBD'; const d = new Date(g.date), zone = g.tbd ? ET : {}; return d.toLocaleDateString(undefined, { ...zone, weekday: 'short', month: 'short', day: 'numeric' }) + (g.tbd ? ', time TBD' : ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })); }; // kickoff in the viewer's timezone; };
 const apRank = id => C.meta.ranks.ap?.teams.find(x => x[1] === id)?.[0] ?? null;
 const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `<a href="#college-t-${id}">${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</a>` : esc(name || '?'); };
 const recTxt = t => `${t.w}-${t.l}`;

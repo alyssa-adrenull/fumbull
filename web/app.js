@@ -155,6 +155,10 @@ const nick = name => /Football Team$/.test(name) ? 'Football Team' : name.split(
 const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
 const matchTxt = g => g ? `${g.home ? 'vs' : '@'} ${esc(g.opp)}` : 'Bye';
 const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
+// Kickoff as a date and time in the viewer's own timezone (g.ko is UTC); falls back to the ET game day when there's no time yet.
+// "2027-01-10" + "16:30" in US Eastern -> UTC ISO time (for data that only lists ET kickoffs).
+const etKo = (day, hm) => { const g = new Date(`${day}T${hm}:00Z`), p = tz => Date.parse(g.toLocaleString('en-US', { timeZone: tz })); return new Date(g.getTime() + p('UTC') - p('America/New_York')).toISOString(); };
+const koTxt = g => { if (!g.ko) return dateTxt(g.date); const d = new Date(g.ko); return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); };
 
 function bars(vals, labels, opts = {}) {
   const max = Math.max(1, ...vals.map(v => v ?? 0));
@@ -173,7 +177,7 @@ function hrows(items, max) {
 function home() {
   const m = D.meta;
   const lead = [...D.teams].sort((a, b) => (b.w - b.l) - (a.w - a.l) || (b.pf - b.pa) - (a.pf - a.pa))[0];
-  const slate = allGames().filter(g => g.wk === m.nextWeek).sort((a, b) => a.date.localeCompare(b.date));
+  const slate = allGames().filter(g => g.wk === m.nextWeek).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
   // The hero follows the current week: once its first game (usually Thursday night) is played,
   // it talks about that week so far; before then it looks back at the last finished week.
   const weekOf = w => D.players.map(p => ({ p, w: p.wk.find(x => x.wk === w) })).filter(x => x.w).sort((a, b) => pts(b.w) - pts(a.w));
@@ -858,14 +862,14 @@ function gameCard(g, { implied } = {}) {
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
-  return `<a class="game glink" href="${href}"><div class="when">${dateTxt(g.date)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
+  return `<a class="game glink" href="${href}"><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
 
 function gamesView() {
   const wk = ui.gwk || (allGames().some(g => g.wk === D.meta.nextWeek) ? D.meta.nextWeek : D.meta.lastWeek); // open on the current week
-  const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => a.date.localeCompare(b.date));
+  const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>
   <section class="sec"><div class="wrap">
@@ -1434,7 +1438,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, lineTxt, liveOf, liveTxt, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),
