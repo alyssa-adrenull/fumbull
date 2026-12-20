@@ -6,8 +6,9 @@ Four requests per season, run once per season (past seasons don't change):
   /games?year=Y&seasonType=both              every game, for records, conference title games, and bowls
   /rankings?year=Y&seasonType=both           the final AP Top 25
   /stats/player/season?year=Y&seasonType=both  only the top 10 in a few categories are kept
-Seasons already built are skipped, so the first run backfills (2004 to last season, about 90 calls) and
-later runs add one season a year. Pass --force to rebuild, or years to build only those.
+Seasons already built are skipped, so the first run backfills (1978 to last season, about 190 calls) and
+later runs add one season a year. Seasons before 2004 have no stat leaders (no player stats that far back),
+so they cost three calls each. Pass --force to rebuild, or years to build only those.
 
 Files: history/<year>.json and history/index.json (season, champion, AP No. 1).
 Usage: CFBD_API_KEY=... python3 scripts/build_cfb_history.py [--force] [year ...]
@@ -22,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_cfb import OUT, call, g, num  # noqa: E402
 
 HIST = os.path.join(OUT, "history")
-FIRST = 2004
+FIRST = 1978  # Division I-A (today's FBS) began in 1978
+STATS_FROM = 2004  # CollegeFootballData's player season stats start here
 # leaders kept per season: category, stat, label
 LEAD = [("passing", "YDS", "Passing yards"), ("passing", "TD", "Passing TDs"), ("rushing", "YDS", "Rushing yards"), ("rushing", "TD", "Rushing TDs"),
         ("receiving", "YDS", "Receiving yards"), ("receiving", "REC", "Receptions"), ("defensive", "TOT", "Tackles"), ("defensive", "SACKS", "Sacks"),
@@ -71,7 +73,8 @@ def season_of(year, key, calls):
     leaders = {}
     try:
         vals = {}
-        for r in call(f"/stats/player/season?year={year}&seasonType=both", key, calls) or []:
+        # no player season stats before STATS_FROM, so those seasons skip the call (three calls a season)
+        for r in (call(f"/stats/player/season?year={year}&seasonType=both", key, calls) or []) if year >= STATS_FROM else []:
             k = (r.get("category"), r.get("statType"))
             v = num(r.get("stat"))
             if v is not None and any(k == (c, s) for c, s, _ in LEAD):
@@ -108,6 +111,9 @@ def main():
         if os.path.exists(path) and not force:
             continue
         d = season_of(y, key, calls)
+        if not d["teams"]:
+            print(f"cfb history {y}: no FBS team list for this season, skipped")
+            continue
         with open(path, "w") as fh:
             json.dump(d, fh, separators=(",", ":"))
         print(f"cfb history {y}: {len(d['teams'])} teams, {len(d['games'])} title and bowl games, champion {d['champ']}")

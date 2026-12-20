@@ -1,7 +1,7 @@
 name: College football history
 
 # Past FBS seasons for Fumbull College History (web/data/cfb/history/), from CollegeFootballData.com.
-# Four API calls per season. The first run backfills every season since 2004 (about 90 calls); after that
+# Four API calls per season (three before 2004). The first run backfilled every season since 1978; after that
 # it only adds the season that just finished, so the yearly run in February costs four calls.
 # Needs the CFBD_API_KEY secret.
 on:
