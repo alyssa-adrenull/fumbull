@@ -12,7 +12,7 @@ const re = () => F.route(true);
 // each file loads once; the page redraws when it arrives
 const loadIdx = () => idxBusy ||= F.getJSON('fourth/index.json').then(d => { IDX = d || { seasons: [], coaches: {} }; re(); });
 const loadSeason = s => busy[s] ||= F.getJSON(`fourth/${s}.json`).then(d => { SEA[s] = d || { coaches: {}, teams: {}, games: {}, plays: [], cols: [] }; re(); });
-const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = F.slug;
 const CALL = { go: 'Went for it', punt: 'Punted', fg: 'Kicked a field goal' };
 const OPT = { go: 'go for it', punt: 'punt', fg: 'kick' };
 const yl = y => y === 50 ? 'midfield' : y > 50 ? `own ${100 - y}` : `opp ${y}`;

@@ -94,7 +94,7 @@ def event_ld(g, T, tv=None, stadium=None, desc=None):
     elif g["done"]:
         ev["description"] = f"Final score: {T[g['away']]['name']} {g['as']}, {T[g['home']]['name']} {g['hs']}."
     elif tv:
-        ev["description"] = f"Kickoff {ko_text(g.get('ko'))}" + (f" on {tv}." if tv else ".")
+        ev["description"] = (f"Kickoff {ko_text(g['ko'])} on {tv}." if g.get("ko") else f"On {tv}.")
     if stadium:
         ev["location"] = {"@type": "Place", "name": stadium}
     return ev

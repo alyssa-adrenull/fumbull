@@ -11,11 +11,12 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from live_scores import ABBR  # ESPN/BALLDONTLIE team ids -> nflverse ids, one list for both feeds
+
 OUT = Path(__file__).resolve().parent.parent / "web" / "data" / "tv.json"
 # site.api.espn.com answers 403 to some cloud hosts; site.web.api.espn.com serves the same JSON
 ESPN = ["https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
         "https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"]
-ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
 def week(season, wk):

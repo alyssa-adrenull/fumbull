@@ -15,6 +15,6 @@ with open(sys.argv[1], newline="") as f:
         except ValueError:
             continue
         if ko - datetime.timedelta(minutes=15) <= now <= ko + datetime.timedelta(hours=5):
-            print(f"live window: {g['game_id']}")
+            print(f"live window: {g['game_id']}", file=sys.stderr)  # stderr: the workflow reads stdout as yes/no
             sys.exit(0)
 sys.exit(1)

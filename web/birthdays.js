@@ -7,7 +7,7 @@ const M = {}, loading = {};
 let shift = 0;
 const day = () => { const d = new Date(); d.setDate(d.getDate() + shift); return d; };
 const mm = d => String(d.getMonth() + 1).padStart(2, '0'), md = d => `${mm(d)}-${String(d.getDate()).padStart(2, '0')}`;
-const label = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+const label = d => F.dtf('en-US', { month: 'long', day: 'numeric' }).format(d);
 const load = m => loading[m] ||= F.getJSON(`birthdays/${m}.json`).then(j => { M[m] = j || {}; if (home()) F.reroute(); });
 const home = () => !location.hash || location.hash === '#home';
 if (home()) F.homeWait.push(load(mm(day())));
@@ -42,7 +42,7 @@ function bdayShare(r, onIso) {
   const K = F.cardKit, SC = K.SC, [id, name, pos, team, born, cur, , last] = r;
   const on = new Date(`${onIso}T12:00:00`);
   const turns = on.getFullYear() - +born.slice(0, 4), z = F.zodiac(born);
-  const day = on.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  const day = label(on);
   const teamName = F.D?.T?.[team]?.name || team;
   const tiles = cur ? [[String(turns), 'Turns today'], [`${z.sym} ${z.name}`, 'Zodiac sign'], [F.bornDate(born), 'Born']]
     : [[F.bornDate(born), 'Born'], [`${z.sym} ${z.name}`, 'Zodiac sign'], [String(last), 'Last NFL season']];

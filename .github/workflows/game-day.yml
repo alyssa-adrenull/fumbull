@@ -29,7 +29,7 @@ jobs:
           curl -fsSL -o /tmp/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           new=$(sha256sum /tmp/games.csv | cut -d' ' -f1)
           old=$(python3 -c "import json;print(json.load(open('web/data/meta.json')).get('gamesHash',''))")
-          live=$(python3 scripts/game_window.py /tmp/games.csv && echo yes || echo no)
+          live=$(python3 scripts/game_window.py /tmp/games.csv >&2 && echo yes || echo no)  # only yes/no on stdout
           echo "new=$new old=$old live=$live"
           if [ "$new" != "$old" ] && [ "$live" = "yes" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
