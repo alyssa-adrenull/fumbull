@@ -46,7 +46,9 @@ API = "https://api.balldontlie.io/nfl/v1"
 FREE_GAP = 28        # seconds between calls on the free plan (timer fires every 15)
 PLAN_RECHECK = 600   # seconds before asking the stats endpoint again after a 401
 PLAYS_RECHECK = 1800 # seconds before asking the plays endpoint (GOAT plan) again after a 401
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+# site.api.espn.com answers 403 to the droplet (12-20); site.web.api.espn.com serves the same JSON and works.
+ESPN = ["https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+        "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"]
 # Stat fields kept from /stats, renamed short for the browser.
 FIELDS = {
     "passing_completions": "cmp", "passing_attempts": "att", "passing_yards": "pyd", "passing_touchdowns": "ptd",
@@ -180,12 +182,16 @@ def fetch_plays(key, bdl_id, team_fix):
 def fetch_espn_sits(team_fix):
     """Red zone status for live games from ESPN's public scoreboard: {frozenset({away, home}): {pos, rz, dd, spot}}.
     Unofficial feed: returns {} on any error or missing field instead of guessing."""
-    try:
-        req = urllib.request.Request(ESPN, headers={"User-Agent": "fumbull-live/1"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            body = json.load(r)
-    except Exception as e:
-        log(f"ESPN scoreboard request failed: {e}")
+    body = None
+    for url in ESPN:  # first address that answers
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "fumbull-live/1"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                body = json.load(r)
+            break
+        except Exception as e:
+            log(f"ESPN scoreboard request failed ({urllib.parse.urlparse(url).netloc}): {e}")
+    if body is None:
         return {}
     out = {}
     for ev in body.get("events") or []:
