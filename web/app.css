@@ -763,3 +763,4 @@ a.cf-go:hover h2{text-decoration:underline}
 .cf-hsub:first-of-type{border-top:0}
 .cf-hsub[open]>summary{margin-bottom:8px}
 table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
+.cp-host.cf-hf>summary,.card.flush.cp-host.cf-hf>summary{padding-right:110px}
