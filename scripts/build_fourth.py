@@ -18,14 +18,19 @@ under 5% (late-game clock and score change the best call in ways expected points
   fourth/index.json       seasons available and each coach's totals across them
 
   python3 scripts/build_fourth.py          daily: grade the current season with the saved model
-  python3 scripts/build_fourth.py --all    refit the model on the last 7 finished seasons and grade 2016 on
+  python3 scripts/build_fourth.py --all    refit the model on the last 7 finished seasons and grade 1999 on
+
+Grades before 2016 use the same model, fit on recent seasons, so they are rougher: coaches went for it far less
+often then, and kicking and conversion rates were different.
 """
 import json, os, sys
 from collections import defaultdict
 from pbp_hist import ROOT, rows, num, current_season
 
 OUT = os.path.join(ROOT, "web", "data", "fourth")
-FIRST = 2016
+FIRST = 1999  # nflverse play by play (with EP, win chance, and coaches) starts here
+EARLY = 2016  # seasons before this get a "rougher grades" note on the site (model fit on recent seasons)
+FR = {"STL": "LA", "SD": "LAC", "OAK": "LV"}  # games.csv uses the old ids, play by play uses today's
 TD = 6.95  # touchdown plus the try, on nflverse's next-score scale
 TOSS = 0.15  # EP gap under which two options count as a toss-up
 MAXK = 63    # longest kick distance counted as an option
@@ -214,7 +219,7 @@ def games_meta():
     import csv
     with open(os.path.join(ROOT, "raw", "games.csv"), newline="") as f:
         for g in csv.DictReader(f):
-            out[g["game_id"]] = {"week": int(g["week"]), "away": g["away_team"], "home": g["home_team"],
+            out[g["game_id"]] = {"week": int(g["week"]), "away": FR.get(g["away_team"], g["away_team"]), "home": FR.get(g["home_team"], g["home_team"]),
                                  "as": int(num(g["away_score"], -1)), "hs": int(num(g["home_score"], -1))}
     return out
 
@@ -239,7 +244,7 @@ def main():
         with open(os.path.join(OUT, f"{s}.json"), "w") as f:
             json.dump(d, f, separators=(",", ":"))
     # index: every season file on disk, and each coach's totals across them
-    idx = {"seasons": [], "coaches": {}}
+    idx = {"seasons": [], "early": EARLY, "coaches": {}}
     for fn in sorted(os.listdir(OUT)):
         if not fn[:4].isdigit():
             continue

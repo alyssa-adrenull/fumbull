@@ -44,6 +44,8 @@ function playRow(d, r, withGame = true) {
 }
 const playHead = withGame => `<thead><tr>${withGame ? '<th class="l">Game</th>' : '<th>Team</th>'}<th>Time</th><th>Down</th><th>Score</th><th class="l">Call</th><th class="l">Grade</th><th>Expected points</th><th title="Chance of converting from this distance">Convert</th></tr></thead>`;
 
+// Seasons before IDX.early are graded with a model fit on recent seasons, so say the grades are rougher.
+const earlyNote = s => s < (IDX.early || 2016) ? `<p class="note fd-early">Grades for ${s} are rougher than recent ones: the model behind them is tuned on recent seasons, coaches went for it far less often then, and kickers made fewer long field goals. Compare coaches within a season rather than across eras.</p>` : '';
 function seasonSel(s) {
   return `<label class="small">Season <select data-fdseason>${[...IDX.seasons].reverse().map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
 }
@@ -59,7 +61,7 @@ function leagueView(s) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Fourth down decision grades</h1><p>Every fourth down in ${s}, graded on the call, not how it turned out: going for it, punting, and kicking a field goal are each worth a number of expected points from that spot, and the coach's call is checked against the best one.</p>
     <div class="figs"><div class="fig"><b>${pct(all.r + all.t, all.n)}</b><span>Calls that were right or a toss-up</span><small>${(all.n || 0).toLocaleString()} graded fourth downs</small></div><div class="fig"><b>${pct(all.goDid, all.goShould)}</b><span>Went for it when they should have</span></div><div class="fig"><b>${F.f1(all.lost / Math.max(1, all.games))}</b><span>Expected points given away per team per game</span></div></div></div></section>
   <section class="sec"><div class="wrap">
-    <div class="controls">${seasonSel(s)}</div>
+    <div class="controls">${seasonSel(s)}</div>${earlyNote(s)}
     <div class="stack">
     <div class="card flush scroll"><h2>Every head coach</h2><table><thead><tr>${th('c', 'Coach')}<th>Team</th><th>Grade</th>${th('n', 'Fourth downs', 'Graded fourth downs')}${th('right', 'Right calls', 'Right call or a toss-up')}${th('w', 'Wrong calls')}${th('gor', 'Went when they should', 'Share of the times going for it was the best call that they went for it')}${th('lpg', 'Points given away per game', 'Expected points lost to wrong calls, per game')}</tr></thead>
       <tbody>${list.map(r => `<tr><td class="l stk"><a href="#coach4-${slug(r.c)}">${esc(r.c)}</a></td><td>${r.teams.map(t => F.tLink(t)).join(', ')}</td><td>${r.g ? badge(r.g) : ''}</td><td>${r.n}</td><td>${pct(r.r + r.t, r.n)}</td><td>${r.w}</td><td>${r.gor == null ? '–' : Math.round(r.gor * 100) + '%'}</td><td><b>${r.lpg.toFixed(2)}</b></td></tr>`).join('')}</tbody></table></div>
@@ -86,7 +88,7 @@ function coachView(sl) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fourth-${s}">← Fourth down grades</a><h1>${esc(name)}: fourth down calls</h1><p>Every graded fourth down ${esc(name)} faced as a head coach since ${seasons[seasons.length - 1]}, and how each call compared with the best option.</p>
     <div class="figs"><div class="fig"><b>${G[name] || '–'}</b><span>${s} grade</span><small>${lpg(r).toFixed(2)} points given away per game</small></div><div class="fig"><b>${pct(r.r + r.t, r.n)}</b><span>Right calls or toss-ups in ${s}</span><small>${r.n} fourth downs</small></div><div class="fig"><b>${pct(r.goDid, r.goShould)}</b><span>Went for it when they should have</span><small>${r.goDid} of ${r.goShould}</small></div><div class="fig"><b>${pct(C.n - C.w, C.n)}</b><span>Right calls or toss-ups, all seasons</span><small>${C.n.toLocaleString()} fourth downs</small></div></div></div></section>
   <section class="sec"><div class="wrap">
-    <div class="controls"><label class="small">Season <select data-fdcs>${seasons.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${F.seg('fdshow', [['all', 'All calls'], ['wrong', 'Wrong calls'], ['go', 'Went for it']], S.show, 'Show')}</div>
+    <div class="controls"><label class="small">Season <select data-fdcs>${seasons.map(x => `<option ${x === s ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${F.seg('fdshow', [['all', 'All calls'], ['wrong', 'Wrong calls'], ['go', 'Went for it']], S.show, 'Show')}</div>${earlyNote(s)}
     <div class="stack">
       <div class="card flush scroll"><h2>Game by game, ${s}</h2><table><thead><tr><th class="l">Game</th><th>Result</th><th>Fourth downs</th><th>Wrong calls</th><th>Points given away</th><th>Grade</th></tr></thead><tbody>${games.map(g => { const [wk, a, h, as, hs] = g.m || []; const home = g.t === h, my = home ? hs : as, op = home ? as : hs;
         return `<tr><td class="l"><a href="${F.gHash(g.gid)}">Wk ${wk} ${home ? 'vs' : 'at'} ${esc(home ? a : h)}</a></td><td>${my >= 0 ? `${my > op ? 'W' : my < op ? 'L' : 'T'} ${my}-${op}` : '–'}</td><td>${g.v[1]}</td><td>${g.v[2]}</td><td>${g.v[3].toFixed(2)}</td><td>${badge(gGrade(g.v[3]))}</td></tr>`; }).join('')}</tbody></table></div>
@@ -117,7 +119,7 @@ function view(h) {
   const plays = rowsOf(d).filter(p => p.gid === gid);
   const teams = Object.keys(gm).filter(k => k !== '_');
   return `<section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Fourth down calls</h2><div class="fd-sum">${teams.map(t => `<span>${badge(gGrade(gm[t][3]))} <b>${esc(t)}</b>, <a href="#coach4-${slug(gm[t][0])}">${esc(gm[t][0])}</a>: ${gm[t][1]} fourth down${gm[t][1] === 1 ? '' : 's'}, ${gm[t][2]} wrong, ${gm[t][3].toFixed(2)} expected points given away</span>`).join('')}</div>
-    <table>${playHead(false)}<tbody>${plays.map(p => playRow(d, p, false)).join('')}</tbody></table><p class="note">Graded on the call, not the result. Overtime, the last five minutes, and lopsided moments aren't graded. <a href="#fourth-${s}">All coaches</a>.</p></div></div></section>`;
+    <table>${playHead(false)}<tbody>${plays.map(p => playRow(d, p, false)).join('')}</tbody></table><p class="note">Graded on the call, not the result. Overtime, the last five minutes, and lopsided moments aren't graded.${s < (IDX.early || 2016) ? ' Grades this far back are rougher, since the model is tuned on recent seasons.' : ''} <a href="#fourth-${s}">All coaches</a>.</p></div></div></section>`;
 });
 // Team page card: this season's coach grade.
 (F.slots.team ||= []).push(t => {
