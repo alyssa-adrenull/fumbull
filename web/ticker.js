@@ -38,9 +38,10 @@ function card({ g, L }) {
   const side = (t, s, i) => `<div class="tk-row"><b>${esc(t)}</b>${d?.pos === t && live ? '<span class="tk-ball" title="Has the ball">🏈</span>' : ''}${to(i)}<span class="tk-sc">${s ?? ''}</span></div>`;
   const status = live ? `<span class="live">● ${esc(F.liveTxt(L))}</span>${rz ? ` <span class="rz-tag">${esc(rz)} in the red zone</span>` : ''}` : fin ? 'Final' : L?.status ? esc(L.status) : `Today${g.spread != null ? ` · ${esc(F.lineTxt(g))}` : ''}`;
   const tv = !fin && !live && L?.tv ? ` · ${esc(L.tv)}` : ''; // live cards are full enough
+  const wx = !fin && L?.wx ? ' · ' + F.wxTxt(L.wx) : ''; // outdoor games only (server leaves it out for domes)
   const plays = d?.plays?.length ? `<ol class="tk-plays">${d.plays.slice(0, L.box?.length ? 1 : 3).map(p => `<li${p.sc ? ' class="sc"' : ''}><span class="mute">${p.q ? `Q${p.q}` : ''} ${esc(p.c || '')}</span> ${esc(p.t)}</li>`).join('')}</ol>` : '';
   return `<a class="tk-g${live ? ' on' : ''}${rz ? ' rz' : ''}" href="${F.gHash(g.gid)}">
-    <div class="tk-st">${status}${tv}</div>${side(g.awayT, L?.as, 0)}${side(g.homeT, L?.hs, 1)}
+    <div class="tk-st">${status}${tv}${wx}</div>${side(g.awayT, L?.as, 0)}${side(g.homeT, L?.hs, 1)}
     ${live && d ? `<div class="tk-dd">${esc(d.dd || '')}${d.spot && !(d.dd || '').includes(d.spot) ? ` · ball on ${esc(d.spot)}` : ''}</div>${field(g, d)}${plays}` : ''}${live || fin ? leaders(L) : ''}
   </a>`;
 }

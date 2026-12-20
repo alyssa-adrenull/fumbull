@@ -590,3 +590,25 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 @keyframes rzScore{0%{box-shadow:0 0 0 3px var(--good,#2E8B57)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.tk-g.rz-new,.tk-g.rz.rz-new{animation:none}}
 .card.rz-list{background:none;border:0;box-shadow:none;padding:0}
+
+/* college Red Zone (cfb.js): college game cards flash like the NFL ticker cards when the score changes */
+.rz-cards .game{margin:0}
+.game.rz-new{animation:rzScore 1.2s ease-out 3}
+@media (prefers-reduced-motion:reduce){.game.rz-new{animation:none}}
+
+/* drive charts (drives.js): team totals, quarter breaks, and the drive still going */
+.drv-sum{width:100%;margin:0 0 12px;font-size:0.8125rem}
+.drv-sum td,.drv-sum th{padding:3px 8px}
+.drv-q{font-size:0.75rem;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 2px}
+.drv-q:first-child{margin-top:0}
+.drv .dl .mute{font-size:0.75rem}
+.fld .drv-ball{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:0.75rem;line-height:1;font-weight:400}
+.drv.now .fld i{animation:drvPulse 1.4s ease-in-out infinite alternate}
+.drv.now .dr{color:var(--ink);font-weight:700}
+@keyframes drvPulse{from{opacity:1}to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.drv.now .fld i{animation:none}}
+@media(max-width:600px){.drv .dl .mute{display:none}}
+
+/* game-time weather (outdoor games): short on cards, a line on game pages */
+.wx{white-space:nowrap}
+.wx-line{margin:6px 0 0}

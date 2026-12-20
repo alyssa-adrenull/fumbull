@@ -897,6 +897,17 @@ setInterval(() => {
 
 // One card for a game everywhere it appears (home slate, games list, picks). g comes from allGames().
 const lineTxt = g => g.spread == null ? '' : g.spread === 0 ? 'Pick’em' : g.spread > 0 ? `${g.homeT} −${g.spread}` : `${g.awayT} −${-g.spread}`;
+// Game-time weather for outdoor games ("wx" in live.json: AccuWeather via ESPN's public scoreboard, read by the
+// server on game days; never for domes or closed roofs). Short on cards ("☁️ 39°"), longer on game pages.
+const WXI = [[/thunder|storm/i, '⛈️'], [/snow|flurr|sleet|ice/i, '🌨️'], [/rain|shower|drizzle/i, '🌧️'], [/fog|haze|mist/i, '🌫️'], [/partly|intermittent|mostly sunny/i, '⛅'], [/cloud|overcast/i, '☁️'], [/sun|clear/i, '☀️'], [/wind/i, '💨']];
+const wxLong = wx => [wx.t != null ? wx.t + '°F' : '', (wx.c || '').toLowerCase(), wx.g ? `wind gusts to ${wx.g} mph` : ''].filter(Boolean).join(', ');
+function wxTxt(wx, long) {
+  if (!wx || (wx.t == null && !wx.c)) return '';
+  const ic = WXI.find(([re]) => re.test(wx.c || ''))?.[1] || '🌡️', full = wxLong(wx);
+  return long ? `<span class="wx">${ic} ${esc(full.charAt(0).toUpperCase() + full.slice(1))}</span>`
+    : `<span class="wx" title="Game-time weather: ${esc(full)}" aria-label="Weather: ${esc(full)}">${ic}${wx.t != null ? ` ${wx.t}°` : ''}${wx.g >= 20 ? ' 💨' : ''}</span>`;
+}
+
 function gameCard(g, { implied } = {}) {
   const L = liveOf(g);
   if (L) g = { ...g, pf: L.hs, pa: L.as };
@@ -908,9 +919,9 @@ function gameCard(g, { implied } = {}) {
     : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span>${p.win == null ? (p.hs != null ? '<span class="mute">Tie</span>' : '') : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
-  const tv = !fin && LIVE[g.gid]?.tv; // national TV channel on game day (ESPN's scoreboard)
+  const tv = !fin && LIVE[g.gid]?.tv, wx = !fin && LIVE[g.gid]?.wx; // national TV channel and outdoor weather on game day (ESPN's scoreboard)
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
-  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}</div>
+  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}${wx ? ' · ' + wxTxt(wx) : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
@@ -940,9 +951,10 @@ function gameView(gid) {
     // each team's points by quarter under its own score (OT as a fifth when played)
     const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
     const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
+      ${L.st !== 'final' && L.wx ? `<p class="wx-line">${wxTxt(L.wx, true)} <span class="small">at the stadium now, from AccuWeather via ESPN</span></p>` : ''}
       <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
+      ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${!L && LIVE[gid]?.wx ? `Forecast at kickoff: ${esc(wxLong(LIVE[gid].wx))}. ` : ''}${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
     ${L ? slot('gameLive', gid, L, A, H) + liveBox(L, A, H) : ''}
@@ -971,9 +983,7 @@ function gameView(gid) {
     <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
     <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
   <section class="sec"><div class="wrap grid2">
-    <div class="card"><h2>Drive chart</h2><div class="drives">${drives.map(d => { const s = Math.max(0, Math.min(100, d.start ?? 0)), e = Math.max(0, Math.min(100, d.end ?? s)), lo = Math.min(s, e), w = Math.max(1, Math.abs(e - s));
-      return `<div class="drv" data-tip="${esc(d.team)} drive ${d.n}: ${d.plays} plays, ${d.top || ''} from own ${s} to ${e > 50 ? 'opp ' + (100 - e) : 'own ' + e}. ${esc(d.res)}"><span class="dl">Q${Math.min(d.q, 5) > 4 ? 'OT' : d.q} ${esc(d.team)}</span><span class="fld"><i class="${d.team === H ? 'h' : 'a'}" data-s="left:${lo}%;width:${w}%"></i></span><span class="dr ${d.score ? 'sc' : ''}">${esc(d.res)}</span></div>`; }).join('')}</div>
-      <p class="note">Each bar runs from where the drive started to where it ended, measured from the team's own goal line (left) to the end zone (right). <span class="key h"></span> ${esc(H)} <span class="key a"></span> ${esc(A)}</p></div>
+    ${FB.driveChart(drives.map(d => [d.team === H ? 'h' : 'a', d.q, '', d.start, d.end, d.plays, null, d.top || '', d.res || '', d.score ? 1 : 0]), A, H)}
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${rows.map(([l, fn]) => `<tr><td class="l">${l}</td><td>${esc(fn(A))}</td><td>${esc(fn(H))}</td></tr>`).join('')}</tbody></table></div>
   </div></section>
   <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${big.map(playRow).join('')}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>
@@ -1497,7 +1507,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
