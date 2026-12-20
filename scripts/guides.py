@@ -14,7 +14,7 @@ FEATURES = [
         ("Games", "/#games", "Every game by week, with scores, kick-off times, spreads, and Fumbull's pick. Opens on the current week."),
         ("Red zone highlight", "/#games", "During a game, a game card gets a glowing red border, and says which team, when a team has the ball inside the opponent's 20. On the Games page, the home slate, the home page ticker, and My team."),
         ("Live win probability", "/#games", "During a game, each team's win chance on the game page, swinging with every score and as the clock runs, with the biggest swing and every score's effect."),
-        ("Live field", "/#games", "During a game, the game page shows the field with the ball where it is now, the line of scrimmage, the first-down line, the red zone, timeouts, and the last play, updated every 15 seconds. At halftime and between quarters it counts down to the next period."),
+        ("Live field", "/#games", "During a game, the game page shows a scoreboard-style game clock and the field with the ball where it is now, the line of scrimmage, the first-down line, the red zone, timeouts, and the last play, updated every 15 seconds. At halftime and between quarters it counts down to the next period."),
         ("Game centre", "/#games", "Box score, win probability chart, game flow, drive chart, biggest plays, a play-by-play replay field you can step through, and the full play by play."),
         ("Matchup previews", "/#games", "For upcoming games: head-to-head history, both teams' form, key players, and the pick."),
         ("Weekly recaps", "/recap/", "A write-up of every week with the best performances and a share image."),

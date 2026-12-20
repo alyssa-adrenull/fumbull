@@ -76,11 +76,17 @@ function breakCard(L, A, H) {
   const cd = L.brk.since && !isNaN(Date.parse(L.brk.since)) ? `<span class="rp-cd" data-brk="${esc(k)}" data-since="${esc(L.brk.since)}">${esc(brkTxt(k, L.brk.since))}</span>` : '';
   return `<section class="sec"><div class="wrap"><div class="card rp rp-live"><div class="head"><h2>On the field</h2><span class="live small">● ${esc(title)}</span></div>
     <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b></div>
-      <div class="rp-mid"><b>${esc(title)}</b></div>
+      <div class="rp-mid"><div class="rp-clock"><b>0:00</b><span>${k === 'half' || k === 'end2' ? 'Half' : k === 'end4' ? '4th' : esc(F.ord ? F.ord(+k.slice(3)) : '')}</span></div><b>${esc(title)}</b></div>
       <div class="rp-team r"><b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
     <div class="rp-wrap">${field({ away: A, home: H }, [L.q, '', null, null, null, null, null, null])}<div class="rp-over"><b>${esc(title)}</b>${cd}</div></div>
     <p class="note">The countdown is an estimate: halftime usually lasts about 13 minutes and the break between quarters about 2.</p></div></div></section>`;
 }
+// Scoreboard-style game clock from live.json (q, left); falls back to the status text. A snapshot, redrawn every 15 seconds.
+const clock = L => {
+  const q = L.q, t = L.left != null ? `${Math.floor(L.left / 60)}:${String(L.left % 60).padStart(2, '0')}` : null;
+  if (!q || t == null) return `<div class="rp-clock"><b class="sm">${esc(F.liveTxt(L))}</b></div>`;
+  return `<div class="rp-clock" aria-label="${esc(F.liveTxt(L))}"><b>${t}</b><span>${q > 4 ? 'OT' : esc(F.ord ? F.ord(q) : q)}</span></div>`;
+};
 F.slots.gameLive ||= [];
 F.slots.gameLive.push((gid, L, A, H) => {
   if (L.st === 'in_progress' && L.brk?.k) return breakCard(L, A, H);
@@ -89,13 +95,13 @@ F.slots.gameLive.push((gid, L, A, H) => {
   const m = /^\s*(\d)(?:st|nd|rd|th)\s*&\s*(goal|\d+)/i.exec(d.dd || ''), dn = m ? +m[1] : null, dist = m ? (/goal/i.test(m[2]) ? d.ytg : +m[2]) : null;
   const rz = F.redZone?.(L), last = d.plays?.[0], x = [L.q, '', d.pos, dn, dist, d.ytg, null, null];
   const to = i => d.to ? `<span class="rp-to" aria-label="${d.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, d.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - d.to[i]))}</span>` : '';
-  return `<section class="sec"><div class="wrap"><div class="card rp rp-live${rz ? ' rz' : ''}"><div class="head"><h2>On the field</h2><span class="live small">● ${esc(F.liveTxt(L))}</span></div>
+  return `<section class="sec"><div class="wrap"><div class="card rp rp-live${rz ? ' rz' : ''}"><div class="head"><h2>On the field</h2><span class="live small">● Live</span></div>
     <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b>${to(0)}</div>
-      <div class="rp-mid"><b>${esc(d.dd || `${d.pos} ball`)}</b><span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span></div>
+      <div class="rp-mid">${clock(L)}<b>${esc(d.dd || `${d.pos} ball`)}</b><span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span></div>
       <div class="rp-team r">${to(1)}<b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
     ${field({ away: A, home: H }, x, rz)}
     ${last?.t ? `<p class="rp-desc${last.sc ? ' sc' : ''}">${last.sc ? '<span class="pill good">Score</span> ' : ''}<span class="mute small">Last play</span> ${esc(last.t)}</p>` : ''}
-    <p class="note">Updates every 15 seconds. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down.${L.drive ? '' : ' Ball position from ESPN’s public scoreboard.'}</p></div></div></section>`;
+    <p class="note">The clock and field update every 15 seconds. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down.${L.drive ? '' : ' Ball position from ESPN’s public scoreboard.'}</p></div></div></section>`;
 });
 
 const move = (gid, how) => {
