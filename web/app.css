@@ -727,3 +727,25 @@ h2.sh{margin:0}
 .cf-nm{display:flex;flex-direction:column;min-width:0;flex:1}
 .cf-nm small{color:var(--mute);font-size:0.8125rem}
 .cf-rec{font-variant-numeric:tabular-nums;font-weight:600}
+.cf-conf>summary{list-style:none;display:flex;align-items:baseline;gap:8px;min-height:0;margin:0}
+.cf-conf>summary::-webkit-details-marker{display:none}
+.cf-conf>summary h2{margin:0}
+.cf-conf>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
+.cf-conf:not([open])>summary::after{transform:rotate(-90deg)}
+.cf-conf[open]>summary{margin-bottom:8px}
+.cf-top{list-style:none;margin:0;padding:0}
+.cf-top li{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.cf-top li:first-child{border-top:0}
+.cf-top li>b{margin-left:auto;font-variant-numeric:tabular-nums}
+.cf-top .w{font-weight:800}
+.cf-top .rk{min-width:1.6em;color:var(--mute);font-weight:700}
+.cf-ldrs h3{margin:0 0 4px}
+a.cf-go{text-decoration:none;color:inherit}
+a.cf-go:hover h2{text-decoration:underline}
+.cf-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.cf-pick input{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;font-size:0.9375rem;width:100%}
+.cf-cmp tr.sub th{background:var(--soft,transparent);font-size:0.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding-top:14px}
+.cf-cmp td.b{font-weight:800}
+.controls .cf-pick{flex:1 1 220px;align-items:stretch;flex-direction:column;margin:0}
+.controls .cf-pick input{flex:none;max-width:none;min-height:44px}
+.sidef .controls .cf-pick{flex:none}

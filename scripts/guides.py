@@ -96,9 +96,11 @@ FEATURES = [
         ("Game picks", "/#picks", "A pick and win chance for every game from a simple, public rating model, with its full track record. Picks are marked right or wrong minutes after each game ends."),
     ]),
     ("College football", [
-        ("Fumbull College", "/#college", "Its own version of Fumbull for college football: switch with the NFL and College toggle beside the logo on any page, and the menu changes to Scores (live during games), Playoff, Teams, Stat leaders, and Standings. Fumbull opens on whichever side you used last."),
-        ("College teams", "/#college-teams", "All FBS teams by conference, with records and AP ranks, plus a quick team search. Each team has a page with its schedule, results, player stats, and former players now in the NFL."),
-        ("College live games", "/#college", "A page for every FBS game. During games: the live field with the ball, down and distance, first-down line, red zone, timeouts, latest play, and scoreboard clock, a halftime countdown, scoring by quarter, game leaders, and the TV channel, updated every 15 seconds. Game cards show who has the ball and light up red in the red zone."),
+        ("Fumbull College", "/#college", "Its own version of Fumbull for college football, laid out like the NFL side: switch with the NFL and College toggle beside the logo on any page, and the menu changes to Home, Games, Players, Teams, Stats, and Compare. The College home page has live and upcoming games, the playoff, the Top 25, the latest results, and stat leaders. Fumbull opens on whichever side you used last."),
+        ("College compare", "/#college-compare", "Two college players or two teams side by side for the season, with the better number in each row in bold, and the score if the two teams met."),
+        ("College teams", "/#college-teams", "All FBS teams by conference, with records and AP ranks, a quick team search, and conference cards you can fold shut. Each team has a page with its schedule, results, player stats, and former players now in the NFL."),
+        ("College players", "/#college-players", "Every FBS player with a stat this season, biggest seasons first, with search and conference, team, and position filters. Each player has a page with their full season and where they rank in FBS, plus a link to their NFL prospect page when they're on the incoming rookies board."),
+        ("College live games", "/#college-scores", "A page for every FBS game. During games: the live field with the ball, down and distance, first-down line, red zone, timeouts, latest play, and scoreboard clock, a halftime countdown, scoring by quarter, game leaders, and the TV channel, updated every 15 seconds. Game cards show who has the ball and light up red in the red zone."),
     ]),
     ("Quick pages", [
         ("Stat leaders", "/stats/", "Leaderboards for 36 popular stats, each on its own fast page that's easy to share."),
