@@ -4,7 +4,7 @@
 {
 const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec details.card > summary > h2';
-let targets = [], obs;
+let targets = [], subs = [], obs;
 // a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
   : n.matches('select') ? ' ' + (n.selectedOptions[0]?.textContent || '') : [...n.childNodes].map(words).join('');
@@ -26,7 +26,7 @@ addEventListener('resize', place);
 function run() {
   obs.disconnect();
   view.querySelector('.jn-sec')?.remove();
-  targets = [];
+  targets = []; subs = [];
   if (!view.querySelector('.gl-toc')) {
     const hs = [...view.querySelectorAll(HEAD)].filter(h => h.offsetParent && label(h));
     if (hs.length >= 4) {
@@ -34,7 +34,10 @@ function run() {
       const hero = view.querySelector(':scope > section.hero') || view.querySelector('section.hero');
       const sec = document.createElement('section');
       sec.className = 'jn-sec';
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><span class="jn-h" aria-hidden="true">On this page</span>${hs.map((h, i) => `<button type="button" data-jn="${i}">${label(h).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</button>`).join('')}</nav></div>`;
+      const ex = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
+      subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><span class="jn-h" aria-hidden="true">On this page</span>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
       if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
@@ -45,16 +48,24 @@ let t = 0;
 obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(run, 60); });
 obs.observe(view, { childList: true });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-jn]'); if (!b) return;
-  const el = targets[+b.dataset.jn]; if (!el) return;
+  const b = e.target.closest('[data-jn],[data-jns]'); if (!b) return;
+  const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
+  if (el.matches('details') && !el.open) el.open = true;
   scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 addEventListener('scroll', () => {
   const nav = view.querySelector('.jn'); if (!nav || !targets.length) return;
   const y = offset() + 4;
   let i = -1; targets.forEach((el, k) => { if (el.isConnected && el.getBoundingClientRect().top <= y) i = k; });
-  const bs = [...nav.querySelectorAll('button')];
-  bs.forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  // cards side by side share a row: highlight every card on the current one's row
+  const row = i < 0 ? -1 : targets[i].getBoundingClientRect().top;
+  const on = new Set(targets.map((el, k) => i >= 0 && el.isConnected && Math.abs(el.getBoundingClientRect().top - row) < 8 ? k : -1).filter(k => k >= 0));
+  const bs = [...nav.querySelectorAll('button[data-jn]')];
+  bs.forEach((b, k) => { b.classList.toggle('on', on.has(k)); if (on.has(k)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  nav.querySelectorAll('.jn-subs').forEach(s => s.classList.toggle('open', on.has(+s.dataset.jnp)));
+  // the part of an open card that's in view
+  let si = null; for (const k of on) (subs[k] || []).forEach((el, j) => { if (el.isConnected && el.getBoundingClientRect().top <= y) si = `${k}.${j}`; });
+  nav.querySelectorAll('[data-jns]').forEach(b => b.classList.toggle('on', b.dataset.jns === si));
   if (bs[i] && !rail() && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = bs[i].offsetLeft - 16;
 }, { passive: true });
 }

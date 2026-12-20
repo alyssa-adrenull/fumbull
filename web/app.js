@@ -845,13 +845,19 @@ const livePts = s => { const v = k => s[k] || 0, ppr = { ppr: 1, half: 0.5, std:
   if (fmt === 'custom') return v('pyd') * SCU.pyd + v('ptd') * SCU.ptd + v('int') * SCU.int + v('ryd') * SCU.ryd + v('rtd') * SCU.rtd + v('reyd') * SCU.reyd + v('retd') * SCU.retd + (v('krtd') + v('prtd')) * 6 + v('rec') * SCU.rec + v('fl') * SCU.fl;
   return v('pyd') * 0.04 + v('ptd') * 4 - v('int') * 2 + (v('ryd') + v('reyd')) * 0.1 + (v('rtd') + v('retd') + v('krtd') + v('prtd')) * 6 + v('rec') * ppr - v('fl') * 2; };
 const liveOfPlayer = id => liveRows().find(r => r.id === id);
+// Live box score parts fold open and shut; the shut ones are remembered in this browser (fumbull.bxshut).
+const bxShut = () => store.get('bxshut', []);
+document.addEventListener('toggle', e => {
+  const t = e.target; if (!t.matches?.('details[data-bx]')) return;
+  const s = new Set(bxShut()); t.open ? s.delete(t.dataset.bx) : s.add(t.dataset.bx); store.set('bxshut', [...s]);
+}, true);
 function liveBox(L, A, H) {
   if (!L.box?.length) return '';
   const nm = r => r.id && D.P[r.id] ? pLink(D.P[r.id]) : r.id ? `<a href="#p-${esc(r.id)}">${pName(r.n)}</a>` : esc(r.n);
   const sec = (title, has, cols, sort) => {
     const rows = L.box.filter(r => has(r.s)).sort((a, b) => sort(b.s) - sort(a.s));
     if (!rows.length) return '';
-    return `<h3 class="bx">${title}</h3><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="l">${nm(r)} <span class="mute small">${esc(r.pos)}</span></td><td class="l">${esc(r.t)}</td>${cols.map(c => `<td>${esc(c[1](r.s))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    return `<details class="bx-d" data-bx="${title}" data-jnsub="${title}"${bxShut().includes(title) ? '' : ' open'}><summary><h3 class="bx">${title}</h3></summary><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="l">${nm(r)} <span class="mute small">${esc(r.pos)}</span></td><td class="l">${esc(r.t)}</td>${cols.map(c => `<td>${esc(c[1](r.s))}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
   };
   const z = (s, k) => s[k] || 0;
   const fant = L.box.filter(r => ['QB', 'RB', 'WR', 'TE'].includes(r.pos)).map(r => ({ r, p: livePts(r.s) })).sort((a, b) => b.p - a.p).slice(0, 8);
@@ -869,7 +875,10 @@ function liveBox(L, A, H) {
 }
 async function liveLoad() {
   const j = await fetch('data/live.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const next = j?.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
+  // a failed fetch keeps what's showing and tries again in 3 seconds, up to 3 times (the 15-second check carries on after)
+  if (!j) { liveLoad.n = (liveLoad.n || 0) + 1; if (liveLoad.n <= 3) { clearTimeout(liveLoad.retry); liveLoad.retry = setTimeout(liveLoad, 3000); } return; }
+  liveLoad.n = 0;
+  const next = j.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
   LIVE = next;
   if (changed && /^#?(home|games|picks|g-)/.test(location.hash || '#home')) route(true);
 }
@@ -923,8 +932,10 @@ function gameView(gid) {
     const cmp = [['Record', rec(ta), rec(th)], ['Points per game', f1(ta.pf / Math.max(1, ta.gp)), f1(th.pf / Math.max(1, th.gp))], ['Allowed per game', f1(ta.pa / Math.max(1, ta.gp)), f1(th.pa / Math.max(1, th.gp))], ['Offense EPA per play', sgn(ta.offEpa), sgn(th.offEpa)], ['Defense EPA per play', sgn(ta.defEpa), sgn(th.defEpa)]];
     if (adv) adv.stats.filter(s => ['succ_rate', 'third_pct', 'rz_td', 'expl_rate'].includes(s.k)).forEach(s => cmp.push([s.l, showStat(s, agg([ta.tot], s)), showStat(s, agg([th.tot], s))]));
     const L = liveOf(meta);
-    const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b></div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b></div></div>
-      <p class="note">Live score, updated every few seconds. ${L.hq.some(x => x != null) ? `By quarter: ${esc(A)} ${L.aq.filter(x => x != null).join('-')}, ${esc(H)} ${L.hq.filter(x => x != null).join('-')}.` : ''}</p>` : '';
+    // each team's points by quarter under its own score (OT as a fifth when played)
+    const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
+    const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
+      <p class="note">Live score, updated every few seconds.</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
       ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}

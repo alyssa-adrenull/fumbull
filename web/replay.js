@@ -91,14 +91,15 @@ F.slots.gameLive ||= [];
 F.slots.gameLive.push((gid, L, A, H) => {
   if (L.st === 'in_progress' && L.brk?.k) return breakCard(L, A, H);
   const d = L.st === 'in_progress' && (L.drive || L.sit);
-  if (!d?.pos || d.ytg == null || (d.pos !== A && d.pos !== H)) return '';
+  if (!d?.pos || (d.pos !== A && d.pos !== H)) return ''; // no spot (kickoffs, extra points): the field shows without the ball
   const m = /^\s*(\d)(?:st|nd|rd|th)\s*&\s*(goal|\d+)/i.exec(d.dd || ''), dn = m ? +m[1] : null, dist = m ? (/goal/i.test(m[2]) ? d.ytg : +m[2]) : null;
   const rz = F.redZone?.(L), last = d.plays?.[0], x = [L.q, '', d.pos, dn, dist, d.ytg, null, null];
+  const ball = '<span class="rp-ball" title="Has the ball" aria-label="has the ball">🏈</span>';
   const to = i => d.to ? `<span class="rp-to" aria-label="${d.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, d.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - d.to[i]))}</span>` : '';
   return `<section class="sec"><div class="wrap"><div class="card rp rp-live${rz ? ' rz' : ''}"><div class="head"><h2>On the field</h2><span class="live small">● Live</span></div>
-    <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b>${to(0)}</div>
-      <div class="rp-mid">${clock(L)}<b>${esc(d.dd || `${d.pos} ball`)}</b><span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span></div>
-      <div class="rp-team r">${to(1)}<b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
+    <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b>${to(0)}${d.pos === A ? ball : ''}</div>
+      <div class="rp-mid">${clock(L)}<b>${esc(d.dd || `${d.pos} ball`)}</b>${d.dd ? `<span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span>` : ''}</div>
+      <div class="rp-team r">${d.pos === H ? ball : ''}${to(1)}<b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
     ${field({ away: A, home: H }, x, rz)}
     ${last?.t ? `<p class="rp-desc${last.sc ? ' sc' : ''}">${last.sc ? '<span class="pill good">Score</span> ' : ''}<span class="mute small">Last play</span> ${esc(last.t)}</p>` : ''}
     <p class="note">The clock and field update every 15 seconds. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down.${L.drive ? '' : ' Ball position from ESPN’s public scoreboard.'}</p></div></div></section>`;
