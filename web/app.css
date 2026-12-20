@@ -634,6 +634,9 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 @media(min-width:1100px){
 #view{position:relative}
 body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap{max-width:calc(1240px + 236px);padding-right:calc(clamp(16px,3vw,28px) + 236px)}
+/* a page with both the side panel and this list (Red Zone, Player news) keeps the side panel exactly where other side panel pages put it; the list takes room on the right instead of pushing everything in */
+body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap:has(.sidelay){--jl:max(0px,calc((100% - 1506px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1742px)}
+body.jn-rail:has(#view .sidelay) .jn-sec{right:calc(100% - max(0px,calc((100% - 1506px) / 2)) - min(calc(100% - max(0px,calc((100% - 1506px) / 2))),1742px))}
 .jn-sec{position:absolute;right:max(0px,calc((100% - 1240px - 236px) / 2));bottom:0;width:236px;padding:18px clamp(16px,3vw,28px) 0 0;background:none;z-index:4}
 .jn-sec .wrap{padding:0;max-width:none;height:100%}
 .jn-sec .jn{position:sticky;top:calc(var(--toph,64px) + 18px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0 0 0 2px;border:0;background:none;max-height:calc(100vh - var(--toph,64px) - 36px);overflow-y:auto}
