@@ -1,32 +1,32 @@
 # Fumbull 🐂🏈
 
-**Free NFL stats, advanced analytics, and fantasy tools for fans, fantasy players, and analysts.**
-
-Fumbull is a static web app: no server, no accounts, no paywall. Everything runs in the browser from JSON files built from open NFL data.
+**Never fumble the stats.** Free NFL stats, advanced analytics, and fantasy tools for casual fans, fantasy players, and analysts.
 
 Live site: https://fumbull.com
 
+Fumbull is a static web app with no accounts and no paywall. The browser loads JSON files that are rebuilt every day from open NFL data, and a few small jobs on the server add live scores during games, phone alerts, and dynasty value history.
+
 ## What's in it
 
-- **Home**: this week's slate with implied totals, top performers, and a follow list saved in your browser.
-- **Games**: a game centre for every game with win probability, drive chart, box score, biggest plays, and full play-by-play.
-- **Players and teams**: profiles with every tracked stat (about 150, all positions including defense, kickers, and punters), EPA, CPOE, usage, and snap shares, plus team dashboards, and standings.
-- **Stats**: leaderboards for any stat, for players or teams, including advanced numbers like success rate, PROE, third down, and red zone.
-- **Compare**: two players or two teams side by side.
-- **Fantasy**: start/sit, waiver risers, injuries, matchups, rest-of-season schedule, and a trade analyzer, with PPR, half PPR, and standard scoring. Season rankings live on the Players page.
-- **Picks**: weekly game picks from a simple margin-rating model, with a backtest record.
-- **Search and splits**: find any player or team fast, and see weekly splits, usage, and efficiency.
-- **Percentiles**: where each QB, RB, WR, and TE ranks among their position on the numbers that matter.
-- **Trade analyzer**: rest-of-season projected points for both sides of a fantasy trade.
-- **History since 1999**: every season's standings, playoff results, Super Bowl, and leaders (#history, #s-2007), week by week scores and top performers, all-time leaders, a franchise record on each team page, and a career page for every player since 1999 (#c-<player id>), with this season added from the daily build.
+There are close to 100 features. The full, current list is on [fumbull.com/features](https://fumbull.com/features/) (written from `scripts/guides.py`), and every formula is explained on [fumbull.com/how-it-works](https://fumbull.com/how-it-works/). In short:
 
-## Hosting
+- **Games and scores**: this week's slate, a live game ticker, live game pages (field with the ball, down and distance, scoreboard clock, red zone highlight, live win probability, Game calls with the referee crew and coaches, and a foldable live box score), a game centre with drive chart, game flow, and a play-by-play replay, matchup previews, weekly recaps, the playoff picture and simulator, a What if? season simulator, a clinch tracker, and NFL and College Football Playoff brackets.
+- **Players**: player pages with every stat (about 150), splits, usage, percentiles, career arcs, injury history, similar players, college, draft, and combine, market value, and value history, plus player news, trends, contract value, the rookie tracker and rookie classes, age curves, records and milestones, the awards race, year in review, birthdays with zodiac signs, and daily trivia.
+- **Teams**: team and team season pages, head-to-head since 1999, rivalries back to 1920, play-calling tendencies, fourth down decision grades, referee crew stats, coach pages, draft class report cards, the defense deep dive, offseason needs, the offseason hub, strength of schedule, and team value over time.
+- **Stats and history**: stat leaderboards with filters and saved views, weather and venue splits, the game finder, Ask Fumbull (plain-words stat questions), every season since 1999, on this day, stat of the day, and the stat glossary.
+- **Fantasy**: the fantasy hub (start or sit, waiver risers, injuries, matchups, schedule, and a trade calculator) in PPR, half PPR, standard, or custom scoring, redraft or dynasty, and superflex, plus Sleeper league sync, a live league scoreboard, league power rankings, the waiver wire assistant, the Season Playbook, weekly consistency, and bye week and fantasy playoff planners.
+- **Dynasty and draft**: dynasty and keeper tools, value vs production, value history, the draft kit, a mock draft against bots, incoming rookies and prospect pages, the NFL Draft tracker, a draft pick trade value chart, and draft pick hit rates.
+- **Picks**: a pick and win chance for every game from a simple public rating model, with its full track record.
+- **College football**: scores, live game pages, leaders, standings, and team and player pages.
+- **Your settings**: follow players, phone alerts, a weekly digest, install as an app (works offline), My team, column picker, embeds for your own site, light and dark mode, display settings, keyboard shortcuts, and share cards.
 
-`web/` is plain static files. fumbull.com is served by Caddy on a DigitalOcean droplet:
+Fumbull never offers stat downloads or CSV export.
 
-- `deploy/setup-droplet.sh` is the one-time setup (run as root on the droplet). It clones this repo to `/opt/fumbull`, adds the site from `deploy/Caddyfile.fumbull` to the existing Caddyfile (backing it up, and restoring it if Caddy rejects the change), and installs a systemd timer that runs `git pull` every 10 minutes.
-- `.github/workflows/refresh-data.yml` rebuilds `web/data/` from nflverse every day at 12:41 UTC and commits any changes. The droplet picks them up on its next pull. You can also run it by hand from the Actions tab.
-- DNS: A records for `fumbull.com` and `www.fumbull.com` pointing at the droplet. Caddy gets the HTTPS certificates by itself.
+## How it's built
+
+- **`web/`** is the site. `index.html`, `app.js`, and `app.css` are the app shell with hash routes (`#players`, `#t-KC`, `#stats`, and so on). Each bigger feature is its own script in `web/` (about 70 of them, such as `history.js`, `mockdraft.js`, or `livecalls.js`) that plugs in through the shared helpers on `window.Fumbull`. `web/data/` holds the built JSON.
+- **Pre-rendered pages** for search engines and link previews are written by `scripts/build_pages.py` and the scripts it calls (`build_seo.py`, `build_matchups.py`, `build_schedule.py`): `/player/`, `/team/`, `/stats/`, `/standings/`, `/scores/`, `/schedule/`, `/matchup/`, `/start-sit/`, `/compare/`, `/picks/`, `/fantasy/rankings/`, `/history/`, `/recap/`, `/features/`, `/how-it-works/`, and `sitemap.xml`. These are generated, so don't edit them by hand.
+- **Minified copies** of every script and stylesheet go to `web/min/` (`scripts/build_assets.sh`, run by a GitHub Action after each merge to main). Caddy serves the minified copy when there is one, so you only ever edit the readable files in `web/`.
 
 ## Run it locally
 
@@ -36,111 +36,100 @@ python3 -m http.server
 # open http://localhost:8000
 ```
 
-## Refresh the data
+Live scores, phone alerts, and value history need the server jobs below, so locally those parts stay empty.
 
-Needs `bash`, `curl` and Python 3 (standard library only).
+## Data builds
+
+Needs `bash`, `curl`, and Python 3. Most scripts use the standard library only. `build_recaps.py` and the share cards need Pillow, and `build_offseason.py` needs pyarrow.
 
 ```sh
-scripts/fetch_data.sh 2026          # downloads raw nflverse files into raw/ (not committed)
-python3 scripts/build_data.py 2026  # writes web/data/*.json
-python3 scripts/build_recaps.py     # weekly recaps and share images (needs Pillow)
-python3 scripts/build_glossary.py   # stat glossary: web/glossary/ and data/glossary.json
-python3 scripts/build_pages.py      # pre-renders player and team pages and the sitemap
+scripts/fetch_data.sh 2026          # download raw nflverse files into raw/ (not committed)
+python3 scripts/build_data.py 2026  # teams, players, stats, games, and picks in web/data/
+python3 scripts/check_data.py --prev <old data dir>   # sanity checks before anything goes live
+python3 scripts/build_recaps.py     # weekly recaps and share images
+python3 scripts/build_glossary.py   # the stat glossary
+python3 scripts/build_pages.py      # pre-rendered pages and the sitemap
+python3 scripts/check_csp.py        # fails if a page breaks the security policy
 ```
 
-`scripts/build_pages.py` writes plain HTML pages that search engines can read without JavaScript: `web/player/<name>/` for every player with a stat this season, `web/team/<abbr>/` for each team, the `web/players/` and `web/teams/` directories, and `web/sitemap.xml`. Each page links into the app for the interactive views. The daily Action runs it and commits the result.
-
-`scripts/build_recaps.py` writes a recap for every finished week: `web/recap/<season>-wNN/` (page plus a 1200x630 `card.png` share image drawn with Pillow and the bundled Rubik font, OFL in `scripts/fonts/`), the `web/recap/` index, and `web/data/recaps/` for the in-app `#recap` view (`web/recap.js`). It covers scores, upsets against the line, Fumbull's picks, top fantasy scores, booms and busts, stat leaders with season highs, team notes, and the playoff picture (simplified tiebreakers). Run it before `build_pages.py`, which adds the recaps to the sitemap.
-
-`scripts/check_data.py --prev <old data dir>` checks a rebuild before it goes live (32 teams, sane records, every week's games, locked picks unchanged). The daily Action runs it and skips the commit if it fails.
-
-History: `python3 scripts/build_history.py` downloads nflverse season stats for 1999 to the last finished season and writes `web/data/history/` (about 15 MB in the repo, split so a page loads 50 to 300 KB: one file per season, careers in 64 files by player id, and a search index that loads when you click the search box). Finished seasons don't change, so `.github/workflows/build-history.yml` runs it on March 1 each year, or by hand.
-
-`scripts/pbp.py` turns play-by-play into one file per week under `web/data/games/`, and `scripts/predict.py` writes `web/data/predictions.json`.
+Each feature has its own `scripts/build_<feature>.py` (for example `build_fourth.py`, `build_refs.py`, `build_coaches.py`, or `build_birthdays.py`). The order the daily build runs them in is in `.github/workflows/refresh-data.yml`.
 
 **Keep the existing `web/data/predictions.json` when rebuilding.** Picks for upcoming games are locked the first time they're written, so the track record stays honest.
 
-## Live scores
+### Scheduled jobs (GitHub Actions)
 
-Fumbull uses two data sources and stays free. [nflverse](https://github.com/nflverse) is the record: history, play-by-play metrics, the game centre, and the daily rebuild. [BALLDONTLIE](https://www.balldontlie.io) fills in while games are on.
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `refresh-data.yml` | Daily, 12:41 UTC | Full NFL rebuild, checks, recaps, TV channels, pages, and sitemap, then commits to main |
+| `game-day.yml` | Every 5 minutes in game windows | Rebuilds scores and pages when nflverse's schedule changes |
+| `build-assets.yml` | After each merge to main | Minifies scripts and styles into `web/min/` |
+| `build-history.yml` | March 1 | Past seasons since 1999, careers, trends, rookies, weather, game finder, injuries, fourth down grades, and on this day |
+| `cfb-data.yml` | Sunday, Wednesday, and Friday, August to January | College football data from CollegeFootballData.com |
+| `college-stats.yml` | May 15 | College stat lines for NFL players (needs the `CFBD_API_KEY` secret) |
+| `nfl-draft.yml` | Every 10 minutes during the draft | The live NFL Draft tracker |
 
-On game days the droplet runs `scripts/live_scores.py` every 15 seconds (a systemd timer installed by `deploy/setup-live.sh`). It writes `web/data/live.json`, which isn't tracked in git, and the site re-reads it every 15 seconds while a game is on. The API key stays on the server in `/etc/fumbull/live.env`.
+Each can also be run by hand from the Actions tab.
 
-- Free plan (5 requests a minute): scores, quarter scores, and game status, fetched every 30 seconds.
-- ALL-STAR plan ($9.99 a month, 60 requests a minute): adds live player box scores every 15 seconds, shown on the game page with live fantasy points, and live points for followed players on the home page.
+## Hosting
 
-The script works out the plan by itself. If the stats endpoint says no, it sticks to scores and asks again every 10 minutes. Once nflverse posts a game's final data, that takes over.
+fumbull.com is served by Caddy on a DigitalOcean droplet. The droplet pulls main every 10 minutes, so anything merged (and each data refresh) goes live on its own. DNS is A records for `fumbull.com` and `www.fumbull.com` pointing at the droplet, and Caddy gets the HTTPS certificates itself.
 
-To turn it on, sign up at balldontlie.io, copy your API key, then on the droplet run `sudo bash /opt/fumbull/deploy/setup-live.sh` and paste the key when asked.
+Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<script>`, and each is safe to run again:
 
-## Phone alerts
+| Script | What it sets up |
+| --- | --- |
+| `setup-droplet.sh` | Clones the repo to `/opt/fumbull`, adds the site from `Caddyfile.fumbull` to Caddy (backed up first), and adds the 10-minute pull timer |
+| `setup-live.sh` | Live NFL scores (asks for the BALLDONTLIE key) |
+| `setup-cfb-live.sh` | Live college scores (asks for the CollegeFootballData key) |
+| `setup-push.sh` | Phone alerts (makes the push keys, starts the service, exposes `/push/`) |
+| `setup-values-db.sh` | Permanent dynasty value history in SQLite |
 
-Followers can turn on phone or desktop notifications from the Alerts card on Home. It's standard Web Push, so it's free and needs no account or outside service: Chrome, Edge, Firefox, and Safari work, and on iPhone and iPad Fumbull has to be added to the Home Screen first (iOS 16.4 or later).
+`deploy/Caddyfile.fumbull` also carries the security headers and the Content Security Policy. Changes to it aren't applied automatically: copy the block into `/etc/caddy/Caddyfile` and reload Caddy.
 
-- `web/push.js` subscribes the browser and sends the server only its push address, the followed player ids, and the scoring format. `web/sw.js` shows the alerts.
-- `push/fumbull_push.py` runs on the droplet: `serve` is a small API on a local port (8797, or the next free one, saved in `/etc/fumbull/push.env`) that Caddy exposes at `/push/`, and `notify` runs every minute to send alerts for injury status changes (a new game status, or missing practice in game week), big games once nflverse has them, and big games in progress from the live box scores (ALL-STAR plan). Subscriptions live in SQLite in `/var/lib/fumbull-push`.
-- The VAPID private key is made on the server and stays in `/etc/fumbull/push-vapid.pem`; it's never in the repo.
+### Live NFL scores
 
-To turn it on, run `sudo bash /opt/fumbull/deploy/setup-push.sh` on the droplet. Until then the phone alerts box stays hidden. Run it again after changes in `push/` to restart the service.
+On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data/live.json` (not in git), which the site re-reads every 15 seconds while a game is on. API keys stay on the server in `/etc/fumbull/`.
 
-## Project layout
+- **BALLDONTLIE** gives scores and, on the ALL-STAR plan ($9.99 a month), live player box scores and team stats. The script works out the plan by itself.
+- **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, and the officiating crew. The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Scores and stats never come from ESPN.
+- Once nflverse posts a game's final data, that takes over. Picks are graded in the browser from live finals, so they're marked minutes after a game ends.
 
-```
-scripts/
-  fetch_data.sh   download raw nflverse CSVs
-  build_data.py   build teams, players, and stats JSON
-  catalog.py      the list of every stat and how it is totalled
-  pbp.py          play-by-play, game centre files, and play-level stats
-  predict.py      the picks model
-  check_data.py   sanity checks run before data goes live
-  build_pages.py  pre-rendered player and team pages plus sitemap.xml (for search engines)
-  build_recaps.py weekly recaps: pages, share images, data for #recap
-  build_glossary.py the stat glossary (all definitions live here; web/gq.js adds the "?" links)
-  build_history.py  past seasons and careers since 1999
-push/
-  fumbull_push.py     phone alerts: API and sender (runs on the droplet)
-deploy/
-  setup-droplet.sh    one-time droplet setup
-  setup-live.sh       live scores (BALLDONTLIE key and timer)
-  setup-push.sh       phone alerts (keys, services, Caddy /push/)
-  Caddyfile.fumbull   the Caddy site block
-web/
-  index.html, app.css, app.js   the whole app (hash routes such as #players, #t-KC, #stats)
-  history.js                    history pages (#history, #s-2007, #c-<id>), added through window.Fumbull
-  push.js, sw.js                phone alerts (subscribe button and service worker)
-  data/                         built JSON the app loads
-  player/, team/, players/, teams/, sitemap.xml   pre-rendered pages (generated, don't edit)
-.github/workflows/refresh-data.yml   daily data rebuild
-```
+### Live college scores
 
-## How the numbers are made
+`scripts/cfb_live.py` runs every 15 seconds but only does anything while an FBS game is on. It reads ESPN's public college scoreboard each run and CollegeFootballData's `/scoreboard` every 2 minutes as the backup, spaced so the month stays under `CFB_LIVE_CAP` (3,800 by default). It writes `web/data/cfb/live.json`. CollegeFootballData's Tier 1 plan is needed.
 
-Projections, waiver picks, and game picks are simple in-house formulas, not betting or ranking services:
+### Phone alerts
 
-- **Kickers and team defenses (D/ST)**: standard scoring, the same in every format. Kickers: FG 0-39 yards 3, 40-49 4, 50+ 5, extra point 1, misses -1. D/ST: sack 1; interception, fumble recovery, safety, or blocked punt/FG 2; defensive or special teams TD 6; points allowed 0 → 10, 1-6 → 7, 7-13 → 4, 14-20 → 1, 21-27 → 0, 28-34 → -1, 35+ → -4.
-- **Projection**: half last-4-game average, half season average, adjusted by the opponent's points allowed to the position (capped at ±15%). Ruled-out players get 0.
-- **Waiver risers**: players outside the top 14 QB / 30 RB / 40 WR / 14 TE whose last two games beat their earlier form.
-- **Picks**: a margin rating per team built from past results.
+Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, and the scoring format. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends alerts for injury news and big games. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
 
-Data is refreshed daily, and on game days `.github/workflows/game-day.yml` checks nflverse's schedule every 5 minutes during game windows and rebuilds when scores change (`scripts/game_window.py` decides if a game is on). Full play-by-play and player stats still arrive after games and overnight. True in-game updates would need a paid feed.
+### Dynasty value history
+
+`scripts/values_db.py` saves each day's Dynasty Dealer values to `/var/lib/fumbull-values/values.db` at 14:30 UTC and exports the per-player files in `web/data/vh/` for the value history charts. The first run backfills weekly estimates since 2019 from DynastyProcess (`scripts/backfill_dp.py`).
+
+## Working on Fumbull
+
+- **New feature?** Add it to the lists in `scripts/guides.py` (features and how it works), and update the credits, privacy, and terms pages and the footer if it touches them. The footer lives in `build_pages.py` (`FOOTER`), and `python3 scripts/sync_footer.py` copies it into the app shell and the pages that aren't rebuilt daily.
+- **Security policy**: no inline scripts, `onclick=`, `style="..."` attributes, or `<style>` blocks in pages. Use `addEventListener`, and write `data-s="..."` where you'd want an inline style. `scripts/check_csp.py` fails the build otherwise. Any new outside host (an API, images, or fonts) has to be added to the CSP in `deploy/Caddyfile.fumbull`.
+- **Writing**: always use the Oxford comma in site text.
 
 ## Data and credits
 
-All NFL data comes from the [nflverse](https://github.com/nflverse) project. Huge thanks to its maintainers.
+Fumbull is free because people share their work openly. The full list, with what each source is used for, is on [fumbull.com/credits](https://fumbull.com/credits/).
 
-- [nflverse-data](https://github.com/nflverse/nflverse-data): play-by-play, weekly player and team stats, snap counts, injury reports, and player info. nflverse data is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe: schedule, results, and betting lines.
-- nflverse weekly rosters: Sleeper player ids, used to match a connected Sleeper league's rosters.
-- [Sleeper](https://docs.sleeper.com/): league sync in the fantasy hub. Visitors' browsers call Sleeper's free public API directly; Fumbull stores nothing on a server.
-- [BALLDONTLIE](https://www.balldontlie.io): live scores during games (fumbull.com only).
-- nflverse draft picks and NFL combine results: the "College, draft, and combine" card on player pages (`scripts/build_bio.py`).
-- [CollegeFootballData.com](https://collegefootballdata.com): college stat lines on player pages. `scripts/build_college.py` needs a free API key in the repository secret `CFBD_API_KEY`. `.github/workflows/college-stats.yml` runs it once a year after the draft (May 15) or by hand, and does nothing without the key. About 15 requests a run, well inside the free tier. Data provided by CollegeFootballData.com; not official NCAA data.
-- College section (`#college`): every FBS game, stat leaders, standings, team and player pages from CollegeFootballData.com. `scripts/build_cfb.py` (4 requests a run) is run by `.github/workflows/cfb-data.yml` on Sunday morning and evening plus Wednesday and Friday, August to January. Live scores come from `scripts/cfb_live.py` on the droplet (one `/scoreboard` request covers every FBS game), only while games are on, every 2 minutes (`CFB_LIVE_MIN`), stretching toward 5 (`CFB_LIVE_MAX`) only if a month would pass `CFB_LIVE_CAP` (default 3,800). A busy November is about 3,300 requests. Set it up with `sudo bash /opt/fumbull/deploy/setup-cfb-live.sh`, which stores the key in `/etc/fumbull/cfb.env`. Live scores need CFBD's Tier 1 (5,000 requests a month).
-- FTN charting data, if added later, is licensed by FTN under [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), so anything built from it must be shared under the same license with credit to FTN Data. Fumbull doesn't use it yet.
+- [nflverse](https://github.com/nflverse): every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, combine result, and birth date. [nflverse-data](https://github.com/nflverse/nflverse-data) is shared under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). [nflfastR](https://github.com/nflverse/nflfastR) supplies the models behind EPA, win probability, and CPOE, and [nfldata](https://github.com/nflverse/nfldata) by Lee Sharpe supplies schedules, results, lines, and head coaches.
+- [BALLDONTLIE](https://www.balldontlie.io): live NFL scores, box scores, and team stats.
+- [ESPN](https://www.espn.com/nfl/scoreboard)'s public scoreboard: ball position, down and distance, TV channels, officiating crews, and live college games. Read by the server only, never by your browser.
+- [OverTheCap.com](https://overthecap.com), through nflverse: contracts, cap numbers, and free agents.
+- [CollegeFootballData.com](https://collegefootballdata.com): the College section, college stat lines, and prospect pages. Not official NCAA data.
+- [Sleeper](https://docs.sleeper.com/): league sync and the league tools. Your browser talks to Sleeper directly, and Fumbull stores nothing about your league.
+- [Dynasty Dealer](https://www.dynastydealer.com): market values. Their terms require a visible "Values by Dynasty Dealer" link wherever the values appear.
+- [FiveThirtyEight](https://github.com/fivethirtyeight/nfl-elo-game): scores from 1920 to 1998 for the rivalry pages.
+- [DynastyProcess](https://github.com/dynastyprocess/data): weekly dynasty values back to 2019 for the estimated part of the value history charts, under GPL-3.0.
+- The bull logo is reworked from public-domain (CC0) [Openclipart](https://openclipart.org/) art. Fonts are [Rubik](https://fonts.google.com/specimen/Rubik) and [Inter](https://fonts.google.com/specimen/Inter) under the SIL Open Font License, served from Fumbull's own server.
 
-The play-level stats (EPA, win probability, CPOE, and friends) come from the [nflfastR](https://github.com/nflverse/nflfastR) models.
+Projections, waiver picks, and game picks are simple in-house formulas, not a betting or ranking service. Picks are for fun, not betting advice.
 
-Fumbull is not affiliated with or endorsed by the NFL, the NCAA, its teams, nflverse, CollegeFootballData.com or BALLDONTLIE. Live scores are not official league data.
+Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, or FiveThirtyEight. Live numbers are unofficial and get replaced by nflverse's final data after each game.
 
 ## Support
 
