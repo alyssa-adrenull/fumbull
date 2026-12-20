@@ -64,6 +64,7 @@ jobs:
           python3 scripts/build_sotd.py
           python3 scripts/build_coaches.py
           python3 scripts/build_draftgrades.py
+          python3 scripts/build_birthdays.py
       - name: Check the new data (fails the run, so nothing broken is committed)
         run: python3 scripts/check_data.py --prev /tmp/prev-data
       - name: Weekly recaps and their share images (a new week appears the morning after Monday night)

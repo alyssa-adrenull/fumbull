@@ -154,7 +154,7 @@ for r in rows("stats_player_week.csv"):
         draft = f"{b['draft_year']} round {b['draft_round']}, pick {b['draft_pick']}" if b.get("draft_round") else "Undrafted"
         p = players[pid] = {
             "id": pid, "name": r["player_display_name"], "pos": pos, "team": r["team"],
-            "age": age, "ht": b.get("height") or None, "wt": b.get("weight") or None,
+            "age": age, "born": (b.get("birth_date") or "")[:10] or None, "ht": b.get("height") or None, "wt": b.get("weight") or None,
             "college": b.get("college_name") or None, "draft": draft if b else None,
             "jersey": b.get("jersey_number") or None, "exp": b.get("years_of_experience") or None, "wk": [],
         }
@@ -291,6 +291,7 @@ for r in rows("stats_player_week.csv"):
         b = bio.get(pid, {})
         p = allp[pid] = {"id": pid, "name": r["player_display_name"], "pos": r["position"] or b.get("position") or "",
                          "grp": GROUP.get(r["position"] or b.get("position"), "Other"), "team": r["team"],
+                         "born": (b.get("birth_date") or "")[:10] or None,
                          "ht": b.get("height") or None, "wt": b.get("weight") or None, "college": b.get("college_name") or None,
                          "jersey": b.get("jersey_number") or None, "wk": []}
     p["team"] = r["team"]

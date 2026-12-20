@@ -271,12 +271,13 @@ def figs(items):
 
 
 CREDITS = [
-    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, and combine result on the site comes from the nflverse project and its open data releases.",
+    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, combine result, and birth date on the site comes from the nflverse project and its open data releases.",
      ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks, and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
       "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach, for the coach pages and their records against the spread.",
       "Officials for every game since 2015, for referee crew stats, and play-by-play expected points since 1999 for the fourth down decision grades.",
       "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with <a href=\"https://www.pro-football-reference.com/\">Pro Football Reference</a>'s Approximate Value for the draft pick trade value chart and the draft class report cards.",
+      "Player birth dates from nflverse's player list, for birthdays, ages, and zodiac signs.",
       "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
     ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
