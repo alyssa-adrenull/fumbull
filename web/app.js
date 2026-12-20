@@ -806,10 +806,12 @@ const ddTxt = (d, t) => d ? `${['', '1st', '2nd', '3rd', '4th'][d]} & ${t}` : ''
 // data/live.json comes from scripts/live_scores.py on the server. It only exists on fumbull.com,
 // so a missing file just means no live scores. Final nflverse results always win over it.
 const liveOf = g => { const L = g.res == null && LIVE[g.gid]; return L && L.st !== 'scheduled' && L.hs != null ? L : null; };
-// Team with the ball inside the opponent's 20 in a live game, or null. Needs field position in live.json ("drive",
-// BALLDONTLIE GOAT plan only), so on the ALL-STAR plan this is always null and nothing is highlighted. Skips the
-// moment after a score and kickoffs or extra points (no down and distance), when the last spot isn't a real red zone trip.
-const redZone = L => { const d = L?.st === 'in_progress' && L.drive; return d && d.pos && d.ytg > 0 && d.ytg <= 20 && d.dd && !d.plays?.[0]?.sc ? d.pos : null; };
+// Team with the ball inside the opponent's 20 in a live game, or null. Prefers field position from BALLDONTLIE's play
+// by play ("drive", GOAT plan), else ESPN's red zone flag ("sit", red zone only). Skips the moment after a score and
+// kickoffs or extra points (no down and distance), when the last spot isn't a real red zone trip.
+const redZone = L => { if (L?.st !== 'in_progress') return null; const d = L.drive, s = L.sit;
+  if (d) return d.pos && d.ytg > 0 && d.ytg <= 20 && d.dd && !d.plays?.[0]?.sc ? d.pos : null;
+  return s?.rz && s.pos && s.dd ? s.pos : null; };
 const liveTxt = L => L.st === 'final' ? 'Final' : L.st === 'in_progress' ? (L.status || 'Live') : (L.status || L.st);
 // Live player rows (ALL-STAR plan only). Fantasy points use the usual scoring, without 2-point conversions.
 const liveRows = () => Object.values(LIVE).flatMap(L => L.box || []);
