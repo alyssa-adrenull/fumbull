@@ -319,6 +319,14 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
 @media(max-width:1180px){.foot-top{grid-template-columns:1fr;gap:22px}}
 .foot-h{font-family:var(--display);font-weight:700;font-size:0.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cream);margin:0 0 10px}
+/* each link group is a <details>: tap its header to fold it (prefs.js remembers which are shut) */
+summary.foot-h{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;width:max-content;max-width:100%}
+summary.foot-h::-webkit-details-marker{display:none}
+summary.foot-h::after{content:"\25BE";font-size:0.875rem;line-height:1;transition:transform .15s}
+.foot-nav details:not([open]) > summary.foot-h::after{transform:rotate(-90deg)}
+.foot-nav details:not([open]) > summary.foot-h{margin-bottom:0}
+summary.foot-h:hover{text-decoration:underline}
+summary.foot-h:focus-visible{outline:2px solid var(--cream);outline-offset:2px;border-radius:2px}
 .foot-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .foot-nav a,.foot .foot-nav button.link{text-decoration:none;font-size:0.875rem;color:var(--onink)}
 .foot-nav a:hover,.foot-nav button.link:hover,.foot-nav a:focus-visible{text-decoration:underline}
