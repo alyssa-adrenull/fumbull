@@ -457,6 +457,8 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .rp-field .rzone{fill:rgba(255,45,45,.4);stroke:#FF5C52;stroke-width:3}.rp-to{display:inline-flex;gap:3px;margin:0 6px;vertical-align:middle}.rp-to i{width:6px;height:6px;border-radius:50%;background:var(--amber)}.rp-to i.u{background:var(--line)}
 .card.rp-live.rz{border-color:var(--rz);box-shadow:0 0 0 1px var(--rz)}
 @media (max-width:520px){.rp-live .rp-to{display:none}}
+.rp-wrap{position:relative}.rp-over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+.rp-over b{font:800 clamp(1.25rem,4vw,2.25rem) var(--display,sans-serif);letter-spacing:.04em;text-transform:uppercase}.rp-over .rp-cd{font:700 clamp(.8125rem,2vw,1.125rem) var(--display,sans-serif);font-variant-numeric:tabular-nums}
 .rp-field .los{stroke:#fff;stroke-width:4}.rp-field .fdl{stroke:#FFD23F;stroke-width:4}
 .rp-field .gain{stroke:#fff;stroke-width:5;stroke-linecap:round}.rp-field .gain.neg{stroke:#FFB4A6}.rp-field .arrowhead{fill:#fff}
 .rp-field .ball{fill:#8B4A2B;stroke:#fff;stroke-width:2}.rp-field .lace{stroke:#fff;stroke-width:2}
