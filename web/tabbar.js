@@ -17,9 +17,9 @@
   // NFL tabs, and Fumbull College's (league.js switches between the two and says so with a fumbull:league event).
   // Entries are [route, label, icon]; the icon defaults to the route.
   const TABS = { nfl: [['home', 'Home'], ['games', 'Games'], ['players', 'Players'], ['fantasy', 'Fantasy']],
-    cfb: [['college', 'Scores', 'games'], ['college-playoff', 'Playoff', 'trophy'], ['college-teams', 'Teams', 'shield'], ['college-leaders', 'Leaders', 'players']] };
+    cfb: [['college', 'Home', 'home'], ['college-scores', 'Games', 'games'], ['college-players', 'Players', 'players'], ['college-teams', 'Teams', 'shield']] };
   const HELP = ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['a11y', 'Display settings'], ['support', 'Support Fumbull']]];
-  const CFB_MORE = [['Fumbull College', [['college', 'Scores'], ['college-playoff', 'Playoff bracket'], ['college-teams', 'Teams'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']]],
+  const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
     ['Switch', [['home', 'Fumbull NFL']]], HELP];
   const MORE = [
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'Fumbull College']]],
