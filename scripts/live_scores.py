@@ -16,7 +16,12 @@ Writes web/data/live.json (not tracked in git):
    "status": "...", "as": 7, "hs": 10, "aq": [...], "hq": [...], "box": [player rows, ALL-STAR only],
    "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games),
    "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
-   "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart)}}}
+   "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart),
+   "sit": {pos, rz, dd, spot} (red zone only, from ESPN's public scoreboard; live games)}}}
+
+Red zone: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
+ESPN's public scoreboard each run fills "sit", used only to mark a team inside the opponent's 20. That feed is
+unofficial and undocumented, so any error or change in it just leaves "sit" out; scores and stats never use it.
 
 The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
 Standard library only.
@@ -41,6 +46,7 @@ API = "https://api.balldontlie.io/nfl/v1"
 FREE_GAP = 28        # seconds between calls on the free plan (timer fires every 15)
 PLAN_RECHECK = 600   # seconds before asking the stats endpoint again after a 401
 PLAYS_RECHECK = 1800 # seconds before asking the plays endpoint (GOAT plan) again after a 401
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
 # Stat fields kept from /stats, renamed short for the browser.
 FIELDS = {
     "passing_completions": "cmp", "passing_attempts": "att", "passing_yards": "pyd", "passing_touchdowns": "ptd",
@@ -171,6 +177,40 @@ def fetch_plays(key, bdl_id, team_fix):
             "spot": last.get("end_possession_text") or "", "wp": last.get("home_win_probability"), "plays": recent}
 
 
+def fetch_espn_sits(team_fix):
+    """Red zone status for live games from ESPN's public scoreboard: {frozenset({away, home}): {pos, rz, dd, spot}}.
+    Unofficial feed: returns {} on any error or missing field instead of guessing."""
+    try:
+        req = urllib.request.Request(ESPN, headers={"User-Agent": "fumbull-live/1"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = json.load(r)
+    except Exception as e:
+        log(f"ESPN scoreboard request failed: {e}")
+        return {}
+    out = {}
+    for ev in body.get("events") or []:
+        try:
+            comp = (ev.get("competitions") or [{}])[0]
+            if ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") != "in":
+                continue
+            sit = comp.get("situation") or {}
+            side, ids = {}, {}
+            for c in comp.get("competitors") or []:
+                t = c.get("team") or {}
+                ab = team_fix(t.get("abbreviation") or "")
+                side[c.get("homeAway")] = ab
+                ids[str(t.get("id") or c.get("id") or "")] = ab
+            pos = ids.get(str(sit.get("possession") or ""))
+            if "home" not in side or "away" not in side or not pos or "isRedZone" not in sit:
+                continue
+            out[frozenset((side["away"], side["home"]))] = {"pos": pos, "rz": bool(sit.get("isRedZone")),
+                                                 "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
+                                                 "spot": sit.get("possessionText") or ""}
+        except Exception as e:  # one odd event shouldn't drop the rest
+            log(f"ESPN scoreboard event skipped: {e}")
+    return out
+
+
 def week_games(teams, season, wk):
     """{home team: gid, away team: gid} for one week, from nflverse ids like 2026_15_SF_LAC."""
     by_team = {}
@@ -284,6 +324,15 @@ def main():
                 prev = load_prev().get(gid, {})
                 if prev.get("drive"):
                     out[gid]["drive"] = prev["drive"]
+    # Red zone from ESPN for live games that have no play by play from BALLDONTLIE.
+    need = {gid for gid, g in out.items() if g["st"] == "in_progress" and "drive" not in g}
+    if need:
+        sits = fetch_espn_sits(team_fix)
+        for gid in need:
+            parts = gid.split("_")  # nflverse ids: season_week_AWAY_HOME (either order matches, for neutral sites)
+            sit = sits.get(frozenset(parts[2:4])) if len(parts) == 4 else None
+            if sit:
+                out[gid]["sit"] = sit
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,

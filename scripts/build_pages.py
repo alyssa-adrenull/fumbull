@@ -278,9 +278,12 @@ CREDITS = [
       "Officials for every game since 2015, for referee crew stats, and play-by-play expected points since 1999 for the fourth down decision grades.",
       "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with <a href=\"https://www.pro-football-reference.com/\">Pro Football Reference</a>'s Approximate Value for the draft pick trade value chart and the draft class report cards.",
       "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
-    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, the red zone highlight, embedded score cards, and alerts update during the game instead of the next morning.",
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
+    ("ESPN", "https://www.espn.com/nfl/scoreboard", "Whether a team is in the red zone during live games, for the red border on game cards and the home page ticker.",
+     ["Read from ESPN's public scoreboard by Fumbull's server only; your browser never contacts ESPN.",
+      "Used for nothing else: scores, stats, and everything live come from BALLDONTLIE and nflverse."]),
     ("OverTheCap.com", "https://overthecap.com", "Contracts, cap numbers, and free agents in the offseason hub, the offseason card on team pages, and contract value (who outplays or underplays their salary), through nflverse's copy of OverTheCap's contract data.",
      ["Fetched once a day by Fumbull's data build. Cap room is Fumbull's own rough estimate, not OverTheCap's figure."]),
     ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
@@ -329,7 +332,7 @@ def credits_page():
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page">{toc}</nav><div class="stack">{cards}
 <div class="card toc-sec" id="built-with"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, or FiveThirtyEight. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, or FiveThirtyEight. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))

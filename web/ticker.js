@@ -1,7 +1,7 @@
 /* Live game ticker on the home page: every game today (and any still running from last night) with the
    score, quarter, and clock. With play by play in data/live.json (BALLDONTLIE GOAT plan) it also shows who
    has the ball, a field-position strip, down and distance and the latest plays, and a red border when a team is
-   inside the opponent's 20 (F.redZone); otherwise the leading
+   inside the opponent's 20 (F.redZone, which also works from ESPN's red zone flag); otherwise the leading
    passer, rusher, and receiver from the live box score (ALL-STAR plan). Collapsible; the open or closed
    choice is saved in this browser (fumbull.ticker). Re-renders with the home page whenever live.json changes. */
 {
