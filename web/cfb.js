@@ -370,7 +370,7 @@ const loadHist = y => y == null
 const hTeam = (d, id, name) => { const t = d.teams.find(x => x[0] === id); const nm = t ? t[1] : name || '?'; return C.T[id] ? `<a href="#college-t-${id}">${esc(nm)}</a>` : esc(nm); };
 function historyView() {
   if (H.index === undefined) { loadHist().then(() => F.route(true)); return F.loadingHTML('Loading past seasons…'); }
-  const head = `<section class="hero ink"><div class="wrap"><h1>College football history</h1><p>Every FBS season since ${H.index?.length ? H.index[H.index.length - 1].y : 2004}: the national champion, the final AP Top 25, conference title games, bowls, standings, and stat leaders.</p></div></section>`;
+  const head = `<section class="hero ink"><div class="wrap"><h1>College football history</h1><p>Every FBS season since ${H.index?.length ? H.index[H.index.length - 1].y : 2004}: the national champion, the final AP Top 25, conference title games, bowls, and standings, with stat leaders from 2004 on.</p></div></section>`;
   if (!H.index?.length) return head + `<section class="sec"><div class="wrap">${empty('Past seasons are on the way', 'The first history build hasn\'t run yet. Check back soon.')}</div></section>`;
   return head + `<section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Seasons</h2><table><thead><tr><th class="l">Season</th><th class="l">National champion</th><th>Record</th><th class="l">Final AP No. 1</th></tr></thead><tbody>
     ${H.index.map(r => `<tr><td class="l"><a href="#college-history-${r.y}"><b>${r.y}</b></a></td><td class="l">${r.cs ? esc(r.cs) : '<span class="mute">–</span>'}</td><td>${esc(r.crec || '–')}</td><td class="l">${esc(r.ap1s || '–')}</td></tr>`).join('')}</tbody></table></div>${credit()}</div></section>`;
