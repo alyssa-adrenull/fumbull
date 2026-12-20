@@ -79,12 +79,14 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/index.html web/data web/player web/team web/players web/teams web/recap web/glossary web/sitemap.xml web/stats web/fantasy web/standings web/scores web/picks web/history
+          # everything the build writes under web/ (new page types like start-sit, matchup, and compare were missed before,
+          # and the leftover changes made "git pull --rebase" fail on 2026-12-19); web/data/live.json and friends are gitignored
+          git add -A web
           if git diff --cached --quiet; then
             echo "No data changes."
           else
             git commit -q -m "Refresh NFL data ($(date -u +%Y-%m-%d))"
             # a PR may have merged while the build ran; take it in first, like the other data workflows
-            git pull --rebase
+            git pull --rebase --autostash
             git push
           fi
