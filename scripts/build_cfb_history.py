@@ -33,8 +33,10 @@ TITLE = re.compile(r"national championship", re.I)
 
 
 def all_games(games_raw, teams):
-    """Every finished game with an FBS team, for the week-by-week scores: [week, postseason 0/1, home id, away id,
-    home pts, away pts, home name or None, away name or None]. Names only for non-FBS teams, to keep files small."""
+    """Every finished game with an FBS team, for the week-by-week scores and game pages: [week, postseason 0/1,
+    home id, away id, home pts, away pts, home name or None, away name or None, date, game id, venue,
+    home points by quarter, away points by quarter, notes, attendance, neutral 0/1]. Names only for non-FBS
+    teams, to keep files small."""
     out = []
     for r in games_raw:
         hid, aid = g(r, "homeId", "home_id"), g(r, "awayId", "away_id")
@@ -43,7 +45,9 @@ def all_games(games_raw, teams):
             continue
         post = g(r, "seasonType", "season_type") == "postseason"
         out.append([g(r, "week", default=0), 1 if post else 0, hid, aid, hp, ap, None if hid in teams else g(r, "homeTeam", "home_team"),
-                    None if aid in teams else g(r, "awayTeam", "away_team"), (g(r, "startDate", "start_date") or "")[:10]])
+                    None if aid in teams else g(r, "awayTeam", "away_team"), (g(r, "startDate", "start_date") or "")[:10],
+                    g(r, "id"), g(r, "venue") or "", g(r, "homeLineScores", "home_line_scores") or [], g(r, "awayLineScores", "away_line_scores") or [],
+                    g(r, "notes") or "", g(r, "attendance") or 0, 1 if g(r, "neutralSite", "neutral_site") else 0])
     out.sort(key=lambda x: (x[1], x[0], x[8]))
     return out
 
@@ -113,7 +117,7 @@ def season_of(year, key, calls):
     leaders = leaders_of(year, key, calls, by_name) if year >= STATS_FROM else {}
     if champ is None and ap_final:
         champ = ap_final[0][1]
-    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ, "lv": 2,
+    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ, "lv": 2, "av": 2,
             "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
 
@@ -136,10 +140,11 @@ def main():
             d = json.load(open(path))
             T = {t[0]: t for t in d["teams"]}
             changed = False
-            if "all" not in d:  # built before week-by-week scores: add them (one call)
+            if "all" not in d or d.get("av", 1) < 2:  # built before game pages: (re)fetch every game with its id (one call)
                 d["all"] = all_games(call(f"/games?year={y}&seasonType=both", key, calls) or [], T)
+                d["av"] = 2
                 changed = True
-                print(f"cfb history {y}: added {len(d['all'])} games")
+                print(f"cfb history {y}: {len(d['all'])} games with ids")
             if y >= STATS_FROM and d.get("lv", 1) < 2:  # leaders were top 10 only: keep TOPN (one call)
                 d["leaders"] = leaders_of(y, key, calls, {t[1]: t[0] for t in d["teams"]})
                 d["lv"] = 2

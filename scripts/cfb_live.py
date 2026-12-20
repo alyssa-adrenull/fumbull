@@ -51,6 +51,7 @@ BOX_LIVE = 90        # seconds between box score refreshes of one live game
 BOX_LIVE_RUN = 6     # live box scores per run (every 15 s), longest-waiting first
 BOX_BACKFILL = 2     # finished games per run that have no final box score yet
 BOX_RETRY = 6 * 3600 # wait this long before trying a finished game again after a failed fetch
+BOX_FROM = 2004      # past seasons' box scores (ESPN's summaries) go back to here
 MIN_GAP = int(os.environ.get("CFB_LIVE_MIN", 120))
 MAX_GAP = max(MIN_GAP, int(os.environ.get("CFB_LIVE_MAX", 300)))
 
@@ -205,6 +206,31 @@ def fetch_cfbd(key):
     return out
 
 
+def past_todo(st, t0, cfb_box):
+    """The next past-season game (from web/data/cfb/history/<year>.json) with no saved box score. A cursor in the
+    state file (hy) walks back one season at a time from the newest history season to BOX_FROM."""
+    hdir = os.path.join(DIR, "history")
+    years = sorted((int(f[:4]) for f in os.listdir(hdir) if re.fullmatch(r"\d{4}\.json", f)), reverse=True) if os.path.isdir(hdir) else []
+    if not years:
+        return []
+    y = st.get("hy") or years[0]
+    fails = st["hfail"] = {k: v for k, v in st.get("hfail", {}).items() if t0 - v < BOX_RETRY}
+    for _ in range(3):
+        if y < BOX_FROM:
+            return []
+        rows = load(os.path.join(hdir, f"{y}.json"), {}).get("all", [])
+        ids = [str(r[9]) for r in rows if len(r) > 9 and r[9]]
+        if rows and not ids:  # this season's file predates game ids: wait for the history rebuild
+            return []
+        out = [gid for gid in ids if gid not in fails and not os.path.exists(os.path.join(cfb_box.BOX, gid + ".json"))][:BOX_BACKFILL]
+        if out:
+            st["hy"] = y
+            return out
+        y -= 1
+        st["hy"] = y
+    return []
+
+
 def boxes(games, live, t0, st):
     """Box scores for the game pages (scripts/cfb_box.py): live games every ~90 s (a few per run, the
     longest-waiting first), each finished game once, and a slow backfill of the season's earlier games."""
@@ -227,16 +253,28 @@ def boxes(games, live, t0, st):
             boxed.add(gid)
             continue
         todo.append(gid)
+    # nothing left this season: past seasons' games, newest season first, BOX_BACKFILL a run
+    hist = []
+    if not todo:
+        hist = past_todo(st, t0, cfb_box)
+        todo += hist
     n = 0
     for gid in todo:
         tried[gid] = t0
         try:
+            if gid in hist:  # a past game: save even an empty summary, so it isn't asked for again
+                cfb_box.update(int(gid), keep_empty=True)
+                tried.pop(gid, None)
+                n += 1
+                continue
             if cfb_box.update(int(gid)) == "post":
                 boxed.add(gid)
             n += 1
         except Exception as e:
             log(f"box {gid}: {e}")
-    keep = {str(gm["id"]) for gm in games} | set(live)
+            if gid in hist:
+                st.setdefault("hfail", {})[gid] = t0
+    keep = {str(gm["id"]) for gm in games} | set(live) | set(hist)
     st["boxed"] = sorted(b for b in boxed if b in keep)
     st["bt"] = {k: v for k, v in tried.items() if k in keep and k not in boxed}
     return n
