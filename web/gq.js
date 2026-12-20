@@ -14,8 +14,10 @@ const load = () => loading ||= fetch('/data/glossary.json').then(r => r.json()).
 const href = t => APP ? `#glossary-${t.id}` : `/glossary/#${t.id}`;
 const SECS = '.gl-group, .prose > .card[id], .toc-sec'; // sections the .gl-toc links point to (guide pages, privacy, terms)
 // Glossary section links stay pinned under the site header (CSS reads --toph), and the current section is highlighted.
-const topH = () => document.documentElement.style.setProperty('--toph', (document.querySelector('.top')?.offsetHeight || 64) + 'px');
-topH(); addEventListener('resize', topH);
+// Measured by a ResizeObserver, which runs once the layout is done, instead of reading offsetHeight while the page
+// is still loading (that forced an extra layout of the whole page).
+const topEl = document.querySelector('.top'), topH = () => document.documentElement.style.setProperty('--toph', (topEl?.offsetHeight || 64) + 'px');
+if (topEl && window.ResizeObserver) new ResizeObserver(topH).observe(topEl); else { topH(); addEventListener('resize', topH); }
 addEventListener('scroll', () => {
   const toc = document.querySelector('.gl-toc'); if (!toc) return;
   const y = (document.querySelector('.top')?.offsetHeight || 64) + toc.offsetHeight + 8;
