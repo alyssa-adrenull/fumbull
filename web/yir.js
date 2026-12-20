@@ -29,8 +29,11 @@ function paint(ctx, logo, o) {
   ctx.font = `500 26px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(o.sub, 60, 238);
   o.tiles.forEach(([v, l], i) => { const x = 60 + i * 360; ctx.fillStyle = SC.card; ctx.beginPath(); ctx.roundRect(x, 270, 340, 130, 18); ctx.fill();
     K.fit(ctx, String(v), 800, 56, K.RUB, 300, 30); ctx.fillStyle = i ? SC.cream : SC.amber; ctx.fillText(v, x + 24, 345); ctx.font = `600 21px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(l, x + 24, 380); });
-  ctx.font = `600 24px ${K.INT}`; ctx.fillStyle = SC.cream; o.lines.filter(Boolean).slice(0, 2).forEach((l, i) => ctx.fillText('• ' + l, 60, 452 + i * 36));
+  ctx.font = `600 24px ${K.INT}`; ctx.fillStyle = SC.cream; o.lines.filter(Boolean).slice(0, 3).forEach((l, i) => ctx.fillText('• ' + l, 60, 452 + i * 36));
 }
+// extra cards from yirmore.js (season drive chart, biggest moments, and more)
+const xs = (k, c) => (F.slots[k] || []).map(f => { try { return f(c) || ''; } catch (e) { console.error(e); return ''; } }).join('');
+const careerOf = id => { const S = H.car[shardKey(id)], P = S?.players[id]; return P ? { cols: S.cols, s: P.s } : null; };
 const slug = x => x.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 function playerData(p) {
@@ -69,6 +72,9 @@ function playerView(id) {
     ${facts ? `<div class="card"><h2>Season highlights</h2><ul class="yir-l">${facts}</ul></div>` : ''}
     ${totals ? `<div class="card"><h2>Season totals</h2><div class="kv">${totals}</div></div>` : ''}
     <div class="card"><h2>Points by week</h2>${F.lineChart({ aria: `${p.name} ${fmtN} points by week`, x: d.weeks.map(String), tipX: i => `Week ${d.weeks[i]}`, yMin: 0, fmt: F.f1, series: [{ name: p.name, vals: d.weeks.map(w => d.byWk[w] ?? null) }] })}</div>
+    ${xs('yirPlayer', { y: D.meta.season, cur: true, id, pos: p.pos, games: d.g, fpts: d.tot, career: careerOf(id),
+      weeks: p.wk.map(w => ({ wk: w.wk, opp: w.opp, pts: F.pts(w), gid: D.T[p.team]?.games.find(g => g.wk === w.wk)?.gid })),
+      tot: Object.fromEntries(Object.entries(F.yirKeys || {}).map(([k, v]) => [k, F.sum(p.wk, v)])) })}
   </div></section>`;
 }
 
@@ -104,6 +110,7 @@ function teamView(id) {
     <div class="grid2"><div class="card"><h2>Season highlights</h2><ul class="yir-l">${facts}</ul></div>
     <div class="card"><h2>Team leaders</h2><ul class="yir-l">${d.leaders.map(x => `<li><b>${esc(x.l)}:</b> ${F.pLink(x.p)}, ${x.v.toLocaleString()}</li>`).join('')}${d.fant.length ? `<li><b>Top fantasy scorers:</b> ${d.fant.map(p => `${F.pLink(p)} (${F.f1(F.sum(p.wk, F.pts))})`).join(', ')}</li>` : ''}</ul></div></div>
     ${weeks.length >= 2 ? `<div class="card"><h2>Points by week</h2>${F.lineChart({ aria: `${t.name} points scored and allowed by week`, x: weeks.map(String), tipX: i => `Week ${weeks[i]}: ${d.played[i].home ? 'vs' : 'at'} ${d.played[i].opp}`, yMin: 0, fmt: v => String(Math.round(v)), series: [{ name: 'Scored', vals: d.played.map(x => x.pf) }, { name: 'Allowed', vals: d.played.map(x => x.pa) }] })}</div>` : ''}
+    ${xs('yirTeam', { y: D.meta.season, cur: true, fr: id, ab: id, name: t.name, games: d.played.map(x => ({ wk: x.wk, opp: x.opp, home: x.home, pf: x.pf, pa: x.pa, res: x.res, gid: x.gid })) })}
   </div></section>`;
 }
 
@@ -209,7 +216,7 @@ function pastPlayerData(y, id) {
   let run = 0, top = 0, end = 0; if (fant) reg.forEach(w => { run = F.pts(w) >= ppg ? run + 1 : 0; if (run > top) { top = run; end = w.wk; } });
   const weeks = Array.from({ length: regMax(y) }, (_, i) => i + 1), byWk = Object.fromEntries(reg.map(w => [w.wk, fant ? F.pts(w) : g === 'K' ? w.fgm : w.tkl]));
   const team = T.team[me.team];
-  return { me, g, fant, tot, ppg, frank, ranks, best, streak: top, streakEnd: end, weeks, byWk, post, team, label: g === 'DEF' ? 'defenders' : g + 's' };
+  return { me, g, fant, tot, ppg, frank, ranks, best, streak: top, streakEnd: end, weeks, byWk, post, team, regG: reg, label: g === 'DEF' ? 'defenders' : g + 's' };
 }
 const otherTiles = ({ g, me }) => g === 'K' ? [[me.fg_made, 'Field goals'], [me.fg_att ? `${Math.round(me.fg_made / me.fg_att * 100)}%` : '–', 'Field goal rate'], [me.fg_long, 'Longest']]
   : g === 'DEF' ? [[n0(tk(me)), 'Tackles'], [nT(me.def_sacks), 'Sacks'], [me.def_interceptions, 'Interceptions']] : [];
@@ -236,6 +243,8 @@ function pastPlayerView(y, id) {
     ${totals ? `<div class="card"><h2>Season totals</h2><div class="kv">${totals}</div></div>` : ''}
     ${chartN && Object.keys(d.byWk).length >= 2 ? `<div class="card"><h2>${esc(chartN)} by week</h2>${F.lineChart({ aria: `${me.name} ${chartN} by week, ${y}`, x: d.weeks.map(String), tipX: i => `Week ${d.weeks[i]}`, yMin: 0, fmt: d.fant ? F.f1 : String, series: [{ name: me.name, vals: d.weeks.map(w => d.byWk[w] ?? null) }] })}</div>` : ''}
     <p class="note">Regular season${d.fant ? `, ${esc(fmtN)} scoring (set in the top bar)` : ''}. Ranks are among every ${esc(d.g === 'DEF' ? 'defensive player' : d.g)} who played that season${d.fant ? '' : '. Fantasy points are shown for quarterbacks, running backs, receivers, and tight ends'}.</p>
+    ${xs('yirPlayer', { y, cur: false, id, pos: d.g, games: me.games, fpts: d.tot, career: careerOf(id),
+      weeks: d.fant ? d.regG.map(w => ({ wk: w.wk, opp: w.opp, home: w.home, pts: F.pts(w) })) : [], tot: me })}
   </div></section>`;
 }
 
@@ -278,6 +287,7 @@ function pastTeamView(y, q) {
     <div class="grid2"><div class="card"><h2>Season highlights</h2><ul class="yir-l">${facts}</ul></div>
     <div class="card"><h2>Team leaders</h2><ul class="yir-l">${d.leaders.map(x => `<li><b>${esc(x.l)}:</b> ${pl(x.p)}, ${nT(x.v)}</li>`).join('')}${d.fant.length ? `<li><b>Top fantasy scorers:</b> ${d.fant.map(p => `${pl(p)} (${F.f1(fpt(p))})`).join(', ')}</li>` : ''}</ul></div></div>
     ${d.games.length >= 2 ? `<div class="card"><h2>Points by week</h2>${F.lineChart({ aria: `${t.name} points scored and allowed by week, ${y}`, x: d.games.map(x => String(x.wk)), tipX: i => `Week ${d.games[i].wk}: ${d.games[i].home ? 'vs' : 'at'} ${d.games[i].opp}`, yMin: 0, fmt: v => String(Math.round(v)), series: [{ name: 'Scored', vals: d.games.map(x => x.pf) }, { name: 'Allowed', vals: d.games.map(x => x.pa) }] })}</div>` : ''}
+    ${xs('yirTeam', { y, cur: false, fr: t.fr, ab: t.id, name: t.name, games: d.games })}
     <p class="note">Regular season unless noted. A player counts for his last team that season.</p>
   </div></section>`;
 }
@@ -311,7 +321,7 @@ function pastCard(y, h) {
   return { file: `fumbull-${t.fr.toLowerCase()}-${y}-review.png`, title: `${t.name}: ${pastKick(y)}`, draw: (ctx, logo) => paint(ctx, logo, { kick: pastKick(y), name: t.name,
     sub: `${F.ord(d.rank)} in the ${t.div}`,
     tiles: [[`${t.w}-${t.l}${t.t ? '-' + t.t : ''}`, 'Record'], [(t.pf - t.pa > 0 ? '+' : '') + (t.pf - t.pa), 'Point difference'], poTile(t)],
-    lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${nT(d.leaders[0].v)}` : ''] }) };
+    lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${nT(d.leaders[0].v)}` : '', F.yirTeamLine?.(y, t.id) || ''] }) };
 }
 
 // share cards
@@ -329,7 +339,7 @@ function card(h) {
   return { file: `fumbull-${t.id.toLowerCase()}-${D.meta.season}-review.png`, title: `${t.name}: ${kick()}`, draw: (ctx, logo) => paint(ctx, logo, { kick: kick(), name: t.name,
     sub: `${F.ord(d.rank)} in the ${t.conf} ${t.div}`,
     tiles: [[F.rec(t), 'Record'], [(t.pf - t.pa > 0 ? '+' : '') + (t.pf - t.pa), 'Point difference'], [done() ? (d.po?.seed ? `No. ${d.po.seed}` : 'Out') : (d.po?.odds || '–'), done() ? 'Playoff seed' : 'Playoff odds']],
-    lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${d.leaders[0].v.toLocaleString()}` : ''] }) };
+    lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${d.leaders[0].v.toLocaleString()}` : '', F.yirTeamLine?.(D.meta.season, t.id) || ''] }) };
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-yir-share]'); if (b) F.share(card(b.dataset.yirShare)); });
