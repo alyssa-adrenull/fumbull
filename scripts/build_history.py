@@ -11,7 +11,8 @@ Downloads (cached in raw/history/, not committed):
 Writes web/data/history/ (loaded lazily by web/history.js, so the home page stays small):
   seasons.json          one line per season: champion, runner-up, MVP-style leaders
   season-<year>.json    standings, playoff results, and every player's season line
-  weeks-<year>.json     every week of that season: scores and top performers
+  weeks-<year>.json     every week of that season: scores, top performers, and game details
+  box/<year>-<week>.json  every player's line in every game of that week (past game pages)
   index.json            every player since 1999 for search: id, name, position, years, last team
   careers/<xx>.json     career lines, split into 64 files by player id so a career page loads ~100 KB
 
@@ -179,6 +180,41 @@ WEEK_COLS = ["fantasy_points_ppr", "fantasy_points", "receptions", "completions"
 WEEK_LEADS = ["passing_yards", "rushing_yards", "receiving_yards", "def_sacks"]
 
 
+def game_info(g):
+    """Game page details from nfldata games.csv: stadium, roof, surface, weather, line, coaches, starting QBs, referee."""
+    f = lambda k: (g.get(k) or "").strip()
+    out = {"stad": f("stadium"), "roof": f("roof"), "surf": f("surface"), "temp": f("temp"), "wind": f("wind"),
+           "sp": f("spread_line"), "tot": f("total_line"), "ac": f("away_coach"), "hc": f("home_coach"),
+           "aq": f("away_qb_name"), "hq": f("home_qb_name"), "ref": f("referee"), "neu": f("location") == "Neutral"}
+    return {k: v for k, v in out.items() if v not in ("", False, "NA")}
+
+
+# Box score columns for past game pages (box-<year>.json)
+BOX_COLS = ["completions", "attempts", "passing_yards", "passing_tds", "passing_interceptions", "sacks_suffered",
+            "carries", "rushing_yards", "rushing_tds", "receptions", "targets", "receiving_yards", "receiving_tds",
+            "def_tackles_solo", "def_tackle_assists", "def_tackles_for_loss", "def_sacks", "def_qb_hits", "def_interceptions",
+            "def_pass_defended", "fg_made", "fg_att", "fg_long", "pat_made", "pat_att", "pt_att", "pt_yards",
+            "punt_returns", "punt_return_yards", "kickoff_returns", "kickoff_return_yards", "fantasy_points_ppr"]
+
+
+def box_files(season, week_rows):
+    """Every player's line in every game of one season, for past game pages, one small file per week:
+    {week: {"cols": BOX_COLS, "g": {game id: [[player id, name, position, team, [col index, value, ...]]]}}}.
+    Only non-zero stats are kept (index, value pairs), which keeps a week's file around 20 KB."""
+    out = defaultdict(lambda: defaultdict(list))
+    for r in week_rows:
+        gid = r.get("game_id")
+        if not gid or not r["player_id"] or not r["player_display_name"]:
+            continue
+        vals = [num(r.get(c)) for c in BOX_COLS]
+        vals = [int(v) if v == int(v) else round(v, 1) for v in vals]
+        if not any(vals[:-1]):
+            continue
+        sparse = [x for i, v in enumerate(vals) if v for x in (i, v)]
+        out[int(r["week"])][gid].append([r["player_id"], r["player_display_name"], r["position"], old_id(r["team"], season), sparse])
+    return {wk: {"season": season, "cols": BOX_COLS, "g": g} for wk, g in out.items()}
+
+
 def weeks_file(season, games, week_rows):
     """Every week of one season: scores and top performers, for the week picker on #s-<year>."""
     sg = [g for g in games if g["season"] == str(season) and g["result"] != ""]
@@ -203,7 +239,7 @@ def weeks_file(season, games, week_rows):
                         old_id(r["opponent_team"], season), *[num(r.get(c)) for c in WEEK_COLS]])
         out.append({"wk": wk, "kind": kind,
                     "games": [{"a": g["away_team"], "h": g["home_team"], "as": int(g["away_score"]), "hs": int(g["home_score"]),
-                               "ot": g["overtime"] == "1", "day": g["gameday"], "gid": g["game_id"]} for g in gs],
+                               "ot": g["overtime"] == "1", "day": g["gameday"], "gid": g["game_id"], **game_info(g)} for g in gs],
                     "top": top})
     return {"season": season, "cols": WEEK_COLS, "weeks": out}
 
@@ -226,6 +262,9 @@ def main():
         post = fetch(f"{REL}/stats_player/stats_player_post_{season}.csv", f"post_{season}.csv")
         weekly = fetch(f"{REL}/stats_player/stats_player_week_{season}.csv", f"week_{season}.csv")
         dump(os.path.join(OUT, f"weeks-{season}.json"), weeks_file(season, games, weekly))
+        os.makedirs(os.path.join(OUT, "box"), exist_ok=True)
+        for wk, bx in box_files(season, weekly).items():
+            dump(os.path.join(OUT, "box", f"{season}-{wk:02d}.json"), bx)
         del weekly
         teams, playoffs = standings(season, games)
         rows, post_rows = [], []

@@ -634,3 +634,5 @@ a.drv-g .dr{text-align:right}
 .yx-r.W{background:#2E7D4F}.yx-r.L{background:#B4412B}
 .yx-bw h3{margin-top:0}
 @media(max-width:600px){a.drv-g{grid-template-columns:6.5em 1fr 4.5em}}
+/* history week cards that open a game page */
+a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-visible{border-color:var(--accent)}a.hgc[hidden]{display:none}

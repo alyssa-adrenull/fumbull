@@ -6,7 +6,7 @@ const F = window.Fumbull;
 const { esc, f1 } = F;
 const once = {};
 const get = F.histGet = n => once[n] ||= F.getJSON('history/' + n).then(d => d ?? Promise.reject(new Error(n + ' missing'))).catch(e => { delete once[n]; throw e; });
-const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {} };
+const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {}, box: {} };
 const tl = id => `<a href="#t-${esc(F.FR[id] || id)}">${esc(id)}</a>`;
 const { shardOf } = F;
 const toObj = (cols, vals) => Object.fromEntries(cols.map((c, i) => [c, vals[i]]));
@@ -74,7 +74,8 @@ function seasonView(y) {
   const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
   const RD = { WC: 'Wild card', DIV: 'Divisional round', CON: 'Conference title games', SB: 'Super Bowl' };
   const po = Object.keys(RD).map(rd => [rd, S.playoffs.filter(g => g.rd === rd)]).filter(x => x[1].length);
-  const game = g => { const aw = g.as > g.hs; return `<div class="hg"><span class="${aw ? 'win' : ''}">${tl(g.a)} ${g.as}</span><span class="mute">@</span><span class="${aw ? '' : 'win'}">${tl(g.h)} ${g.hs}</span>${g.ot ? '<span class="mute small">OT</span>' : ''}</div>`; };
+  const gidOf = g => { for (const w of H.weeks[y]?.weeks || []) { const x = w.games.find(z => z.a === g.a && z.h === g.h && w.kind !== 'REG'); if (x) return x.gid; } return null; };
+  const game = g => { const aw = g.as > g.hs, id = gidOf(g); return `<div class="hg"><span class="${aw ? 'win' : ''}">${tl(g.a)} ${g.as}</span><span class="mute">@</span><span class="${aw ? '' : 'win'}">${tl(g.h)} ${g.hs}</span>${g.ot ? '<span class="mute small">OT</span>' : ''}${id ? ` <a class="small" href="${gidHash(id)}">Game page</a>` : ''}</div>`; };
   return `<section class="hero ink"><div class="wrap">
     <a class="crumb" href="#history">← All seasons</a>
     <h1>${y} NFL season</h1>
@@ -112,7 +113,7 @@ function weekCard(y) {
   const list = W.weeks, cur = list.find(w => w.wk === hui.wk[y]) || list[0], i = list.indexOf(cur);
   const label = w => w.kind === 'REG' ? String(w.wk) : RDS[w.kind] || w.kind;
   const title = cur.kind === 'REG' ? `Week ${cur.wk}` : RDL[cur.kind] || cur.kind;
-  const game = g => { const aw = g.as > g.hs; return `<div class="hgc"><div class="${aw ? 'win' : ''}">${tl(g.a)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${tl(g.h)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</div>`; };
+  const game = g => { const aw = g.as > g.hs; return `<a class="hgc glink" href="${gidHash(g.gid)}"><div class="${aw ? 'win' : ''}">${esc(g.a)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${esc(g.h)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</a>`; };
   const top = cur.top.map(r => ({ r, v: toObj(W.cols, r.slice(5)) })).map(x => ({ ...x, p: fpts(x.v) })).sort((a, b) => b.p - a.p).slice(0, 12);
   return `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-hwk="${list[i - 1]?.wk ?? ''}" ${i ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-hwk="${list[i + 1]?.wk ?? ''}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
@@ -225,9 +226,61 @@ F.slots.team = [t => {
 }];
 
 /* ---------- pages, search, and clicks ---------- */
+/* ---------- #hg-<game id>: a past game (weeks-<year>.json + box/<year>-<week>.json) ---------- */
+const gidHash = gid => '#hg-' + gid.replace(/_/g, '-');
+const findGame = (y, gid) => { for (const w of H.weeks[y]?.weeks || []) { const g = w.games.find(x => x.gid === gid); if (g) return [g, w]; } return []; };
+const BOXS = [['Passing', [['C/Att', v => `${v.completions}/${v.attempts}`], ['Yds', 'passing_yards'], ['TD', 'passing_tds'], ['INT', 'passing_interceptions'], ['Sacked', 'sacks_suffered']], v => v.attempts, 'passing_yards'],
+  ['Rushing', [['Car', 'carries'], ['Yds', 'rushing_yards'], ['Y/C', v => (v.rushing_yards / v.carries).toFixed(1)], ['TD', 'rushing_tds']], v => v.carries, 'rushing_yards'],
+  ['Receiving', [['Rec', 'receptions'], ['Tgt', 'targets'], ['Yds', 'receiving_yards'], ['TD', 'receiving_tds']], v => v.receptions || v.targets, 'receiving_yards'],
+  ['Defense', [['Tackles', v => v.def_tackles_solo + v.def_tackle_assists], ['Solo', 'def_tackles_solo'], ['TFL', 'def_tackles_for_loss'], ['Sacks', 'def_sacks'], ['QB hits', 'def_qb_hits'], ['INT', 'def_interceptions'], ['PD', 'def_pass_defended']], v => v.def_tackles_solo || v.def_tackle_assists || v.def_sacks || v.def_interceptions, v => v.def_tackles_solo + v.def_tackle_assists],
+  ['Kicking', [['FG', v => `${v.fg_made}/${v.fg_att}`], ['Long', 'fg_long'], ['XP', v => `${v.pat_made}/${v.pat_att}`]], v => v.fg_att || v.pat_att, 'fg_made'],
+  ['Punting', [['Punts', 'pt_att'], ['Yds', 'pt_yards'], ['Avg', v => (v.pt_yards / v.pt_att).toFixed(1)]], v => v.pt_att, 'pt_yards'],
+  ['Returns', [['Punt ret', 'punt_returns'], ['Yds', 'punt_return_yards'], ['Kick ret', 'kickoff_returns'], ['Yds', 'kickoff_return_yards']], v => v.punt_returns || v.kickoff_returns, v => v.punt_return_yards + v.kickoff_return_yards]];
+function pastGameView(gid) {
+  const y = +gid.slice(0, 4), [g, w] = findGame(y, gid); if (!g) return F.notFound();
+  const S = H.season[y], T = Object.fromEntries((S?.teams || []).map(t => [t.id, t])), nm = id => T[id]?.name || id;
+  const aw = g.as > g.hs, rec = t => t ? `${t.w}-${t.l}${t.t ? '-' + t.t : ''}` : '–';
+  const round = w.kind === 'REG' ? `Week ${w.wk}` : RDL[w.kind] === 'Conference title games' ? 'Conference title game' : RDL[w.kind] || w.kind;
+  const day = g.day ? new Date(g.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+  const sp = g.sp != null ? +g.sp : null, margin = g.hs - g.as;
+  const line = sp == null ? null : sp === 0 ? 'Pick ’em' : `${sp > 0 ? g.h : g.a} by ${Math.abs(sp)}`;
+  const cover = sp == null ? '' : margin === sp ? ', a push' : `, ${margin > sp ? g.h : g.a} covered`;
+  const tot = g.tot != null ? +g.tot : null, pts = g.as + g.hs;
+  const det = [['Line', line && line + cover], ['Total', tot != null && `${tot}, ${pts > tot ? 'went over' : pts < tot ? 'stayed under' : 'a push'} (${pts} points)`],
+    ['Stadium', g.stad && g.stad + (g.neu ? ' (neutral site)' : '')], ['Roof', g.roof && g.roof[0].toUpperCase() + g.roof.slice(1)], ['Surface', g.surf && g.surf.replace(/^\w/, c => c.toUpperCase())],
+    ['Weather', g.temp && `${g.temp}°F${g.wind ? `, wind ${g.wind} mph` : ''}`], ['Head coaches', (g.ac || g.hc) && `${g.ac || '?'} (${g.a}), ${g.hc || '?'} (${g.h})`],
+    ['Starting QBs', (g.aq || g.hq) && `${g.aq || '?'} (${g.a}), ${g.hq || '?'} (${g.h})`], ['Referee', g.ref]].filter(r => r[1]);
+  const B = H.box[`${y}-${String(w.wk).padStart(2, '0')}`], rows = B?.g?.[gid] || [];
+  const vOf = r => { const v = Object.fromEntries(B.cols.map(c => [c, 0])); for (let i = 0; i < r[4].length; i += 2) v[B.cols[r[4][i]]] = r[4][i + 1]; return v; };
+  const ps = rows.map(r => ({ r, v: vOf(r) })), shut = F.store.get('bxshut', []);
+  const box = ps.length ? BOXS.map(([title, cols, has, sort]) => { const list = ps.filter(x => has(x.v)).sort((a, b) => (typeof sort === 'function' ? sort(b.v) - sort(a.v) : b.v[sort] - a.v[sort]));
+    return list.length ? `<details class="bx-d" data-bx="${title}" data-jnsub="${title}"${shut.includes(title) ? '' : ' open'}><summary><h3 class="bx">${title}</h3></summary><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>
+      ${list.map(({ r, v }) => `<tr><td class="l"><a href="#c-${esc(r[0])}">${F.nm(r[1])}</a> <span class="mute small">${esc(r[2])}</span></td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : ''; }).join('') : '';
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a>
+    <h1 class="vh">${esc(nm(g.a))} ${g.as}, ${esc(nm(g.h))} ${g.hs}: final</h1>
+    <div class="score"><div><a href="#ts-${esc(g.a)}-${y}">${esc(nm(g.a))}</a><b class="${aw ? '' : 'lose'}">${g.as}</b></div><span>Final${g.ot ? ' (OT)' : ''}</span><div><a href="#ts-${esc(g.h)}-${y}">${esc(nm(g.h))}</a><b class="${aw ? 'lose' : ''}">${g.hs}</b></div></div>
+    <p>${esc(round)}, ${y} season${day ? `, ${esc(day)}` : ''}${g.stad ? `, ${esc(g.stad)}` : ''}.</p>
+    <div class="acts"><a class="btn sm" href="#ts-${esc(g.a)}-${y}">${esc(nm(g.a))}’ ${y}</a><a class="btn sm" href="#ts-${esc(g.h)}-${y}">${esc(nm(g.h))}’ ${y}</a>${F.pages.some(p => p.id === 'h2h') ? `<a class="btn sm" href="#h2h-${esc(F.FR[g.a] || g.a)}-${esc(F.FR[g.h] || g.h)}">Head to head</a>` : ''}</div></div></section>
+  <section class="sec"><div class="wrap grid2">
+    ${det.length ? `<div class="card"><h2>Game details</h2><table><tbody>${det.map(r => `<tr><td class="l">${esc(r[0])}</td><td class="l">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div class="card"><h2>${y} season</h2><table><thead><tr><th class="l">Stat</th><th>${esc(g.a)}</th><th>${esc(g.h)}</th></tr></thead><tbody>
+      ${[['Record', t => rec(t)], ['Division', t => t?.div || '–'], ['Points for', t => t?.pf ?? '–'], ['Points against', t => t?.pa ?? '–'], ['Playoffs', t => t?.po || (t?.po === null ? 'Missed' : 'Made')]].map(([l, f]) => `<tr><td class="l">${l}</td><td>${esc(String(f(T[g.a])))}</td><td>${esc(String(f(T[g.h])))}</td></tr>`).join('')}</tbody></table></div>
+  </div></section>
+  <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Box score</h2>${box || `<p class="mute">No player stats for this game.</p>`}</div>
+    <p class="note">Player stats from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, game details from <a href="https://github.com/nflverse/nfldata">nfldata</a>. Drive charts and play by play are on game pages for this season.</p></div></section>`;
+}
+async function loadPastGame(gid) {
+  const y = +gid.slice(0, 4); await loadSeason(y);
+  const [, w] = findGame(y, gid); if (!w) return;
+  const k = `${y}-${String(w.wk).padStart(2, '0')}`;
+  H.box[k] ||= await get(`box/${k}.json`).catch(() => ({ g: {} }));
+}
+
 F.pages.push(
   { match: h => h === 'history', nav: 'history', need: () => H.seasons ? null : loadSeasons(), view: historyView },
   { match: h => /^s-\d{4}$/.test(h), nav: 'history', need: h => (H.season[+h.slice(2)] && H.weeks[+h.slice(2)] !== undefined) || !/^\d{4}$/.test(h.slice(2)) ? null : loadSeason(+h.slice(2)).catch(() => loadSeasons()), view: h => seasonView(+h.slice(2)) },
+  { match: h => /^hg-\d{4}-\d\d-[A-Z]+-[A-Z]+$/.test(h), nav: 'history', need: h => { const gid = h.slice(3).replace(/-/g, '_'), y = +gid.slice(0, 4), w = H.weeks[y] && findGame(y, gid)[1];
+    return H.season[y] && w && H.box[`${y}-${String(w.wk).padStart(2, '0')}`] ? null : loadPastGame(gid).catch(() => loadSeasons()); }, view: h => pastGameView(h.slice(3).replace(/-/g, '_')) },
   { match: h => h.startsWith('c-'), nav: 'players', need: h => { const id = h.slice(2), k = String(shardOf(id)).padStart(2, '0'); return H.shard[k] && H.seasons && F.SX ? null : loadCareer(id); }, view: h => careerView(h.slice(2)) },
 );
 // header search: players from past seasons (today's players are already listed by app.js and open their current page)
