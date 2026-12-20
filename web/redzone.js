@@ -4,7 +4,7 @@
    live game instead. Below, a card for every game today (the home ticker's cards, F.tickerCard): score, clock,
    ball, timeouts, down and distance, field strip, last play, and leaders. A card flashes when its score changes
    and says what it was (touchdown, field goal, and so on) for a minute. The field and cards reuse replay.js
-   (F.liveCard) and ticker.js; nothing here asks any server for more than the rest of the site already does. */
+   (F.liveCard) and ticker.js. Fields always span the full width, one per row (Aly's call); nothing here asks any server for more than the rest of the site already does. */
 {
 const F = window.Fumbull, { esc } = F;
 const S = { show: F.store.get('rzshow', 'rz') }; // 'rz': fields for red zone trips only, 'all': every live game
