@@ -6,8 +6,8 @@
 {
 const F = window.Fumbull, { esc } = F;
 let R = null, C = null, busy = null;
-const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const load = () => busy ||= Promise.all([F.getJSON('refs.json'), F.getJSON('coaches.json')]).then(([r, c]) => { R = r; C = c; F.route(true); });
+const slug = F.slug;
+const load = () => busy ||= Promise.all([F.getJSON('refs.json'), F.getJSON('coaches.json')]).then(([r, c]) => { R = r; C = c; F.reroute(); });
 const coach = t => { const n = C && Object.keys(C.c || {}).find(k => C.c[k].cur === t); return n ? `<a href="#coach-${slug(n)}">${esc(n)}</a>` : '–'; };
 const eff = v => v == null ? '–' : String(v).replace('-', ' of ');
 

@@ -21,7 +21,7 @@ async function load(force) {
   SB.busy = false;
   if (location.hash.startsWith('#scoreboard')) F.route(true);
 }
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const today = () => F.etDay();
 // Where a player's NFL game stands this week: final, live, today, later, or bye.
 function gameState(team, wk) {
   const g = F.D.T[team]?.games.find(x => x.wk === wk);

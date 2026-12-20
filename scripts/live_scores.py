@@ -215,15 +215,16 @@ def fetch_plays(key, bdl_id, team_fix):
             "spot": last.get("end_possession_text") or "", "wp": last.get("home_win_probability"), "plays": recent}
 
 
-def espn_ytg(pos, spot):
-    """Yards to the opponent's end zone from ESPN's "BUF 42" spot text and the team with the ball."""
+def espn_ytg(pos, spot, team_fix=lambda a: a):
+    """Yards to the opponent's end zone from ESPN's "BUF 42" spot text and the team with the ball.
+    The spot uses ESPN's own abbreviations ("WSH 30", "LAR 25"), so they go through the same fix as pos."""
     m = re.match(r"^\s*([A-Z]{2,3})?\s*(\d{1,2})\s*$", spot or "")
     if not m:
         return None
     n = int(m.group(2))
     if n == 50 or not m.group(1):
         return n if n == 50 else None
-    return 100 - n if m.group(1) == pos else n
+    return 100 - n if team_fix(m.group(1)) == pos else n
 
 
 def fetch_espn(team_fix):
@@ -268,7 +269,7 @@ def fetch_espn(team_fix):
             if live and pos and "isRedZone" in sit:
                 spot = sit.get("possessionText") or ""
                 x = {"pos": pos, "rz": bool(sit.get("isRedZone")), "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
-                     "spot": spot, "ytg": espn_ytg(pos, spot)}
+                     "spot": spot, "ytg": espn_ytg(pos, spot, team_fix)}
                 if isinstance(sit.get("awayTimeouts"), int) and isinstance(sit.get("homeTimeouts"), int):
                     x["to"] = [sit["awayTimeouts"], sit["homeTimeouts"]]
                 lp = sit.get("lastPlay") or {}
@@ -421,10 +422,12 @@ def main():
             if x.get("brk") and g["st"] == "in_progress":
                 g["brk"] = {"k": x["brk"]}
             # the officiating crew, once per game (ESPN's game summary), kept in the state file
-            offs = state.setdefault("off", {})
-            if g["st"] == "in_progress" and x.get("eid") and gid not in offs:
+            # ESPN can list no crew yet right at kickoff: an empty answer is asked again after 5 minutes
+            offs, tried = state.setdefault("off", {}), state.setdefault("off_try", {})
+            if g["st"] == "in_progress" and x.get("eid") and not offs.get(gid) and t0 - tried.get(gid, 0) > 300:
+                tried[gid] = t0
                 crew = fetch_officials(x["eid"])
-                if crew is not None:
+                if crew:
                     offs[gid] = crew
             if offs.get(gid):
                 g["off"] = offs[gid]
@@ -452,6 +455,7 @@ def main():
             g["sit"] = last_sit[gid]["v"]
     state["brk"] = {k: v for k, v in state.get("brk", {}).items() if k in out}
     state["off"] = {k: v for k, v in state.get("off", {}).items() if k in out}
+    state["off_try"] = {k: v for k, v in state.get("off_try", {}).items() if k in out}
     state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games

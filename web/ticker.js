@@ -6,7 +6,7 @@
    choice is saved in this browser (fumbull.ticker). Re-renders with the home page whenever live.json changes. */
 {
 const F = window.Fumbull, esc = (...a) => F.esc(...a);
-const today = () => F.dtf('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const today = () => F.etDay();
 const open = () => F.store.get('ticker', true) !== false;
 const z = (s, k) => s?.[k] || 0;
 const last = n => (n || '').split(' ').slice(1).join(' ') || n;
@@ -34,7 +34,7 @@ function field(g, d) {
 function card({ g, L }) {
   // d: BALLDONTLIE play by play (GOAT plan), else ESPN's scoreboard situation (ball, down and distance, timeouts, latest play)
   const live = L?.st === 'in_progress', fin = L?.st === 'final', d = L?.drive || L?.sit, rz = F.redZone(L);
-  const to = i => live && d?.to ? `<span class="tk-to" title="${d.to[i]} timeout${d.to[i] === 1 ? '' : 's'} left" aria-label="${d.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, d.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - d.to[i]))}</span>` : '';
+  const to = i => live && d?.to ? `<span class="tk-to" title="${d.to[i]} timeout${d.to[i] === 1 ? '' : 's'} left" aria-label="${d.to[i]} timeouts left">${F.pips(d.to[i])}</span>` : '';
   const side = (t, s, i) => `<div class="tk-row"><b>${esc(t)}</b>${d?.pos === t && live ? '<span class="tk-ball" title="Has the ball">🏈</span>' : ''}${to(i)}<span class="tk-sc">${s ?? ''}</span></div>`;
   const status = live ? `<span class="live">● ${esc(F.liveTxt(L))}</span>${rz ? ` <span class="rz-tag">${esc(rz)} in the red zone</span>` : ''}` : fin ? 'Final' : L?.status ? esc(L.status) : `Today${g.spread != null ? ` · ${esc(F.lineTxt(g))}` : ''}`;
   const tv = !fin && !live && L?.tv ? ` · ${esc(L.tv)}` : ''; // live cards are full enough

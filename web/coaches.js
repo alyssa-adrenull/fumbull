@@ -8,7 +8,7 @@ let C = null, busy = null;
 const S = { sort: 'w', dir: -1, show: 'cur' };
 const re = () => F.route(true);
 const load = () => busy ||= F.getJSON('coaches.json').then(d => { C = d || { c: {}, cur: 0, from: 1999 }; re(); });
-const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = F.slug;
 const wl = r => r ? `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}` : '–';
 const pct = r => r && r[0] + r[1] + r[2] ? (r[0] + r[2] / 2) / (r[0] + r[1] + r[2]) : null;
 const pc = r => { const p = pct(r); return p == null ? '–' : p.toFixed(3).replace(/^0/, ''); };

@@ -9,7 +9,7 @@ let R = null, busy = null;
 const S = { sort: 'fpg', dir: -1 };
 const re = () => F.route(true);
 const load = () => busy ||= F.getJSON('refs.json').then(d => { R = d || { seasons: [], refs: {}, lg: {}, types: [] }; re(); });
-const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = F.slug;
 const per = (t, k) => t.g ? t[k] / t.g : 0;
 const f1 = v => F.f1(v);
 const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';

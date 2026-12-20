@@ -95,7 +95,7 @@ F.slots.gameLive.push((gid, L, A, H) => {
   const m = /^\s*(\d)(?:st|nd|rd|th)\s*&\s*(goal|\d+)/i.exec(d.dd || ''), dn = m ? +m[1] : null, dist = m ? (/goal/i.test(m[2]) ? d.ytg : +m[2]) : null;
   const rz = F.redZone?.(L), last = d.plays?.[0], x = [L.q, '', d.pos, dn, dist, d.ytg, null, null];
   const ball = '<span class="rp-ball" title="Has the ball" aria-label="has the ball">🏈</span>';
-  const to = i => d.to ? `<span class="rp-to" aria-label="${d.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, d.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - d.to[i]))}</span>` : '';
+  const to = i => d.to ? `<span class="rp-to" aria-label="${d.to[i]} timeouts left">${F.pips(d.to[i])}</span>` : '';
   return `<section class="sec"><div class="wrap"><div class="card rp rp-live${rz ? ' rz' : ''}"><div class="head"><h2>On the field</h2><span class="live small">● Live</span></div>
     <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b>${to(0)}${d.pos === A ? ball : ''}</div>
       <div class="rp-mid">${clock(L)}<b>${esc(d.dd || `${d.pos} ball`)}</b>${d.dd ? `<span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span>` : ''}</div>

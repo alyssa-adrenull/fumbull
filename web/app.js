@@ -162,6 +162,12 @@ const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return dtf(u
 // Kickoff as a date and time in the viewer's own timezone (g.ko is UTC); falls back to the ET game day when there's no time yet.
 // "2027-01-10" + "16:30" in US Eastern -> UTC ISO time (for data that only lists ET kickoffs).
 const etKo = (day, hm) => { const g = new Date(`${day}T${hm}:00Z`), p = tz => Date.parse(g.toLocaleString('en-US', { timeZone: tz })); return new Date(g.getTime() + p('UTC') - p('America/New_York')).toISOString(); };
+// Today's date (or d's) in US Eastern time, "2026-12-20": NFL game dates are Eastern.
+const etDay = (d = new Date()) => dtf('en-CA', { timeZone: 'America/New_York' }).format(d);
+// URL piece from a name: "Andy Reid" -> "andy-reid" (accents dropped). Coach, referee, and fourth down pages use it.
+const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Timeout pips: n filled, the rest of 3 hollow (the live field and the home ticker)
+const pips = n => { const k = Math.max(0, Math.min(3, n | 0)); return '<i></i>'.repeat(k) + '<i class="u"></i>'.repeat(3 - k); };
 const koTxt = g => { if (!g.ko) return dateTxt(g.date); const d = new Date(g.ko); return dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(d) + ', ' + dtf(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(d); };
 
 function bars(vals, labels, opts = {}) {
@@ -885,8 +891,7 @@ async function liveLoad() {
 // Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
 setInterval(() => {
   if (!D || document.hidden) return;
-  const day = d => dtf('en-CA', { timeZone: 'America/New_York' }).format(d), now = new Date();
-  const days = [day(now), day(new Date(now - 864e5))];
+  const now = new Date(), days = [etDay(now), etDay(new Date(now - 864e5))];
   if (D.teams.some(t => t.games.some(g => g.res == null && days.includes(g.date)))) liveLoad();
 }, 15000);
 
@@ -935,7 +940,7 @@ function gameView(gid) {
     // each team's points by quarter under its own score (OT as a fifth when played)
     const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
     const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
-      <p class="note">Live score, updated every few seconds.</p>` : '';
+      <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
       ${liveScore}<h1>${esc(D.T[A].name)} at ${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
@@ -1492,7 +1497,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
-  dtf, zodiac, ageOn, isBday, bornDate, bornFacts,
+  dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),
