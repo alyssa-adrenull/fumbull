@@ -983,7 +983,7 @@ function gameView(gid) {
     <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
     <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
   <section class="sec"><div class="wrap grid2">
-    ${FB.driveChart(drives.map(d => [d.team === H ? 'h' : 'a', d.q, '', d.start, d.end, d.plays, null, d.top || '', d.res || '', d.score ? 1 : 0]), A, H)}
+    ${FB.driveChart(drives.map(d => [d.team === H ? 'h' : 'a', d.q, (d.clock || '').replace(/^0(\d:)/, '$1'), d.start, /touchdown/i.test(d.res) && !/opp/i.test(d.res) ? 100 : d.end, d.plays, null, d.top || '', d.res || '', d.score ? 1 : 0]), A, H, { as: g.as, hs: g.hs })}
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${rows.map(([l, fn]) => `<tr><td class="l">${l}</td><td>${esc(fn(A))}</td><td>${esc(fn(H))}</td></tr>`).join('')}</tbody></table></div>
   </div></section>
   <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${big.map(playRow).join('')}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>
