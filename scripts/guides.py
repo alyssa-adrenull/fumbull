@@ -97,11 +97,11 @@ FEATURES = [
     ]),
     ("College football", [
         ("Fumbull College", "/#college", "Its own version of Fumbull for college football, laid out like the NFL side: switch with the NFL and College toggle beside the logo on any page, and the menu changes to Home, Games, Players, Teams, Stats, Compare, Picks, and History. The College home page has live and upcoming games, the playoff, the Top 25, the latest results, and stat leaders. Fumbull opens on whichever side you used last."),
-        ("College compare", "/#college-compare", "Two college players or two teams side by side for the season, with the better number in each row in bold, and the score if the two teams met."),
+        ("College compare", "/#college-compare", "College head to head, laid out like the NFL one: two players on every stat by category, or two teams in totals or per game, with the better number highlighted and their game if they met."),
         ("College teams", "/#college-teams", "All FBS teams by conference, with records and AP ranks, a quick team search, and conference cards you can fold shut. Each team has a page with its schedule, results, player stats, and former players now in the NFL."),
         ("College players", "/#college-players", "Every FBS player with a stat this season, biggest seasons first, with search and conference, team, and position filters. Each player has a page with their full season and where they rank in FBS, plus a link to their NFL prospect page when they're on the incoming rookies board."),
         ("College picks", "/#college-picks", "A pick, win chance, and projected margin for every FBS game from Fumbull's college ratings, with the season's track record and a top 25 by rating. Each week's picks only use games played before it."),
-        ("College history", "/#college-history", "Every top-division season since 1978: the national champion, the final AP Top 25, conference title games, bowls, and standings, plus stat leaders from 2004 on."),
+        ("College history", "/#college-history", "Every top-division season since 1978, laid out like NFL History: click a season for its week-by-week scores, final AP Top 25, standings, conference title games, and bowls, plus stat leaders from 2004 on. A table counts the most national titles."),
         ("College live games", "/#college-scores", "A page for every FBS game. During games: the live field with the ball, down and distance, first-down line, red zone, timeouts, latest play, and scoreboard clock, a halftime countdown, scoring by quarter, game leaders, and the TV channel, updated every 15 seconds. Game cards show who has the ball and light up red in the red zone."),
     ]),
     ("Quick pages", [
