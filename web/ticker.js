@@ -6,7 +6,7 @@
    choice is saved in this browser (fumbull.ticker). Re-renders with the home page whenever live.json changes. */
 {
 const F = window.Fumbull, esc = (...a) => F.esc(...a);
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const today = () => F.dtf('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 const open = () => F.store.get('ticker', true) !== false;
 const z = (s, k) => s?.[k] || 0;
 const last = n => (n || '').split(' ').slice(1).join(' ') || n;

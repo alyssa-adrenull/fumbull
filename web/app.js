@@ -31,7 +31,11 @@ const sum = (a, k) => a.reduce((s, x) => s + (typeof k === 'function' ? k(x) : (
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 const getJSON = async n => { const r = await fetch('data/' + n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); };
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-const n0 = v => Math.round(v).toLocaleString('en-US');
+// Date and number formatters are slow to make (toLocaleString with options makes a new one each call), so
+// make each kind once and reuse it: dtf('en-US', { month: 'short' }).format(date).
+const DTF = {}, dtf = (loc, o) => DTF[loc + JSON.stringify(o)] ||= new Intl.DateTimeFormat(loc, o);
+const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const n0 = v => NF0.format(Math.round(v));
 // which of the 64 history/careers/NN.json files holds a player (FNV-1a hash; same as scripts/build_history.py)
 const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; };
 const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team
@@ -78,7 +82,7 @@ const paTier = pa => pa === 0 ? 0 : pa <= 6 ? 1 : pa <= 13 ? 2 : pa <= 20 ? 3 : 
 function builtLine(m) {
   const wk = m.nextWeek && m.nextWeek > m.lastWeek ? m.nextWeek : m.lastWeek;
   const d = new Date(String(m.built).replace(' UTC', 'Z').replace(' ', 'T'));
-  const at = isNaN(d) ? m.built : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET';
+  const at = isNaN(d) ? m.built : dtf('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(d) + ' ET';
   return `${m.season} season, week ${wk}. Data updated ${at}.`;
 }
 function custPts(w) {
@@ -154,11 +158,11 @@ const seg = (key, vals, cur, label) => `<div class="seg" role="group" aria-label
 const nick = name => /Football Team$/.test(name) ? 'Football Team' : name.split(' ').pop();
 const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
 const matchTxt = g => g ? `${g.home ? 'vs' : '@'} ${esc(g.opp)}` : 'Bye';
-const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); };
+const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(y, m - 1, dd)); };
 // Kickoff as a date and time in the viewer's own timezone (g.ko is UTC); falls back to the ET game day when there's no time yet.
 // "2027-01-10" + "16:30" in US Eastern -> UTC ISO time (for data that only lists ET kickoffs).
 const etKo = (day, hm) => { const g = new Date(`${day}T${hm}:00Z`), p = tz => Date.parse(g.toLocaleString('en-US', { timeZone: tz })); return new Date(g.getTime() + p('UTC') - p('America/New_York')).toISOString(); };
-const koTxt = g => { if (!g.ko) return dateTxt(g.date); const d = new Date(g.ko); return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }); };
+const koTxt = g => { if (!g.ko) return dateTxt(g.date); const d = new Date(g.ko); return dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(d) + ', ' + dtf(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(d); };
 
 function bars(vals, labels, opts = {}) {
   const max = Math.max(1, ...vals.map(v => v ?? 0));
@@ -244,7 +248,7 @@ const ZODIAC = [[120, '♑', 'Capricorn'], [219, '♒', 'Aquarius'], [321, '♓'
 const zodiac = born => { const md = +born.slice(5, 7) * 100 + +born.slice(8, 10), z = ZODIAC.find(x => md < x[0]); return { sym: z[1], name: z[2] }; };
 const ageOn = (born, d = new Date()) => { const [y, m, dd] = born.split('-').map(Number); return d.getFullYear() - y - ((d.getMonth() + 1) * 100 + d.getDate() < m * 100 + dd ? 1 : 0); };
 const isBday = (born, d = new Date()) => born.slice(5) === `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const bornDate = born => new Date(born + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const bornDate = born => dtf('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(born + 'T12:00:00'));
 // Facts-line pieces: "Born Dec 20, 1994 (age 32)", "♐ Sagittarius", and a birthday pill on the day. Age only for current players.
 function bornFacts(born, { age = true } = {}) {
   if (!born || !/^\d{4}-\d\d-\d\d/.test(born)) return [];
@@ -866,7 +870,7 @@ async function liveLoad() {
 // Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
 setInterval(() => {
   if (!D || document.hidden) return;
-  const day = d => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), now = new Date();
+  const day = d => dtf('en-CA', { timeZone: 'America/New_York' }).format(d), now = new Date();
   const days = [day(now), day(new Date(now - 864e5))];
   if (D.teams.some(t => t.games.some(g => g.res == null && days.includes(g.date)))) liveLoad();
 }, 15000);
@@ -1456,14 +1460,22 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 // page: { match(h) -> bool, nav, need(h) -> Promise|null (data to load first), view(h) -> html }
 // slots: named places in a page that add-ons can fill, e.g. slots.alerts = [() => html]
 const JSONC = {};
+let rrT = 0;
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
-  loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
+  loadStats, route: keep => route(keep),
+  // Redraw once data an add-on was waiting for arrives. Calls in the same moment become one redraw, so a page
+  // that several add-ons fill in isn't rebuilt (and laid out) once per add-on.
+  reroute: () => { rrT ||= setTimeout(() => { rrT = 0; route(true); }); },
+  // Home-page add-ons push the promise for their data here while the page loads; the first home draw waits
+  // for them (briefly), so home is drawn once instead of once per card.
+  homeWait: [],
+  esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
   get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
-  zodiac, ageOn, isBday, bornDate, bornFacts,
+  dtf, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),
@@ -1856,7 +1868,8 @@ function route(keepScroll) {
   requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
-  if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
+  // Only scroll when there's somewhere to go: scrollTo right after the new page went in forces a layout.
+  if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
   const name = $('#view h1')?.textContent;
   document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull: Free NFL Stats, Fantasy Tools, and Live Scores';
 }
@@ -2140,5 +2153,6 @@ $('#view').addEventListener('click', e => {
 // First draw waits for every add-on script too: the preloaded data can arrive while the browser is still fetching
 // later <script> tags, and an add-on page drawn before its script registers showed "Page not found".
 const domReady = document.readyState === 'loading' ? new Promise(r => addEventListener('DOMContentLoaded', r, { once: true })) : null;
-Promise.all([load(), domReady]).then(() => { route(false); updBadge(); }).catch(loadFail);
+const homeCards = () => /^#?(home)?$/.test(location.hash) && Promise.race([Promise.all(FB.homeWait.map(p => Promise.resolve(p).catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
+Promise.all([load(), domReady]).then(homeCards).then(() => { route(false); updBadge(); }).catch(loadFail);
 }
