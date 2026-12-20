@@ -67,8 +67,10 @@ svg .lbl{fill:var(--ink);font-weight:600}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 
 /* ---------- player and team heads ---------- */
-.ph{display:flex;gap:18px;align-items:center}
-.who-t{flex:1}
+.ph{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:center}
+/* name keeps its full width; the buttons drop to their own row when they don't fit beside it */
+.who-t{flex:1 1 auto;max-width:100%}
+.who-t h1{overflow-wrap:anywhere}
 .avatar{width:84px;height:84px;border-radius:50%;background:var(--amber-fill);color:#fff;display:grid;place-items:center;font:800 1.875rem var(--display);flex:none}
 .avatar.tm{border-radius:18px;background:rgba(0,0,0,.18);color:#fff;font-size:1.5rem}
 .facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:0.9375rem;color:#DDF0F2}
