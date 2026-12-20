@@ -886,7 +886,7 @@ async function liveLoad() {
   liveLoad.n = 0;
   const next = j.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
   LIVE = next;
-  if (changed && /^#?(home|games|picks|g-)/.test(location.hash || '#home')) route(true);
+  if (changed && /^#?(home|games|picks|g-|redzone)/.test(location.hash || '#home')) route(true);
 }
 // Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
 setInterval(() => {
@@ -919,7 +919,7 @@ function gamesView() {
   const wk = ui.gwk || (allGames().some(g => g.wk === D.meta.nextWeek) ? D.meta.nextWeek : D.meta.lastWeek); // open on the current week
   const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
-  return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p>${FB.pages.some(x => x.id === 'redzone') ? `<p><a class="btn" href="#redzone">${Object.values(LIVE).some(L => L.st === 'in_progress') ? '<span class="live">●</span> ' : ''}Red Zone: watch every live game</a></p>` : ''}</div></section>
   <section class="sec"><div class="wrap">
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
     ${tfPicker()}${slot('games', wk)}

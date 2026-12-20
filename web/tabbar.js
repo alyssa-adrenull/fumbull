@@ -23,7 +23,7 @@
     ['Switch', [['home', 'Fumbull NFL']]], HELP];
   const MORE = [
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'Fumbull College']]],
-    ['Teams and games', [['playoffs', 'Playoff odds'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['rivalries', 'Rivalries'], ['fourth', 'Fourth down grades'], ['refs', 'Referee crews'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['offseason', 'Offseason hub'], ['pickvalue', 'Draft pick values'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
+    ['Teams and games', [['redzone', 'Red Zone (live)'], ['playoffs', 'Playoff odds'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['rivalries', 'Rivalries'], ['fourth', 'Fourth down grades'], ['refs', 'Referee crews'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['offseason', 'Offseason hub'], ['pickvalue', 'Draft pick values'], ['weather', 'Weather and venue'], ['recap', 'Weekly recap']]],
     ['Players', [['news', 'Player news'], ['trends', 'Trends'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['trivia', 'Daily trivia'], ['yir', 'Year in review']]],
     ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['power', 'Power rankings'], ['waiver', 'Waiver assistant'], ['playbook', 'Season Playbook'], ['trade', 'Trade calculator'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['mockdraft', 'Mock draft'], ['dynasty', 'Dynasty']]],
     HELP

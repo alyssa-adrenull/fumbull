@@ -577,3 +577,15 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .ask-a{display:grid;gap:10px}.ask-r{margin:0}.ask-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
 .pad{padding:14px 18px;margin:0}
 .sidef .controls label.chk{justify-content:flex-start;align-items:center;margin:0;color:var(--ink);font-weight:600}.sidef .controls .chk input{width:auto;flex:none;margin:0}
+/* Red Zone page (redzone.js): live fields side by side, then every game today */
+.rzf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-bottom:18px}
+.rzf-grid .card.rp-live{margin:0}.rzf-grid .head h2 a{color:inherit;text-decoration:none}.rzf-grid .head h2 a:hover{text-decoration:underline}
+.rzf-none{margin-bottom:18px}
+.rz-h{margin:6px 0 10px}
+.rz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.rz-cards .tk-g{flex:none;min-width:0}
+.rz-what{margin-bottom:2px}
+.tk-g.rz-new{animation:rzScore 1.2s ease-out 3}
+.tk-g.rz.rz-new{animation:rzScore 1.2s ease-out 3,rzPulse 1.6s ease-in-out 3.6s infinite alternate}
+@keyframes rzScore{0%{box-shadow:0 0 0 3px var(--good,#2E8B57)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.tk-g.rz-new,.tk-g.rz.rz-new{animation:none}}

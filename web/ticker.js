@@ -44,13 +44,14 @@ function card({ g, L }) {
     ${live && d ? `<div class="tk-dd">${esc(d.dd || '')}${d.spot && !(d.dd || '').includes(d.spot) ? ` · ball on ${esc(d.spot)}` : ''}</div>${field(g, d)}${plays}` : ''}${live || fin ? leaders(L) : ''}
   </a>`;
 }
+F.tickerCard = card; F.todayGames = games; // the Red Zone page (redzone.js) shows the same cards
 F.slots.home ||= [];
 F.slots.home.unshift(() => {
   const gs = games(); if (!gs.length) return '';
   const n = gs.filter(x => x.L?.st === 'in_progress').length;
   return `<details class="card tk" data-ticker ${open() ? 'open' : ''}><summary><b>${n ? `<span class="live">●</span> Live now` : 'Today’s games'}</b><span class="mute small">${n ? `${n} game${n > 1 ? 's' : ''} in progress` : `${gs.length} game${gs.length > 1 ? 's' : ''}`}</span></summary>
     <div class="tk-rail">${gs.map(card).join('')}</div>
-    ${n ? '<p class="note">Updates every 15 seconds. Tap a game for the full box score.</p>' : ''}</details>`;
+    ${n ? '<p class="note">Updates every 15 seconds. Tap a game for the full box score, or <a href="#redzone">open the Red Zone</a> to watch every game and the field for any team inside the 20.</p>' : ''}</details>`;
 });
 document.addEventListener('toggle', e => { if (e.target.matches?.('[data-ticker]')) F.store.set('ticker', e.target.open); }, true);
 }

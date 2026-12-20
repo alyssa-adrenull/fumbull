@@ -3,7 +3,7 @@
 {
 const KEYS = [['h', '#home', 'Home'], ['g', '#games', 'Games'], ['p', '#players', 'Players'], ['t', '#teams', 'Teams'], ['s', '#stats', 'Stats'],
   ['c', '#compare', 'Compare'], ['f', '#fantasy', 'Fantasy'], ['k', '#picks', 'Picks'], ['y', '#history', 'History'], ['o', '#college', 'College'],
-  ['l', '#scoreboard', 'Live Sleeper scoreboard'], ['d', '#finder', 'Game finder'], ['r', '#trivia', 'Daily trivia']];
+  ['l', '#scoreboard', 'Live Sleeper scoreboard'], ['d', '#finder', 'Game finder'], ['r', '#trivia', 'Daily trivia'], ['z', '#redzone', 'Red Zone']];
 let gAt = 0, box = null;
 const typing = e => e.target.closest?.('input, textarea, select, [contenteditable="true"]');
 function help() {
