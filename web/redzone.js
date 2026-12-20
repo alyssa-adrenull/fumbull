@@ -13,16 +13,19 @@ const SCORE = { 1: 'Extra point', 2: 'Safety or 2-point try', 3: 'Field goal', 6
 const ytg = L => (L.drive || L.sit)?.ytg ?? 99;
 
 // Remember each game's score; when it moves, note who scored and what it probably was (by the points added).
-function track(gid, L) {
-  if (L?.as == null || L.hs == null) return null;
-  const s = seen[gid];
-  if (!s) { seen[gid] = { a: L.as, h: L.hs, at: 0 }; return null; }
-  if (s.a !== L.as || s.h !== L.hs) {
-    const da = L.as - s.a, dh = L.hs - s.h, d = Math.max(da, dh);
-    Object.assign(s, { a: L.as, h: L.hs, at: Date.now(), who: dh > da ? 'h' : 'a', what: d > 0 ? SCORE[d] || 'Score' : 'Score change' });
+// Shared with the college Red Zone (cfb.js, keys 'cfb-<id>') as F.rzTrack(key, away, home).
+function rzTrack(key, as, hs) {
+  if (as == null || hs == null) return null;
+  const s = seen[key];
+  if (!s) { seen[key] = { a: as, h: hs, at: 0 }; return null; }
+  if (s.a !== as || s.h !== hs) {
+    const da = as - s.a, dh = hs - s.h, d = Math.max(da, dh);
+    Object.assign(s, { a: as, h: hs, at: Date.now(), who: dh > da ? 'h' : 'a', what: d > 0 ? SCORE[d] || 'Score' : 'Score change' });
   }
   return Date.now() - s.at < 60000 ? s : null;
 }
+F.rzTrack = rzTrack;
+const track = (gid, L) => rzTrack(gid, L?.as, L?.hs);
 function card(x) {
   const html = F.tickerCard(x).replace('<a class="tk-g', `<a data-jnsub="${esc(x.g.awayT)} at ${esc(x.g.homeT)}" class="tk-g`), s = track(x.g.gid, x.L);
   if (!s) return html;
@@ -51,6 +54,7 @@ function view() {
     : `<div class="card rzf-none"><h2>In the red zone</h2><p><b>Nobody is in the red zone right now.</b> The field for a game shows up here the moment a team with the ball gets inside the opponent’s 20.</p></div>`;
   return `<section class="hero ink" data-jnall><div class="wrap"><a class="crumb" href="#games">← Games</a><h1>Red Zone</h1>
     <p>Every game today on one screen, updating every 15 seconds. When a team gets inside the opponent’s 20, its field pops up at the top.</p>
+    <p><a class="btn sm ghost" href="#college-redzone">College Red Zone</a></p>
     ${all.length ? `<div class="figs"><div class="fig"><b>${live.length}</b><span>Live now</span></div><div class="fig"><b class="${rz.length ? 'rz-tag' : ''}">${rz.length}</b><span>In the red zone</span></div><div class="fig"><b>${fin}</b><span>Final</span></div><div class="fig"><b>${all.length - live.length - fin}</b><span>Still to come</span></div></div>` : ''}
   </div></section>
   <section class="sec"><div class="wrap">

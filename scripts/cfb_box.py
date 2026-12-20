@@ -7,6 +7,8 @@ CollegeFootballData's ids) and keeps only what the college game page shows:
    "ts":  [[label, away, home], ...]                       team stats
    "box": [{"k", "l", "cols": [...], "a": [[name, stat...]], "h": [...]}]   player stats by category
    "dr":  [[side, q, clock, start, end, plays, yards, time, result, score]]  drives (start/end: yards from own goal)
+   "cur": index in "dr" of the drive still going (live games only; its result is "")
+   "wx":  {t, c, g} game weather with wind gusts (live games; shown only for outdoor games)
    "pl":  [[q, clock, side, down, dist, spot, text, away pts, home pts, scoring, home win %]]  every play
    "off": [[position, name], ...]   officials, when ESPN lists them
    "att": attendance}
@@ -16,6 +18,8 @@ and a slow backfill of the season's finished games. The browser only ever reads 
 contacts ESPN. `python3 scripts/cfb_box.py <id> [<id> ...]` fetches games by hand.
 """
 import json, os, sys, time, urllib.request
+
+from espn_common import drives, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOX = os.path.join(ROOT, "web", "data", "cfb", "box")
@@ -38,22 +42,9 @@ def fetch(gid):
     raise err
 
 
-def spot_of(text, team):
-    """'FRES 15' -> yards from the drive team's own goal line (15 when FRES has the ball, 85 when the other team does)."""
-    try:
-        parts = (text or "").split()
-        n = int(parts[-1])
-    except (ValueError, IndexError):
-        return None
-    if len(parts) == 1 or n == 50:
-        return n
-    return n if parts[0] == team else 100 - n
-
-
 def trim(d, gid):
     comp = (d.get("header") or {}).get("competitions", [{}])[0]
     sides = {c.get("id"): ("h" if c.get("homeAway") == "home" else "a") for c in comp.get("competitors", [])}
-    abbr = {c.get("id"): (c.get("team") or {}).get("abbreviation") for c in comp.get("competitors", [])}
     st = ((comp.get("status") or {}).get("type") or {}).get("state", "pre")
     bx = d.get("boxscore") or {}
 
@@ -78,14 +69,11 @@ def trim(d, gid):
     box = [box[k] for k in CAT if k in box]
 
     wp = {w.get("playId"): w.get("homeWinPercentage") for w in d.get("winprobability") or []}
-    dr, pl = [], []
+    dr, cur = drives(d)
+    pl = []
     for v in (d.get("drives") or {}).get("previous", []) or []:
         tid = (v.get("team") or {}).get("id")
-        side, ab = sides.get(tid, ""), abbr.get(tid)
-        s, e = v.get("start") or {}, v.get("end") or {}
-        dr.append([side, (s.get("period") or {}).get("number"), (s.get("clock") or {}).get("displayValue", ""),
-                   spot_of(s.get("text"), ab), spot_of(e.get("text"), ab), v.get("offensivePlays"), v.get("yards"),
-                   (v.get("timeElapsed") or {}).get("displayValue", ""), v.get("displayResult") or v.get("result") or "", 1 if v.get("isScore") else 0])
+        side = sides.get(tid, "")
         for p in v.get("plays", []) or []:
             ps = p.get("start") or {}
             pside = sides.get((ps.get("team") or {}).get("id"), side)
@@ -98,8 +86,14 @@ def trim(d, gid):
 
     gi = d.get("gameInfo") or {}
     off = [[(o.get("position") or {}).get("displayName", ""), o.get("displayName") or o.get("fullName", "")] for o in gi.get("officials", []) or []]
-    return {"v": 1, "id": gid, "st": st, "upd": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "ts": ts, "box": box, "dr": dr, "pl": pl, "off": off, "att": gi.get("attendance") or None}
+    out = {"v": 1, "id": gid, "st": st, "upd": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "ts": ts, "box": box, "dr": dr, "pl": pl, "off": off, "att": gi.get("attendance") or None}
+    if cur is not None:
+        out["cur"] = cur
+    wx = weather(gi.get("weather"))  # the summary has no indoor flag: the page shows this only with live.json's "wx"
+    if wx and st != "post":
+        out["wx"] = wx
+    return out
 
 
 def save(gid, data):

@@ -5,7 +5,8 @@ FBS game is on (kickoff to kickoff + 4 h, from web/data/cfb/games.json). While o
 
   * ESPN's public college scoreboard (one request, every run, free and unofficial) gives the score, quarter, clock,
     who has the ball, down and distance, ball spot, red zone flag, timeouts, latest play, national TV channel,
-    halftime and quarter breaks, and the game's passing, rushing, and receiving leaders. Its game and team ids are the
+    game-time weather for outdoor games (AccuWeather via ESPN, before and during the game), halftime and quarter
+    breaks, and the game's passing, rushing, and receiving leaders. Its game and team ids are the
     same ones CollegeFootballData uses, so games match by id. Any error or change in that feed just leaves it out.
   * CollegeFootballData's /scoreboard (needs CFBD_API_KEY, Tier 1 or higher) is the backup for scores and adds the
     home win probability. It is spaced so the month stays under a cap:
@@ -16,7 +17,7 @@ FBS game is on (kickoff to kickoff + 4 h, from web/data/cfb/games.json). While o
     clock win, so the slower feed never moves a score backwards.
 
 live.json: {"updated", "gap", "calls", "cap", "games": {"<game id>": {"st": "scheduled"|"in_progress"|"completed",
-  "q", "clock", "left" (seconds left in the quarter), "hp", "ap", "hl", "al" (points by quarter), "hwp", "tv",
+  "q", "clock", "left" (seconds left in the quarter), "hp", "ap", "hl", "al" (points by quarter), "hwp", "tv", "wx": {t (F), c (conditions)} (outdoor games, not once final),
   "sit": {pos: "h"|"a", rz, dd, spot, ytg, to: [away, home], plays: [{t, sc}]}, "brk": {k: "half"|"end1".., since},
   "ldr": [[category, name, "h"|"a", "22/31, 248 YDS, 3 TD"], ...]}}}
 
@@ -31,6 +32,8 @@ import sys
 import time
 import urllib.error
 import urllib.request
+
+from espn_common import weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, "web", "data", "cfb")
@@ -143,6 +146,9 @@ def fetch_espn():
             tv = [n for b in comp.get("broadcasts") or [] if b.get("market") == "national" for n in b.get("names") or []]
             if tv:
                 x["tv"] = ", ".join(dict.fromkeys(tv))[:40]
+            wx = weather(ev.get("weather"), (comp.get("venue") or {}).get("indoor"))
+            if wx and state != "post":
+                x["wx"] = wx
             if state == "pre" or name in ("STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_DELAYED"):
                 x["st"] = "scheduled"
                 out[str(ev["id"])] = x
@@ -285,7 +291,7 @@ def main():
     msg.append(f"ESPN {len(es)} games")
     for gid, x in es.items():
         g = out.setdefault(gid, {})
-        for k in ("sit", "brk", "ldr", "left"):
+        for k in ("sit", "brk", "ldr", "left", "wx"):
             g.pop(k, None)
         g.update({k: v for k, v in x.items() if k not in ("t", "brk") and v is not None})
         if x.get("brk"):
