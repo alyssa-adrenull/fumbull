@@ -1,7 +1,9 @@
 /* Game replay (game centre, 'gameReplay' slot): step through every play of a finished game on a field diagram:
    line of scrimmage, first-down line, the yards gained, down and distance, score, and win probability.
    Built from the play-by-play already in data/games/week-NN.json (nflverse). Buttons, a slider, the arrow keys,
-   "Next score" and autoplay. The away team defends the left end zone, the home team the right one, all game. */
+   "Next score" and autoplay. The away team defends the left end zone, the home team the right one, all game.
+   Live games ('gameLive' slot) get the same field with the ball where it is now, from data/live.json: BALLDONTLIE
+   play by play when there is any, else ESPN's public scoreboard ("sit"), redrawn every 15 seconds with the page. */
 {
 const F = window.Fumbull, { esc } = F;
 const G = {}, POSI = {};
@@ -14,7 +16,7 @@ const spot = (yl, pos, opp) => yl == null ? '' : yl === 50 ? 'midfield' : yl > 5
 const dd = (d, t) => d ? `${['', '1st', '2nd', '3rd', '4th'][d]} & ${t}` : '';
 const X = y => 100 + Math.max(-9, Math.min(109, y)) * 10; // yards from the left goal line to SVG x
 
-function field(g, x) {
+function field(g, x, rz) {
   const A = g.away, H = g.home, P = x[2], home = P === H, dir = home ? -1 : 1;
   const los = x[5] == null ? null : home ? x[5] : 100 - x[5];
   const fd = los != null && x[3] && x[4] ? los + dir * x[4] : null;
@@ -25,7 +27,7 @@ function field(g, x) {
     <rect x="0" y="0" width="1200" height="160" rx="8" class="turf"/>
     <rect x="0" y="0" width="100" height="160" rx="8" fill="${col(A)}"/><rect x="1100" y="0" width="100" height="160" rx="8" fill="${col(H)}"/>
     <text x="50" y="86" class="ez" fill="${ink(A)}" transform="rotate(-90 50 80)">${esc(A)}</text><text x="1150" y="86" class="ez" fill="${ink(H)}" transform="rotate(90 1150 80)">${esc(H)}</text>
-    ${lines}${hash}<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="160" class="gl"/><line x1="${X(100)}" y1="0" x2="${X(100)}" y2="160" class="gl"/>
+    ${rz ? `<rect x="${home ? X(0) : X(80)}" y="0" width="200" height="160" class="rzone"/>` : ''}${lines}${hash}<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="160" class="gl"/><line x1="${X(100)}" y1="0" x2="${X(100)}" y2="160" class="gl"/>
     ${fd != null && fd > 0 && fd < 100 ? `<line x1="${X(fd)}" y1="8" x2="${X(fd)}" y2="152" class="fdl"/>` : ''}
     ${los != null ? `<line x1="${X(los)}" y1="8" x2="${X(los)}" y2="152" class="los"/>` : ''}
     ${end != null && end !== los ? `<line x1="${X(los)}" y1="80" x2="${X(end)}" y2="80" class="gain ${x[7] < 0 ? 'neg' : ''}" marker-end="url(#rp-arrow)"/>` : ''}
@@ -59,6 +61,24 @@ F.slots.gameReplay = [(g, A, H) => {
   return `<section class="sec"><div class="wrap"><div class="card rp" data-rpgid="${esc(g.id)}" tabindex="-1"><div class="head"><h2>Replay the game</h2><span class="mute small">Arrow keys work too</span></div><div class="rp-in">${inner(g.id)}</div>
     <p class="note">Every play from the nflverse play-by-play. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down. Arrow: yards gained.</p></div></div></section>`;
 }];
+
+// Live: the current line of scrimmage, first-down line, and latest play. Down and distance come from the "2nd & 6"
+// text both live sources send; "& Goal" means the distance is the yards left to the end zone.
+F.slots.gameLive ||= [];
+F.slots.gameLive.push((gid, L, A, H) => {
+  const d = L.st === 'in_progress' && (L.drive || L.sit);
+  if (!d?.pos || d.ytg == null || (d.pos !== A && d.pos !== H)) return '';
+  const m = /^\s*(\d)(?:st|nd|rd|th)\s*&\s*(goal|\d+)/i.exec(d.dd || ''), dn = m ? +m[1] : null, dist = m ? (/goal/i.test(m[2]) ? d.ytg : +m[2]) : null;
+  const rz = F.redZone?.(L), last = d.plays?.[0], x = [L.q, '', d.pos, dn, dist, d.ytg, null, null];
+  const to = i => d.to ? `<span class="rp-to" aria-label="${d.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, d.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - d.to[i]))}</span>` : '';
+  return `<section class="sec"><div class="wrap"><div class="card rp rp-live${rz ? ' rz' : ''}"><div class="head"><h2>On the field</h2><span class="live small">● ${esc(F.liveTxt(L))}</span></div>
+    <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b>${to(0)}</div>
+      <div class="rp-mid"><b>${esc(d.dd || `${d.pos} ball`)}</b><span>${esc(d.pos)} ball${rz ? ' · <span class="rz-tag">red zone</span>' : ''}</span></div>
+      <div class="rp-team r">${to(1)}<b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
+    ${field({ away: A, home: H }, x, rz)}
+    ${last?.t ? `<p class="rp-desc${last.sc ? ' sc' : ''}">${last.sc ? '<span class="pill good">Score</span> ' : ''}<span class="mute small">Last play</span> ${esc(last.t)}</p>` : ''}
+    <p class="note">Updates every 15 seconds. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down.${L.drive ? '' : ' Ball position from ESPN’s public scoreboard.'}</p></div></div></section>`;
+});
 
 const move = (gid, how) => {
   const ps = plays(G[gid]), i = POSI[gid] || 0;
