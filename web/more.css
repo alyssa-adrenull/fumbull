@@ -622,3 +622,15 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .drv-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:0.75rem;color:var(--mute);margin:6px 0 2px}
 .drv-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .o-td{background:#2E7D4F}.o-fg{background:#5E8E3E}.o-punt{background:#6B747A}.o-to{background:#B4412B}.o-downs{background:#A35F12}.o-miss{background:#8A7428}.o-end{background:#4A545B}.o-oth{background:#7A8389}
+
+/* Year in review extras (yirmore.js) */
+a.drv-g{color:inherit;text-decoration:none;grid-template-columns:9em 1fr 5.5em}
+a.drv-g:hover .dl{text-decoration:underline}
+a.drv-g .dr{text-align:right}
+.yx-drv .drv-out .dl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yx-mom{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:0.875rem}
+.yx-strip{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 10px}
+.yx-r{width:26px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:0.6875rem;font-weight:700;text-decoration:none;color:#fff;background:#6B747A}
+.yx-r.W{background:#2E7D4F}.yx-r.L{background:#B4412B}
+.yx-bw h3{margin-top:0}
+@media(max-width:600px){a.drv-g{grid-template-columns:6.5em 1fr 4.5em}}
