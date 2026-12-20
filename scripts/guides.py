@@ -132,6 +132,7 @@ FEATURES = [
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
         ("Display settings", "/", "Larger text and a high-contrast theme, from the Aa button in the header (or Display settings in the phone menu)."),
+        ("Foldable footer", "/", "Tap any footer group heading (Stats and scores, Fantasy and picks, History, Guides, or About) to fold its links away. Fumbull remembers which groups you've folded on every page."),
         ("Search and keyboard shortcuts", "/", "Search players, teams, stats, and pages from the header (or press /). Press ? for all shortcuts."),
         ("Share cards", "/#compare", "Share images for players, comparisons, trivia, weekly recaps, and player birthdays, plus a preview image for every matchup, start or sit, and comparison page when you share its link."),
     ]),
