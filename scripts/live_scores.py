@@ -17,11 +17,12 @@ Writes web/data/live.json (not tracked in git):
    "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games),
    "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
    "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart),
-   "sit": {pos, rz, dd, spot} (red zone only, from ESPN's public scoreboard; live games)}}}
+   "sit": {pos, rz, dd, spot, ytg, to, plays} (live games, from ESPN's public scoreboard), "tv": "CBS" (ESPN)}}}
 
-Red zone: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
-ESPN's public scoreboard each run fills "sit", used only to mark a team inside the opponent's 20. That feed is
-unofficial and undocumented, so any error or change in it just leaves "sit" out; scores and stats never use it.
+Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
+ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
+and "tv". That feed is unofficial and undocumented, so any error or change in it just leaves those out; scores and
+stats never use it.
 
 The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
 Standard library only.
@@ -179,9 +180,21 @@ def fetch_plays(key, bdl_id, team_fix):
             "spot": last.get("end_possession_text") or "", "wp": last.get("home_win_probability"), "plays": recent}
 
 
-def fetch_espn_sits(team_fix):
-    """Red zone status for live games from ESPN's public scoreboard: {frozenset({away, home}): {pos, rz, dd, spot}}.
-    Unofficial feed: returns {} on any error or missing field instead of guessing."""
+def espn_ytg(pos, spot):
+    """Yards to the opponent's end zone from ESPN's "BUF 42" spot text and the team with the ball."""
+    m = re.match(r"^\s*([A-Z]{2,3})?\s*(\d{1,2})\s*$", spot or "")
+    if not m:
+        return None
+    n = int(m.group(2))
+    if n == 50 or not m.group(1):
+        return n if n == 50 else None
+    return 100 - n if m.group(1) == pos else n
+
+
+def fetch_espn(team_fix):
+    """Extras from ESPN's public scoreboard that BALLDONTLIE's ALL-STAR plan lacks, by frozenset({away, home}):
+    "tv" (national TV channel) for every game, and for live games "sit": {pos, rz, dd, spot, ytg, to: [away, home]
+    timeouts left, plays: [latest play]}. Unofficial feed: returns {} on any error, and leaves out a field it can't read."""
     body = None
     for url in ESPN:  # first address that answers
         try:
@@ -197,21 +210,33 @@ def fetch_espn_sits(team_fix):
     for ev in body.get("events") or []:
         try:
             comp = (ev.get("competitions") or [{}])[0]
-            if ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") != "in":
-                continue
-            sit = comp.get("situation") or {}
             side, ids = {}, {}
             for c in comp.get("competitors") or []:
                 t = c.get("team") or {}
                 ab = team_fix(t.get("abbreviation") or "")
                 side[c.get("homeAway")] = ab
                 ids[str(t.get("id") or c.get("id") or "")] = ab
-            pos = ids.get(str(sit.get("possession") or ""))
-            if "home" not in side or "away" not in side or not pos or "isRedZone" not in sit:
+            if "home" not in side or "away" not in side:
                 continue
-            out[frozenset((side["away"], side["home"]))] = {"pos": pos, "rz": bool(sit.get("isRedZone")),
-                                                 "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
-                                                 "spot": sit.get("possessionText") or ""}
+            info = {}
+            tv = [n for b in comp.get("broadcasts") or [] if b.get("market") == "national" for n in b.get("names") or []]
+            if tv:
+                info["tv"] = ", ".join(dict.fromkeys(tv))[:40]
+            sit = comp.get("situation") or {}
+            pos = ids.get(str(sit.get("possession") or ""))
+            live = ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") == "in"
+            if live and pos and "isRedZone" in sit:
+                spot = sit.get("possessionText") or ""
+                x = {"pos": pos, "rz": bool(sit.get("isRedZone")), "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
+                     "spot": spot, "ytg": espn_ytg(pos, spot)}
+                if isinstance(sit.get("awayTimeouts"), int) and isinstance(sit.get("homeTimeouts"), int):
+                    x["to"] = [sit["awayTimeouts"], sit["homeTimeouts"]]
+                lp = sit.get("lastPlay") or {}
+                if (lp.get("text") or "").strip():
+                    x["plays"] = [{"t": lp["text"].strip()[:220], "sc": bool(lp.get("scoreValue"))}]
+                info["sit"] = x
+            if info:
+                out[frozenset((side["away"], side["home"]))] = info
         except Exception as e:  # one odd event shouldn't drop the rest
             log(f"ESPN scoreboard event skipped: {e}")
     return out
@@ -330,15 +355,19 @@ def main():
                 prev = load_prev().get(gid, {})
                 if prev.get("drive"):
                     out[gid]["drive"] = prev["drive"]
-    # Red zone from ESPN for live games that have no play by play from BALLDONTLIE.
-    need = {gid for gid, g in out.items() if g["st"] == "in_progress" and "drive" not in g}
-    if need:
-        sits = fetch_espn_sits(team_fix)
-        for gid in need:
+    # ESPN extras: TV channel for every game, and for live games without BALLDONTLIE play by play the ball, down and
+    # distance, red zone, timeouts, and latest play. Skipped once every game is final.
+    if any(g["st"] != "final" for g in out.values()):
+        espn = fetch_espn(team_fix)
+        for gid, g in out.items():
             parts = gid.split("_")  # nflverse ids: season_week_AWAY_HOME (either order matches, for neutral sites)
-            sit = sits.get(frozenset(parts[2:4])) if len(parts) == 4 else None
-            if sit:
-                out[gid]["sit"] = sit
+            x = espn.get(frozenset(parts[2:4])) if len(parts) == 4 else None
+            if not x:
+                continue
+            if x.get("tv"):
+                g["tv"] = x["tv"]
+            if x.get("sit") and g["st"] == "in_progress" and "drive" not in g:
+                g["sit"] = x["sit"]
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,

@@ -868,8 +868,9 @@ function gameCard(g, { implied } = {}) {
     : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
+  const tv = !fin && LIVE[g.gid]?.tv; // national TV channel on game day (ESPN's scoreboard)
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
-  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
+  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
