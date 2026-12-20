@@ -662,7 +662,7 @@ body.has-tabbar .offline{bottom:84px}
 .dg-kv{margin-bottom:12px}
 .dg-res{font-size:1.0625rem}
 .cp-host{position:relative}
-.cp-host>h2,.cp-host>.head{padding-right:110px}
+.cp-host>h2,.cp-host .head{padding-right:110px}
 details.cp{position:absolute;top:12px;right:14px;z-index:5}
 .card.flush details.cp{right:8px}
 details.cp>summary{list-style:none;cursor:pointer;font-size:0.8125rem;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);white-space:nowrap}
@@ -750,3 +750,16 @@ a.cf-go:hover h2{text-decoration:underline}
 .controls .cf-pick input{flex:none;max-width:none;min-height:44px}
 .sidef .controls .cf-pick{flex:none}
 .pill.bad{background:color-mix(in srgb,#B3261E 16%,transparent);color:inherit}
+/* College History season page: folding sections (details.cf-hf) with folding parts inside (details.cf-hsub) */
+.cf-hf>summary,.cf-hsub>summary{list-style:none;display:flex;align-items:baseline;gap:10px;cursor:pointer;min-height:0}
+.cf-hf>summary::-webkit-details-marker,.cf-hsub>summary::-webkit-details-marker{display:none}
+.cf-hf>summary h2,.cf-hsub>summary h3{margin:0}
+.cf-hf>summary::after,.cf-hsub>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
+.cf-hf:not([open])>summary::after,.cf-hsub:not([open])>summary::after{transform:rotate(-90deg)}
+.cf-hf[open]>summary{margin-bottom:10px}
+.card.flush.cf-hf>summary{padding:16px 18px 0}
+.card.flush.cf-hf:not([open])>summary{padding-bottom:16px}
+.cf-hsub{border-top:1px solid var(--line);padding:12px 0}
+.cf-hsub:first-of-type{border-top:0}
+.cf-hsub[open]>summary{margin-bottom:8px}
+table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
