@@ -25,7 +25,7 @@ function box(top, bot) {
   const row = s => { if (!s?.[1]) return `<div class="bk-r tbd"><b></b><span>TBD</span><i></i></div>`;
     const [seed, id] = s, lost = g?.done && g.win !== id;
     return `<div class="bk-r${lost ? ' lost' : ''}${g?.win === id ? ' won' : ''}"><b>${seed}</b><span><a href="#t-${id}" title="${esc(F.D.T[id]?.name || id)}">${esc(nick(id))}</a></span><i>${g?.sc ? g.sc[id] : ''}</i></div>`; };
-  const meta = g ? (g.live ? '<span class="live">● Live</span>' : g.done ? 'Final' : `${F.dateTxt(g.day)}${g.time ? ' · ' + esc(g.time) + ' ET' : ''}`) : '';
+  const meta = g ? (g.live ? '<span class="live">● Live</span>' : g.done ? 'Final' : (g.time ? F.koTxt({ ko: F.etKo(g.day, g.time) }) : F.dateTxt(g.day))) : '';
   return `<div class="bk-m">${row(top)}${row(bot)}${meta ? `<div class="bk-meta">${meta}</div>` : ''}</div>`;
 }
 

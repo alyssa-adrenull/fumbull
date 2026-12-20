@@ -5,6 +5,7 @@ Usage: python3 scripts/build_data.py [season]
 Run scripts/fetch_data.sh first.
 """
 import csv, json, sys, os, datetime, hashlib
+from zoneinfo import ZoneInfo
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from catalog import CATALOG, HIDDEN  # noqa: E402
@@ -213,6 +214,10 @@ def plays(r):
 def epa(r):
     return num(r["passing_epa"]) + num(r["rushing_epa"])
 
+def kickoff_utc(day, hm):
+    et = datetime.datetime.fromisoformat(f"{day}T{hm}").replace(tzinfo=ZoneInfo("America/New_York"))
+    return et.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
 teams = []
 for t, (name, conf, div) in TEAMS.items():
     sched, w, l, ti, pf, pa = [], 0, 0, 0, 0, 0
@@ -222,6 +227,8 @@ for t, (name, conf, div) in TEAMS.items():
             continue
         opp = g["away_team"] if home else g["home_team"]
         e = {"wk": int(g["week"]), "opp": opp, "home": home, "date": g["gameday"], "gid": g["game_id"]}
+        if g.get("gametime"):  # kickoff in UTC (nflverse lists it in US Eastern), so the app can show it in the viewer's timezone
+            e["ko"] = kickoff_utc(g["gameday"], g["gametime"])
         if g["result"] != "":
             a, b = (num(g["home_score"]), num(g["away_score"])) if home else (num(g["away_score"]), num(g["home_score"]))
             e.update(pf=a, pa=b, res="W" if a > b else "L" if a < b else "T")
