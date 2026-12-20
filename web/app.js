@@ -1855,6 +1855,34 @@ function tfPicker() {
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" id="reload-btn">Reload</button>')}</div></section>`; $('#reload-btn')?.addEventListener('click', () => location.reload()); }
 let statLink = '';
 let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
+// Team page: every full-width card folds shut from its heading. The shut ones are remembered in this
+// browser by heading (fumbull.tmshut), so folding "Skill players" on one team folds it on every team.
+const foldKey = h => [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === 'SPAN').map(n => n.textContent).join('').trim();
+function foldWide(root) {
+  const shut = new Set(store.get('tmshut', []));
+  for (const c of root.querySelectorAll('.wrap.stack > .card')) {
+    const h = c.querySelector(':scope > h2, :scope > .head > h2');
+    if (!h || h.querySelector('.fold-b')) continue;
+    const key = foldKey(h); if (!key) continue;
+    (h.parentElement === c ? h : h.parentElement).classList.add('fold-h');
+    c.classList.add('foldable'); c.dataset.fold = key;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b';
+    h.prepend(b); setFold(c, shut.has(key));
+  }
+}
+function setFold(c, shut) {
+  c.classList.toggle('shut', shut);
+  const b = c.querySelector('.fold-b');
+  b.setAttribute('aria-expanded', String(!shut)); b.setAttribute('aria-label', `${shut ? 'Open' : 'Fold'} ${c.dataset.fold}`);
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest?.('.foldable .fold-h'); if (!h) return;
+  if (!e.target.closest('.fold-b') && e.target.closest('a, button, select, input, details, label')) return; // links and controls in the heading keep working
+  const c = h.closest('.foldable'), s = new Set(store.get('tmshut', [])), shut = !c.classList.contains('shut');
+  shut ? s.add(c.dataset.fold) : s.delete(c.dataset.fold); store.set('tmshut', [...s]); setFold(c, shut);
+  if (!shut) drawCharts();
+});
+
 function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
   tfRead(qs);
@@ -1901,6 +1929,7 @@ function route(keepScroll) {
   requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
+  if (h.startsWith('t-')) foldWide(view);
   // Only scroll when there's somewhere to go: scrollTo right after the new page went in forces a layout.
   if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
   const name = $('#view h1')?.textContent;

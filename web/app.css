@@ -771,3 +771,14 @@ table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparen
 /* College Games: week arrows beside the heading, ★ on My team's games */
 .cf-wkhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cf-wkarrows{display:flex;gap:8px;flex-wrap:wrap}
 .cf-mine{color:var(--amber)}
+/* Team page: full-width cards fold shut from their heading (foldWide in app.js) */
+.foldable>.fold-h,.foldable>.fold-h>h2{cursor:pointer}
+.fold-b{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:1.4em;height:1.4em;margin:0 6px 0 -4px;border-radius:6px;color:var(--mute);font-size:0.8em;vertical-align:.08em;cursor:pointer}
+.fold-b::before{content:"▾";transition:transform .15s}
+.shut .fold-b::before{transform:rotate(-90deg)}
+.fold-b:hover{background:var(--line)}
+.fold-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.foldable.shut>:not(.fold-h),.foldable.shut>div.fold-h>:not(h2){display:none}
+.foldable.shut>.fold-h,.foldable.shut>h2.fold-h{margin-bottom:0}
+.card.flush.foldable.shut{padding-bottom:20px}
+@media(prefers-reduced-motion:reduce){.fold-b::before{transition:none}}
