@@ -2,7 +2,7 @@
 
 Reads raw/players.csv (nflverse, birth dates), web/data/stats.json (this season's players, from build_data.py)
 and web/data/history/ (career pages since 1999, from build_history.py). Writes web/data/birthdays/<MM>.json,
-one file a month: {"MM-DD": [[id, name, pos, team, born "YYYY-MM-DD", current 1 | 0], ...]}, best known first,
+one file a month: {"MM-DD": [[id, name, pos, team, born "YYYY-MM-DD", current 1 | 0, first season, last season], ...]}, best known first,
 at most 12 current and 8 former players a date. Current players link to /#p-<id>, former ones to /#c-<id>.
 Players with no stats since 1999 are left out, since Fumbull has no page for them. Run daily after build_data.py.
 """
@@ -24,14 +24,16 @@ def main():
         born = {r["gsis_id"]: r["birth_date"][:10] for r in csv.DictReader(f) if r["gsis_id"] and len(r["birth_date"]) >= 10}
     with open(os.path.join(DATA, "stats.json")) as f:
         cur = {p["id"]: p for p in json.load(f)}
+    with open(os.path.join(DATA, "meta.json")) as f:
+        season = int(json.load(f)["season"])
 
     # how well known a player is: games since 1999, plus fantasy points and big defensive plays
     score, info = defaultdict(float), {}
     hist = os.path.join(DATA, "history")
     if os.path.exists(os.path.join(hist, "index.json")):
         with open(os.path.join(hist, "index.json")) as f:
-            for pid, name, pos, _first, _last, team, ppr in json.load(f)["players"]:
-                info[pid] = (name, pos, team)
+            for pid, name, pos, first, last, team, ppr in json.load(f)["players"]:
+                info[pid] = (name, pos, team, first, last)
                 score[pid] += 0.25 * (ppr or 0)
         for path in glob.glob(os.path.join(hist, "careers", "*.json")):
             with open(path) as f:
@@ -48,10 +50,11 @@ def main():
     for pid, b in born.items():
         if pid in cur:
             p = cur[pid]
-            days[b[5:]][0].append((score[pid], [pid, p["name"], p["pos"], p["team"], b, 1]))
+            first = info[pid][3] if pid in info else season
+            days[b[5:]][0].append((score[pid], [pid, p["name"], p["pos"], p["team"], b, 1, first, season]))
         elif pid in info:
-            name, pos, team = info[pid]
-            days[b[5:]][1].append((score[pid], [pid, name, pos, team, b, 0]))
+            name, pos, team, first, last = info[pid]
+            days[b[5:]][1].append((score[pid], [pid, name, pos, team, b, 0, first, last]))
 
     months = defaultdict(dict)
     for md, (now, old) in sorted(days.items()):
