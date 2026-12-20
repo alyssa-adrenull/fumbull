@@ -806,6 +806,10 @@ const ddTxt = (d, t) => d ? `${['', '1st', '2nd', '3rd', '4th'][d]} & ${t}` : ''
 // data/live.json comes from scripts/live_scores.py on the server. It only exists on fumbull.com,
 // so a missing file just means no live scores. Final nflverse results always win over it.
 const liveOf = g => { const L = g.res == null && LIVE[g.gid]; return L && L.st !== 'scheduled' && L.hs != null ? L : null; };
+// Team with the ball inside the opponent's 20 in a live game, or null. Needs field position in live.json ("drive",
+// BALLDONTLIE GOAT plan only), so on the ALL-STAR plan this is always null and nothing is highlighted. Skips the
+// moment after a score and kickoffs or extra points (no down and distance), when the last spot isn't a real red zone trip.
+const redZone = L => { const d = L?.st === 'in_progress' && L.drive; return d && d.pos && d.ytg > 0 && d.ytg <= 20 && d.dd && !d.plays?.[0]?.sc ? d.pos : null; };
 const liveTxt = L => L.st === 'final' ? 'Final' : L.st === 'in_progress' ? (L.status || 'Live') : (L.status || L.st);
 // Live player rows (ALL-STAR plan only). Fantasy points use the usual scoring, without 2-point conversions.
 const liveRows = () => Object.values(LIVE).flatMap(L => L.box || []);
@@ -857,12 +861,13 @@ function gameCard(g, { implied } = {}) {
   const done = g.res != null || !!L, p = pickOf(g.gid), fin = g.res != null || L?.st === 'final', hw = fin && g.pf > g.pa, aw = fin && g.pa > g.pf;
   const imp = implied && !done && g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null; // away, home
   const side = (id, score, won, i) => `<div class="row${fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${esc(id)}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
-  const foot = L ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? '<span class="live">● Live</span>' : ''}` : (L.st === 'in_progress' ? '<span class="live">● Live</span>' : ''))
+  const rz = L && redZone(L), on = rz ? `<span class="live rz-tag">● ${esc(rz)} in the red zone</span>` : '<span class="live">● Live</span>';
+  const foot = L ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
     : done
     ? (p ? `<span>Pick ${esc(p.pick)}</span><span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>` : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
-  return `<a class="game glink" href="${href}"><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
+  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
     ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
@@ -1438,7 +1443,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep), esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, store, FMT, FANT_KEY, ui,
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), draftCard: (id, c) => draftCard(id, c),
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),

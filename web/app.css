@@ -25,6 +25,7 @@
   --bar2:light-dark(#D6D0C2,#3A4D54);
   --good:light-dark(#2E7D4F,#5CC28A);
   --bad:light-dark(#B4412B,#F07A62);
+  --rz:light-dark(#D21F1F,#FF5C52);
   --warn:light-dark(#9A6100,#E39B2D);
   --r:14px;--gap:20px;
   --shadow:0 1px 2px rgba(22,24,29,.05),0 2px 8px rgba(22,24,29,.04);
@@ -579,6 +580,11 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tk-rail{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 4px;scroll-snap-type:x proximity}
 .tk-g{flex:0 0 250px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
 .tk-g.on{border-color:var(--accent)}.tk-g:hover{border-color:var(--ink)}
+/* red zone: a team with the ball inside the opponent's 20 (F.redZone; needs field position from the GOAT plan) */
+.game.rz,.tk-g.rz,.game.rz:hover,.tk-g.rz:hover{border-color:var(--rz);box-shadow:0 0 0 1px var(--rz),0 0 14px color-mix(in srgb,var(--rz) 35%,transparent);animation:rzPulse 1.6s ease-in-out infinite alternate}
+.rz-tag,.game .gfoot .rz-tag,.tk-st .rz-tag{color:var(--rz);font-weight:700}.tk-st .rz-tag{text-transform:uppercase;letter-spacing:.03em}
+@keyframes rzPulse{to{box-shadow:0 0 0 1px var(--rz),0 0 4px color-mix(in srgb,var(--rz) 15%,transparent)}}
+@media (prefers-reduced-motion:reduce){.game.rz,.tk-g.rz{animation:none}}
 .tk-st{font-size:0.75rem;color:var(--mute);font-weight:600}
 .tk-row{display:flex;align-items:center;gap:6px;font-size:1rem}.tk-sc{margin-left:auto;font:800 1.25rem var(--display)}.tk-ball{font-size:0.8125rem}
 .tk-dd{font-size:0.75rem;font-weight:700;margin-top:2px}
