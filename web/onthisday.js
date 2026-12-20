@@ -17,7 +17,7 @@ const ago = y => { const n = new Date().getFullYear() - y; return n === 1 ? '1 y
   if (!items.length && !shift) return '';
   const [top, ...rest] = items;
   const ico = i => i.k === 'game' ? '🏈' : '⭐';
-  return `<div class="card otd" data-otd><div class="otd-h"><h2>On this day</h2>
+  return `<div class="card otd" data-otd><div class="otd-h"><h2 data-jnh>On this day</h2>
       <span class="otd-nav"><button class="btn sm" data-otd-step="-1" aria-label="Day before">‹</button><b>${esc(label(d))}</b><button class="btn sm" data-otd-step="1" aria-label="Day after">›</button></span></div>
     ${top ? `<a class="otd-top" href="#${esc(top.h)}"><span class="otd-y">${top.y} · ${ago(top.y)}</span><b>${esc(top.t)}</b><span class="mute">${esc(top.s)}</span></a>
     ${rest.length ? `<ul class="otd-list">${rest.map(i => `<li><span aria-hidden="true">${ico(i)}</span><div><a href="#${esc(i.h)}"><b>${i.y}</b> ${esc(i.t)}</a> <span class="mute small">${esc(i.s)}</span></div></li>`).join('')}</ul>` : ''}`

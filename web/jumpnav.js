@@ -3,7 +3,7 @@
    highlighted. Links scroll in place (the hash is the app's route, so they are buttons, not #anchors). */
 {
 const view = document.getElementById('view');
-const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2';
+const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2, section.sec [data-jnh]'; // data-jnh: a heading a page marks for the list (the home page's cards)
 let targets = [], subs = [], obs;
 // a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
@@ -30,7 +30,7 @@ function run() {
   if (!view.querySelector('.gl-toc')) {
     const hs = [...view.querySelectorAll(HEAD)].filter(h => h.offsetParent && label(h));
     if (hs.length >= (view.querySelector('[data-jnall]') ? 2 : 4)) { // a page can ask for the links with fewer sections (data-jnall)
-      targets = hs.map(h => h.closest('.card'));
+      targets = hs.map(h => h.closest('.card, [data-jnsec]'));
       const hero = view.querySelector(':scope > section.hero') || view.querySelector('section.hero');
       const sec = document.createElement('section');
       sec.className = 'jn-sec';

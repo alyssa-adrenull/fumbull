@@ -22,7 +22,7 @@ if (home()) F.homeWait.push(load(mm(day())));
   const turns = r => d.getFullYear() - +r[4].slice(0, 4);
   const row = r => `<li><a href="#${r[5] ? 'p' : 'c'}-${esc(r[0])}">${esc(r[1])}</a> <span class="mute small">${esc(r[2])}${r[3] ? ', ' + esc(r[3]) : ''}</span>
     <span class="fr small">${r[5] ? `turns <b>${turns(r)}</b>` : `born ${esc(r[4].slice(0, 4))}`}${bdayBtn(r, d)}</span></li>`;
-  return `<div class="card bdays" data-bday><div class="otd-h"><h2>Birthdays ${shift ? 'on' : 'today'}</h2>
+  return `<div class="card bdays" data-bday><div class="otd-h"><h2 data-jnh>Birthdays ${shift ? 'on' : 'today'}</h2>
       <span class="otd-nav"><button class="btn sm" data-bday-step="-1" aria-label="Day before">‹</button><b>${esc(label(d))}</b><button class="btn sm" data-bday-step="1" aria-label="Day after">›</button></span></div>
     <p class="mute small bd-sign"><span aria-hidden="true">${z.sym}</span> ${z.name} season</p>
     <div class="bd-cols">${now.length ? `<div><h3 class="bd-h">Current players</h3><ul class="bd-list">${now.map(row).join('')}</ul></div>` : ''}

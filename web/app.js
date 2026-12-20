@@ -214,7 +214,7 @@ function home() {
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${slot('home')}
-    <div><div class="head"><h2>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
+    <div data-jnsec><div class="head"><h2 data-jnh>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
       <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
     ${follow.size ? alertsCard() : ''}
