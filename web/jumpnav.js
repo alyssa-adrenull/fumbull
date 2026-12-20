@@ -64,8 +64,13 @@ addEventListener('scroll', () => {
   bs.forEach((b, k) => { b.classList.toggle('on', on.has(k)); if (on.has(k)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   nav.querySelectorAll('.jn-subs').forEach(s => s.classList.toggle('open', on.has(+s.dataset.jnp)));
   // the part of an open card that's in view
-  let si = null; for (const k of on) (subs[k] || []).forEach((el, j) => { if (el.isConnected && el.getBoundingClientRect().top <= y) si = `${k}.${j}`; });
-  nav.querySelectorAll('[data-jns]').forEach(b => b.classList.toggle('on', b.dataset.jns === si));
+  // parts side by side (the Red Zone page's game cards, four to a row) share a row: highlight every part on it.
+  // At the bottom of the page the last row counts, even if it never reaches the top.
+  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  let top = null; const parts = [];
+  for (const k of on) (subs[k] || []).forEach((el, j) => { if (!el.isConnected) return; const t = el.getBoundingClientRect().top; parts.push([`${k}.${j}`, t]); if (t <= y || end) top = t; });
+  const sOn = new Set(top == null ? [] : parts.filter(x => Math.abs(x[1] - top) < 8).map(x => x[0]));
+  nav.querySelectorAll('[data-jns]').forEach(b => b.classList.toggle('on', sOn.has(b.dataset.jns)));
   if (bs[i] && !rail() && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = bs[i].offsetLeft - 16;
 }, { passive: true });
 }
