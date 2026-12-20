@@ -102,11 +102,11 @@ function chartShape(g, d, A, H) {
 let chartG = null;
 F.chartGame = () => /^#college-g-\d+$/.test(location.hash) ? chartG : null;
 
-function gamePage(id) {
-  const g = C.games.find(x => x.id === id); if (!g) return F.notFound();
-  const T = C.live?.games?.[g.id], L = liveOf(g), [A, H] = sides(g), fin = g.done || L?.st === 'completed', on = L?.st === 'in_progress';
+function gamePage(id, past) {
+  const g = past?.g || C.games.find(x => x.id === id); if (!g) return F.notFound();
+  const T = past ? null : C.live?.games?.[g.id], L = past ? null : liveOf(g), [A, H] = sides(g), fin = g.done || L?.st === 'completed', on = L?.st === 'in_progress';
   const B = C.box[id] || {}, d = B.d;
-  if ((fin || L) && !B.p && (B.d === undefined || (on && Date.now() - (B.t || 0) > 60e3))) loadBox(id).then(() => { if (location.hash === '#college-g-' + id) F.route(true); });
+  if ((fin || L) && !B.p && (B.d === undefined || (on && Date.now() - (B.t || 0) > 60e3))) loadBox(id).then(() => { if (location.hash === (past ? past.hash : '#college-g-' + id)) F.route(true); });
   const hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, has = hp != null && (fin || L);
   const nm = (tid, name) => C.T[tid]?.school || name || '?';
   const tl = (tid, name) => C.T[tid] ? `<a href="#college-t-${tid}">${esc(nm(tid, name))}</a>` : esc(nm(tid, name));
@@ -116,20 +116,21 @@ function gamePage(id) {
   const score = has ? `<div class="score"><div>${tl(g.a, g.an)}<b class="${winner === 'h' ? 'lose' : ''}">${ap}</b>${qs(ql[0])}</div><span>${L && !fin ? esc(liveTxt(L)) : 'Final' + ((ql[0]?.length || 0) > 4 ? ' (OT)' : '')}</span><div>${tl(g.h, g.hn)}<b class="${winner === 'a' ? 'lose' : ''}">${hp}</b>${qs(ql[1])}</div></div>` : '';
   const ta = C.T[g.a], th = C.T[g.h], my = myTeam();
   const mine = my === g.a || my === g.h ? `<p><span class="pill">★ My team plays</span></p>` : '';
-  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#college-scores">← College games</a>
+  const hero = `<section class="hero ink"><div class="wrap">${past ? `<a class="crumb" href="#college-history-${past.y}">← ${past.y} season</a>` : '<a class="crumb" href="#college-scores">← College games</a>'}
     ${score}<h1${has ? ' class="vh"' : ''}>${esc(nm(g.a, g.an))} ${g.neutral ? 'vs.' : 'at'} ${esc(nm(g.h, g.hn))}${fin ? `: ${ap}-${hp}, final` : ''}</h1>
-    <p>${g.st === 'postseason' ? '' : `Week ${g.wk}, `}${esc(when(g))}${g.venue ? `, ${esc(g.venue)}` : ''}.${g.notes ? ` ${esc(g.notes)}.` : ''}${!fin && T?.tv ? ` On ${esc(T.tv)}.` : ''}${d?.att ? ` Attendance ${d.att.toLocaleString()}.` : ''}</p>${mine}
+    <p>${g.st === 'postseason' ? '' : `Week ${g.wk}, `}${esc(past ? past.when : when(g))}${g.venue ? `, ${esc(g.venue)}` : ''}.${g.notes ? ` ${esc(g.notes)}.` : ''}${!fin && T?.tv ? ` On ${esc(T.tv)}.` : ''}${d?.att ? ` Attendance ${d.att.toLocaleString()}.` : ''}</p>${mine}
     ${!fin && T?.wx && F.wxTxt ? `<p class="wx-line">${F.wxTxt({ ...T.wx, g: d?.wx?.g }, true)} <span class="small">${on ? 'at the stadium now' : 'forecast at kickoff'}, from AccuWeather via ESPN</span></p>` : ''}
     <div class="acts">${on ? '<a class="btn sm" href="#college-redzone"><span class="live">●</span> Red Zone</a>' : ''}${ta ? `<a class="btn sm" href="#college-t-${g.a}">${esc(ta.school)}</a>` : ''}${th ? `<a class="btn sm" href="#college-t-${g.h}">${esc(th.school)}</a>` : ''}${ta && th ? `<a class="btn sm" href="#college-compare" data-cfvs="${g.a}|${g.h}">Compare the teams</a>` : ''}</div></div></section>`;
   const tape = [['Record', t => recTxt(t)], ['Conference', t => t.conf], ['Points per game', t => (t.pf / Math.max(1, t.w + t.l)).toFixed(1)], ['Allowed per game', t => (t.pa / Math.max(1, t.w + t.l)).toFixed(1)], ['AP rank', t => apRank(t.id) ?? '–']];
-  const tapeCard = ta || th ? `<div class="card flush scroll"><h2>Tale of the tape</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${tape.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${ta ? esc(String(r[1](ta))) : 'FCS'}</td><td>${th ? esc(String(r[1](th))) : 'FCS'}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const tapeCard = past ? `<div class="card flush scroll"><h2>${past.y} season</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${past.tape.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${esc(String(r[1]))}</td><td>${esc(String(r[2]))}</td></tr>`).join('')}</tbody></table></div>`
+    : ta || th ? `<div class="card flush scroll"><h2>Tale of the tape</h2><table><thead><tr><th class="l">Stat</th><th>${esc(A)}</th><th>${esc(H)}</th></tr></thead><tbody>${tape.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${ta ? esc(String(r[1](ta))) : 'FCS'}</td><td>${th ? esc(String(r[1](th))) : 'FCS'}</td></tr>`).join('')}</tbody></table></div>` : '';
   const wp = on && T?.hwp != null ? `<p class="note">${esc(nm(g.h, g.hn))} win chance ${Math.round(T.hwp * 100)}% (CollegeFootballData’s model, updated every 2 minutes).</p>` : '';
   const ldr = T?.ldr?.length && (L || fin) ? `<div class="card flush scroll"><h2>Game leaders</h2><table><thead><tr><th class="l">Leader</th><th class="l">Player</th><th class="l">Team</th><th class="l">Line</th></tr></thead><tbody>${T.ldr.map(r => `<tr><td class="l">${esc(r[0])}</td><td class="l"><b>${esc(r[1])}</b></td><td class="l">${esc(r[2] === 'a' ? A : H)}</td><td class="l">${esc(r[3].toLowerCase().replace(/\b(td|int)\b/g, m => m.toUpperCase()))}</td></tr>`).join('')}</tbody></table>${wp}</div>` : wp;
   const field = L ? liveField(g, L) : '';
   chartG = null;
   // no box score (yet): the upcoming game, or a game the server hasn't fetched
   if (!d || (!d.pl.length && !d.box.length)) {
-    const wait = (fin || L) && d === undefined ? `<p class="note">Loading the box score…</p>` : fin ? `<p class="note">The box score, drive chart, and play by play appear here shortly after the game.</p>` : '';
+    const wait = (fin || L) && d === undefined ? `<p class="note">Loading the box score…</p>` : past ? `<p class="note">${past.y >= BOX_FROM ? (d ? 'ESPN has no box score for this game.' : `Fumbull is filling in past seasons' box scores, drive charts, and play by play, newest season first, so this game's will appear here soon.`) : `Box scores and play by play go back to ${BOX_FROM}.`}</p>` : fin ? `<p class="note">The box score, drive chart, and play by play appear here shortly after the game.</p>` : '';
     return `${hero}${field}<section class="sec"><div class="wrap stack">${ldr}${tapeCard}${wait}
       ${!L && !fin ? `<p class="note">The live field, score, box score, and play by play appear here once the game kicks off, and update during the game.</p>` : ''}${credit()}</div></section>`;
   }
@@ -171,7 +172,7 @@ function gamePage(id) {
   ${boxCard}
   <section class="sec"><div class="wrap stack">${scoreCard}${bigCard}${ldr && on ? ldr : ''}${off}</div></section>
   ${pbp}
-  <section class="sec"><div class="wrap stack">${!fin ? tapeCard : ''}<p class="note">${on ? 'Box score and plays refresh about every minute during the game. ' : ''}Box score, drives, plays, and win probability from ESPN’s public game summary, read by Fumbull’s server; your browser never contacts ESPN.</p>${credit()}</div></section>`;
+  <section class="sec"><div class="wrap stack">${!fin || past ? tapeCard : ''}<p class="note">${on ? 'Box score and plays refresh about every minute during the game. ' : ''}Box score, drives, plays, and win probability from ESPN’s public game summary, read by Fumbull’s server; your browser never contacts ESPN.</p>${credit()}</div></section>`;
 }
 
 /* ---------- #college-redzone: every live college game on one page ---------- */
@@ -570,6 +571,23 @@ function historyView() {
       <p class="note">Champions are the winner of the title game (BCS, then the College Football Playoff), or the final AP No. 1 where there was no title game or the record doesn't name it.</p></div>
     ${credit()}</div></section>`;
 }
+// A past game's page: the same game page as this season's, from the season file's game list (scripts/build_cfb_history.py)
+// and the box score the server saved for it, if any.
+const BOX_FROM = 2004; // ESPN's game summaries (box scores, plays) for past seasons start here
+function historyGame(y, id) {
+  const hash = `#college-history-${y}-g-${id}`;
+  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML('Loading the game…'); }
+  const d = H.Y[y], x = d?.all?.find(r => r[9] === id); if (!x) return F.notFound();
+  const T = Object.fromEntries(d.teams.map(t => [t[0], t]));
+  const g = { id, wk: x[0], st: x[1] ? 'postseason' : 'regular', date: x[8], h: x[2], a: x[3], hn: T[x[2]]?.[1] || x[6], an: T[x[3]]?.[1] || x[7], neutral: !!x[15], done: true,
+    venue: x[10] || '', notes: x[13] || '', hp: x[4], ap: x[5], hl: x[11]?.length ? x[11] : null, al: x[12]?.length ? x[12] : null };
+  const when_ = x[8] ? new Date(x[8] + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : String(y);
+  const apOf = Object.fromEntries(d.ap.map(r => [r[1], r[0]])), gp = t => Math.max(1, t[5] + t[6]);
+  const col = (tid, f) => T[tid] ? f(T[tid]) : 'FCS';
+  const tape = [['Final record', t => `${t[5]}-${t[6]}`], ['Conference', t => t[3] || '–'], ['Conference record', t => t[3] === 'FBS Independents' ? '–' : `${t[7]}-${t[8]}`],
+    ['Points per game', t => (t[9] / gp(t)).toFixed(1)], ['Allowed per game', t => (t[10] / gp(t)).toFixed(1)], ['Final AP rank', t => apOf[t[0]] ?? '–']].map(([l, f]) => [l, col(x[3], f), col(x[2], f)]);
+  return gamePage(id, { g, y, hash, when: when_, tape });
+}
 function historySeason(y) {
   if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML(`Loading ${y}…`); }
   const d = H.Y[y]; if (!d) return F.notFound();
@@ -593,7 +611,8 @@ function historySeason(y) {
   const wkGames = all.filter(x => (x[1] ? 'bowls' : String(x[0])) === hw).sort((a, b) => (!!T[b[2]] + !!T[b[3]]) - (!!T[a[2]] + !!T[a[3]]));
   const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
   const hgc = x => { const aw = x[5] > x[4], k = `${nmOf(x[2], x[6])} ${nmOf(x[3], x[7])}`.toLowerCase(), cf = [T[x[2]]?.[3], T[x[3]]?.[3]].filter(Boolean).join('|');
-    return `<div class="hgc" data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${tl(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${tl(x[2], x[6])}<b>${x[4]}</b></div></div>`; };
+    const tag = x[9] ? 'a' : 'div', href = x[9] ? ` href="#college-history-${y}-g-${x[9]}"` : '', nmT = x[9] ? (id, nm) => esc(nmOf(id, nm)) : tl; // a card that links holds no links of its own
+    return `<${tag} class="hgc${x[9] ? ' glink' : ''}"${href} data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${nmT(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${nmT(x[2], x[6])}<b>${x[4]}</b></div></${tag}>`; };
   const weekCard = wks.length ? `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-cfhwk="${wks[wi - 1] ?? ''}" ${wi ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-cfhwk="${wks[wi + 1] ?? ''}" ${wi < wks.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
     <div class="controls"><label class="tfsearch"><input id="cf-hq" type="search" placeholder="Find a team" aria-label="Find a team in this week's scores" value="${esc(H.q || '')}" autocomplete="off"></label>
@@ -622,7 +641,7 @@ function historySeason(y) {
   // postseason: full-width tables for the title game, conference title games, and bowls
   const fmtD = s => s ? new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
   const ptable = gs => `<div class="scroll"><table><thead><tr><th class="l">Game</th><th class="l">Date</th><th class="l">Winner</th><th>Score</th><th class="l">Loser</th></tr></thead><tbody>${gs.map(x => { const hw_ = x[6] > x[7], W = hw_ ? [x[2], x[4]] : [x[3], x[5]], Lz = hw_ ? [x[3], x[5]] : [x[2], x[4]];
-    return `<tr><td class="l">${esc((x[8] || '').replace(/ Game$/, '') || 'Bowl game')}</td><td class="l nw">${esc(fmtD(x[1]))}</td><td class="l"><b>${apOf[W[0]] ? `<span class="rk">${apOf[W[0]]}</span> ` : ''}${tl(...W)}</b></td><td class="nw">${Math.max(x[6], x[7])}-${Math.min(x[6], x[7])}</td><td class="l">${apOf[Lz[0]] ? `<span class="rk">${apOf[Lz[0]]}</span> ` : ''}${tl(...Lz)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr><td class="l">${esc((x[8] || '').replace(/ Game$/, '') || 'Bowl game')}</td><td class="l nw">${esc(fmtD(x[1]))}</td><td class="l"><b>${apOf[W[0]] ? `<span class="rk">${apOf[W[0]]}</span> ` : ''}${tl(...W)}</b></td><td class="nw">${(sc => (d.all || []).some(r => r[9] === x[0]) ? `<a href="#college-history-${y}-g-${x[0]}">${sc}</a>` : sc)(`${Math.max(x[6], x[7])}-${Math.min(x[6], x[7])}`)}</td><td class="l">${apOf[Lz[0]] ? `<span class="rk">${apOf[Lz[0]]}</span> ` : ''}${tl(...Lz)}</td></tr>`; }).join('')}</tbody></table></div>`;
   const post = title.length || confG.length || bowls.length ? fold('post', 'Postseason', [['National championship', title], ['Conference championships', confG], ['Bowl games', bowls]].filter(x => x[1].length).map(([h, gs]) => subFold('p:' + h, h, ptable(gs), gs.length + (gs.length === 1 ? ' game' : ' games'))).join('')) : '';
   const intro = title[0] ? (() => { const x = title[0], hw_ = x[6] > x[7]; return `🏆 ${esc(hw_ ? x[4] : x[5])} won the national title, beating ${esc(hw_ ? x[5] : x[4])} ${Math.max(x[6], x[7])}-${Math.min(x[6], x[7])} in the ${esc((x[8] || 'title game').replace(/ Game$/, ''))}.`; })()
     : ch ? `🏆 ${esc(ch[1])} finished No. 1 in the final AP poll at ${ch[5]}-${ch[6]}.` : '';
@@ -817,6 +836,7 @@ F.pages.push(
   { match: h => h === 'college-teams', nav: 'college-teams', need, view: guard(teamsView) },
   { match: h => h === 'college-history', nav: 'college-history', need, view: guard(historyView) },
   { match: h => /^college-history-\d{4}$/.test(h), nav: 'college-history', need, view: guard(h => historySeason(+h.slice(16))) },
+  { match: h => /^college-history-\d{4}-g-\d+$/.test(h), nav: 'college-history', need, view: guard(h => historyGame(+h.slice(16, 20), +h.slice(23))) },
   { match: h => h === 'college-picks', nav: 'college-picks', need, view: guard(picksView) },
   { match: h => h === 'college-compare', nav: 'college-compare', need, view: guard(compareView) },
   { match: h => h === 'college-players', nav: 'college-players', need, view: guard(playersView) },

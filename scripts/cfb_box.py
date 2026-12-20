@@ -114,9 +114,9 @@ def state(gid):
         return None
 
 
-def update(gid):
+def update(gid, keep_empty=False):
     data = trim(fetch(gid), gid)
-    if data["st"] != "pre" or data["pl"] or data["box"]:
+    if keep_empty or data["st"] != "pre" or data["pl"] or data["box"]:
         save(gid, data)
     return data["st"]
 
