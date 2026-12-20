@@ -37,10 +37,60 @@ const EXAMPLES = ['Most rushing yards in December', 'Most passing TDs in a game 
 const VOL = { pyd: ['att', 10], ptd: ['att', 10], int: ['att', 10], cmp: ['att', 10], att: ['att', 10], ryd: ['car', 5], rtd: ['car', 5], car: ['car', 5], reyd: ['tgt', 3], retd: ['tgt', 3], rec: ['tgt', 3], tgt: ['tgt', 3], fgm: ['fga', 1], fgl: ['fga', 1] };
 const cur = () => IDX?.seasons?.[IDX.seasons.length - 1] || F.D.meta?.season || new Date().getFullYear();
 
+// ---- forgiving reading: abbreviations, singular or plural, and small typos ----
+// Words are mapped to the forms the rules below expect; anything else close to a known word (one letter off, two for
+// long words) is corrected, unless it's part of a team or player name.
+const WORDS = { yard: 'yards', yd: 'yards', yds: 'yards', yrd: 'yards', yrds: 'yards', yardage: 'yards', td: 'touchdowns', tds: 'touchdowns', touchdown: 'touchdowns', tdowns: 'touchdowns',
+  rush: 'rushing', rushin: 'rushing', run: 'rushing', pass: 'passing', passin: 'passing', recv: 'receiving', recieving: 'receiving', receiv: 'receiving',
+  recs: 'receptions', reception: 'receptions', receptions: 'receptions', recep: 'receptions', catch: 'catches', carry: 'carries', att: 'attempts', attempt: 'attempts',
+  int: 'interceptions', ints: 'interceptions', interception: 'interceptions', pick: 'picks', sack: 'sacks', tackle: 'tackles', tkl: 'tackles', tkls: 'tackles',
+  target: 'targets', tgt: 'targets', tgts: 'targets', completion: 'completions', comp: 'completions', comps: 'completions', cmp: 'completions',
+  fumble: 'fumbles', point: 'points', pts: 'points', fpts: 'fantasy points', ff: 'forced fumbles', fg: 'field goals', fgs: 'field goals', goal: 'goals',
+  game: 'game', gm: 'game', gms: 'games', szn: 'season', yr: 'year', yrs: 'years', qbs: 'qb', rbs: 'rb', wrs: 'wr', tes: 'te',
+  jan: 'january', feb: 'february', sep: 'september', sept: 'september', oct: 'october', nov: 'november', dec: 'december',
+  sun: 'sunday', mon: 'monday', thu: 'thursday', thur: 'thursday', thurs: 'thursday', sat: 'saturday', playoff: 'playoffs', postseason: 'playoffs' };
+const VOCAB = [...new Set(['yards', 'touchdowns', 'rushing', 'passing', 'receiving', 'receptions', 'catches', 'carries', 'rushes', 'attempts', 'completions', 'interceptions', 'thrown',
+  'sacks', 'tackles', 'targets', 'fumbles', 'forced', 'field', 'goals', 'longest', 'fantasy', 'points', 'scrimmage', 'most', 'fewest', 'least', 'single', 'season', 'game', 'games',
+  'average', 'against', 'versus', 'playoffs', 'regular', 'super', 'bowl', 'home', 'road', 'wins', 'losses', 'snow', 'rain', 'cold', 'freezing', 'wind', 'windy', 'dome', 'indoors', 'outdoors',
+  'quarterback', 'running', 'back', 'receiver', 'tight', 'kicker', 'defender', 'since', 'before', 'after', 'through', 'during', 'career', 'ever', 'history', 'decade', 'this', 'last', 'year', 'years',
+  ...MONTHS, ...DAYS])];
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+// Everyday words that sit one letter from a stat word ("over" and "ever") are left alone.
+const KEEP = new Set(['over', 'under', 'from', 'with', 'team', 'teams', 'have', 'what', 'which', 'when', 'while', 'best', 'worst', 'high', 'highs', 'time', 'times', 'line', 'them', 'they', 'their', 'each',
+  'week', 'weeks', 'month', 'night', 'players', 'player', 'scored', 'score', 'gained', 'averaged', 'many', 'much', 'does', 'more', 'less', 'than', 'total', 'totals', 'both', 'combined', 'stat', 'stats',
+  'record', 'records', 'leader', 'leaders', 'lead', 'leads', 'rank', 'ranked', 'passes', 'runs', 'show', 'list', 'give', 'find', 'were', 'went', 'into', 'about', 'other', 'only', 'same', 'like', 'that', 'there']);
+let NAMEW = null;
+function tidy(q) {
+  NAMEW ||= new Set([...F.D.teams.flatMap(t => t.name.toLowerCase().split(' ')), ...F.D.players.flatMap(p => p.name.toLowerCase().split(/\s+/))]);
+  let s = String(q).toLowerCase().replace(/[’']s\b/g, '').replace(/[–—]/g, '-').replace(/[?!.,]/g, ' ');
+  s = s.replace(/\brec(?=\s+(?:yards?|yds?|td|tds|touchdowns?)\b)/g, 'receiving').replace(/\brec\b/g, 'receptions');
+  const fixed = [];
+  s = s.split(/\s+/).map(w => {
+    if (!w || /\d/.test(w)) return w;
+    if (WORDS[w]) return WORDS[w];
+    if (w.length < 4 || VOCAB.includes(w) || KEEP.has(w) || NAMEW.has(w)) return w;
+    const max = w.length >= 7 ? 2 : 1;
+    let best = null, bd = max + 1;
+    for (const v of VOCAB) { const d = lev(w, v, max); if (d < bd) { bd = d; best = v; } }
+    if (best) { fixed.push([w, best]); return best; }
+    return w;
+  }).join(' ');
+  return { s: ' ' + s + ' ', fixed };
+}
+
 // ---- the question -> a query ----
 function parse(q, over = {}) {
-  const s = ' ' + String(q).toLowerCase().replace(/[’']s\b/g, '').replace(/[–—]/g, '-').replace(/[?!.,]/g, ' ') + ' ';
-  const x = { q, stat: null, label: '', mode: 'total', dir: -1, n: 25, from: 0, to: 0, month: 0, day: -1, kind: '', home: -1, res: '', wx: '', team: '', opp: '', pos: 'ALL', player: null, span: '' };
+  const { s, fixed } = tidy(q);
+  const x = { q, fixed, stat: null, label: '', mode: 'total', dir: -1, n: 25, from: 0, to: 0, month: 0, day: -1, kind: '', home: -1, res: '', wx: '', team: '', opp: '', pos: 'ALL', player: null, span: '' };
   for (const [rx, k, l] of STATS) if (rx.test(s)) { x.stat = k; x.label = l; break; }
   const pm = s.match(/\b(qb|quarterback|rb|running back|wr|wide receiver|receiver|te|tight end|kicker|defender|defensive)s?\b/);
   if (pm) x.pos = POSW[pm[1]];
@@ -199,7 +249,7 @@ function view() {
     table = `<table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th class="l">Team</th>${x.mode === 'season' ? '<th>Season</th>' : '<th>Seasons</th>'}<th>Games</th><th>${avg ? 'Per game' : esc(x.label[0].toUpperCase() + x.label.slice(1))}</th>${avg ? `<th>Total</th>` : '<th>Per game</th>'}</tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="l stk">${plink(r.p)}</td><td>${esc(K().posOf(r.p[2]))}</td><td class="l">${[...r.teams].map(t => F.D.T[t] ? F.tLink(t) : esc(t)).join(', ')}</td><td>${x.mode === 'season' ? r.y : r.first === r.last ? r.first : `${r.first}-${String(r.last).slice(2)}`}</td><td>${r.gp}</td><td><b>${avg ? nf(r.a) : nf(r.v)}</b></td><td>${avg ? nf(r.v) : (r.v / r.gp).toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
   }
   return `${hero}<section class="sec"><div class="wrap">
-    <div class="card ask-a"><p class="ask-r"><span class="mute small">Fumbull read this as</span><br><b>${esc(reading(x))}</b></p><div class="ask-chips"><span class="small mute">Span</span> ${spanChips}</div><div class="ask-chips"><span class="small mute">Count it</span> ${modeChips}</div></div>
+    <div class="card ask-a"><p class="ask-r"><span class="mute small">Fumbull read this as</span><br><b>${esc(reading(x))}</b>${x.fixed.length ? `<br><span class="small mute">Read ${x.fixed.map(([a, b]) => `“${esc(a)}” as “${esc(b)}”`).join(', ')}</span>` : ''}</p><div class="ask-chips"><span class="small mute">Span</span> ${spanChips}</div><div class="ask-chips"><span class="small mute">Count it</span> ${modeChips}</div></div>
     <div class="card flush scroll"><h2>${esc(q)}</h2>${rows.length ? table : `<p class="pad">No games match. Try a longer span or fewer conditions.</p>`}</div>
     <p class="note">Every player game since 1999 from nflverse's weekly stats. Touchdowns means rushing and receiving touchdowns (passing touchdowns are their own stat); scrimmage yards are rushing plus receiving. Per game needs ${seasons(x).length > 1 ? 8 : 4}+ games. Game dates are US dates, so “December” is the calendar month. Want every game over a line instead? Try the <a href="${K().toHash(F.finderParse(q))}">game finder</a>. <a href="/how-it-works/#history-and-draft-charts">How it works</a>.</p>
   </div></section>`;
