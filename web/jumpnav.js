@@ -29,7 +29,7 @@ function run() {
   targets = []; subs = [];
   if (!view.querySelector('.gl-toc')) {
     const hs = [...view.querySelectorAll(HEAD)].filter(h => h.offsetParent && label(h));
-    if (hs.length >= 4) {
+    if (hs.length >= (view.querySelector('[data-jnall]') ? 2 : 4)) { // a page can ask for the links with fewer sections (data-jnall)
       targets = hs.map(h => h.closest('.card'));
       const hero = view.querySelector(':scope > section.hero') || view.querySelector('section.hero');
       const sec = document.createElement('section');

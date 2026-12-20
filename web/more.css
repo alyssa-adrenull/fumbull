@@ -589,3 +589,4 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .tk-g.rz.rz-new{animation:rzScore 1.2s ease-out 3,rzPulse 1.6s ease-in-out 3.6s infinite alternate}
 @keyframes rzScore{0%{box-shadow:0 0 0 3px var(--good,#2E8B57)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.tk-g.rz-new,.tk-g.rz.rz-new{animation:none}}
+.card.rz-list{background:none;border:0;box-shadow:none;padding:0}
