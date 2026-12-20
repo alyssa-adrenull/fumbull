@@ -18,7 +18,9 @@ Writes web/data/live.json (not tracked in git):
    "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
    "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart),
    "sit": {pos, rz, dd, spot, ytg, to, plays} (live games, from ESPN's public scoreboard), "tv": "CBS" (ESPN),
-   "brk": {k: "half" | "end1".."end4", since: "...Z"} (during halftime or a break between quarters)}}}
+   "brk": {k: "half" | "end1".."end4", since: "...Z"} (during halftime or a break between quarters),
+   "ts": {team: {pen, peny, d3, d4, rzs, rza, top, yds, tov, fd, sk}} (live team stats, ALL-STAR),
+   "off": [[position, name], ...] (officiating crew, from ESPN's game summary, fetched once per game)}}}
 
 Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
 ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
@@ -158,6 +160,38 @@ def fetch_box(key, bdl_ids, gid_of, team_fix):
             return box
 
 
+TS = {"penalties": "pen", "penalty_yards": "peny", "third_down_efficiency": "d3", "fourth_down_efficiency": "d4",
+      "red_zone_scores": "rzs", "red_zone_attempts": "rza", "possession_time": "top", "total_yards": "yds",
+      "turnovers": "tov", "first_downs": "fd", "sacks": "sk"}
+
+
+def fetch_team_stats(key, bdl_ids, gid_of, team_fix):
+    """Live team stats (ALL-STAR plan) for the given BALLDONTLIE game ids: {gid: {team: {short field: value}}}."""
+    body = get("team_stats", [("game_ids[]", i) for i in bdl_ids] + [("per_page", 100)], key)
+    out = {}
+    for r in body.get("data", []):
+        gid = gid_of.get((r.get("game") or {}).get("id"))
+        team = team_fix(((r.get("team") or {}).get("abbreviation")) or "")
+        if gid and team:
+            out.setdefault(gid, {})[team] = {v: r[k] for k, v in TS.items() if r.get(k) is not None}
+    return out
+
+
+def fetch_officials(eid):
+    """The officiating crew for one game from ESPN's public game summary: [[position, name], ...], referee first."""
+    for base in ESPN:
+        try:
+            url = base.replace("/scoreboard", "/summary") + "?event=" + urllib.parse.quote(str(eid))
+            req = urllib.request.Request(url, headers={"User-Agent": "fumbull-live/1"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                offs = ((json.load(r).get("gameInfo") or {}).get("officials")) or []
+            return [[((o.get("position") or {}).get("name") or "")[:20], (o.get("displayName") or o.get("fullName") or "")[:40]]
+                    for o in sorted(offs, key=lambda o: o.get("order") or 9) if o.get("displayName") or o.get("fullName")]
+        except Exception as e:
+            log(f"ESPN summary request failed ({urllib.parse.urlparse(base).netloc}): {e}")
+    return None
+
+
 def fetch_plays(key, bdl_id, team_fix):
     """Ball position, down and distance and the latest plays for one live game (GOAT plan only).
     Plays come oldest first, so page to the end (a full game is about 2 pages of 100)."""
@@ -219,7 +253,7 @@ def fetch_espn(team_fix):
                 ids[str(t.get("id") or c.get("id") or "")] = ab
             if "home" not in side or "away" not in side:
                 continue
-            info = {}
+            info = {"eid": ev.get("id")}
             stype = (comp.get("status") or ev.get("status") or {}).get("type") or {}
             if stype.get("name") == "STATUS_HALFTIME":
                 info["brk"] = "half"
@@ -241,8 +275,7 @@ def fetch_espn(team_fix):
                 if (lp.get("text") or "").strip():
                     x["plays"] = [{"t": lp["text"].strip()[:220], "sc": bool(lp.get("scoreValue"))}]
                 info["sit"] = x
-            if info:
-                out[frozenset((side["away"], side["home"]))] = info
+            out[frozenset((side["away"], side["home"]))] = info
         except Exception as e:  # one odd event shouldn't drop the rest
             log(f"ESPN scoreboard event skipped: {e}")
     return out
@@ -343,6 +376,17 @@ def main():
                 for gid in out:
                     if prev.get(gid, {}).get("box"):
                         out[gid]["box"] = prev[gid]["box"]
+    # Live team stats (penalties, third and fourth downs, time of possession) for the game page's "Game calls" card.
+    if plan == "allstar" and gid_of:
+        try:
+            for gid, ts in fetch_team_stats(key, list(gid_of), gid_of, team_fix).items():
+                out[gid]["ts"] = ts
+        except Exception as e:
+            log(f"BALLDONTLIE team stats request failed: {e}")
+            prev = load_prev()
+            for gid in out:
+                if prev.get(gid, {}).get("ts"):
+                    out[gid]["ts"] = prev[gid]["ts"]
     # Field position and play by play need the GOAT plan; on a 401 the ticker just shows scores and stats.
     live_ids = [b for b, gid in gid_of.items() if out[gid]["st"] == "in_progress"]
     if live_ids and (state.get("plays") != "no" or t0 - state.get("plays_checked", 0) > PLAYS_RECHECK):
@@ -376,6 +420,14 @@ def main():
                 g["sit"] = x["sit"]
             if x.get("brk") and g["st"] == "in_progress":
                 g["brk"] = {"k": x["brk"]}
+            # the officiating crew, once per game (ESPN's game summary), kept in the state file
+            offs = state.setdefault("off", {})
+            if g["st"] == "in_progress" and x.get("eid") and gid not in offs:
+                crew = fetch_officials(x["eid"])
+                if crew is not None:
+                    offs[gid] = crew
+            if offs.get(gid):
+                g["off"] = offs[gid]
     # Breaks (halftime, end of a quarter): BALLDONTLIE's status text is the fallback. Remember when each began, so
     # the live field can count down to the next period. Between plays, ESPN sometimes drops who has the ball: keep
     # the last known spot for up to 3 minutes so the field doesn't flicker away.
@@ -399,6 +451,7 @@ def main():
         elif "drive" not in g and gid in last_sit and t0 - last_sit[gid]["t"] < 180:
             g["sit"] = last_sit[gid]["v"]
     state["brk"] = {k: v for k, v in state.get("brk", {}).items() if k in out}
+    state["off"] = {k: v for k, v in state.get("off", {}).items() if k in out}
     state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
