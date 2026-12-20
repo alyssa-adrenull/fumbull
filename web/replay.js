@@ -64,8 +64,26 @@ F.slots.gameReplay = [(g, A, H) => {
 
 // Live: the current line of scrimmage, first-down line, and latest play. Down and distance come from the "2nd & 6"
 // text both live sources send; "& Goal" means the distance is the yards left to the end zone.
+// Breaks: halftime is about 13 minutes and the break between quarters about 2, counted from when the server first saw it.
+const BRK = { half: 780, end1: 120, end2: 780, end3: 120, end4: 120 };
+const brkTxt = (k, since) => {
+  const left = Math.round((BRK[k] || 120) - (Date.now() - Date.parse(since)) / 1000), next = k === 'half' || k === 'end2' ? 'Second half' : k === 'end4' ? 'Overtime' : `${F.ord ? F.ord(+k.slice(3) + 1) : ''} quarter`;
+  return left > 0 ? `${next} in about ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `${next} starting soon`;
+};
+setInterval(() => document.querySelectorAll('[data-brk]').forEach(el => { el.textContent = brkTxt(el.dataset.brk, el.dataset.since); }), 1000);
+function breakCard(L, A, H) {
+  const k = L.brk.k, title = k === 'half' || k === 'end2' ? 'Halftime' : k === 'end4' ? 'End of regulation' : `End of the ${F.ord ? F.ord(+k.slice(3)) : ''} quarter`;
+  const cd = L.brk.since && !isNaN(Date.parse(L.brk.since)) ? `<span class="rp-cd" data-brk="${esc(k)}" data-since="${esc(L.brk.since)}">${esc(brkTxt(k, L.brk.since))}</span>` : '';
+  return `<section class="sec"><div class="wrap"><div class="card rp rp-live"><div class="head"><h2>On the field</h2><span class="live small">● ${esc(title)}</span></div>
+    <div class="rp-board"><div class="rp-team"><i data-s="background:${col(A)}"></i>${esc(A)} <b>${L.as ?? ''}</b></div>
+      <div class="rp-mid"><b>${esc(title)}</b></div>
+      <div class="rp-team r"><b>${L.hs ?? ''}</b> ${esc(H)}<i data-s="background:${col(H)}"></i></div></div>
+    <div class="rp-wrap">${field({ away: A, home: H }, [L.q, '', null, null, null, null, null, null])}<div class="rp-over"><b>${esc(title)}</b>${cd}</div></div>
+    <p class="note">The countdown is an estimate: halftime usually lasts about 13 minutes and the break between quarters about 2.</p></div></div></section>`;
+}
 F.slots.gameLive ||= [];
 F.slots.gameLive.push((gid, L, A, H) => {
+  if (L.st === 'in_progress' && L.brk?.k) return breakCard(L, A, H);
   const d = L.st === 'in_progress' && (L.drive || L.sit);
   if (!d?.pos || d.ytg == null || (d.pos !== A && d.pos !== H)) return '';
   const m = /^\s*(\d)(?:st|nd|rd|th)\s*&\s*(goal|\d+)/i.exec(d.dd || ''), dn = m ? +m[1] : null, dist = m ? (/goal/i.test(m[2]) ? d.ytg : +m[2]) : null;

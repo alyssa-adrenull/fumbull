@@ -17,7 +17,8 @@ Writes web/data/live.json (not tracked in git):
    "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games),
    "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
    "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart),
-   "sit": {pos, rz, dd, spot, ytg, to, plays} (live games, from ESPN's public scoreboard), "tv": "CBS" (ESPN)}}}
+   "sit": {pos, rz, dd, spot, ytg, to, plays} (live games, from ESPN's public scoreboard), "tv": "CBS" (ESPN),
+   "brk": {k: "half" | "end1".."end4", since: "...Z"} (during halftime or a break between quarters)}}}
 
 Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
 ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
@@ -219,6 +220,11 @@ def fetch_espn(team_fix):
             if "home" not in side or "away" not in side:
                 continue
             info = {}
+            stype = (comp.get("status") or ev.get("status") or {}).get("type") or {}
+            if stype.get("name") == "STATUS_HALFTIME":
+                info["brk"] = "half"
+            elif stype.get("name") == "STATUS_END_PERIOD":
+                info["brk"] = f"end{(comp.get('status') or ev.get('status') or {}).get('period') or ''}"
             tv = [n for b in comp.get("broadcasts") or [] if b.get("market") == "national" for n in b.get("names") or []]
             if tv:
                 info["tv"] = ", ".join(dict.fromkeys(tv))[:40]
@@ -368,6 +374,32 @@ def main():
                 g["tv"] = x["tv"]
             if x.get("sit") and g["st"] == "in_progress" and "drive" not in g:
                 g["sit"] = x["sit"]
+            if x.get("brk") and g["st"] == "in_progress":
+                g["brk"] = {"k": x["brk"]}
+    # Breaks (halftime, end of a quarter): BALLDONTLIE's status text is the fallback. Remember when each began, so
+    # the live field can count down to the next period. Between plays, ESPN sometimes drops who has the ball: keep
+    # the last known spot for up to 3 minutes so the field doesn't flicker away.
+    brk, last_sit = state.setdefault("brk", {}), state.setdefault("sit", {})
+    for gid, g in out.items():
+        if g["st"] != "in_progress":
+            brk.pop(gid, None)
+            last_sit.pop(gid, None)
+            continue
+        if "brk" not in g and re.search(r"\bhalftime\b", g["status"], re.I):
+            g["brk"] = {"k": "half"}
+        if "brk" in g:
+            if (brk.get(gid) or {}).get("k") != g["brk"]["k"]:
+                brk[gid] = {"k": g["brk"]["k"], "t": t0}
+            g["brk"]["since"] = dt.datetime.fromtimestamp(brk[gid]["t"], dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            last_sit.pop(gid, None)
+            continue
+        brk.pop(gid, None)
+        if g.get("sit"):
+            last_sit[gid] = {"t": t0, "v": g["sit"]}
+        elif "drive" not in g and gid in last_sit and t0 - last_sit[gid]["t"] < 180:
+            g["sit"] = last_sit[gid]["v"]
+    state["brk"] = {k: v for k, v in state.get("brk", {}).items() if k in out}
+    state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
