@@ -17,6 +17,7 @@ from datetime import date
 from itertools import combinations
 
 from build_pages import DATA, SITE, WEB, e, load, page
+from build_schedule import event_ld, ko_html, ko_text, long_date
 from ogcard import card
 
 FPOS = ["QB", "RB", "WR", "TE"]
@@ -127,11 +128,13 @@ def build(players, teams, meta, T):
     sslink = lambda p: f'<a href="/start-sit/{p["slug"]}/">{e(p["name"])}</a>' if p.get("ss") else plink(p)
 
     # ---------- stadiums (from game files: the home team's most recent venue) ----------
-    venue = {}
+    venue, BOX = {}, {}
     for f in sorted((DATA / "games").glob("week-*.json")):
         for g in json.loads(f.read_text()).values():
             if g.get("stadium"):
                 venue[g["home"]] = g["stadium"]
+            BOX[g["id"]] = {"box": g.get("box") or {}, "weather": g.get("weather"), "stadium": g.get("stadium")}
+    tv = load("tv.json") if (DATA / "tv.json").exists() else {}
 
     # ---------- games ----------
     pr = load("predictions.json")["games"] if (DATA / "predictions.json").exists() else []
@@ -147,7 +150,7 @@ def build(players, teams, meta, T):
             away = g["opp"] if g["home"] else t["id"]
             hs, as_ = (g.get("pf"), g.get("pa")) if g["home"] else (g.get("pa"), g.get("pf"))
             sp = g.get("spread")
-            games[gid] = {"gid": gid, "wk": g["wk"], "date": g["date"], "home": home, "away": away, "hs": hs, "as": as_,
+            games[gid] = {"gid": gid, "wk": g["wk"], "date": g["date"], "ko": g.get("ko"), "home": home, "away": away, "hs": hs, "as": as_,
                           "done": bool(g.get("res")), "spread": (sp if g["home"] else -sp) if sp is not None else None, "total": g.get("total")}
     for g in games.values():
         g["path"] = f"/matchup/{season}-week-{g['wk']}-{g['away'].lower()}-at-{g['home'].lower()}/"
@@ -172,6 +175,63 @@ def build(players, teams, meta, T):
         if td:
             bits.append(f"{td} TD")
         return ", ".join(bits)
+
+    def leaders(tid, wk):
+        """Box score leaders for one side: (label, player, line) for passing, rushing, and receiving."""
+        ws = [(p, next((x for x in p["wk"] if x["wk"] == wk), None)) for p in F if p["team"] == tid]
+        ws = [(p, w) for p, w in ws if w]
+        out = []
+        for label, k, fmt in (("Passing", "pyd", lambda w: f"{w.get('cmp', 0)}/{w.get('att', 0)}, {w.get('pyd', 0)} yds, {w.get('ptd', 0)} TD" + (f", {w['int']} INT" if w.get("int") else "")),
+                              ("Rushing", "ryd", lambda w: f"{w.get('car', 0)} car, {w.get('ryd', 0)} yds" + (f", {w['rtd']} TD" if w.get("rtd") else "")),
+                              ("Receiving", "yd", lambda w: f"{w.get('rec', 0)} rec, {w.get('yd', 0)} yds" + (f", {w['td']} TD" if w.get("td") else ""))):
+            best = max(ws, key=lambda r: r[1].get(k) or 0, default=None)
+            if best and (best[1].get(k) or 0) > 0:
+                out.append((label, best[0], fmt(best[1])))
+        return out
+
+    def box_card(g):
+        bx = (BOX.get(g["gid"]) or {}).get("box") or {}
+        a, h = bx.get(g["away"]), bx.get(g["home"])
+        rows = []
+        if a and h:
+            def row(label, f):
+                try:
+                    rows.append(f'<tr><td class="l">{label}</td><td>{f(a)}</td><td>{f(h)}</td></tr>')
+                except (TypeError, ZeroDivisionError, KeyError):
+                    pass
+            row("Total yards", lambda b: f"{b['yds']:.0f}")
+            row("Plays", lambda b: f"{b['pbp_plays']:.0f}")
+            row("Yards per play", lambda b: f"{b['yds'] / b['pbp_plays']:.1f}")
+            row("Third downs", lambda b: f"{b['pbp_3rd_conv']:.0f} of {b['pbp_3rd']:.0f}")
+            row("Fourth downs", lambda b: f"{b['pbp_4th_conv']:.0f} of {b['pbp_4th']:.0f}")
+            row("Red zone touchdowns", lambda b: f"{b['rz_td']:.0f} of {b['rz_trips']:.0f}")
+            row("Success rate", lambda b: f"{b['pbp_succ'] / b['pbp_plays'] * 100:.0f}%")
+            row("Explosive plays", lambda b: f"{b['pbp_expl']:.0f}")
+        lead_rows = []
+        for tid in (g["away"], g["home"]):
+            for label, p, txt in leaders(tid, g["wk"]):
+                lead_rows.append(f'<tr><td class="l">{label}</td><td class="l">{plink(p)} <span class="mute">{e(tid)}</span></td><td class="l">{e(txt)}</td></tr>')
+        out = ""
+        if rows:
+            out += f'<div class="card"><h2>Team stats</h2>{table(["", e(nick(g["away"])), e(nick(g["home"]))], rows)}<p class="mute small">Success rate: plays that added expected points (EPA above zero). Explosive plays: runs of 10+ and passes of 20+ yards.</p></div>'
+        if lead_rows:
+            out += f'<div class="card"><h2>Box score leaders</h2>{table(["Stat", "Player", "Line"], lead_rows, 3)}</div>'
+        return out
+
+    def info_card(g, line):
+        x = BOX.get(g["gid"]) or {}
+        kv = [("Date", long_date(g["date"]))]
+        if g.get("ko"):
+            kv.append(("Kickoff", ko_html(g["ko"])))
+        kv.append(("TV", e(tv.get(g["gid"], "Not announced yet" if not g["done"] else "–"))))
+        st = x.get("stadium") or venue.get(g["home"])
+        if st:
+            kv.append(("Stadium", e(st)))
+        if g["done"] and x.get("weather"):
+            kv.append(("Weather", e(x["weather"].split(", Humidity")[0].replace("Temp: ", ""))))
+        if line:
+            kv.append(("Line", e(line) + (f", total {g['total']:g}" if g.get("total") else "")))
+        return f'<div class="card"><h2>Game info</h2><div class="kv">{"".join(f"<div><span>{k}</span><b>{v}</b></div>" for k, v in kv)}</div></div>'
 
     # start/sit pages come before matchups link to them
     for pos in FPOS:
@@ -202,17 +262,22 @@ def build(players, teams, meta, T):
             for tid in (g["away"], g["home"]):
                 for pts, p, w in side_players(tid, wk):
                     perf.append(f'<tr><td class="l">{plink(p)}</td><td class="l">{e(p["pos"])}, {e(tid)}</td><td class="l">{e(line_txt(p["pos"], w))}</td><td><b>{pts:.1f}</b></td></tr>')
-            parts.append(f'<div class="card"><h2>Top fantasy performers</h2>{table(["Player", "Pos", "Line", "PPR"], perf, 3)}</div>')
-            desc = (f"{A['name']} at {Hm['name']}, NFL week {wk} {season}: final score {score}. Top fantasy performers, "
-                    f"Fumbull's pick, and the full play-by-play on Fumbull.")
-            ttl = f"{A['name']} vs {Hm['name']} Week {wk} {season}: Final Score {g['as']}-{g['hs']} | Fumbull"
+            parts.append(info_card(g, line) + box_card(g))
+            if perf:  # player stats land the morning after; a score from the game-day rebuild comes first
+                parts.append(f'<div class="card"><h2>Top fantasy performers</h2>{table(["Player", "Pos", "Line", "PPR"], perf, 3)}</div>')
+            else:
+                parts.append('<p class="mute small">Player stats for this game arrive with the next morning\'s data update.</p>')
+            desc = (f"{A['name']} vs. {Hm['name']} final score, {long_date(g['date'])} (week {wk}): {score}. Box score leaders, team stats, top fantasy performers, "
+                    f"and the full play-by-play on Fumbull.")
+            ttl = f"{nick(g['away'])} vs. {nick(g['home'])} Score, {long_date(g['date'])}: {g['as']}-{g['hs']} Final, Box Score, and Stats | Fumbull"
             tiles = [(f"{g['as']}-{g['hs']}", "Final score"), (rec(A) + " / " + rec(Hm), "Records now"), (line, "Closing line") if line else None]
             sub = f"Final · {stadium}" if stadium else "Final"
             h1 = f"{e(A['name'])} {g['as']}, {e(Hm['name'])} {g['hs']}"
             cta = f'<a class="btn" href="/#g-{g["gid"].replace("_", "-")}">Drive chart, win probability, and play-by-play</a>'
         else:
             lead = f"The {e(A['name'])} ({rec(A)}) visit the {e(Hm['name'])} ({rec(Hm)}) in week {wk} of the {season} season, on {nice(g['date'])}"
-            lead += f" at {e(stadium)}." if stadium else "."
+            lead += (f" at {ko_html(g['ko'])}" if g.get("ko") else "") + (f" on {e(tv[g['gid']])}" if g["gid"] in tv else "")
+            lead += f", at {e(stadium)}." if stadium else "."
             if line:
                 lead += f" The betting line is {e(line)}" + (f", with a total of {g['total']:g} points." if g.get("total") else ".")
             if pk:
@@ -223,13 +288,15 @@ def build(players, teams, meta, T):
             tiles += [(rec(A), f"{nick(g['away'])} record"), (rec(Hm), f"{nick(g['home'])} record")]
             if line and len(tiles) < 3:
                 tiles.append((line, "Line"))
-            ttl = f"{A['name']} vs {Hm['name']} Week {wk} {season}: Prediction, Odds, and Stats | Fumbull"
-            desc = (f"{A['name']} ({rec(A)}) at {Hm['name']} ({rec(Hm)}), NFL week {wk}, {nice(g['date'])}. "
+            ttl = f"{nick(g['away'])} vs. {nick(g['home'])}, {long_date(g['date'])}: Kickoff Time, TV Channel, Prediction, and Odds | Fumbull"
+            desc = (f"{A['name']} ({rec(A)}) at {Hm['name']} ({rec(Hm)}), NFL week {wk}, {ko_text(g.get('ko')) or nice(g['date'])}"
+                    + (f" on {tv[g['gid']]}" if g["gid"] in tv else "") + ". "
                     + (f"Fumbull picks the {tname(pk['pick'])} by {abs(pk['pred']):.1f}. " if pk else "")
                     + "Team stats, head-to-head history, and fantasy start/sit for both sides.")
             sub = f"{stadium} · {nice(g['date'])}" if stadium else nice(g["date"])
             h1 = f"{e(A['name'])} at {e(Hm['name'])}"
             cta = '<a class="btn" href="/#picks">All of this week\'s picks</a>'
+            parts.append(info_card(g, line))
             # team comparison
             def ppg_t(t):
                 return t["pf"] / max(1, t["gp"]), t["pa"] / max(1, t["gp"])
@@ -265,18 +332,14 @@ def build(players, teams, meta, T):
         g["img"] = img if has else None
         # upcoming weeks have no scores page yet (build_seo makes one through next week), so those link to /scores/
         wk_path = f"/scores/week-{wk}/" if (WEB / f"scores/week-{wk}/index.html").exists() else "/scores/"
+        cta += (f' <a class="btn ghost" href="/team/{g["away"].lower()}/schedule/">{e(nick(g["away"]))} schedule</a>'
+                f' <a class="btn ghost" href="/team/{g["home"].lower()}/schedule/">{e(nick(g["home"]))} schedule</a>'
+                f' <a class="btn ghost" href="/schedule/week-{wk}/">Week {wk} schedule</a>')
         body = (hero(h1, lead, (f"Week {wk} scores", wk_path), ink=True, acts=cta)
                 + f'<section class="sec"><div class="wrap stack">{"".join(parts)}'
                 + '<aside class="disclaimer" role="note"><b>Just for fun, not betting advice.</b> Fumbull\'s picks come from a simple public rating model. Gambling problem? Call <a href="tel:18006973738">1-800-MY-RESET</a>.</aside>'
                 + '</div></section>')
-        team_ld = lambda t: {"@type": "SportsTeam", "name": t["name"], "sport": "American football", "url": f"{SITE}/team/{t['id'].lower()}/"}
-        ev = {"@context": "https://schema.org", "@type": "SportsEvent", "name": title_teams, "description": desc, "startDate": g["date"],
-              "sport": "American football", "url": SITE + path,
-              "eventStatus": "https://schema.org/EventScheduled", "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
-              "homeTeam": team_ld(Hm), "awayTeam": team_ld(A), "competitor": [team_ld(A), team_ld(Hm)],
-              "organizer": {"@type": "SportsOrganization", "name": "National Football League", "url": "https://www.nfl.com/"},
-              **({"location": {"@type": "Place", "name": stadium}} if stadium else {}),
-              **({"image": SITE + g["img"]} if g["img"] else {})}
+        ev = {"@context": "https://schema.org", **event_ld(g, T, tv.get(g["gid"]), stadium, desc), **({"image": SITE + g["img"]} if g["img"] else {})}
         write(path, page(ttl, desc, path, body, [ev, crumbs(("Scores", "/scores/"), (f"Week {wk}", wk_path), (title_teams, path))], image=g["img"]))
         urls.append((path, "daily" if wk in (last, nxt) else "monthly" if g["done"] else "weekly"))
 
