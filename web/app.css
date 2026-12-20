@@ -765,3 +765,6 @@ table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparen
 .cp-host.cf-hf>details.cp,.card.flush.cp-host.cf-hf>details.cp{right:46px}
 .card.flush.cf-hf:not([open]){padding-bottom:20px}
 @media(max-width:600px){.card.flush.cf-hf>summary{padding:0 6px}.card.flush.cf-hf:not([open]){padding-bottom:16px}}
+/* College Games: week arrows beside the heading, ★ on My team's games */
+.cf-wkhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cf-wkarrows{display:flex;gap:8px;flex-wrap:wrap}
+.cf-mine{color:var(--amber)}
