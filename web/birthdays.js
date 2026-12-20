@@ -8,12 +8,13 @@ let shift = 0;
 const day = () => { const d = new Date(); d.setDate(d.getDate() + shift); return d; };
 const mm = d => String(d.getMonth() + 1).padStart(2, '0'), md = d => `${mm(d)}-${String(d.getDate()).padStart(2, '0')}`;
 const label = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-const load = m => loading[m] ||= F.getJSON(`birthdays/${m}.json`).then(j => { M[m] = j || {}; });
+const load = m => loading[m] ||= F.getJSON(`birthdays/${m}.json`).then(j => { M[m] = j || {}; if (home()) F.reroute(); });
 const home = () => !location.hash || location.hash === '#home';
+if (home()) F.homeWait.push(load(mm(day())));
 
 (F.slots.home ||= []).push(() => {
   const d = day(), m = mm(d);
-  if (!M[m]) { load(m).then(() => { if (home()) F.route(true); }); return ''; }
+  if (!M[m]) { load(m); return ''; }
   const list = M[m][md(d)] || [];
   if (!list.length && !shift) return '';
   const now = list.filter(r => r[5]), old = list.filter(r => !r[5]), z = F.zodiac(`2000-${md(d)}`);

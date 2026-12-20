@@ -5,7 +5,8 @@
 {
 const F = window.Fumbull, { esc } = F;
 let D = null, busy = null, shift = 0;
-const load = () => busy ||= F.getJSON('sotd.json').then(d => { D = d || { facts: [] }; if (!location.hash || location.hash === '#home') F.route(true); });
+const load = () => busy ||= F.getJSON('sotd.json').then(d => { D = d || { facts: [] }; if (!location.hash || location.hash === '#home') F.reroute(); });
+if (!location.hash || location.hash === '#home') F.homeWait.push(load());
 // Days since 1970 in US Eastern time, so the stat changes at midnight ET like the rest of the site.
 const dayNo = () => { const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); };
 const ix = () => { const n = D.facts.length; return (((dayNo() + shift) % n) + n) % n; };

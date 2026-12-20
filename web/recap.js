@@ -45,7 +45,8 @@ const banner = n => {
   const w = R.index?.weeks.find(x => x.week === n);
   return w ? `<div class="rc-banner"><span><span class="rc-wk">Week ${n} recap</span><br><b>${esc(w.headline)}</b></span><a class="btn" href="#recap-${n}">Read the recap</a></div>` : '';
 };
-const need = () => { if (!R.index) { loadIndex()?.then(() => F.route(true)).catch(() => {}); return false; } return true; };
+const need = () => { if (!R.index) { loadIndex()?.then(() => F.reroute()).catch(() => {}); return false; } return true; };
+if (!location.hash || location.hash === '#home') F.homeWait.push(loadIndex());
 (F.slots.home ||= []).push(() => need() ? banner(latest()) : '');
 (F.slots.games ||= []).push(wk => need() ? banner(wk) : '');
 // header search: "recap", "week 12", "week 12 recap"

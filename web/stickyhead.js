@@ -8,9 +8,11 @@ box.className = 'sth scroll'; box.hidden = true; box.setAttribute('aria-hidden',
 document.body.appendChild(box);
 let cur = null, raf = 0;
 const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
-const pick = t0 => {
-  for (const t of document.querySelectorAll('#view table')) {
-    const th = t.tHead; if (!th || t.rows.length < 8 || !t.offsetParent || t.closest('details:not([open])') || t.checkVisibility?.() === false) continue;
+// Tables long enough to pin, found without measuring anything (measuring right after a page change forces a layout).
+const cands = () => [...document.querySelectorAll('#view table')].filter(t => t.tHead && t.rows.length >= 8 && !t.closest('details:not([open])'));
+const pick = (t0, ts) => {
+  for (const t of ts) {
+    const th = t.tHead; if (!t.offsetParent || t.checkVisibility?.() === false) continue;
     const r = t.getBoundingClientRect(), h = th.getBoundingClientRect().height;
     if (r.top < t0 && r.bottom > t0 + h * 2) return t;
   }
@@ -32,7 +34,9 @@ function build(t) {
 }
 function update() {
   raf = 0;
-  const t0 = top(), t = pick(t0);
+  const ts = cands();
+  if (!ts.length) { box.hidden = true; cur = null; return; } // most pages, home included: nothing to pin, so measure nothing
+  const t0 = top(), t = pick(t0, ts);
   if (!t) { box.hidden = true; cur = null; return; }
   if (!cur || cur.t !== t || !box.contains(cur.c) || cur.sig !== t.tHead.textContent + t.getBoundingClientRect().width) { cur = build(t); cur.sig = t.tHead.textContent + t.getBoundingClientRect().width; }
   const w = cur.wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
@@ -65,8 +69,10 @@ const focusable = () => { const seen = new Map(); for (const s of document.query
     s.tabIndex = 0; s.setAttribute('role', 'region'); s.setAttribute('aria-label', `${n}${k > 1 ? ` (${k})` : ''}, scrolls sideways`); }
   else if (!wide && s.getAttribute('role') === 'region' && s.tabIndex === 0 && !s.matches('details, a, button')) { s.removeAttribute('tabindex'); s.removeAttribute('role'); s.removeAttribute('aria-label'); }
 } };
-new MutationObserver(() => { cur = null; queue(); clearTimeout(fq); fq = setTimeout(focusable, 120); }).observe(document.getElementById('view'), { childList: true, subtree: true });
-addEventListener('resize', () => { clearTimeout(fq); fq = setTimeout(focusable, 200); });
+// Measuring widths waits for a quiet moment after the page is drawn, when the layout is already done.
+const idle = () => window.requestIdleCallback ? requestIdleCallback(focusable, { timeout: 1000 }) : focusable();
+new MutationObserver(() => { cur = null; queue(); clearTimeout(fq); fq = setTimeout(idle, 120); }).observe(document.getElementById('view'), { childList: true, subtree: true });
+addEventListener('resize', () => { clearTimeout(fq); fq = setTimeout(idle, 200); });
 // Clicks on the pinned copy act on the real header: same cell, same element inside it.
 box.addEventListener('click', e => {
   if (!cur) return;
