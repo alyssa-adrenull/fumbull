@@ -82,8 +82,10 @@ def season_of(year, key, calls):
                 leaders[f"{c}.{s}"] = {"label": label, "top": top}
     except Exception as ex:  # nice-to-have
         print(year, "leaders skipped:", ex)
-    if champ is None and year < 1998:
-        champ = ap_final[0][1] if ap_final else None
+    # BCS-era title games carry the bowl's name (Orange, Rose, Sugar), not "national championship": fall back to
+    # the final AP No. 1, who won that game in every season since 2004 that misses the pattern.
+    if champ is None and ap_final:
+        champ = ap_final[0][1]
     return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "ap": ap_final, "leaders": leaders, "champ": champ,
             "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
