@@ -16,7 +16,7 @@ const cur = () => D.facts[ix()];
   if (!D) { load(); return ''; }
   if (!D.facts.length) return '';
   const f = cur();
-  return `<div class="card sotd" data-sotd><div class="otd-h"><h2>Stat of the day</h2>
+  return `<div class="card sotd" data-sotd><div class="otd-h"><h2 data-jnh>Stat of the day</h2>
     <span class="otd-nav"><button class="btn sm" data-sotd-step="-1" aria-label="Previous stat">‹</button><b>${shift ? `${ix() + 1} of ${D.facts.length}` : 'Today'}</b><button class="btn sm" data-sotd-step="1" aria-label="Next stat">›</button></span></div>
     <a class="sotd-main" href="#${esc(f.h)}"><span class="sotd-big">${esc(String(f.big))}</span> <span class="sotd-unit">${esc(f.unit)}</span></a>
     <p class="sotd-t"><b>${esc(f.t)}</b></p><p class="mute small">${esc(f.s)}</p>

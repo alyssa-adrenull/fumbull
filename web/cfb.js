@@ -243,7 +243,7 @@ function myCard(id) {
   const KEY = [['passing', 'YDS', 'passing yards'], ['rushing', 'YDS', 'rushing yards'], ['receiving', 'YDS', 'receiving yards'], ['defensive', 'TOT', 'tackles']];
   const key = C.players ? KEY.map(([c, k, l]) => { const p = C.players.players.filter(x => x[3] === id && x[4][c]).sort((a, b) => sv(b, c, k) - sv(a, c, k))[0]; return p ? `<li><a href="#college-p-${esc(p[0])}">${esc(p[1])}</a> <span class="mute small">${esc(p[2])} · ${sv(p, c, k).toLocaleString()} ${l}</span></li>` : ''; }).join('') : '<li class="mute">Loading…</li>';
   return `<div class="card myteam" data-s="--tc:${esc(col)};--tf:${fg}">
-    <div class="mt-band"><div><span class="mt-k">My team</span><h2><a href="#college-t-${id}">${r ? `No. ${r} ` : ''}${esc(t.school)} ${esc(t.mascot || '')}</a></h2><p>${recTxt(t)}${t.conf !== 'FBS Independents' ? `, ${t.cw}-${t.cl} ${esc(t.conf)}` : ', FBS independent'}${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
+    <div class="mt-band"><div><span class="mt-k">My team</span><h2 data-jnh><a href="#college-t-${id}">${r ? `No. ${r} ` : ''}${esc(t.school)} ${esc(t.mascot || '')}</a></h2><p>${recTxt(t)}${t.conf !== 'FBS Independents' ? `, ${t.cw}-${t.cl} ${esc(t.conf)}` : ', FBS independent'}${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
       <button class="btn ghost" data-cfmyteam="0" title="Stop showing ${esc(t.school)} first">Change team</button></div>
     <div class="mt-grid">
       <div><h3>${live ? 'Live now' : next ? 'Next up' : last ? 'Last game' : 'Season over'}</h3>${next || last ? `<div class="games">${gameCard(next || last)}</div>` : '<p class="mute">No games on the schedule.</p>'}${!next && last ? '<p class="mute small">Season over. No games left on the schedule.</p>' : ''}</div>
@@ -253,7 +253,7 @@ function myCard(id) {
 }
 function myPicker() {
   const teams = [...C.teams].sort((a, b) => a.school.localeCompare(b.school));
-  return `<div class="card mt-pick"><div><h2>Pick your college team</h2><p class="mute">College home will lead with their next game, conference standing, and top players, and their games get a ★. Saved in this browser only.</p></div>
+  return `<div class="card mt-pick"><div><h2 data-jnh>Pick your college team</h2><p class="mute">College home will lead with their next game, conference standing, and top players, and their games get a ★. Saved in this browser only.</p></div>
     <label><span class="vh">Your college team</span><select id="cfmt-sel"><option value="">Choose a team…</option>${teams.map(t => `<option value="${t.id}">${esc(t.school)}</option>`).join('')}</select></label> <button class="btn" data-cfmtskip>Not now</button></div>`;
 }
 const myHome = () => myTeam() ? myCard(myTeam()) : F.store.get('cfmyteamSkip', false) ? '' : myPicker();
@@ -299,8 +299,8 @@ function homeView() {
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${myHome()}
-    ${slate.length ? `<div><div class="head"><h2>${live.length ? 'Live and up next' : 'Up next'}</h2><a class="more" href="#college-scores">All scores</a></div><div class="games rail">${slate.map(gameCard).join('')}</div></div>` : ''}
-    ${cfp.length ? `<div><div class="head"><h2>College Football Playoff</h2><a class="more" href="#college-playoff">The bracket</a></div><div class="games rail">${cfp.slice(0, 6).map(gameCard).join('')}</div></div>` : ''}
+    ${slate.length ? `<div data-jnsec><div class="head"><h2 data-jnh>${live.length ? 'Live and up next' : 'Up next'}</h2><a class="more" href="#college-scores">All scores</a></div><div class="games rail">${slate.map(gameCard).join('')}</div></div>` : ''}
+    ${cfp.length ? `<div data-jnsec><div class="head"><h2 data-jnh>College Football Playoff</h2><a class="more" href="#college-playoff">The bracket</a></div><div class="games rail">${cfp.slice(0, 6).map(gameCard).join('')}</div></div>` : ''}
     <div class="grid2">
       ${poll ? `<div class="card"><div class="head"><h2>${pollName}</h2><a class="more" href="#college-scores">Full poll</a></div><ol class="cf-top">${poll.teams.slice(0, 10).map(r => { const t = C.T[r[1]]; return t ? `<li><span class="rk">${r[0]}</span><a href="#college-t-${t.id}">${esc(t.school)}</a> <span class="mute small">${esc(t.conf)}</span><b>${recTxt(t)}</b></li>` : ''; }).join('')}</ol></div>` : ''}
       <div class="card"><div class="head"><h2>Latest results</h2><a class="more" href="#college-scores">All scores</a></div><ul class="cf-top">${results.map(g => { const aw = g.ap > g.hp; return `<li><a href="#college-g-${g.id}">${aw ? '<b class="w">' : ''}${esc(nm(g.a, g.an))} ${g.ap}${aw ? '</b>' : ''}, ${!aw ? '<b class="w">' : ''}${esc(nm(g.h, g.hn))} ${g.hp}${!aw ? '</b>' : ''}</a> <span class="mute small">${esc(g.notes || when(g))}</span></li>`; }).join('')}</ul></div>

@@ -29,7 +29,7 @@ function card(id) {
   const hurt = roster.filter(p => F.injState(p)).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 8);
   const pv = next && next.res == null && F.pages.some(x => x.id === 'preview') ? `<a class="more" href="#preview-${next.gid.replace(/_/g, '-')}">Matchup preview</a>` : '';
   return `<div class="card myteam" data-s="--tc:${col};--tf:${fg}">
-    <div class="mt-band"><div><span class="mt-k">My team</span><h2><a href="#t-${id}">${esc(t.name)}</a></h2><p>${F.rec(t)} · ${F.ord(t.offEpaRank)} offense, ${F.ord(t.defEpaRank)} defense by EPA${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
+    <div class="mt-band"><div><span class="mt-k">My team</span><h2 data-jnh><a href="#t-${id}">${esc(t.name)}</a></h2><p>${F.rec(t)} · ${F.ord(t.offEpaRank)} offense, ${F.ord(t.defEpaRank)} defense by EPA${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
       <button class="btn ghost" data-myteam="" title="Stop showing ${esc(t.name)} first">Change team</button></div>
     <div class="mt-grid">
       <div><div class="head"><h3>${live ? 'Live now' : next ? `Next up, week ${next.wk}` : 'Season over'}</h3>${pv}</div>${next ? `<div class="games">${F.gameCard(next, { implied: true })}</div>` : '<p class="mute">No games left on the schedule.</p>'}</div>
@@ -41,7 +41,7 @@ function card(id) {
 
 function picker() {
   const D = F.D, teams = [...D.teams].sort((a, b) => a.name.localeCompare(b.name));
-  return `<div class="card mt-pick"><div><h2>Pick your team</h2><p class="mute">The home page will lead with their next game, standing, key players, and injuries. Saved in this browser only.</p></div>
+  return `<div class="card mt-pick"><div><h2 data-jnh>Pick your team</h2><p class="mute">The home page will lead with their next game, standing, key players, and injuries. Saved in this browser only.</p></div>
     <label><span class="vh">Your team</span><select id="mt-sel"><option value="">Choose a team…</option>${teams.map(t => `<option value="${t.id}">${F.esc(t.name)}</option>`).join('')}</select></label> <button class="btn" data-mtskip>Not now</button></div>`;
 }
 
