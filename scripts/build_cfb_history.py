@@ -1,0 +1,129 @@
+"""Past college football seasons for Fumbull College History -> web/data/cfb/history/.
+
+Source: CollegeFootballData.com (key in CFBD_API_KEY; without it this prints a notice and exits).
+Four requests per season, run once per season (past seasons don't change):
+  /teams/fbs?year=Y                          FBS teams that year (conference, colours)
+  /games?year=Y&seasonType=both              every game, for records, conference title games, and bowls
+  /rankings?year=Y&seasonType=both           the final AP Top 25
+  /stats/player/season?year=Y&seasonType=both  only the top 10 in a few categories are kept
+Seasons already built are skipped, so the first run backfills (2004 to last season, about 90 calls) and
+later runs add one season a year. Pass --force to rebuild, or years to build only those.
+
+Files: history/<year>.json and history/index.json (season, champion, AP No. 1).
+Usage: CFBD_API_KEY=... python3 scripts/build_cfb_history.py [--force] [year ...]
+"""
+import datetime
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_cfb import OUT, call, g, num  # noqa: E402
+
+HIST = os.path.join(OUT, "history")
+FIRST = 2004
+# leaders kept per season: category, stat, label
+LEAD = [("passing", "YDS", "Passing yards"), ("passing", "TD", "Passing TDs"), ("rushing", "YDS", "Rushing yards"), ("rushing", "TD", "Rushing TDs"),
+        ("receiving", "YDS", "Receiving yards"), ("receiving", "REC", "Receptions"), ("defensive", "TOT", "Tackles"), ("defensive", "SACKS", "Sacks"),
+        ("interceptions", "INT", "Interceptions")]
+TITLE = re.compile(r"national championship", re.I)
+
+
+def season_of(year, key, calls):
+    teams = {}
+    for t in call(f"/teams/fbs?year={year}", key, calls) or []:
+        teams[t["id"]] = [t["id"], t["school"], g(t, "abbreviation", default=""), g(t, "conference", default=""), g(t, "color", default=""), 0, 0, 0, 0, 0, 0]
+    by_name = {t[1]: t[0] for t in teams.values()}
+    keep, champ = [], None
+    for r in call(f"/games?year={year}&seasonType=both", key, calls) or []:
+        hid, aid = g(r, "homeId", "home_id"), g(r, "awayId", "away_id")
+        hp, ap = g(r, "homePoints", "home_points"), g(r, "awayPoints", "away_points")
+        if (hid not in teams and aid not in teams) or hp is None or ap is None:
+            continue
+        conf = bool(g(r, "conferenceGame", "conference_game", default=False))
+        for me, op, mp, opp in ((hid, aid, hp, ap), (aid, hid, ap, hp)):
+            t = teams.get(me)
+            if not t:
+                continue
+            t[9] += mp; t[10] += opp
+            if mp != opp:
+                t[5 if mp > opp else 6] += 1
+                if conf and op in teams:
+                    t[7 if mp > opp else 8] += 1
+        notes = g(r, "notes") or ""
+        post = g(r, "seasonType", "season_type") == "postseason"
+        if post or "championship" in notes.lower():
+            keep.append([r["id"], g(r, "startDate", "start_date"), hid, aid, g(r, "homeTeam", "home_team"), g(r, "awayTeam", "away_team"), hp, ap, notes, 1 if post else 0])
+            if post and TITLE.search(notes):
+                champ = hid if hp > ap else aid
+    keep.sort(key=lambda x: x[1] or "")
+    ap_final = []
+    try:
+        polls = call(f"/rankings?year={year}&seasonType=both", key, calls) or []
+        latest = max(polls, key=lambda w: ((g(w, "seasonType", "season_type") == "postseason"), g(w, "week", default=0)), default=None)
+        for poll in (latest or {}).get("polls", []):
+            if poll.get("poll") == "AP Top 25":
+                ap_final = [[g(x, "rank"), g(x, "teamId", "team_id") or by_name.get(g(x, "school")), g(x, "school")] for x in poll.get("ranks", [])]
+        ap_final.sort(key=lambda x: x[0] or 99)
+    except Exception as ex:  # nice-to-have
+        print(year, "rankings skipped:", ex)
+    leaders = {}
+    try:
+        vals = {}
+        for r in call(f"/stats/player/season?year={year}&seasonType=both", key, calls) or []:
+            k = (r.get("category"), r.get("statType"))
+            v = num(r.get("stat"))
+            if v is not None and any(k == (c, s) for c, s, _ in LEAD):
+                vals.setdefault(k, []).append([r.get("player"), by_name.get(r.get("team")), r.get("team"), r.get("position") or "", v])
+        for c, s, label in LEAD:
+            top = sorted(vals.get((c, s), []), key=lambda x: -x[4])[:10]
+            if top:
+                leaders[f"{c}.{s}"] = {"label": label, "top": top}
+    except Exception as ex:  # nice-to-have
+        print(year, "leaders skipped:", ex)
+    if champ is None and year < 1998:
+        champ = ap_final[0][1] if ap_final else None
+    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "ap": ap_final, "leaders": leaders, "champ": champ,
+            "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
+
+
+def main():
+    key = os.environ.get("CFBD_API_KEY", "").strip()
+    if not key:
+        print("CFBD_API_KEY is not set: skipping college history.")
+        return
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    force = "--force" in sys.argv
+    today = datetime.date.today()
+    current = today.year if today.month >= 8 else today.year - 1
+    # last season is complete once January's title game is played; the current season stays on the live pages
+    years = [int(a) for a in args] or list(range(FIRST, current))
+    os.makedirs(HIST, exist_ok=True)
+    calls = []
+    for y in years:
+        path = os.path.join(HIST, f"{y}.json")
+        if os.path.exists(path) and not force:
+            continue
+        d = season_of(y, key, calls)
+        with open(path, "w") as fh:
+            json.dump(d, fh, separators=(",", ":"))
+        print(f"cfb history {y}: {len(d['teams'])} teams, {len(d['games'])} title and bowl games, champion {d['champ']}")
+    index = []
+    for f in sorted(os.listdir(HIST)):
+        if not re.fullmatch(r"\d{4}\.json", f):
+            continue
+        d = json.load(open(os.path.join(HIST, f)))
+        T = {t[0]: t for t in d["teams"]}
+        ch = T.get(d["champ"])
+        no1 = d["ap"][0] if d["ap"] else None
+        index.append({"y": d["season"], "champ": d["champ"], "cs": ch[1] if ch else None, "crec": f"{ch[5]}-{ch[6]}" if ch else None,
+                      "ap1": no1[1] if no1 else None, "ap1s": no1[2] if no1 else None, "n": len(d["teams"])})
+    index.sort(key=lambda x: -x["y"])
+    with open(os.path.join(HIST, "index.json"), "w") as fh:
+        json.dump(index, fh, separators=(",", ":"))
+    print(f"cfb history: {len(index)} seasons, {len(calls)} calls this run")
+
+
+if __name__ == "__main__":
+    main()

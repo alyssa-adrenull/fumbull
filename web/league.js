@@ -15,7 +15,7 @@
   const hash = () => location.hash.slice(1).split('?')[0];
 
   // Fumbull College menu. data-nav keys match the nav field of the college routes in cfb.js.
-  const CFB = [['college', 'Home'], ['college-scores', 'Games'], ['college-players', 'Players'], ['college-teams', 'Teams'], ['college-leaders', 'Stats'], ['college-compare', 'Compare']];
+  const CFB = [['college', 'Home'], ['college-scores', 'Games'], ['college-players', 'Players'], ['college-teams', 'Teams'], ['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History']];
   // The NFL links are moved out and back (not rebuilt), so the alerts badge on Home keeps its count.
   const nflNav = [...navEl.childNodes], tpl = document.createElement('template');
   tpl.innerHTML = CFB.map(([k, t]) => `<a href="${pre}#${k}" data-nav="${k}">${t}</a>`).join('');
