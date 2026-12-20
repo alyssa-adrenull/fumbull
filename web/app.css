@@ -707,3 +707,23 @@ h2.sh{margin:0}
 .pill.bday{background:var(--accent);color:#fff;margin-left:0}
 .bd-cols{display:grid;gap:4px 28px}@media(min-width:900px){.bd-cols{grid-template-columns:1fr 1fr}}
 .bd-share{font-size:0.9rem;margin-left:4px;padding:0 2px;text-decoration:none}
+
+/* ---------- NFL / College switch (web/league.js) ---------- */
+.league{display:inline-flex;flex:none;padding:3px;gap:2px;border-radius:99px;background:var(--ink2);border:1px solid var(--edge)}
+.league a{display:inline-flex;align-items:center;min-height:32px;padding:0 13px;border-radius:99px;font-weight:700;font-size:0.875rem;color:var(--onink);text-decoration:none;white-space:nowrap}
+.league a:hover{color:#fff;background:var(--ink3)}
+.league a.on{background:var(--amber-fill);color:#fff}
+:root[data-league=cfb] .fmt{display:none}
+@media(max-width:700px){
+  .league{order:3;flex:1 1 100%;margin:6px 0 2px}
+  .league a{flex:1;justify-content:center;min-height:32px}
+}
+/* College teams directory (#college-teams) */
+.cf-teams{list-style:none;margin:0;padding:0}
+.cf-team{display:flex;align-items:center;gap:10px;padding:6px 0;text-decoration:none;color:inherit;border-top:1px solid var(--line)}
+.cf-teams li:first-child .cf-team{border-top:0}
+.cf-team:hover b{text-decoration:underline}
+.cf-badge{width:38px;height:28px;border-radius:7px;display:grid;place-items:center;font:800 0.6875rem/1 var(--display);flex:none}
+.cf-nm{display:flex;flex-direction:column;min-width:0;flex:1}
+.cf-nm small{color:var(--mute);font-size:0.8125rem}
+.cf-rec{font-variant-numeric:tabular-nums;font-weight:600}

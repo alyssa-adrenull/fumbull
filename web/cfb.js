@@ -4,7 +4,8 @@
    15 seconds for the score, clock, ball, down and distance, red zone, timeouts, latest play, and TV; CollegeFootballData
    every 2 minutes as the backup).
    Routes: #college (scores), #college-g-<game id> (game page with the live field), #college-leaders,
-   #college-standings, #college-t-<team id>, #college-p-<player id>. */
+   #college-standings, #college-teams, #college-t-<team id>, #college-p-<player id>. These pages are Fumbull College:
+   league.js gives them their own header menu and phone menu. */
 {
 const F = window.Fumbull;
 const { esc, empty } = F;
@@ -129,8 +130,32 @@ function scoresView() {
     ${credit()}
   </div></section>`;
 }
-const nav = on => `<div class="seg mt" role="group" aria-label="College pages">${[['college', 'Scores'], ['college-playoff', 'Playoff'], ['college-leaders', 'Stat leaders'], ['college-standings', 'Standings']].map(([h, l]) => `<a class="${on === h ? 'on' : ''}" href="#${h}" ${on === h ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+// The college pages' menu is the header's own now (league.js swaps it in), so the pages no longer carry their own.
+const nav = () => '';
 const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? '. Live scores, ball position, down and distance, timeouts, latest play, and TV from ESPN’s public scoreboard every 15 seconds during games, with CollegeFootballData as the backup' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
+
+/* ---------- #college-teams: every FBS team, by conference ---------- */
+function teamsView() {
+  const q = (cu.tq || '').trim().toLowerCase();
+  const key = t => `${t.school} ${t.mascot || ''} ${t.abbr || ''}`.toLowerCase();
+  const list = (cu.lconf ? [cu.lconf] : confs()).map(cf => [cf, C.teams.filter(t => t.conf === cf).sort((a, b) => a.school.localeCompare(b.school))]);
+  const confSel = `<label class="tfpick"><select id="cf-lconf" aria-label="Conference"><option value="">Every conference</option>${confs().map(c => `<option ${cu.lconf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+  const row = t => { const r = apRank(t.id), c = t.color || '#1E6C7B';
+    return `<li data-k="${esc(key(t))}"${q && !key(t).includes(q) ? ' hidden' : ''}><a class="cf-team" href="#college-t-${t.id}"><span class="cf-badge" data-s="background:${esc(c)};color:${inkOn(c)}" aria-hidden="true">${esc((t.abbr || t.school.slice(0, 3)).slice(0, 4))}</span><span class="cf-nm"><b>${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</b><small>${esc(t.mascot || '')}</small></span><span class="cf-rec">${recTxt(t)}</span></a></li>`; };
+  return `<section class="hero ink"><div class="wrap"><h1>College teams</h1><p>All ${C.teams.length} FBS teams for ${C.meta.season}, by conference. Pick a team for its schedule, results, player stats, and former players now in the NFL.</p></div></section>
+  <section class="sec"><div class="wrap stack"><div class="controls"><label class="tfsearch"><input id="cf-tq" type="search" placeholder="Find a team" aria-label="Find a team" value="${esc(cu.tq || '')}" autocomplete="off"></label>${confSel}</div>
+    <div><div class="grid4" id="cf-teams">${list.map(([cf, ts]) => `<div class="card"${q && !ts.some(t => key(t).includes(q)) ? ' hidden' : ''}><h2 class="h3">${esc(cf)}</h2><ul class="cf-teams">${ts.map(row).join('')}</ul></div>`).join('')}</div>
+    <div id="cf-tnone"${!q || list.some(([, ts]) => ts.some(t => key(t).includes(q))) ? ' hidden' : ''}>${empty('No team by that name', 'Try a school, a mascot, or another conference.')}</div>
+    ${credit()}</div>
+  </div></section>`;
+}
+// Team search filters in place, so typing keeps the cursor in the box.
+function teamFilter() {
+  const box = document.getElementById('cf-teams'); if (!box) return;
+  const q = (cu.tq || '').trim().toLowerCase(); let n = 0;
+  for (const card of box.children) { let k = 0; for (const li of card.querySelectorAll('li')) { const on = !q || li.dataset.k.includes(q); li.hidden = !on; k += on; } card.hidden = !k; n += k; }
+  document.getElementById('cf-tnone').hidden = !!n;
+}
 
 /* ---------- leaders ---------- */
 const CAT_L = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting', kickReturns: 'Kick returns', puntReturns: 'Punt returns' };
@@ -283,11 +308,12 @@ const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty
 F.pages.push(
   { match: h => h === 'college', nav: 'college', need, view: guard(scoresView) },
   { match: h => /^college-g-\d+$/.test(h), nav: 'college', need, view: guard(h => gamePage(+h.slice(10))) },
-  { match: h => h === 'college-playoff', nav: 'college', need, view: guard(cfpView) },
-  { match: h => h === 'college-leaders', nav: 'college', need, view: guard(leadersView) },
-  { match: h => h === 'college-standings', nav: 'college', need, view: guard(standingsView) },
-  { match: h => /^college-t-\d+$/.test(h), nav: 'college', need, view: guard(h => teamView(+h.slice(10))) },
-  { match: h => h.startsWith('college-p-'), nav: 'college', need, view: guard(h => playerView(h.slice(10))) },
+  { match: h => h === 'college-playoff', nav: 'college-playoff', need, view: guard(cfpView) },
+  { match: h => h === 'college-teams', nav: 'college-teams', need, view: guard(teamsView) },
+  { match: h => h === 'college-leaders', nav: 'college-leaders', need, view: guard(leadersView) },
+  { match: h => h === 'college-standings', nav: 'college-standings', need, view: guard(standingsView) },
+  { match: h => /^college-t-\d+$/.test(h), nav: 'college-teams', need, view: guard(h => teamView(+h.slice(10))) },
+  { match: h => h.startsWith('college-p-'), nav: 'college-leaders', need, view: guard(h => playerView(h.slice(10))) },
 );
 F.search.push((q) => C.teams ? C.teams.filter(t => t.school.toLowerCase().includes(q) || (t.mascot || '').toLowerCase().includes(q)).slice(0, 4).map(t => ({ href: '#college-t-' + t.id, l: `${t.school} ${t.mascot}`, s: `College · ${t.conf}` })) : []);
 document.querySelector('#search')?.addEventListener('focus', () => { load(); });
@@ -302,6 +328,7 @@ document.querySelector('#view').addEventListener('click', e => {
   else return;
   F.route(true);
 });
+document.querySelector('#view').addEventListener('input', e => { if (e.target.id === 'cf-tq') { cu.tq = e.target.value; teamFilter(); } });
 document.querySelector('#view').addEventListener('change', e => {
   if (e.target.id === 'cf-conf') cu.conf = e.target.value;
   else if (e.target.id === 'cf-lconf') cu.lconf = e.target.value;
