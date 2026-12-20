@@ -3,7 +3,7 @@
    highlighted. Links scroll in place (the hash is the app's route, so they are buttons, not #anchors). */
 {
 const view = document.getElementById('view');
-const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec details.card > summary > h2';
+const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2';
 let targets = [], subs = [], obs;
 // a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''

@@ -48,6 +48,28 @@ def all_games(games_raw, teams):
     return out
 
 
+TOPN = 60  # leaders kept per category, so the season page's position filter still has names to show
+
+
+def leaders_of(year, key, calls, by_name):
+    """Top TOPN in each LEAD category: [name, team id or None, team, position, value]."""
+    leaders = {}
+    try:
+        vals = {}
+        for r in call(f"/stats/player/season?year={year}&seasonType=both", key, calls) or []:
+            k = (r.get("category"), r.get("statType"))
+            v = num(r.get("stat"))
+            if v is not None and any(k == (c, s) for c, s, _ in LEAD):
+                vals.setdefault(k, []).append([r.get("player"), by_name.get(r.get("team")), r.get("team"), r.get("position") or "", v])
+        for c, s, label in LEAD:
+            top = sorted(vals.get((c, s), []), key=lambda x: -x[4])[:TOPN]
+            if top:
+                leaders[f"{c}.{s}"] = {"label": label, "top": top}
+    except Exception as ex:  # nice-to-have
+        print(year, "leaders skipped:", ex)
+    return leaders
+
+
 def season_of(year, key, calls):
     teams = {}
     for t in call(f"/teams/fbs?year={year}", key, calls) or []:
@@ -88,26 +110,10 @@ def season_of(year, key, calls):
         ap_final.sort(key=lambda x: x[0] or 99)
     except Exception as ex:  # nice-to-have
         print(year, "rankings skipped:", ex)
-    leaders = {}
-    try:
-        vals = {}
-        # no player season stats before STATS_FROM, so those seasons skip the call (three calls a season)
-        for r in (call(f"/stats/player/season?year={year}&seasonType=both", key, calls) or []) if year >= STATS_FROM else []:
-            k = (r.get("category"), r.get("statType"))
-            v = num(r.get("stat"))
-            if v is not None and any(k == (c, s) for c, s, _ in LEAD):
-                vals.setdefault(k, []).append([r.get("player"), by_name.get(r.get("team")), r.get("team"), r.get("position") or "", v])
-        for c, s, label in LEAD:
-            top = sorted(vals.get((c, s), []), key=lambda x: -x[4])[:10]
-            if top:
-                leaders[f"{c}.{s}"] = {"label": label, "top": top}
-    except Exception as ex:  # nice-to-have
-        print(year, "leaders skipped:", ex)
-    # BCS-era title games carry the bowl's name (Orange, Rose, Sugar), not "national championship": fall back to
-    # the final AP No. 1, who won that game in every season since 2004 that misses the pattern.
+    leaders = leaders_of(year, key, calls, by_name) if year >= STATS_FROM else {}
     if champ is None and ap_final:
         champ = ap_final[0][1]
-    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ,
+    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ, "lv": 2,
             "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
 
@@ -128,12 +134,20 @@ def main():
         path = os.path.join(HIST, f"{y}.json")
         if os.path.exists(path) and not force:
             d = json.load(open(path))
+            T = {t[0]: t for t in d["teams"]}
+            changed = False
             if "all" not in d:  # built before week-by-week scores: add them (one call)
-                T = {t[0]: t for t in d["teams"]}
                 d["all"] = all_games(call(f"/games?year={y}&seasonType=both", key, calls) or [], T)
+                changed = True
+                print(f"cfb history {y}: added {len(d['all'])} games")
+            if y >= STATS_FROM and d.get("lv", 1) < 2:  # leaders were top 10 only: keep TOPN (one call)
+                d["leaders"] = leaders_of(y, key, calls, {t[1]: t[0] for t in d["teams"]})
+                d["lv"] = 2
+                changed = True
+                print(f"cfb history {y}: leaders now top {TOPN}")
+            if changed:
                 with open(path, "w") as fh:
                     json.dump(d, fh, separators=(",", ":"))
-                print(f"cfb history {y}: added {len(d['all'])} games")
             continue
         d = season_of(y, key, calls)
         if not d["teams"]:

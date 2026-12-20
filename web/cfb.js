@@ -378,7 +378,9 @@ function picksView() {
 }
 
 /* ---------- #college-history and #college-history-<year>: past seasons (scripts/build_cfb_history.py) ---------- */
-const H = { index: undefined, Y: {}, wk: {}, lcat: {} };
+const H = { index: undefined, Y: {}, wk: {}, lcat: {}, q: '', conf: '', lpos: 'ALL' };
+// History season sections folded shut, kept for the visit
+const HS = new Set((() => { try { return JSON.parse(sessionStorage.getItem('fumbull.cfHistShut')) || []; } catch { return []; } })());
 const loadHist = y => y == null
   ? (H.ibusy ||= get('history/index.json').then(d => { H.index = d; }).catch(() => { H.index = null; }))
   : (H.Y[y] ? Promise.resolve() : get(`history/${y}.json`).then(d => { H.Y[y] = d; }).catch(() => { H.Y[y] = null; }));
@@ -407,48 +409,77 @@ function historySeason(y) {
   const d = H.Y[y]; if (!d) return F.notFound();
   const T = Object.fromEntries(d.teams.map(t => [t[0], t]));
   const years = (H.index || []).map(r => r.y), i = years.indexOf(y), prev = years[i + 1], next = years[i - 1];
-  const tl = (id, name) => { const t = T[id], nm = t ? t[1] : name || '?'; return C.T[id] ? `<a href="#college-t-${id}">${esc(nm)}</a>` : esc(nm); };
+  const nmOf = (id, name) => T[id]?.[1] || name || '?';
+  const tl = (id, name) => C.T[id] ? `<a href="#college-t-${id}">${esc(nmOf(id, name))}</a>` : esc(nmOf(id, name));
   const isTitle = x => x[9] && /national championship/i.test(x[8] || '');
   const title = d.games.filter(isTitle), confG = d.games.filter(x => !x[9]), bowls = d.games.filter(x => x[9] && !isTitle(x));
-  const hg = x => { const aw = x[7] > x[6]; return `<div class="hg"><span class="${aw ? 'win' : ''}">${tl(x[3], x[5])} ${x[7]}</span><span class="mute">vs</span><span class="${aw ? '' : 'win'}">${tl(x[2], x[4])} ${x[6]}</span><span class="mute small">${esc((x[8] || '').replace(/ Game$/, ''))}</span></div>`; };
+  const apOf = Object.fromEntries(d.ap.map(r => [r[1], r[0]]));
   const L = d.leaders || {}, lk = ['passing.YDS', 'rushing.YDS', 'receiving.YDS', 'defensive.TOT'];
   const figs = lk.filter(k => L[k]?.top?.length).map(k => { const x = L[k].top[0]; return `<div class="fig"><b>${Number(x[4]).toLocaleString()}</b><span>${esc(L[k].label)}</span><small>${esc(x[0])}, ${esc(x[2] || '')}</small></div>`; });
-  const ch = T[d.champ];
-  const fallback = ch ? [`<div class="fig"><b>${ch[5]}-${ch[6]}</b><span>Champion's record</span><small>${esc(ch[1])}</small></div>`, `<div class="fig"><b>${(ch[9] / Math.max(1, ch[5] + ch[6])).toFixed(1)}</b><span>Champion's points per game</span><small>${(ch[10] / Math.max(1, ch[5] + ch[6])).toFixed(1)} allowed</small></div>`, `<div class="fig"><b>${d.teams.length}</b><span>Top-division teams</span><small>${new Set(d.teams.map(t => t[3])).size} conferences</small></div>`, `<div class="fig"><b>${bowls.length + title.length}</b><span>Bowl games</span><small>Postseason</small></div>`] : [];
-  // week by week (files built before week-by-week scores existed have no "all" list: the card is left out)
+  const ch = T[d.champ], gp = t => Math.max(1, t[5] + t[6]);
+  const fallback = ch ? [`<div class="fig"><b>${ch[5]}-${ch[6]}</b><span>Champion's record</span><small>${esc(ch[1])}</small></div>`, `<div class="fig"><b>${(ch[9] / gp(ch)).toFixed(1)}</b><span>Champion's points per game</span><small>${(ch[10] / gp(ch)).toFixed(1)} allowed</small></div>`, `<div class="fig"><b>${d.teams.length}</b><span>Top-division teams</span><small>${new Set(d.teams.map(t => t[3])).size} conferences</small></div>`, `<div class="fig"><b>${bowls.length + title.length}</b><span>Bowl games</span><small>Postseason</small></div>`] : [];
+  const open = k => HS.has(y + ':' + k) ? '' : ' open'; // folded sections stay folded for the visit
+  const fold = (k, h, body, cls = '', sub = '') => `<details class="card cf-hf ${cls}" data-hf="${esc(k)}"${open(k)}><summary><h2>${h}</h2>${sub ? `<span class="mute small">${sub}</span>` : ''}</summary>${body}</details>`;
+  const subFold = (k, h, body, n) => `<details class="cf-hsub" data-hf="${esc(k)}" data-jnsub="${esc(h)}"${open(k)}><summary><h3>${esc(h)}</h3>${n != null ? `<span class="mute small">${n}</span>` : ''}</summary>${body}</details>`;
+  // week by week, with a team search and a conference filter that work in place
   const all = d.all || [], wks = [...new Set(all.map(x => x[1] ? 'bowls' : String(x[0])))];
   const hw = H.wk[y] && wks.includes(H.wk[y]) ? H.wk[y] : wks[0], wi = wks.indexOf(hw);
   const wkGames = all.filter(x => (x[1] ? 'bowls' : String(x[0])) === hw).sort((a, b) => (!!T[b[2]] + !!T[b[3]]) - (!!T[a[2]] + !!T[a[3]]));
-  const hgc = x => { const aw = x[5] > x[4]; return `<div class="hgc"><div class="${aw ? 'win' : ''}">${tl(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${tl(x[2], x[6])}<b>${x[4]}</b></div></div>`; };
+  const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
+  const hgc = x => { const aw = x[5] > x[4], k = `${nmOf(x[2], x[6])} ${nmOf(x[3], x[7])}`.toLowerCase(), cf = [T[x[2]]?.[3], T[x[3]]?.[3]].filter(Boolean).join('|');
+    return `<div class="hgc" data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${tl(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${tl(x[2], x[6])}<b>${x[4]}</b></div></div>`; };
   const weekCard = wks.length ? `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-cfhwk="${wks[wi - 1] ?? ''}" ${wi ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-cfhwk="${wks[wi + 1] ?? ''}" ${wi < wks.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
+    <div class="controls"><label class="tfsearch"><input id="cf-hq" type="search" placeholder="Find a team" aria-label="Find a team in this week's scores" value="${esc(H.q || '')}" autocomplete="off"></label>
+      <label class="tfpick"><select id="cf-hconf" aria-label="Conference"><option value="">Every conference</option>${confs_.map(c => `<option ${H.conf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>
     <div class="weeks" role="group" aria-label="Week">${wks.map(w => `<button data-cfhwk="${w}" class="${w === hw ? 'on' : ''}${w === 'bowls' ? ' wide' : ''}" aria-pressed="${w === hw}">${w === 'bowls' ? 'Bowls' : w}</button>`).join('')}</div>
-    <h3 class="mt">${hw === 'bowls' ? 'Bowl game' : 'Week ' + hw} scores</h3>
-    <div class="hgrid">${wkGames.map(hgc).join('')}</div></div>` : '';
+    <h3 class="mt">${hw === 'bowls' ? 'Bowl game' : 'Week ' + hw} scores <span class="mute small" id="cf-hn"></span></h3>
+    <div class="hgrid" id="cf-hgrid">${wkGames.map(hgc).join('')}</div><div id="cf-hnone" hidden>${empty('No games match', 'Try another team, conference, or week.')}</div></div>` : '';
+  // leaders, with a position filter
   const lcat = L[H.lcat[y]] ? H.lcat[y] : Object.keys(L)[0];
-  const leaders = lcat ? `<div class="card flush"><h2>${y} season leaders</h2>
-    <div class="tabs">${Object.entries(L).map(([k, v]) => `<button data-cfhlcat="${k}" class="${k === lcat ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
-    <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th class="l">Team</th><th>${esc(L[lcat].label)}</th></tr></thead><tbody>
-    ${L[lcat].top.map((x, k) => `<tr><td>${k + 1}</td><td class="l stk">${esc(x[0])}</td><td>${esc(x[3] || '')}</td><td class="l">${x[1] ? tl(x[1], x[2]) : esc(x[2] || '')}</td><td><b>${Number(x[4]).toLocaleString()}</b></td></tr>`).join('')}</tbody></table></div></div>` : '';
-  const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
+  let leaders = '';
+  if (lcat) {
+    const grp = x => posGroup((x[3] || '').toUpperCase());
+    const ps = ['ALL', ...['QB', 'RB', 'WR', 'TE', 'DL', 'LB', 'DB'].filter(g => L[lcat].top.some(x => grp(x) === g))];
+    const pos = ps.includes(H.lpos) ? H.lpos : 'ALL', rows = L[lcat].top.filter(x => pos === 'ALL' || grp(x) === pos).slice(0, 25);
+    leaders = fold('leaders', `${y} season leaders`, `<div class="tabs">${Object.entries(L).map(([k, v]) => `<button data-cfhlcat="${k}" class="${k === lcat ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
+      <div class="controls">${F.seg('cfhlpos', ps.map(p => [p, p === 'ALL' ? 'All' : p]), pos, 'Position')}</div>
+      <div class="scroll"><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Pos</th><th class="l">Team</th><th>${esc(L[lcat].label)}</th></tr></thead><tbody>
+      ${rows.map((x, k) => `<tr><td>${k + 1}</td><td class="l stk">${esc(x[0])}</td><td>${esc(x[3] || '')}</td><td class="l">${x[1] ? tl(x[1], x[2]) : esc(x[2] || '')}</td><td><b>${Number(x[4]).toLocaleString()}</b></td></tr>`).join('') || `<tr><td colspan="5" class="mute">No ${esc(pos)} in the top ${L[lcat].top.length}.</td></tr>`}</tbody></table></div>`, 'flush');
+  }
+  const ap = d.ap.length ? fold('ap', 'Final AP Top 25', `<div class="scroll"><table><thead><tr><th>#</th><th class="l">Team</th><th>W-L</th><th class="l">Conference</th><th>Points for</th><th>Points against</th></tr></thead><tbody>${d.ap.map(r => { const t = T[r[1]]; return `<tr><td>${r[0]}</td><td class="l">${tl(r[1], r[2])}</td><td>${t ? `${t[5]}-${t[6]}` : '–'}</td><td class="l">${t ? esc(t[3]) : ''}</td><td>${t ? t[9] : '–'}</td><td>${t ? t[10] : '–'}</td></tr>`; }).join('')}</tbody></table></div>`, 'flush') : '';
+  // standings: one full-width table per conference
+  const pct = t => (t[5] / gp(t)).toFixed(3).replace(/^0/, '');
+  const standings = fold('standings', 'Standings', confs_.map(cf => { const ts = d.teams.filter(t => t[3] === cf).sort((a, b) => (b[7] - b[8]) - (a[7] - a[8]) || (b[5] - b[6]) - (a[5] - a[6]) || (b[9] - b[10]) - (a[9] - a[10])), ind = /independent/i.test(cf);
+    return subFold('c:' + cf, cf, `<div class="scroll"><table class="cf-stand"><thead><tr><th>#</th><th class="l">Team</th><th>Conf</th><th>Overall</th><th>Win %</th><th>Points for</th><th>Points against</th><th>Diff</th><th>Per game</th><th>Allowed per game</th><th>Final AP</th></tr></thead><tbody>
+      ${ts.map((t, k) => `<tr class="${t[0] === d.champ ? 'me' : ''}"><td>${k + 1}</td><td class="l">${tl(t[0])}${t[0] === d.champ ? ' 🏆' : ''}</td><td>${ind ? '–' : `${t[7]}-${t[8]}`}</td><td>${t[5]}-${t[6]}</td><td>${pct(t)}</td><td>${t[9]}</td><td>${t[10]}</td><td class="${t[9] - t[10] >= 0 ? 'good' : 'bad'}">${t[9] - t[10] > 0 ? '+' : ''}${t[9] - t[10]}</td><td>${(t[9] / gp(t)).toFixed(1)}</td><td>${(t[10] / gp(t)).toFixed(1)}</td><td>${apOf[t[0]] || '–'}</td></tr>`).join('')}</tbody></table></div>`, ts.length + ' teams'); }).join(''), '', `${confs_.length} conferences`);
+  // postseason: full-width tables for the title game, conference title games, and bowls
+  const fmtD = s => s ? new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+  const ptable = gs => `<div class="scroll"><table><thead><tr><th class="l">Game</th><th class="l">Date</th><th class="l">Winner</th><th>Score</th><th class="l">Loser</th></tr></thead><tbody>${gs.map(x => { const hw_ = x[6] > x[7], W = hw_ ? [x[2], x[4]] : [x[3], x[5]], Lz = hw_ ? [x[3], x[5]] : [x[2], x[4]];
+    return `<tr><td class="l">${esc((x[8] || '').replace(/ Game$/, '') || 'Bowl game')}</td><td class="l nw">${esc(fmtD(x[1]))}</td><td class="l"><b>${apOf[W[0]] ? `<span class="rk">${apOf[W[0]]}</span> ` : ''}${tl(...W)}</b></td><td class="nw">${Math.max(x[6], x[7])}-${Math.min(x[6], x[7])}</td><td class="l">${apOf[Lz[0]] ? `<span class="rk">${apOf[Lz[0]]}</span> ` : ''}${tl(...Lz)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const post = title.length || confG.length || bowls.length ? fold('post', 'Postseason', [['National championship', title], ['Conference championships', confG], ['Bowl games', bowls]].filter(x => x[1].length).map(([h, gs]) => subFold('p:' + h, h, ptable(gs), gs.length + (gs.length === 1 ? ' game' : ' games'))).join('')) : '';
   const intro = title[0] ? (() => { const x = title[0], hw_ = x[6] > x[7]; return `🏆 ${esc(hw_ ? x[4] : x[5])} won the national title, beating ${esc(hw_ ? x[5] : x[4])} ${Math.max(x[6], x[7])}-${Math.min(x[6], x[7])} in the ${esc((x[8] || 'title game').replace(/ Game$/, ''))}.`; })()
     : ch ? `🏆 ${esc(ch[1])} finished No. 1 in the final AP poll at ${ch[5]}-${ch[6]}.` : '';
+  if (H.q || H.conf) requestAnimationFrame(histFilter);
   return `<section class="hero ink"><div class="wrap">
     <a class="crumb" href="#college-history">← All seasons</a>
     <h1>${y} college football season</h1>
     <p>${intro}</p>
-    <div class="acts" data-s="margin-top:14px">${prev ? `<a class="btn sm" href="#college-history-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#college-history-${next}">${next}</a>` : ''}</div>
+    <div class="acts" data-s="margin-top:14px">${prev ? `<a class="btn sm" href="#college-history-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn sm" href="#college-history-${next}">${next} →</a>` : ''}</div>
     <div class="figs">${(figs.length ? figs : fallback).join('')}</div>
   </div></section>
   <section class="sec"><div class="wrap stack">
-    ${weekCard}
-    ${leaders}
-    ${d.ap.length ? `<div class="card flush scroll"><h2>Final AP Top 25</h2><table><thead><tr><th>#</th><th class="l">Team</th><th>W-L</th><th class="l">Conference</th></tr></thead><tbody>${d.ap.map(r => { const t = T[r[1]]; return `<tr><td>${r[0]}</td><td class="l">${tl(r[1], r[2])}</td><td>${t ? `${t[5]}-${t[6]}` : '–'}</td><td class="l">${t ? esc(t[3]) : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
-    <div><h2>Standings</h2><div class="grid4">${confs_.map(cf => { const ts = d.teams.filter(t => t[3] === cf).sort((a, b) => (b[7] - b[8]) - (a[7] - a[8]) || (b[5] - b[6]) - (a[5] - a[6]) || (b[9] - b[10]) - (a[9] - a[10]));
-      return `<div class="card stand-card"><h3>${esc(cf)}</h3><table class="stand"><thead><tr><th>Team</th><th>Conf</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr class="${t[0] === d.champ ? 'me' : ''}"><td>${tl(t[0])}</td><td>${/independent/i.test(cf) ? '–' : `${t[7]}-${t[8]}`}</td><td>${t[5]}-${t[6]}</td><td class="${t[9] - t[10] >= 0 ? 'good' : 'bad'}">${t[9] - t[10] > 0 ? '+' : ''}${t[9] - t[10]}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}</div></div>
-    ${title.length || confG.length || bowls.length ? `<div class="card"><h2>Postseason</h2><div class="hpo">${[['National championship', title], ['Conference championships', confG], ['Bowl games', bowls]].filter(x => x[1].length).map(([h, gs]) => `<div><h3>${h}</h3>${gs.map(hg).join('')}</div>`).join('')}</div></div>` : ''}
+    ${weekCard}${leaders}${ap}${standings}${post}
     ${credit()}
   </div></section>`;
+}
+// Week by week: the team search and conference filter hide games in place, so typing keeps the cursor.
+function histFilter() {
+  const grid = document.getElementById('cf-hgrid'); if (!grid) return;
+  const q = (H.q || '').trim().toLowerCase(); let n = 0;
+  for (const g of grid.children) { const on = (!q || g.dataset.k.includes(q)) && (!H.conf || g.dataset.cf.split('|').includes(H.conf)); g.hidden = !on; n += on; }
+  document.getElementById('cf-hnone').hidden = !!n;
+  const c = document.getElementById('cf-hn'); if (c) c.textContent = q || H.conf ? `${n} of ${grid.children.length}` : '';
 }
 
 /* ---------- leaders ---------- */
@@ -634,12 +665,14 @@ document.querySelector('#view').addEventListener('click', e => {
   else if (d.cfccat) cu.ccat = d.cfccat;
   else if (d.cfpair) { const [x, y] = d.cfpair.split('|'); if (cu.cm === 'teams') { cu.ta = +x; cu.tb = +y; } else { cu.ca = x; cu.cb = y; } }
   else if (d.cfhwk) H.wk[+location.hash.slice(17)] = d.cfhwk;
-  else if (d.cfhlcat) H.lcat[+location.hash.slice(17)] = d.cfhlcat;
+  else if (d.cfhlcat) { H.lcat[+location.hash.slice(17)] = d.cfhlcat; H.lpos = 'ALL'; }
+  else if (d.cfhlpos) H.lpos = d.cfhlpos;
   else if (d.cffold) { for (const el of document.querySelectorAll('.cf-conf')) d.cffold === 'shut' ? shut.add(el.dataset.cf) : shut.delete(el.dataset.cf); saveShut(); }
   else return;
   F.route(true);
 });
 document.querySelector('#view').addEventListener('toggle', e => {
+  const hf = e.target.dataset?.hf; if (hf) { const k = location.hash.slice(17) + ':' + hf; e.target.open ? HS.delete(k) : HS.add(k); try { sessionStorage.setItem('fumbull.cfHistShut', JSON.stringify([...HS])); } catch {} return; }
   const el = e.target; if (!el.matches?.('.cf-conf') || !el.dataset.cf || (cu.tq || '').trim()) return; // a search opens cards without changing what you folded
   el.open ? shut.delete(el.dataset.cf) : shut.add(el.dataset.cf); saveShut();
   const all = [...document.querySelectorAll('.cf-conf')].every(x => !x.open), b = document.querySelector('[data-cffold]');
@@ -648,6 +681,7 @@ document.querySelector('#view').addEventListener('toggle', e => {
 let pqT;
 document.querySelector('#view').addEventListener('input', e => {
   if (e.target.id === 'cf-tq') { cu.tq = e.target.value; teamFilter(); }
+  else if (e.target.id === 'cf-hq') { H.q = e.target.value; histFilter(); }
   // Player search redraws the list after a short pause, then puts the cursor back where it was.
   else if (e.target.id === 'cf-pq') { cu.pq = e.target.value; cu.pn = 100; clearTimeout(pqT); pqT = setTimeout(() => {
     const at = document.activeElement?.id === 'cf-pq' ? document.activeElement.selectionStart : null; F.route(true);
@@ -661,6 +695,7 @@ document.querySelector('#view').addEventListener('change', e => {
     if (!hit) return; cu[k] = k[0] === 'c' ? hit[0] : hit.id;
   }
   else if (e.target.id === 'cf-pwk') cu.pwk = e.target.value;
+  else if (e.target.id === 'cf-hconf') { H.conf = e.target.value; histFilter(); return; }
   else if (e.target.id === 'cf-hy') { location.hash = '#college-history-' + e.target.value; return; }
   else if (e.target.id === 'cf-pteam') { cu.pteam = e.target.value; cu.pn = 100; }
   else if (e.target.id === 'cf-ppos') { cu.lpos = e.target.value; cu.pn = 100; }
