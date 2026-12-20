@@ -314,6 +314,7 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot .mark{margin-bottom:12px;color:var(--cream)}
 .foot .mark .name{font-size:1.375rem}
 .foot-top{display:grid;grid-template-columns:minmax(180px,1fr) 3.4fr;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.14)}
+.foot > .wrap{max-width:1600px} /* wider than the page content when the screen allows, so the five link groups never wrap */
 .foot-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
 @media(max-width:1180px){.foot-top{grid-template-columns:1fr;gap:22px}}
 .foot-h{font-family:var(--display);font-weight:700;font-size:0.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cream);margin:0 0 10px}
