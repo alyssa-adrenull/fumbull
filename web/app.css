@@ -601,6 +601,7 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tk-turf i{position:absolute;top:-2px;width:8px;height:14px;margin-left:-4px;border-radius:4px;background:var(--amber)}
 .tk-to{display:inline-flex;gap:2px;margin-left:2px}.tk-to i{width:5px;height:5px;border-radius:50%;background:var(--amber)}.tk-to i.u{background:var(--line)}
 .game .when .tv{font-weight:600}
+.game .when a{color:inherit;text-decoration:none}.game .when a:hover{text-decoration:underline}.game>.tk-dd{margin-top:6px}.game>.tk-field{margin-top:4px}
 .tk-plays,.tk-lead{margin:4px 0 0;padding:0;list-style:none;font-size:0.75rem;line-height:1.35;display:grid;gap:3px}.tk-plays li.sc{font-weight:700}
 .tk-lead li{color:var(--mute)}
 /* Injury history (injhist.js) */

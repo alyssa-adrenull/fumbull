@@ -103,6 +103,7 @@ F.slots.gameLive.push((gid, L, A, H) => {
     ${last?.t ? `<p class="rp-desc${last.sc ? ' sc' : ''}">${last.sc ? '<span class="pill good">Score</span> ' : ''}<span class="mute small">Last play</span> ${esc(last.t)}</p>` : ''}
     <p class="note">The clock and field update every 15 seconds. ${esc(A)} defends the left end zone and ${esc(H)} the right one all game. Solid line: line of scrimmage. Yellow line: first down.${L.drive ? '' : ' Ball position from ESPN’s public scoreboard.'}</p></div></div></section>`;
 });
+F.liveField = F.slots.gameLive[F.slots.gameLive.length - 1]; // the college game page (cfb.js) draws the same live field
 
 const move = (gid, how) => {
   const ps = plays(G[gid]), i = POSI[gid] || 0;
