@@ -703,3 +703,4 @@ h2.sh{margin:0}
 .bd-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:0.875rem}.bd-list li{border-bottom:1px solid var(--line);padding:3px 0}.bd-list li:last-child{border-bottom:0}
 .pill.bday{background:var(--accent);color:#fff;margin-left:0}
 .bd-cols{display:grid;gap:4px 28px}@media(min-width:900px){.bd-cols{grid-template-columns:1fr 1fr}}
+.bd-share{font-size:0.9rem;margin-left:4px;padding:0 2px;text-decoration:none}

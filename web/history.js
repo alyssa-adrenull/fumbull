@@ -197,7 +197,7 @@ function careerView(id) {
     <a class="crumb" href="${isNow ? `#p-${esc(id)}` : '#history'}">← ${isNow ? `${esc(name)} this season` : 'History'}</a>
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials)}</div>
       <div class="who-t"><h1>${esc(name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div></div>
-      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}${yirY ? `<a class="btn" href="#yir-${yirY}-p-${esc(id)}"><span class="bi" aria-hidden="true">🗓️</span>${yirY} year in review</a>` : ''}</div></div>
+      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}${yirY ? `<a class="btn" href="#yir-${yirY}-p-${esc(id)}"><span class="bi" aria-hidden="true">🗓️</span>${yirY} year in review</a>` : ''}${(C?.born || sx?.born) && F.isBday(C?.born || sx.born) && F.bdayBtn ? F.bdayBtn([id, name, pos, cur ? sx.team : seasons.at(-1)?.team || '', C?.born || sx.born, cur ? 1 : 0, first, last], new Date(), true) : ''}</div></div>
     ${figs}
   </div></section>
   <section class="sec"><div class="wrap stack">
