@@ -564,7 +564,14 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .sidef .sv{position:relative}
 .sidef .controls .sidesel{align-items:stretch}
-.sidef label.small{justify-content:space-between;font-size:0.8125rem;font-weight:700;color:var(--mute)}.sidef .controls label.small select{width:auto;flex:none;font-weight:600;color:var(--ink)}
+.sidef label.small{justify-content:space-between;font-size:0.8125rem;font-weight:700;color:var(--mute)}.sidef .controls label.small select{width:100%;flex:none;font-weight:600;color:var(--ink)}
+/* Every labelled control in a side panel stacks its label above a full-width control, so a long option (a team name,
+   "2025 (early)") can never push past the panel's edge. Checkbox and radio labels stay on one line. */
+.sidef label.small{flex-direction:column;align-items:stretch;gap:4px}
+.sidef label.small:has(>input[type=checkbox]),.sidef label.small:has(>input[type=radio]){flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;color:var(--ink);font-weight:600}
+.sidef label.small>input:not([type=checkbox]):not([type=radio]){width:100%;max-width:none;flex:none}
+.sidef label.small>input[type=checkbox],.sidef label.small>input[type=radio]{width:auto;flex:none;margin:0}
+.sidef>*,.sidef .controls>*,.sidef select{max-width:100%;min-width:0}
 .stack>.sidelay>.sidem{display:flex;flex-direction:column;gap:var(--gap)}
 .sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 1.0625rem var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
