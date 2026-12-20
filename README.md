@@ -10,14 +10,14 @@ Fumbull is a static web app with no accounts and no paywall. The browser loads J
 
 There are close to 100 features. The full, current list is on [fumbull.com/features](https://fumbull.com/features/) (written from `scripts/guides.py`), and every formula is explained on [fumbull.com/how-it-works](https://fumbull.com/how-it-works/). In short:
 
-- **Games and scores**: this week's slate, a live game ticker, a Red Zone page (every live game at once, with the field for any team inside the 20), live game pages (field with the ball, down and distance, scoreboard clock, red zone highlight, live win probability, Game calls with the referee crew and coaches, and a foldable live box score), a game centre with drive chart, game flow, and a play-by-play replay, matchup previews, weekly recaps, the playoff picture and simulator, a What if? season simulator, a clinch tracker, and NFL and College Football Playoff brackets.
+- **Games and scores**: this week's slate, a live game ticker, a Red Zone page (every live game at once, with the field for any team inside the 20), stadium weather for outdoor games on game day, live game pages (field with the ball, down and distance, scoreboard clock, red zone highlight, a live drive chart, live win probability, Game calls with the referee crew and coaches, and a foldable live box score), a game centre with drive chart, game flow, and a play-by-play replay, matchup previews, weekly recaps, the playoff picture and simulator, a What if? season simulator, a clinch tracker, and NFL and College Football Playoff brackets.
 - **Players**: player pages with every stat (about 150), splits, usage, percentiles, career arcs, injury history, similar players, college, draft, and combine, market value, and value history, plus player news, trends, contract value, the rookie tracker and rookie classes, age curves, records and milestones, the awards race, year in review, birthdays with zodiac signs, and daily trivia.
 - **Teams**: team and team season pages, head-to-head since 1999, rivalries back to 1920, play-calling tendencies, fourth down decision grades, referee crew stats, coach pages, draft class report cards, the defense deep dive, offseason needs, the offseason hub, strength of schedule, and team value over time.
 - **Stats and history**: stat leaderboards with filters and saved views, weather and venue splits, the game finder, Ask Fumbull (plain-words stat questions), every season since 1999, on this day, stat of the day, and the stat glossary.
 - **Fantasy**: the fantasy hub (start or sit, waiver risers, injuries, matchups, schedule, and a trade calculator) in PPR, half PPR, standard, or custom scoring, redraft or dynasty, and superflex, plus Sleeper league sync, a live league scoreboard, league power rankings, the waiver wire assistant, the Season Playbook, weekly consistency, and bye week and fantasy playoff planners.
 - **Dynasty and draft**: dynasty and keeper tools, value vs production, value history, the draft kit, a mock draft against bots, incoming rookies and prospect pages, the NFL Draft tracker, a draft pick trade value chart, and draft pick hit rates.
 - **Picks**: a pick and win chance for every game from a simple public rating model, with its full track record.
-- **College football**: scores, live game pages, leaders, standings, and team and player pages.
+- **College football**: scores, live game pages with a live drive chart, a College Red Zone page, leaders, standings, and team and player pages.
 - **Your settings**: follow players, phone alerts, a weekly digest, install as an app (works offline), My team, column picker, embeds for your own site, light and dark mode, display settings, keyboard shortcuts, and share cards.
 
 Fumbull never offers stat downloads or CSV export.
@@ -92,7 +92,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data/live.json` (not in git), which the site re-reads every 15 seconds while a game is on. API keys stay on the server in `/etc/fumbull/`.
 
 - **BALLDONTLIE** gives scores and, on the ALL-STAR plan ($9.99 a month), live player box scores and team stats. The script works out the plan by itself.
-- **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, and the officiating crew. The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Scores and stats never come from ESPN.
+- **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, stadium weather (AccuWeather) for outdoor games, and, from its game summary, the officiating crew and live drives (`web/data/drives/`). The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Scores and stats never come from ESPN.
 - Once nflverse posts a game's final data, that takes over. Picks are graded in the browser from live finals, so they're marked minutes after a game ends.
 
 ### Live college scores
