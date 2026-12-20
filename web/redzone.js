@@ -38,6 +38,7 @@ function view() {
   const fin = all.filter(x => x.L?.st === 'final').length;
   const shown = S.show === 'all' ? [...rz, ...live.filter(x => !rz.includes(x))] : rz;
   const fields = shown.map(field).filter(Boolean);
+  const cardsLive = S.show === 'rz' && live.length; // Aly: with "Red zone only", the cards are just the games on now
   // nothing today: the next game day's games, with kickoff times in the visitor's time zone
   let later = '';
   if (!all.length) {
@@ -55,7 +56,7 @@ function view() {
   <section class="sec"><div class="wrap">
     ${live.length ? `<div class="controls">${F.seg('rzshow', [['rz', 'Red zone only'], ['all', 'Every live game']], S.show, 'Fields')}</div>` : ''}
     <div>${fieldsBox}
-    ${all.length ? `<h2 class="rz-h">${live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${all.map(card).join('')}</div>
+    ${all.length ? `<h2 class="rz-h">${cardsLive ? 'Live now' : live.length ? 'All of today’s games' : 'Today’s games'}</h2><div class="rz-cards" aria-live="off">${(cardsLive ? live : all).map(card).join('')}</div>
       <p class="note">Scores and stats from BALLDONTLIE. Who has the ball, down and distance, the red zone, timeouts, and the last play from ESPN’s public scoreboard, read by Fumbull’s server. Tap a game for its full live page.</p>` : later}</div>
   </div></section>`;
 }
