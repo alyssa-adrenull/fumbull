@@ -54,7 +54,11 @@ function prep(d) {
 }
 const rankOf = (S, side, k, hi, me) => { const v = S.T[me]?.[side][k]; if (v == null) return null; return 1 + Object.values(S.T).filter(t => t[side][k] != null && (hi ? t[side][k] > v : t[side][k] < v)).length; };
 const abOf = (S, team) => S && (S.T[team] ? team : Object.keys(S.T).find(a => fr(a) === fr(team)));
-const gameHref = (c, x) => c.cur ? F.gHash(x.g.id) : `#ts-${esc(c.fr)}-${c.y}`;
+// game links: this season's game pages, or the past game pages (#hg-<game id>) from History
+const hgHash = id => '#hg-' + id.replace(/_/g, '-');
+const gameHref = (c, x) => c.cur ? F.gHash(x.g.id) : hgHash(x.g.id);
+// a game from yir.js's list (week, opponent) -> its link, through the season's drive file for past seasons
+const linkOf = (c, x) => { if (c.cur) return x.gid ? F.gHash(x.gid) : null; const S = DR[c.y], ab = abOf(S, c.ab), m = ab && S.T[ab].games.find(z => z.wk === x.wk && !z.post && fr(z.opp) === fr(x.opp)); return m ? hgHash(m.g.id) : `#ts-${esc(c.fr)}-${c.y}`; };
 const vsTxt = x => `${x.home ? 'vs' : 'at'} ${x.opp}`;
 const bar = (by, n, label) => n ? `<span class="drv-stack" role="img" aria-label="${esc(label)}: ${OUT.filter(([k]) => by[k]).map(([k, l]) => `${by[k]} ${l.toLowerCase()}`).join(', ')}">${OUT.filter(([k]) => by[k]).map(([k, l]) => `<i class="o-${k}" data-s="width:${by[k] / n * 100}%" data-tip="${esc(l)}: ${by[k]} of ${n}">${by[k] / n >= 0.1 ? by[k] : ''}</i>`).join('')}</span>` : '';
 const legend = bys => `<div class="drv-leg">${OUT.filter(([k]) => bys.some(b => b[k])).map(([k, l]) => `<span><i class="o-${k}"></i>${esc(l)}</span>`).join('')}</div>`;
@@ -75,7 +79,7 @@ function driveCard(c, S, ab) {
   return `<div class="card yx-drv"><h2>Season drive chart</h2>${table}
     <h3 class="drv-h">How drives ended</h3><div class="drv-out"><span class="dl">Offense</span>${bar(t.O.by, t.O.n, 'Offense')}</div><div class="drv-out"><span class="dl">Defense</span>${bar(t.D.by, t.D.n, 'Defense')}</div>${legend([t.O.by, t.D.by])}
     <h3 class="drv-h">Every game’s drives</h3><div class="drives">${per}</div>
-    <p class="note">From nflverse play by play. Defense numbers are what opponents did against them. Small numbers are league ranks out of ${N} (1st is best: fewest allowed on defense). Points per drive counts all points, return and defensive scores too. A red zone trip is a drive that reached the opponent’s 20. A three and out is a punt after three plays or fewer. Giveaways count fumbles, interceptions, safeties, and turnovers on downs. Tap a game ${c.cur ? 'for its game page' : 'for the season page'}.</p></div>`;
+    <p class="note">From nflverse play by play. Defense numbers are what opponents did against them. Small numbers are league ranks out of ${N} (1st is best: fewest allowed on defense). Points per drive counts all points, return and defensive scores too. A red zone trip is a drive that reached the opponent’s 20. A three and out is a punt after three plays or fewer. Giveaways count fumbles, interceptions, safeties, and turnovers on downs. Tap a game for its game page.</p></div>`;
 }
 
 function momentsCard(c, S, ab) {
@@ -95,7 +99,7 @@ function momentsCard(c, S, ab) {
 function chartCard(c) {
   const g = c.games.filter(x => !x.post); if (g.length < 2) return '';
   let run = 0; const cum = g.map(x => run += x.pf - x.pa);
-  const strip = g.map(x => `<a class="yx-r ${x.res}" href="${c.cur && x.gid ? F.gHash(x.gid) : `#ts-${esc(c.fr)}-${c.y}`}" data-tip="${esc(`Week ${x.wk} ${vsTxt(x)}: ${x.res} ${x.pf}-${x.pa}`)}">${x.res}</a>`).join('');
+  const strip = g.map(x => `<a class="yx-r ${x.res}" href="${linkOf(c, x) || '#'}" data-tip="${esc(`Week ${x.wk} ${vsTxt(x)}: ${x.res} ${x.pf}-${x.pa}`)}">${x.res}</a>`).join('');
   return `<div class="card"><h2>Season in a chart</h2><div class="yx-strip" aria-label="Results by week">${strip}</div>
     ${F.lineChart({ aria: `${c.name} point differential through the season`, x: g.map(x => String(x.wk)), tipX: i => `Week ${g[i].wk}: ${g[i].res} ${g[i].pf}-${g[i].pa} ${vsTxt(g[i])}`, zero: true, fmt: v => (v > 0 ? '+' : '') + Math.round(v), series: [{ name: 'Point differential', vals: cum }, { name: 'Game margin', vals: g.map(x => x.pf - x.pa) }] })}
     <p class="note">The running point differential after each week, and each game’s margin.</p></div>`;
@@ -103,12 +107,12 @@ function chartCard(c) {
 
 function bestWorst(c) {
   const g = c.games.filter(x => !x.post && x.res); if (g.length < 2) return '';
-  const by = [...g].sort((a, b) => (b.pf - b.pa) - (a.pf - a.pa)), href = x => c.cur && x.gid ? F.gHash(x.gid) : `#ts-${esc(c.fr)}-${c.y}`;
+  const by = [...g].sort((a, b) => (b.pf - b.pa) - (a.pf - a.pa)), href = x => linkOf(c, x) || '#';
   const li = x => `<li><a href="${href(x)}">Week ${x.wk} ${esc(vsTxt(x))}</a>: ${x.res} ${x.pf}-${x.pa} <span class="mute small">(${x.pf - x.pa > 0 ? '+' : ''}${x.pf - x.pa})</span></li>`;
   const best = by.slice(0, 3).filter(x => x.pf >= x.pa), worst = by.slice(-3).reverse().filter(x => x.pf <= x.pa);
   const most = [...g].sort((a, b) => b.pf - a.pf)[0];
   return `<div class="card"><h2>Best and worst games</h2><div class="grid2 yx-bw"><div><h3 class="drv-h">Best</h3><ul class="yir-l">${best.map(li).join('') || '<li>No wins</li>'}</ul></div><div><h3 class="drv-h">Worst</h3><ul class="yir-l">${worst.map(li).join('') || '<li>No losses</li>'}</ul></div></div>
-    ${most ? `<p class="note">Most points: ${most.pf} in week ${most.wk} ${esc(vsTxt(most))}. ${c.cur ? 'Each game links to its game page.' : 'Games link to the season page.'}</p>` : ''}</div>`;
+    ${most ? `<p class="note">Most points: ${most.pf} in week ${most.wk} ${esc(vsTxt(most))}. Each game links to its game page.</p>` : ''}</div>`;
 }
 
 function fourthCard(c, ab) {
