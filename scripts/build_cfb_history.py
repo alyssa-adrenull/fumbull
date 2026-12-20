@@ -32,13 +32,31 @@ LEAD = [("passing", "YDS", "Passing yards"), ("passing", "TD", "Passing TDs"), (
 TITLE = re.compile(r"national championship", re.I)
 
 
+def all_games(games_raw, teams):
+    """Every finished game with an FBS team, for the week-by-week scores: [week, postseason 0/1, home id, away id,
+    home pts, away pts, home name or None, away name or None]. Names only for non-FBS teams, to keep files small."""
+    out = []
+    for r in games_raw:
+        hid, aid = g(r, "homeId", "home_id"), g(r, "awayId", "away_id")
+        hp, ap = g(r, "homePoints", "home_points"), g(r, "awayPoints", "away_points")
+        if (hid not in teams and aid not in teams) or hp is None or ap is None:
+            continue
+        post = g(r, "seasonType", "season_type") == "postseason"
+        out.append([g(r, "week", default=0), 1 if post else 0, hid, aid, hp, ap, None if hid in teams else g(r, "homeTeam", "home_team"),
+                    None if aid in teams else g(r, "awayTeam", "away_team"), (g(r, "startDate", "start_date") or "")[:10]])
+    out.sort(key=lambda x: (x[1], x[0], x[8]))
+    return out
+
+
 def season_of(year, key, calls):
     teams = {}
     for t in call(f"/teams/fbs?year={year}", key, calls) or []:
         teams[t["id"]] = [t["id"], t["school"], g(t, "abbreviation", default=""), g(t, "conference", default=""), g(t, "color", default=""), 0, 0, 0, 0, 0, 0]
     by_name = {t[1]: t[0] for t in teams.values()}
     keep, champ = [], None
-    for r in call(f"/games?year={year}&seasonType=both", key, calls) or []:
+    games_raw = call(f"/games?year={year}&seasonType=both", key, calls) or []
+    allg = all_games(games_raw, teams)
+    for r in games_raw:
         hid, aid = g(r, "homeId", "home_id"), g(r, "awayId", "away_id")
         hp, ap = g(r, "homePoints", "home_points"), g(r, "awayPoints", "away_points")
         if (hid not in teams and aid not in teams) or hp is None or ap is None:
@@ -89,7 +107,7 @@ def season_of(year, key, calls):
     # the final AP No. 1, who won that game in every season since 2004 that misses the pattern.
     if champ is None and ap_final:
         champ = ap_final[0][1]
-    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "ap": ap_final, "leaders": leaders, "champ": champ,
+    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ,
             "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
 
@@ -109,6 +127,13 @@ def main():
     for y in years:
         path = os.path.join(HIST, f"{y}.json")
         if os.path.exists(path) and not force:
+            d = json.load(open(path))
+            if "all" not in d:  # built before week-by-week scores: add them (one call)
+                T = {t[0]: t for t in d["teams"]}
+                d["all"] = all_games(call(f"/games?year={y}&seasonType=both", key, calls) or [], T)
+                with open(path, "w") as fh:
+                    json.dump(d, fh, separators=(",", ":"))
+                print(f"cfb history {y}: added {len(d['all'])} games")
             continue
         d = season_of(y, key, calls)
         if not d["teams"]:
@@ -125,8 +150,13 @@ def main():
         T = {t[0]: t for t in d["teams"]}
         ch = T.get(d["champ"])
         no1 = d["ap"][0] if d["ap"] else None
+        tg = next((x for x in d["games"] if x[9] and TITLE.search(x[8] or "") and d["champ"] in (x[2], x[3])), None)
+        ru = sc = None
+        if tg:
+            ru = tg[5] if tg[2] == d["champ"] else tg[4]
+            sc = [max(tg[6], tg[7]), min(tg[6], tg[7])]
         index.append({"y": d["season"], "champ": d["champ"], "cs": ch[1] if ch else None, "crec": f"{ch[5]}-{ch[6]}" if ch else None,
-                      "ap1": no1[1] if no1 else None, "ap1s": no1[2] if no1 else None, "n": len(d["teams"])})
+                      "ap1": no1[1] if no1 else None, "ap1s": no1[2] if no1 else None, "n": len(d["teams"]), "ru": ru, "sc": sc})
     index.sort(key=lambda x: -x["y"])
     with open(os.path.join(HIST, "index.json"), "w") as fh:
         json.dump(index, fh, separators=(",", ":"))
