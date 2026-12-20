@@ -65,6 +65,7 @@ Each feature has its own `scripts/build_<feature>.py` (for example `build_fourth
 | `build-assets.yml` | After each merge to main | Minifies scripts and styles into `web/min/` |
 | `build-history.yml` | March 1 | Past seasons since 1999, careers, trends, rookies, weather, game finder, injuries, fourth down grades, and on this day |
 | `cfb-data.yml` | Sunday, Wednesday, and Friday, August to January | College football data from CollegeFootballData.com |
+| `cfb-history.yml` | February 1 (and by hand) | Past college seasons for College History (first run backfills 2004 on) |
 | `college-stats.yml` | May 15 | College stat lines for NFL players (needs the `CFBD_API_KEY` secret) |
 | `nfl-draft.yml` | Every 10 minutes during the draft | The live NFL Draft tracker |
 

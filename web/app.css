@@ -749,3 +749,4 @@ a.cf-go:hover h2{text-decoration:underline}
 .controls .cf-pick{flex:1 1 220px;align-items:stretch;flex-direction:column;margin:0}
 .controls .cf-pick input{flex:none;max-width:none;min-height:44px}
 .sidef .controls .cf-pick{flex:none}
+.pill.bad{background:color-mix(in srgb,#B3261E 16%,transparent);color:inherit}

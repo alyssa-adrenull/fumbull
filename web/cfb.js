@@ -306,6 +306,101 @@ function compareView() {
     <div>${body}${credit()}</div></div></section>`;
 }
 
+/* ---------- #college-picks: a pick and win chance for every game ----------
+   A simple, public margin model, worked out in the browser from this season's finished games: each team gets one
+   rating so that rating(home) - rating(away) + home field matches the final margins (capped at 28 points so
+   blowouts don't swamp it), pulled a little toward average. FCS opponents share one rating. The pick for a week
+   only uses games played before it, so the track record is honest. Win chance: normal curve, 15-point spread. */
+const HFA = 2.5, CAP = 28, SD = 15, SHRINK = 2;
+const rkey = id => C.T[id] ? id : 'FCS';
+const finalOf = g => { if (g.done && g.hp != null) return [g.hp, g.ap]; const L = C.live?.games?.[g.id]; return L?.st === 'completed' && L.hp != null ? [L.hp, L.ap] : null; };
+const RCACHE = new Map();
+function ratingsBefore(cut) {
+  if (RCACHE.has(cut)) return RCACHE.get(cut);
+  const games = C.games.filter(g => g.date && g.date < cut && finalOf(g));
+  const R = {}, opp = {};
+  for (const g of games) { const [hp, ap] = finalOf(g), m = Math.max(-CAP, Math.min(CAP, hp - ap)) - (g.neutral ? 0 : HFA), h = rkey(g.h), a = rkey(g.a);
+    (opp[h] ||= []).push([a, m]); (opp[a] ||= []).push([h, -m]); R[h] = 0; R[a] = 0; }
+  for (let it = 0; it < 60; it++) for (const t in opp) { let sum = 0; for (const [o, m] of opp[t]) sum += m + R[o]; R[t] = sum / (opp[t].length + SHRINK); }
+  RCACHE.set(cut, R); return R;
+}
+const Phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+const weekStart = wk => C.games.filter(g => weekKey(g) === wk && g.date).map(g => g.date).sort()[0];
+const allWeeks = () => [...new Set(C.games.map(weekKey))].sort((a, b) => (a === 'bowls') - (b === 'bowls') || a - b);
+const FIRST_PICK_WEEK = 4; // ratings need a few weeks of games first
+function pickOf(g) {
+  const cut = weekStart(weekKey(g)); if (!cut) return null;
+  const R = ratingsBefore(cut), rh = R[rkey(g.h)], ra = R[rkey(g.a)];
+  if (rh == null || ra == null) return null;
+  const m = rh - ra + (g.neutral ? 0 : HFA), home = m >= 0, F = finalOf(g);
+  return { m: Math.abs(m), side: home ? g.h : g.a, name: home ? g.hn : g.an, p: Phi(Math.abs(m) / SD), right: F ? (F[0] > F[1]) === home : null, F };
+}
+function pickRecord() {
+  let w = 0, l = 0;
+  for (const g of C.games) { if (g.st !== 'postseason' && g.wk < FIRST_PICK_WEEK) continue; const k = pickOf(g); if (k?.right == null || k.F[0] === k.F[1]) continue; k.right ? w++ : l++; }
+  return [w, l];
+}
+function picksView() {
+  const weeks = allWeeks().filter(w => w === 'bowls' || +w >= FIRST_PICK_WEEK), wk = cu.pwk && weeks.includes(cu.pwk) ? cu.pwk : (weeks.includes(defaultWeek()) ? defaultWeek() : weeks[weeks.length - 1]);
+  const inConf = g => cu.conf === 'all' || (cu.conf === 'top' ? apRank(g.h) || apRank(g.a) : g.hc === cu.conf || g.ac === cu.conf);
+  const list = C.games.filter(g => weekKey(g) === wk && inConf(g)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const [W, L] = pickRecord();
+  let ww = 0, wl = 0; const rows = list.map(g => { const k = pickOf(g); if (k?.right != null && k.F[0] !== k.F[1]) k.right ? ww++ : wl++; return [g, k]; });
+  const R = ratingsBefore('9999'), top = C.teams.filter(t => R[t.id] != null).sort((a, b) => R[b.id] - R[a.id]).slice(0, 25);
+  const nm = (id, name) => C.T[id]?.school || name || '?';
+  const sel = (id, label, opts, cur) => `<label class="tfpick"><select id="${id}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+  return `<section class="hero ink"><div class="wrap"><h1>College picks</h1><p>A pick and win chance for every FBS game from Fumbull's simple margin ratings, with an honest track record: each week's picks only use games played before it.</p>
+    <div class="figs"><div class="fig"><b>${W}-${L}</b><span>Picks this season</span><small>Week ${FIRST_PICK_WEEK} on, bowls included</small></div><div class="fig"><b>${W + L ? Math.round(100 * W / (W + L)) : 0}%</b><span>Right</span><small>Straight up, no spread</small></div></div></div></section>
+  <section class="sec"><div class="wrap stack"><div class="controls">${sel('cf-pwk', 'Week', weeks.map(w => [w, w === 'bowls' ? 'Bowls and playoff' : 'Week ' + w]), wk)}${sel('cf-conf', 'Which games', [['top', 'Top 25 games'], ['all', 'All FBS games'], ...confs().map(c => [c, c])], cu.conf)}</div>
+    <div class="stack">${list.length ? `<div class="card flush scroll"><h2>${wk === 'bowls' ? 'Bowls and playoff' : 'Week ' + wk}${ww + wl ? ` <span class="mute small">${ww}-${wl} so far</span>` : ''}</h2><table><thead><tr><th class="l">Game</th><th class="l">Pick</th><th>Win chance</th><th>By</th><th class="l">Result</th></tr></thead><tbody>
+      ${rows.map(([g, k]) => `<tr><td class="l"><a href="#college-g-${g.id}">${esc(nm(g.a, g.an))} ${g.neutral ? 'vs.' : 'at'} ${esc(nm(g.h, g.hn))}</a><br><span class="mute small">${esc(g.notes || when(g))}</span></td>
+        <td class="l">${k ? `<b>${C.T[k.side] ? tName(k.side) : esc(k.name)}</b>` : '<span class="mute">–</span>'}</td><td>${k ? Math.round(k.p * 100) + '%' : '–'}</td><td>${k ? k.m.toFixed(1) : '–'}</td>
+        <td class="l">${k?.F ? `${k.F[1]}-${k.F[0]} ${k.F[0] === k.F[1] ? '' : k.right ? '<span class="pill good">Right</span>' : '<span class="pill bad">Wrong</span>'}` : liveOf(g) ? `<span class="live">● ${esc(liveTxt(liveOf(g)))}</span>` : '<span class="mute">Not played</span>'}</td></tr>`).join('')}
+      </tbody></table><p class="note">Result is away-home. "By" is the projected winning margin in points. Picks are for fun, not betting advice.</p></div>` : empty('No games here', 'Try another week, or pick "All FBS games".')}
+      <div class="card flush scroll"><h2>Fumbull college ratings</h2><p class="mute small">Points better than an average FBS team on a neutral field, from every game so far.</p><table><thead><tr><th>#</th><th class="l">Team</th><th>Rating</th><th>Record</th></tr></thead><tbody>
+        ${top.map((t, i) => `<tr><td>${i + 1}</td><td class="l">${tName(t.id)}</td><td>${R[t.id] > 0 ? '+' : ''}${R[t.id].toFixed(1)}</td><td>${recTxt(t)}</td></tr>`).join('')}</tbody></table></div>
+      ${credit()}</div></div></section>`;
+}
+
+/* ---------- #college-history and #college-history-<year>: past seasons (scripts/build_cfb_history.py) ---------- */
+const H = { index: undefined, Y: {} };
+const loadHist = y => y == null
+  ? (H.ibusy ||= get('history/index.json').then(d => { H.index = d; }).catch(() => { H.index = null; }))
+  : (H.Y[y] ? Promise.resolve() : get(`history/${y}.json`).then(d => { H.Y[y] = d; }).catch(() => { H.Y[y] = null; }));
+const hTeam = (d, id, name) => { const t = d.teams.find(x => x[0] === id); const nm = t ? t[1] : name || '?'; return C.T[id] ? `<a href="#college-t-${id}">${esc(nm)}</a>` : esc(nm); };
+function historyView() {
+  if (H.index === undefined) { loadHist().then(() => F.route(true)); return F.loadingHTML('Loading past seasons…'); }
+  const head = `<section class="hero ink"><div class="wrap"><h1>College football history</h1><p>Every FBS season since ${H.index?.length ? H.index[H.index.length - 1].y : 2004}: the national champion, the final AP Top 25, conference title games, bowls, standings, and stat leaders.</p></div></section>`;
+  if (!H.index?.length) return head + `<section class="sec"><div class="wrap">${empty('Past seasons are on the way', 'The first history build hasn\'t run yet. Check back soon.')}</div></section>`;
+  return head + `<section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Seasons</h2><table><thead><tr><th class="l">Season</th><th class="l">National champion</th><th>Record</th><th class="l">Final AP No. 1</th></tr></thead><tbody>
+    ${H.index.map(r => `<tr><td class="l"><a href="#college-history-${r.y}"><b>${r.y}</b></a></td><td class="l">${r.cs ? esc(r.cs) : '<span class="mute">–</span>'}</td><td>${esc(r.crec || '–')}</td><td class="l">${esc(r.ap1s || '–')}</td></tr>`).join('')}</tbody></table></div>${credit()}</div></section>`;
+}
+function historySeason(y) {
+  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML(`Loading ${y}…`); }
+  const d = H.Y[y]; if (!d) return F.notFound();
+  const ch = d.teams.find(t => t[0] === d.champ);
+  const years = (H.index || []).map(r => r.y);
+  const title = d.games.filter(x => x[9] && /national championship/i.test(x[8]));
+  const confG = d.games.filter(x => !x[9]), bowls = d.games.filter(x => x[9] && !/national championship/i.test(x[8]));
+  const res = x => { const hw = x[6] > x[7]; return `<li><span>${hw ? '' : '<b>'}${hTeam(d, x[3], x[5])} ${x[7]}${hw ? '' : '</b>'}, ${hw ? '<b>' : ''}${hTeam(d, x[2], x[4])} ${x[6]}${hw ? '</b>' : ''}</span> <span class="mute small">${esc(x[8] || '')}</span></li>`; };
+  const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
+  const sel = `<label class="tfpick"><select id="cf-hy" aria-label="Season">${years.map(v => `<option value="${v}" ${v === y ? 'selected' : ''}>${v} season</option>`).join('')}</select></label>`;
+  return `<section class="hero"><div class="wrap"><a class="crumb" href="#college-history">← College football history</a><h1>${y} college football season</h1>
+    <p>${ch ? `${esc(ch[1])} won the national title at ${ch[5]}-${ch[6]}.` : 'No national championship game on record for this season.'} ${d.ap[0] ? `${esc(d.ap[0][2])} finished No. 1 in the AP poll.` : ''}</p>
+    ${ch ? `<div class="figs"><div class="fig"><b>${ch[5]}-${ch[6]}</b><span>Champion's record</span><small>${esc(ch[1])}</small></div><div class="fig"><b>${(ch[9] / Math.max(1, ch[5] + ch[6])).toFixed(1)}</b><span>Champion's points per game</span><small>${ch[10]} allowed all season</small></div><div class="fig"><b>${d.teams.length}</b><span>FBS teams</span><small>${confs_.length} conferences</small></div><div class="fig"><b>${bowls.length + title.length}</b><span>Bowl and playoff games</span><small>Postseason</small></div></div>` : ''}</div></section>
+  <section class="sec"><div class="wrap stack"><div class="controls">${sel}</div><div class="stack">
+    ${title.length ? `<div class="card"><h2>National championship</h2><ul class="cf-top">${title.map(res).join('')}</ul></div>` : ''}
+    <div class="grid2">
+      ${d.ap.length ? `<div class="card"><h2>Final AP Top 25</h2><ol class="cf-top">${d.ap.map(r => { const t = d.teams.find(x => x[0] === r[1]); return `<li><span class="rk">${r[0]}</span>${hTeam(d, r[1], r[2])}<b>${t ? `${t[5]}-${t[6]}` : ''}</b></li>`; }).join('')}</ol></div>` : ''}
+      ${confG.length ? `<div class="card"><h2>Conference championships</h2><ul class="cf-top">${confG.map(res).join('')}</ul></div>` : ''}
+    </div>
+    ${Object.keys(d.leaders).length ? `<div class="card"><h2>Stat leaders</h2><div class="grid3">${Object.values(d.leaders).map(L => `<div><h3 class="h3">${esc(L.label)}</h3><ol class="cf-top">${L.top.slice(0, 5).map(x => `<li><span>${esc(x[0])} <span class="mute small">${esc(x[2] || '')}</span></span><b>${Number(x[4]).toLocaleString()}</b></li>`).join('')}</ol></div>`).join('')}</div></div>` : ''}
+    ${bowls.length ? `<details class="card cf-conf"><summary><h2 class="h3">Bowl games</h2><span class="mute small">${bowls.length}</span></summary><ul class="cf-top">${bowls.map(res).join('')}</ul></details>` : ''}
+    <h2>Standings</h2><div class="grid4">${confs_.map(cf => { const ts = d.teams.filter(t => t[3] === cf).sort((a, b) => (b[7] - b[8]) - (a[7] - a[8]) || (b[5] - b[6]) - (a[5] - a[6]));
+      return `<details class="card cf-conf" open><summary><h2 class="h3">${esc(cf)}</h2></summary><table class="stand"><thead><tr><th>Team</th><th>Conf</th><th>W-L</th></tr></thead><tbody>${ts.map(t => `<tr><td>${hTeam(d, t[0])}</td><td>${cf === 'FBS Independents' ? '–' : `${t[7]}-${t[8]}`}</td><td>${t[5]}-${t[6]}</td></tr>`).join('')}</tbody></table></details>`; }).join('')}</div>
+    ${credit()}</div></div></section>`;
+}
+
 /* ---------- leaders ---------- */
 const CAT_L = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting', kickReturns: 'Kick returns', puntReturns: 'Punt returns' };
 const ST_L = { COMPLETIONS: 'Cmp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', CAR: 'Car', REC: 'Rec', LONG: 'Long', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', 'QB HUR': 'QB hurries', PD: 'PD', FGM: 'FGM', FGA: 'FGA', XPM: 'XPM', XPA: 'XPA', PTS: 'Pts', NO: 'No.', 'In 20': 'Inside 20' };
@@ -463,6 +558,9 @@ F.pages.push(
   { match: h => /^college-g-\d+$/.test(h), nav: 'college-scores', need, view: guard(h => gamePage(+h.slice(10))) },
   { match: h => h === 'college-playoff', nav: 'college-scores', need, view: guard(cfpView) },
   { match: h => h === 'college-teams', nav: 'college-teams', need, view: guard(teamsView) },
+  { match: h => h === 'college-history', nav: 'college-history', need, view: guard(historyView) },
+  { match: h => /^college-history-\d{4}$/.test(h), nav: 'college-history', need, view: guard(h => historySeason(+h.slice(16))) },
+  { match: h => h === 'college-picks', nav: 'college-picks', need, view: guard(picksView) },
   { match: h => h === 'college-compare', nav: 'college-compare', need, view: guard(compareView) },
   { match: h => h === 'college-players', nav: 'college-players', need, view: guard(playersView) },
   { match: h => h === 'college-leaders', nav: 'college-leaders', need, view: guard(leadersView) },
@@ -487,7 +585,7 @@ document.querySelector('#view').addEventListener('click', e => {
   F.route(true);
 });
 document.querySelector('#view').addEventListener('toggle', e => {
-  const el = e.target; if (!el.matches?.('.cf-conf') || (cu.tq || '').trim()) return; // a search opens cards without changing what you folded
+  const el = e.target; if (!el.matches?.('.cf-conf') || !el.dataset.cf || (cu.tq || '').trim()) return; // a search opens cards without changing what you folded
   el.open ? shut.delete(el.dataset.cf) : shut.add(el.dataset.cf); saveShut();
   const all = [...document.querySelectorAll('.cf-conf')].every(x => !x.open), b = document.querySelector('[data-cffold]');
   if (b) { b.dataset.cffold = all ? 'open' : 'shut'; b.textContent = all ? 'Open every conference' : 'Fold every conference'; }
@@ -507,6 +605,8 @@ document.querySelector('#view').addEventListener('change', e => {
     const v = e.target.value, k = e.target.id.slice(3), hit = k[0] === 'c' ? C.players?.players.find(p => pLabel(p) === v) : C.teams.find(t => t.school === v);
     if (!hit) return; cu[k] = k[0] === 'c' ? hit[0] : hit.id;
   }
+  else if (e.target.id === 'cf-pwk') cu.pwk = e.target.value;
+  else if (e.target.id === 'cf-hy') { location.hash = '#college-history-' + e.target.value; return; }
   else if (e.target.id === 'cf-pteam') { cu.pteam = e.target.value; cu.pn = 100; }
   else if (e.target.id === 'cf-ppos') { cu.lpos = e.target.value; cu.pn = 100; }
   else if (e.target.id === 'cf-psort') { cu.psort = e.target.value; cu.pn = 100; }
