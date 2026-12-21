@@ -332,7 +332,7 @@ svg.flow text{font-size:0.75rem;fill:var(--mute)}
 /* Daily trivia (#trivia) */
 /* Plays like (player similarity) */
 .sim-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.sim-bar i{display:block;height:100%;background:var(--bar);border-radius:3px}
-.hero .pl-links{display:flex;flex-wrap:wrap;gap:10px;max-width:none}
+.hero .pl-links{display:flex;flex-wrap:wrap;gap:10px;max-width:none;margin-top:18px}
 /* Records and milestones */
 table.trd td.l{white-space:normal}table.trd td:last-child{width:1%;padding-right:0}
 table.trd .nw{white-space:nowrap}

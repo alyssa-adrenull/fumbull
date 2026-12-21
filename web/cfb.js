@@ -559,7 +559,7 @@ const hTeam = (d, id, name) => { const t = d.teams.find(x => x[0] === id); const
 function historyView() {
   if (H.index === undefined) { loadHist().then(() => F.route(true)); return F.loadingHTML('Loading past seasons…'); }
   const first = H.index?.length ? H.index[H.index.length - 1].y : 1978;
-  const head = `<section class="hero ink"><div class="wrap"><h1>College football history since ${first}</h1><p>Every top-division season from ${first} to ${H.index?.[0]?.y || 'last year'}: the national champion, the final AP Top 25, week-by-week scores, conference title games, bowls, and standings, with stat leaders from 2004 on. Click a season.</p><p class="mt"><a class="btn" href="#college-awards"><span class="bi" aria-hidden="true">🏆</span>Heisman and other awards</a></p></div></section>`;
+  const head = `<section class="hero ink"><div class="wrap"><h1>College football history since ${first}</h1><p>Every top-division season from ${first} to ${H.index?.[0]?.y || 'last year'}: the national champion, the final AP Top 25, week-by-week scores, conference title games, bowls, and standings, with stat leaders from 2004 on. Click a season.</p><p class="mt pl-links"><a class="btn" href="#college-awards"><span class="bi" aria-hidden="true">🏆</span>Heisman and other awards</a></p></div></section>`;
   if (!H.index?.length) return head + `<section class="sec"><div class="wrap">${empty('Past seasons are on the way', 'The first history build hasn\'t run yet. Check back soon.')}</div></section>`;
   const titles = {}; for (const r of H.index) if (r.cs) titles[r.cs] = (titles[r.cs] || 0) + 1;
   const most = Object.entries(titles).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
