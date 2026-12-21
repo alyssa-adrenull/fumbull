@@ -999,8 +999,69 @@ def games_board(h, c, q, b):
     for r in st:
         r["pub"] = r.pop("uid") in pub
     return {"game": game, "n": n, "today": rows, "played": len(day), "streaks": [r for r in st if r["cur"] or r["best"]][:25], "you": mine}
+MG_TIMED = ("routes", "scramble")
+
+
+def mg_ranks(c, game, period, lid=None):
+    """Every player's line on a game's leaderboard, best first, with rank. period 'week' = the last 7 puzzles, 'all' = every one.
+    Timed games rank by puzzles solved on the clock, then the average time; the rest by total score, then puzzles played."""
+    today = trivia_today()
+    where, args = ["g.game=?", "u.name IS NOT NULL"], [game]
+    if period == "week":
+        where.append("g.n > ?")
+        args.append(today - 7)
+    if lid:
+        where.append("g.user_id IN (SELECT user_id FROM members WHERE league_id=?)")
+        args.append(lid)
+    by = {}
+    for uid, name, score, won in c.execute(f"""SELECT g.user_id, u.name, g.score, g.won FROM games g JOIN users u ON u.id = g.user_id
+                                               WHERE {' AND '.join(where)}""", args):
+        r = by.setdefault(uid, {"uid": uid, "name": name, "days": 0, "won": 0, "total": 0, "best": 0, "timed": []})
+        r["days"] += 1
+        r["won"] += 1 if won else 0
+        r["total"] += score or 0
+        r["best"] = max(r["best"], score or 0)
+        if game in MG_TIMED and score:
+            r["timed"].append(3600 - score)
+    rows = list(by.values())
+    for r in rows:
+        t = r.pop("timed")
+        r["clocked"] = len(t)
+        r["avg"] = round(sum(t) / len(t)) if t else None  # seconds
+        r["fast"] = min(t) if t else None
+    if game in MG_TIMED:
+        def key(r):
+            return (-r["clocked"], r["avg"] if r["avg"] is not None else 10 ** 9)
+    else:
+        def key(r):
+            return (-r["total"], -r["days"])
+    rows.sort(key=lambda r: (*key(r), r["name"].lower()))
+    rank = 0
+    for i, r in enumerate(rows):
+        rank = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rank
+        r["rank"] = rank
+    return rows
+
+
+def games_top(h, c, q, b):
+    """A game's leaderboard, this week or all time, for everyone or a private league."""
+    u, lid = league_scope(h, c, q)
+    game = q.get("game")
+    if game not in MG_GAMES:
+        raise Bad(404, "Unknown game.")
+    period = "all" if q.get("period") == "all" else "week"
+    today = trivia_today()
+    rows, pub, out = mg_ranks(c, game, period, lid), public_ids(c), []
+    for i, r in enumerate(rows):
+        r["me"] = bool(u and r["uid"] == u["id"])
+        r["pub"] = r.pop("uid") in pub
+        if i < 50 or r["me"]:
+            out.append(r)
+    return {"game": game, "period": period, "from": max(1, today - 6) if period == "week" else 1, "to": today, "rows": out, "players": len(rows)}
+
+
 # --- profiles ---
-PROFILE_DEFAULT = {"public": False, "trivia": True, "pickem": True, "nfl": "", "cfb": 0, "sleeper": None, "bio": ""}
+PROFILE_DEFAULT = {"public": False, "trivia": True, "pickem": True, "games": True, "nfl": "", "cfb": 0, "sleeper": None, "bio": ""}
 
 
 def profile_cfg(c, uid):
@@ -1028,7 +1089,7 @@ def set_profile(h, c, q, b):
     if len(bio) > 160:
         raise Bad(400, "Keep the bio to 160 characters.")
     cfg = {"public": b.get("public") is True, "trivia": b.get("trivia") is not False, "pickem": b.get("pickem") is not False,
-           "nfl": nfl, "cfb": cfb, "sleeper": sl, "bio": bio}
+           "games": b.get("games") is not False, "nfl": nfl, "cfb": cfb, "sleeper": sl, "bio": bio}
     c.execute("INSERT INTO profiles (user_id, cfg, updated) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET cfg=excluded.cfg, updated=excluded.updated",
               (u["id"], json.dumps(cfg), now()))
     c.commit()
@@ -1058,6 +1119,21 @@ def profile(h, c, q, b):
         recs = pickem_records(c, schedule(), 0, None, row[0])
         me = next((r for r in recs if r["uid"] == row[0]), None)
         out["pickem"] = {"w": me["w"], "l": me["l"], "t": me["t"], "rank": me["rank"], "players": len(recs)} if me else {"w": 0, "l": 0, "t": 0, "rank": None, "players": len(recs)}
+    if cfg["games"]:  # each mini game they've played: streak, best streak, and place on this week's and the all-time board
+        today, gl = trivia_today(), []
+        played = {g: [(n, w) for n, w in c.execute("SELECT n, won FROM games WHERE user_id=? AND game=?", (row[0], g))] for g in MG_GAMES}
+        for g in MG_GAMES:
+            if not played[g]:
+                continue
+            ns = [n for n, w in played[g] if w]  # same rule as the game boards: won counts (every finished day, for played-streak games)
+            cur, best = streaks(ns, today)
+            line = {"game": g, "cur": cur, "best": best, "days": len(played[g])}
+            for period in ("week", "all"):
+                rk = mg_ranks(c, g, period)
+                me = next((r for r in rk if r["uid"] == row[0]), None)
+                line[period] = {"rank": me["rank"], "of": len(rk)} if me else None
+            gl.append(line)
+        out["games"] = gl
     return out
 
 
@@ -1069,7 +1145,7 @@ ROUTES = {
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
-    ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board,
+    ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
 }
 
