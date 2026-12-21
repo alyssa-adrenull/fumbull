@@ -42,7 +42,7 @@ FEATURES = [
         ("Records and milestones", "/#milestones", "Who's about to reach a round-number career or season mark, and who's chasing a record."),
         ("Awards race", "/#awards", "Odds for MVP, Offensive and Defensive Player of the Year and both Rookie of the Year awards."),
         ("Year in review", "/#yir", "A shareable season wrap for every player and team, this season and every season back to 1999: fantasy finish, rankings, best game, streaks, playoff run, and points by week. Teams also get a season drive chart (drive analytics for the offense and defense with league ranks, how drives ended, and every game's drives), biggest moments (the largest win probability swings, game-winning drives, and comebacks), the season in a chart, best and worst games with links, a fourth down and play-calling recap, milestones reached, and a comparison with last year. Players also get a fantasy recap (best and worst weeks, boom and bust weeks, consistency), milestones reached (season and career marks), and a comparison with last year. Pick the year from the Season menu."),
-        ("Daily trivia", "/#trivia", "Guess the player from their stat line, a new puzzle every day, with a share card."),
+        ("Daily trivia", "/#trivia", "Guess the player from their stat line, a new puzzle every day, with a share card. Sign in (optional) for the daily leaderboard and streaks, for everyone or your league."),
     ]),
     ("Teams", [
         ("Team pages", "/#teams", "Record, schedule, efficiency by week, pass-or-run tendencies, roster leaders, injuries and their impact, defense, and offseason needs. Fold any full-width section shut from its heading, and Fumbull remembers it for every team."),
@@ -100,6 +100,7 @@ FEATURES = [
     ]),
     ("Picks", [
         ("Game picks", "/#picks", "A pick and win chance for every game from a simple, public rating model, with its full track record. Picks are marked right or wrong minutes after each game ends."),
+        ("Pick'em contest", "/#pickem", "Pick the winner of every game against everyone on Fumbull, with season and week leaderboards, Fumbull's model pick as a hint, and private leagues for friends with a join code or invite link. Picks lock at kickoff. Needs a free account."),
     ]),
     ("College football", [
         ("Fumbull College", "/#college", "Its own version of Fumbull for college football, laid out like the NFL side: switch with the NFL and College toggle beside the logo on any page, and the menu changes to Home, Games, Players, Teams, Stats, Compare, Picks, and History. The College home page has live and upcoming games, the playoff, the Top 25, the latest results, and stat leaders, led by your college team once you pick one with ☆ Make my team on its team page. Its games get a ★, and the Games filter gets a My team choice. Fumbull opens on whichever side you used last."),
@@ -126,6 +127,7 @@ FEATURES = [
         ("Past seasons", "/history/", "A page for every season since 1999."),
     ]),
     ("Your settings and alerts", [
+        ("Account (optional)", "/#account", "Sign in with a one-time email link, no password, for pick'em, trivia leaderboards, and private leagues. Nothing else needs an account, and you can delete it any time."),
         ("Follow players", "/", "Follow players to get alerts on the home page."),
         ("Phone alerts", "/", "Optional push alerts for injury news and big games for the players you follow."),
         ("Weekly digest", "/#digest", "How your followed players and your team did each week, with an optional weekly phone alert."),
@@ -153,6 +155,8 @@ METHODS = [
         ("Estimated value history", "Value history charts before December 18, 2026", "DynastyProcess weekly dynasty values since 2019 (GPL-3.0).",
          "Converted to Dynasty Dealer's scale by rank: on the first day both were available, both lists were sorted and each DynastyProcess value maps to the Dynasty Dealer value at the same rank (straight lines between). Each player's estimate is then eased over the final year so it meets their first Dynasty Dealer value without a jump."),
         ("Contracts and cap", "Offseason hub, team pages", "OverTheCap.com contract data, via nflverse, downloaded each morning.", "Free agents to be: players whose latest contract ends this season. A signing shows up once OverTheCap lists the new contract. Committed: the sum of each player's cap number for next season; cap room = the cap (estimated at 7% above this year's until the league sets it) minus that. Dead money, carryover, and the top-51 rule aren't counted."),
+        ("Pick'em and trivia leaderboards", "Pick'em, daily trivia", "Fumbull's accounts server (only if you sign in).",
+         "Pick'em: one point per right winner, nothing for a tie; picks lock at the scheduled kickoff, or sooner if live scores show the game started, by the server's clock. Results use live final scores first, then the official nflverse numbers. Season ranks sort by wins, then fewest losses; tied records share a rank. \"% picked\" counts everyone's picks for a game once it locks. Trivia: the server works out each day's answer the same way the page does and checks your guesses, then ranks by fewest guesses and then who finished first. A streak is days in a row solved while signed in; today's puzzle doesn't break it until the day is over."),
         ("Sleeper leagues", "League sync, scoreboard, power rankings", "Sleeper's public API, called by your browser.", "Fumbull only reads; it never changes anything in your league."),
         ("Your pins and settings", "Pinned pages, followed players, My team, display settings, saved views", "Your own browser.", "Kept in your browser's local storage and never sent to Fumbull. A pin is just the page's address and name, in the order you set."),
     ]),
