@@ -1,7 +1,8 @@
 /* Team season pages (#ts-<team>-<year>): any team's season since 1999 with the record, schedule, and results,
    stat leaders and the players who played. Data: data/history/season-<year>.json and weeks-<year>.json
    (build_history.py), shared with history.js through F.histGet. Linked from the franchise history card on team
-   pages and from each season page's standings. */
+   pages and from each season page's standings. A Season dropdown above On this page (jumpnav.js moves .jn-pick there), here and
+   on the current team page (#t-<team>), switches years. */
 {
 const F = window.Fumbull, { esc } = F;
 const S = { s: {}, w: {}, years: [] };
@@ -9,9 +10,25 @@ const parse = h => { const m = h.match(/^ts-([a-z]{2,3})-(\d{4})$/i); return m &
 const need = h => {
   const q = parse(h); if (!q || (S.s[q.y] && S.w[q.y] !== undefined)) return null;
   return Promise.all([F.histGet(`season-${q.y}.json`), F.histGet(`weeks-${q.y}.json`).catch(() => null), F.histGet('seasons.json').catch(() => null)])
-    .then(([s, w, all]) => { S.s[q.y] = s; S.w[q.y] = w; S.years = (all?.seasons || []).map(x => x.season); }).catch(() => { S.s[q.y] = null; S.w[q.y] = null; });
+    .then(([s, w, seasons]) => { S.s[q.y] = s; S.w[q.y] = w; all = seasons || all; S.years = (all?.seasons || []).map(x => x.season); }).catch(() => { S.s[q.y] = null; S.w[q.y] = null; });
 };
 const RD = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conference title', SB: 'Super Bowl' };
+// Season dropdown, newest first: this season opens the team page, past ones the season page. fr = current franchise id
+let all = null;
+const rec = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`;
+function seasonPick(fr, y) {
+  const now = F.D?.T?.[fr], opts = now ? [['t-' + fr, F.D.meta.season, rec(now.w, now.l, now.t)]] : [];
+  for (const s of all?.seasons || []) { const r = Object.values(s.teams).find(r => r[0] === fr); if (r && s.season !== F.D?.meta.season) opts.push([`ts-${fr}-${s.season}`, s.season, rec(r[1], r[2], r[3])]); }
+  return `<section class="jn-pick" data-jnall><div class="wrap"><label><span>Season</span><select data-tsgo aria-label="Season">${opts.map(([h, s, r]) => `<option value="${esc(h)}"${s === y ? ' selected' : ''}>${s} (${r})</option>`).join('')}</select></label></div></section>`;
+}
+F.slots.teamTop = [t => {
+  if (!all) F.histGet('seasons.json').then(x => { all = x; if (location.hash === '#t-' + t.id) F.route(true); }).catch(() => {});
+  return seasonPick(t.id, F.D.meta.season);
+}];
+// keep the dropdown focused on the page it opens, so the keyboard can step through years
+let refocus = false;
+document.addEventListener('change', e => { const s = e.target.closest('[data-tsgo]'); if (s) { refocus = true; location.hash = s.value; } });
+new MutationObserver(() => { const s = refocus && document.querySelector('[data-tsgo]'); if (s?.offsetParent && '#' + s.value === location.hash) { refocus = false; s.focus({ preventScroll: true }); } }).observe(document.getElementById('view'), { childList: true });
 const n0 = x => Math.round(x || 0).toLocaleString();
 
 function view(h) {
@@ -39,7 +56,7 @@ function view(h) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a><p class="pv-k">${y} season</p><h1>${esc(t.name)}</h1>
     <p>${t.w}-${t.l}${t.t ? '-' + t.t : ''}, ${F.ord(place)} in the ${esc(t.div)}. ${t.po ? esc(t.po) + '.' : 'Missed the playoffs.'}</p>
     <div class="figs"><div class="fig"><b>${t.w}-${t.l}${t.t ? '-' + t.t : ''}</b><span>Record</span></div><div class="fig"><b>${t.pf}</b><span>Points scored</span><small>${(t.pf / Math.max(1, t.w + t.l + t.t)).toFixed(1)} a game</small></div><div class="fig"><b>${t.pa}</b><span>Points allowed</span><small>${(t.pa / Math.max(1, t.w + t.l + t.t)).toFixed(1)} a game</small></div><div class="fig"><b>${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</b><span>Point differential</span></div></div>
-    <p class="mt pl-links">${prev ? `<a class="btn" href="#ts-${esc(t.fr)}-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn" href="#ts-${esc(t.fr)}-${next}">${next}</a>` : ''}<a class="btn" href="#yir-${y}-t-${esc(t.fr)}">Year in review</a>${curTeam ? `<a class="btn" href="#t-${esc(t.fr)}">${esc(curTeam.name)} today</a>` : ''}</p></div></section>
+    <p class="mt pl-links">${prev ? `<a class="btn" href="#ts-${esc(t.fr)}-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn" href="#ts-${esc(t.fr)}-${next}">${next}</a>` : ''}<a class="btn" href="#yir-${y}-t-${esc(t.fr)}">Year in review</a>${curTeam ? `<a class="btn" href="#t-${esc(t.fr)}">${esc(curTeam.name)} today</a>` : ''}</p></div></section>${seasonPick(t.fr, y)}
   <section class="sec"><div class="wrap stack">
     <div class="grid2">
       <div class="card flush scroll"><h2>Schedule and results</h2>${games.length ? `<table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th class="l">Result</th></tr></thead><tbody>${games.map(row).join('')}</tbody></table>` : '<p class="pad mute">No game-by-game results for this season.</p>'}</div>

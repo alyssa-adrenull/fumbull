@@ -450,7 +450,7 @@ function teamView(id) {
       <div class="fig"><b>${sgn(t.defEpa)}</b><span>Defense EPA per play allowed</span><small>${ord(t.defEpaRank)} in the NFL (lower is better)</small></div>
       <div class="fig"><b>${t.tot.pbp_plays ? pct(t.tot.pbp_succ / t.tot.pbp_plays) : '–'}</b><span>Success rate</span><small>Pass rate ${pct(t.passRate)}</small></div>
       <div class="fig"><b>${f1(t.ypg)}</b><span>Yards per game</span><small>Passing plus rushing</small></div>
-    </div></div></section>
+    </div></div></section>${slot('teamTop', t)}
   <section class="sec"><div class="wrap stack"><div class="grid2">
     <div class="card"><h2>Results</h2><div class="strip">${played.map(g => `<a class="${g.res}" href="${gHash(g.gid)}" data-tip="Week ${g.wk}: ${g.home ? 'vs' : 'at'} ${esc(g.opp)}, ${g.pf}-${g.pa}"><span>${g.home ? 'vs' : '@'} ${esc(g.opp)}</span><b>${g.pf}-${g.pa}</b></a>`).join('')}</div>
       <h3 class="mt">Margin by game</h3>
