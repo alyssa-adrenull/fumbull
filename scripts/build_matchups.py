@@ -328,7 +328,7 @@ def build(players, teams, meta, T):
                     parts.append(f'<div class="card"><h2>Key fantasy players</h2>{table(["Player", "Pos", "Projected PPR", "Call"], kp, 2)}'
                                  '<p class="mute small">Projections: half recent form, half season average, adjusted for the opponent. <a href="/start-sit/">All start/sit calls</a>.</p></div>')
         img = path + "card.png"
-        has = card(WEB / img.strip("/"), f"Week {wk} · {nice(g['date'])}", title_teams if not g["done"] else f"{nick(g['away'])} {g['as']}, {nick(g['home'])} {g['hs']}", sub, tiles)
+        has = card(WEB / img.strip("/"), f"Week {wk} · {nice(g['date'])}", title_teams if not g["done"] else f"{nick(g['away'])} {g['as']}, {nick(g['home'])} {g['hs']}", sub, tiles, teams=(g["away"], g["home"]))
         g["img"] = img if has else None
         # upcoming weeks have no scores page yet (build_seo makes one through next week), so those link to /scores/
         wk_path = f"/scores/week-{wk}/" if (WEB / f"scores/week-{wk}/index.html").exists() else "/scores/"
@@ -446,7 +446,7 @@ def build(players, teams, meta, T):
             title = f"{a['name']} vs {b['name']}: Stats and Fantasy Comparison {season} | Fumbull"
             desc = (f"{a['name']} vs {b['name']} in {season}: PPR points per game {ppg(a):.1f} vs {ppg(b):.1f}, season stats side by side, and Fumbull's week {nxt} start/sit pick.")
             img = path + "card.png"
-            has = card(WEB / img.strip("/"), f"{pos} comparison · {season}", f"{a['name']} vs {b['name']}", f"{a['team']} vs {b['team']} · who's the better fantasy {pos}?")
+            has = card(WEB / img.strip("/"), f"{pos} comparison · {season}", f"{a['name']} vs {b['name']}", f"{a['team']} vs {b['team']} · who's the better fantasy {pos}?", teams=(a["team"], b["team"]))
             body = (hero(f"{e(a['name'])} vs {e(b['name'])}", f"{pos}s, {tlink(a['team'])} and {tlink(b['team'])}. {season} season through week {last}.", ("All comparisons", "/compare/"),
                          acts='<a class="btn" href="/#compare">Compare any two players</a>')
                     + f'<section class="sec"><div class="wrap stack"><p class="lead">{lead}{pj_txt}</p>'

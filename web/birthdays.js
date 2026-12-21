@@ -61,6 +61,7 @@ function bdayShare(r, onIso) {
         ctx.restore();
       }
       ctx.font = `800 44px ${K.RUB}`; ctx.fillStyle = SC.amber; ctx.fillText('Happy birthday', 60, 196);
+      K.badge(ctx, team, 1140, 142, 64, true);
       const sz = K.fit(ctx, name, 800, 92, K.RUB, 1080, 44); ctx.fillStyle = SC.cream; ctx.fillText(name, 60, 196 + sz + 4);
       const sub = `${pos}${teamName ? ' · ' + (cur ? teamName : `Last team: ${teamName}`) : ''}`;
       ctx.font = `500 26px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(sub, 60, 196 + sz + 48);

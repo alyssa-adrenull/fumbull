@@ -316,7 +316,7 @@ def team_page(t, d, ld, season, slugs):
   <div class="card"><h2>Starting quarterbacks</h2><div class="scroll"><table><thead><tr><th class="l">Quarterback</th><th class="l">Seasons</th><th>Starts</th><th>W-L</th><th>Win %</th></tr></thead><tbody>{qbs}</tbody></table></div></div>
   <div class="card"><h2>Head coaches</h2><div class="scroll"><table><thead><tr><th class="l">Coach</th><th class="l">Seasons</th><th>W-L</th><th>Playoffs</th></tr></thead><tbody>{hcs}</tbody></table></div></div>
 </div></section>"""
-    has = card(d / "card.png", f"Every season, {s[0]['y']} to {s[-1]['y']}", name, f"{t['conf']} {t['div']}", [(wlt(w, l, ti), "Record"), (str(trips), "Playoff trips"), (str(len(titles)), "Super Bowl wins")])
+    has = card(d / "card.png", f"Every season, {s[0]['y']} to {s[-1]['y']}", name, f"{t['conf']} {t['div']}", [(wlt(w, l, ti), "Record"), (str(trips), "Playoff trips"), (str(len(titles)), "Super Bowl wins")], teams=(t["id"],))
     desc = (f"{name} stats for every season since {s[0]['y']}: {wlt(w, l, ti)} record, {trips} playoff trip{'' if trips == 1 else 's'}, efficiency by year, team leaders, "
             "starting quarterbacks, and head coaches, free on Fumbull.")
     (d / "index.html").write_text(page(f"{name} Stats by Season, {s[0]['y']} to {s[-1]['y']} | Fumbull", desc, f"/team/{tid}/", body, ld, section="teams", image=f"/team/{tid}/card.png" if has else None))
@@ -574,7 +574,7 @@ def main():
         d.mkdir(parents=True)
         from ogcard import card
         has = card(d / "card.png", f"{season} season · through week {last}", t["name"], f"{t['conf']} {t['div']}",
-                   [(rec, "Record"), (f"{t['pf'] / max(1, t['gp']):.1f}", "Points per game"), (f"{t['pa'] / max(1, t['gp']):.1f}", "Allowed per game")])
+                   [(rec, "Record"), (f"{t['pf'] / max(1, t['gp']):.1f}", "Points per game"), (f"{t['pa'] / max(1, t['gp']):.1f}", "Allowed per game")], teams=(t["id"],))
         (d / "index.html").write_text(page(title, desc, f"/team/{tid}/season/", body, ld, section="teams", image=f"/team/{tid}/season/card.png" if has else None))
         urls.append((f"/team/{tid}/season/", "daily"))
         team_page(t, out_t / tid, ld, season, {p["id"]: p["slug"] for p in players})

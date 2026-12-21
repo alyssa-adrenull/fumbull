@@ -29,6 +29,7 @@ function shareData(f) {
     file: `fumbull-stat-of-the-day.png`, title: `Stat of the day: ${f.t}`,
     draw(ctx, logo) {
       K.frame(ctx, logo, `Stat of the day · ${D.season} season`);
+      K.badge(ctx, f.h.startsWith('t-') ? f.h.slice(2) : F.D.P[f.h.slice(2)]?.team, 1140, 146, 64, true);
       const big = String(f.big);
       K.fit(ctx, big, 800, 150, K.RUB, 700, 60); ctx.fillStyle = SC.amber; ctx.fillText(big, 60, 300);
       const w = ctx.measureText(big).width;

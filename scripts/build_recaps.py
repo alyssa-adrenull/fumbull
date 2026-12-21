@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_pages import DATA, SITE, WEB, figs, load, page, player_slugs, tmb  # noqa: E402
+from ogcard import badge  # noqa: E402
 
 e = html.escape
 OUT_DATA = DATA / "recaps"
@@ -488,19 +489,23 @@ def share_png(r, T, path):
     G = {g["gid"]: g for g in r["games"]}
     st = r["star"]
     hi = max(r["games"], key=lambda g: g["hs"] + g["as"])
-    tiles = [(f"{st['pts']:.1f}", "Top fantasy score", f"{st['name']}, {st['pos']} {st['team']}")]
+    tiles = [(f"{st['pts']:.1f}", "Top fantasy score", f"{st['name']}, {st['pos']} {st['team']}", [st["team"]])]
     if r["upsets"]:
         u = G[r["upsets"][0]]
         tiles.append((f"{len(r['upsets'])}", "Underdogs won" if len(r["upsets"]) != 1 else "Underdog won",
-                      f"Biggest: {nm(T, u['win'])} (+{abs(u['spread']):g})"))
+                      f"Biggest: {nm(T, u['win'])} (+{abs(u['spread']):g})", [u["win"]]))
     else:
-        tiles.append(("0", "Upsets", "Every favourite won"))
-    tiles.append((f"{hi['hs'] + hi['as']}", "Most points in a game", f"{hi['away']} {hi['as']} at {hi['home']} {hi['hs']}"))
+        tiles.append(("0", "Upsets", "Every favourite won", []))
+    tiles.append((f"{hi['hs'] + hi['as']}", "Most points in a game", f"{hi['away']} {hi['as']} at {hi['home']} {hi['hs']}", [hi["away"], hi["home"]]))
     gap, tw, ty = 20, (1080 - 40) / 3, 330
-    for i, (v, l, sm) in enumerate(tiles):
+    for i, (v, l, sm, ids) in enumerate(tiles):
         x = 60 + i * (tw + gap)
         d.rounded_rectangle([x, ty, x + tw, ty + 170], 18, fill=card)
-        d.text((x + 24, ty + 72), v, font=fit(v, 800, 58, tw - 48), fill=amber if i == 0 else cream, anchor="ls")
+        bx = x + tw - 20
+        for t in reversed(ids):
+            bw = badge(im, t, bx, ty + 32, 36, right=True)
+            bx -= bw + 8 if bw else 0
+        d.text((x + 24, ty + 72), v, font=fit(v, 800, 58, bx - x - 36), fill=amber if i == 0 else cream, anchor="ls")
         d.text((x + 24, ty + 108), l, font=fit(l, 600, 22, tw - 48, 14), fill=cream, anchor="ls")
         d.text((x + 24, ty + 140), sm, font=fit(sm, 500, 19, tw - 48, 12), fill=mute, anchor="ls")
     pk = r["picks"]

@@ -240,7 +240,7 @@ def build(teams, meta, T, preds=None):
               crumbs(("Schedule", "/schedule/"), (t["name"], path))]
         im = img(path, f"{season} schedule", f"{t['name']} schedule", f"{t['conf']} {t['div']} · {rec(t)}",
                  [((("vs " if g["home"] == tid else "at ") + opp_of(g)), (ko_text(g.get("ko")) or long_date(g["date"])).replace(" ET", "") + (f" · {tv[g['gid']]}" if g["gid"] in tv else ""))
-                  for g in up[:3]] or [(rec(t), "Final record")])
+                  for g in up[:3]] or [(rec(t), "Final record")], teams=(t["id"],))
         write(path, page(title, desc, path, body, ld, section="teams", image=im))
         urls.append((path, "daily"))
         divs[f"{t['conf']} {t['div']}"].append(t)

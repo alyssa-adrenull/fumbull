@@ -5,7 +5,7 @@ Usage: python3 scripts/check_data.py [--prev DIR]
   --prev DIR   a copy of web/data from before the rebuild. Used to check that locked
                picks did not change and that the season did not go backwards.
 """
-import json, math, os, sys
+import json, math, os, re, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DATA = os.path.join(ROOT, "web", "data")
@@ -79,6 +79,10 @@ for wk in range(1, last + 1):
     if g is not None:
         check(len(g) >= 10, f"games/week-{wk:02d}.json: only {len(g)} games")
         check(all(len(x.get("plays", [])) > 80 for x in g.values()), f"games/week-{wk:02d}.json: a game has too few plays")
+
+# the embed cards keep their own copy of the team badge colors
+badge_css = [re.findall(r"\.tmb-[A-Z]{2,3}\{--c:[^}]*\}", open(os.path.join(ROOT, "web", *p)).read()) for p in (("app.css",), ("embed", "embed.css"))]
+check(len(badge_css[0]) == 32 and badge_css[0] == badge_css[1], "team badge colors differ between app.css and embed/embed.css")
 
 games = preds.get("games", [])
 check(len(games) >= 100, f"predictions.json: only {len(games)} picks")

@@ -12,6 +12,8 @@
   const theme = q.get('theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   const fmt = ['ppr', 'half', 'std'].includes(q.get('fmt')) ? q.get('fmt') : 'ppr', FMT = { ppr: 'PPR', half: 'Half PPR', std: 'Standard' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Fumbull's own team badge, as in web/app.js; the letters are drawn by CSS and hidden from screen readers
+  const tmb = id => `<span class="tmb tmb-${esc(id)}" aria-hidden="true" data-t="${esc(id)}"></span>`;
   const get = n => fetch('/data/' + n, n === 'live.json' ? { cache: 'no-store' } : {}).then(r => r.ok ? r.json() : null).catch(() => null);
   const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
   const SITE = 'https://fumbull.com/';
@@ -32,7 +34,7 @@
       : [['Games', g], ['Per game', f1(tot / Math.max(1, g))], [p.pos + ' rank', rank]];
     const last = meta?.lastWeek || Math.max(0, ...w.map(x => x.wk)), byWk = Object.fromEntries(w.map(x => [x.wk, x[fmt] || 0])), mx = Math.max(1, ...Object.values(byWk));
     document.title = `${p.name} · Fumbull`;
-    el.innerHTML = `<div class="ec-top"><div class="ec-av" aria-hidden="true">${esc(p.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div><div><h1>${link('p-' + p.id, esc(p.name))}</h1><div class="ec-sub">${esc(p.pos)} · ${esc(p.team)} · ${meta?.season || ''} season, ${g} game${g === 1 ? '' : 's'}</div></div></div>
+    el.innerHTML = `<div class="ec-top">${p.team ? tmb(p.team) : `<div class="ec-av" aria-hidden="true">${esc(p.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</div>`}<div><h1>${link('p-' + p.id, esc(p.name))}</h1><div class="ec-sub">${esc(p.pos)} · ${esc(p.team)} · ${meta?.season || ''} season, ${g} game${g === 1 ? '' : 's'}</div></div></div>
       <div class="ec-tiles"><div class="hi"><b>${f1(tot)}</b><span>${FMT[fmt]} pts</span></div>${tiles.map(([l, v]) => `<div><b>${typeof v === 'number' ? v.toLocaleString() : esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
       <div class="ec-bars" role="img" aria-label="Fantasy points by week">${Array.from({ length: last }, (_, i) => { const v = byWk[i + 1]; return `<i class="${v == null ? 'no' : ''}" data-s="height:${v == null ? 3 : Math.max(3, v / mx * 42)}px" title="Week ${i + 1}: ${v == null ? 'no game' : f1(v)}"></i>`; }).join('')}</div>
       <div class="ec-cap">Points by week · ${f1(tot / Math.max(1, g))} a game · ${esc(p.pos)}${rank} in ${FMT[fmt]}</div>${foot('p-' + p.id, 'Full stats')}`;
@@ -47,7 +49,7 @@
     const L = g.res == null && live?.games?.[gid], on = L && L.st !== 'scheduled' && L.hs != null;
     const hs = g.res != null ? g.pf : on ? L.hs : null, as = g.res != null ? g.pa : on ? L.as : null;
     const st = g.res != null ? 'Final' : on ? (L.st === 'final' ? 'Final' : `<span class="live">● Live</span> ${esc(L.status || '')}`) : `${date(g.date)}${g.time ? ', ' + esc(g.time) : ''}`;
-    const row = (t, s, o) => `<div class="ec-row ${s != null && o != null ? (s > o ? 'win' : s < o ? 'lose' : '') : ''}"><div class="ec-av" aria-hidden="true">${esc(t.id)}</div><div class="n">${link('t-' + t.id, esc(t.name))}<small>${rec(t)}</small></div><b>${s ?? ''}</b></div>`;
+    const row = (t, s, o) => `<div class="ec-row ${s != null && o != null ? (s > o ? 'win' : s < o ? 'lose' : '') : ''}">${tmb(t.id)}<div class="n">${link('t-' + t.id, esc(t.name))}<small>${rec(t)}</small></div><b>${s ?? ''}</b></div>`;
     document.title = `${A.id} at ${H.id} · Fumbull`;
     el.innerHTML = `<div class="ec-game">${row(A, as, hs)}${row(H, hs, as)}</div><div class="ec-st">Week ${+wk} · ${st}</div>${foot('g-' + gid.replace(/_/g, '-'), 'Game centre')}`;
     clearTimeout(timer); if (on && L.st === 'in_progress') timer = setTimeout(() => game(gid), 30000);
@@ -59,7 +61,7 @@
     const played = t.games.filter(g => g.res != null), nx = t.games.find(g => g.res == null);
     const ord = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th'); // division places only go to 4
     document.title = `${t.name} · Fumbull`;
-    el.innerHTML = `<div class="ec-top"><div class="ec-av" aria-hidden="true">${esc(t.id)}</div><div><h1>${link('t-' + t.id, esc(t.name))}</h1><div class="ec-sub">${rec(t)} · ${ord(rk)} in the ${esc(t.conf)} ${esc(t.div)}</div></div></div>
+    el.innerHTML = `<div class="ec-top">${tmb(t.id)}<div><h1>${link('t-' + t.id, esc(t.name))}</h1><div class="ec-sub">${rec(t)} · ${ord(rk)} in the ${esc(t.conf)} ${esc(t.div)}</div></div></div>
       <div class="ec-tiles"><div class="hi"><b>${rec(t)}</b><span>Record</span></div><div><b>${(t.pf / Math.max(1, played.length)).toFixed(1)}</b><span>Pts for/g</span></div><div><b>${(t.pa / Math.max(1, played.length)).toFixed(1)}</b><span>Pts vs/g</span></div><div><b>${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</b><span>Diff</span></div></div>
       <div class="ec-strip" aria-label="Last five games">${played.slice(-5).map(g => `<span class="${g.res}">${g.res} ${g.home ? 'vs' : '@'} ${esc(g.opp)} ${g.pf}-${g.pa}</span>`).join('')}</div>
       ${nx ? `<div class="ec-st">Next: week ${nx.wk} ${nx.home ? 'vs' : '@'} ${esc(nx.opp)}, ${date(nx.date)}</div>` : ''}${foot('t-' + t.id, 'Team page')}`;

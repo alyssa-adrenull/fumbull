@@ -1184,7 +1184,7 @@ function compareView() {
     const fs = SX.cats.find(x => x.id === 'fantasy')?.stats.find(s => s.k === FANT_KEY[fmt]);
     const frow = fmt === 'custom' && D.P[A.id] && D.P[B.id] ? cmpData([{ ...fs, k: 'custom', l: 'Custom points' }], () => sum(D.P[A.id].wk, pts), () => sum(D.P[B.id].wk, pts), va.length, vb.length, c.pg) : fs ? cmpData([{ ...fs, l: `${FMT[fmt]} points` }], s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg) : [];
     cmpShare = compareShare({ kicker: `${seasonKicker()}${c.pg ? ' · per game' : ''}`,
-      a: { name: A.name, sub: `${A.pos}, ${D.T[A.team]?.name || A.team}` }, b: { name: B.name, sub: `${B.pos}, ${D.T[B.team]?.name || B.team}` },
+      a: { name: A.name, team: A.team, sub: `${A.pos}, ${D.T[A.team]?.name || A.team}` }, b: { name: B.name, team: B.team, sub: `${B.pos}, ${D.T[B.team]?.name || B.team}` },
       rows: [...(frow[0] && (frow[0].a !== '–' || frow[0].b !== '–') ? frow : []), ...cmpData(stats, s => agg(va, s), s => agg(vb, s), va.length, vb.length, c.pg)] });
     return head + `<section class="sec"><div class="wrap stack">
       <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
@@ -1211,7 +1211,7 @@ function compareView() {
   const meet = A.games.filter(g => g.opp === B.id);
   const card = (t, cls) => `<div class="card who ${cls}"><h3><a href="#t-${esc(t.id)}">${tmb(t.id)}${esc(t.name)}</a></h3><p class="mute small">${rec(t)} · ${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa} point differential${rating(t) != null ? ` · power rating ${rating(t) > 0 ? '+' : ''}${f1(rating(t))}` : ''}</p></div>`;
   cmpShare = compareShare({ kicker: `${seasonKicker()} · ${side === 'opp' ? 'allowed' : 'offense'}${c.pg ? ' per game' : ''}`,
-    a: { name: A.name, sub: `${rec(A)} · ${cat.label}` }, b: { name: B.name, sub: `${rec(B)} · ${cat.label}` },
+    a: { name: A.name, team: A.id, sub: `${rec(A)} · ${cat.label}` }, b: { name: B.name, team: B.id, sub: `${rec(B)} · ${cat.label}` },
     rows: cmpData(stats, s => agg([A[side]], s), s => agg([B[side]], s), A.gp, B.gp, c.pg) });
   return head + `<section class="sec"><div class="wrap stack">
     <div class="vs2">${card(A, 'a')}<div class="mid">vs</div>${card(B, 'b')}</div>
@@ -1526,7 +1526,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
   teamParts: { results: g => teamResults(g), allowed: t => teamAllowed(t), trends: t => teamTrends(t), stats: (t, teams, cats) => teamStatBlock(t, teams, cats) },
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
@@ -2051,6 +2051,38 @@ function fitFont(ctx, txt, weight, size, family, maxW, min = 20) {
   for (; size > min; size -= 2) { ctx.font = `${weight} ${size}px ${family}`; if (ctx.measureText(txt).width <= maxW) break; }
   return size;
 }
+// A team badge on a card, the same design as .tmb in app.css. team is an NFL id (colors read from the .tmb-<team> rule)
+// or a college team { abbr, school, color, alt }. x is the left edge, or the right edge with right = true. Returns the
+// badge's width, or 0 when there is no such team, so text beside it can make room.
+const badgeLook = team => {
+  if (team && typeof team === 'object') {
+    const c = team.color || SC.teal, lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ink = 1.05 / (lum(c) + 0.05) >= (lum(c) + 0.05) / (lum('#16181d') + 0.05) ? '#fff' : '#16181d';
+    return { s: (team.abbr || team.school.slice(0, 3)).slice(0, 4).toUpperCase(), c, d: team.alt || ink, i: ink };
+  }
+  const k = FR[team] || team; if (!D?.T[k]) return null;
+  const el = document.createElement('i'); el.className = `tmb tmb-${k}`; el.hidden = true; document.body.append(el);
+  const cs = getComputedStyle(el), v = n => cs.getPropertyValue(n).trim(), out = { s: team, c: v('--c'), d: v('--d'), i: v('--i') };
+  el.remove(); return out;
+};
+function badge(ctx, team, x, y, h, right = false) {
+  const b = badgeLook(team); if (!b) return 0;
+  const w = h * 2.3; if (right) x -= w;
+  // stripes run along the CSS gradient's 108 degree line: t is the share of the way across
+  const sin = Math.sin(108 * Math.PI / 180), cos = -Math.cos(108 * Math.PI / 180), len = w * sin + h * cos;
+  const at = (t, yy) => x + w / 2 + ((t - 0.5) * len - (yy - y - h / 2) * cos) / sin;
+  const band = (a, z) => { ctx.beginPath(); ctx.moveTo(at(a, y), y); ctx.lineTo(at(z, y), y); ctx.lineTo(at(z, y + h), y + h); ctx.lineTo(at(a, y + h), y + h); ctx.fill(); };
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h * 0.24); ctx.save(); ctx.clip();
+  ctx.fillStyle = b.c; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = b.d; band(-1, 0.19); band(0.765, 0.805); band(0.845, 0.885);
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h * 0.24); ctx.strokeStyle = 'rgba(169,190,194,.6)'; ctx.lineWidth = 2; ctx.stroke();
+  const sz = h * (b.s.length > 3 ? 0.41 : 0.47);
+  ctx.font = `800 ${sz}px ${RUB}`; ctx.fillStyle = b.i; ctx.textAlign = 'center'; ctx.fillText(b.s, x + w * 0.5 - h * 0.05, y + h / 2 + sz * 0.35);
+  ctx.restore();
+  return w;
+}
 const RUB = 'Rubik, Inter, system-ui, sans-serif', INT = 'Inter, system-ui, sans-serif';
 function cardFrame(ctx, logo, kicker) {
   const W = 1200, H = 630;
@@ -2094,7 +2126,7 @@ function playerShare(id) {
     file: `fumbull-${fileSlug(p.name)}.png`, title: `${p.name} on Fumbull`,
     draw(ctx, logo) {
       cardFrame(ctx, logo, seasonKicker());
-      const sz = fitFont(ctx, p.name, 800, 76, RUB, 1080, 40);
+      const bw0 = badge(ctx, p.team, 1140, 146, 64, true), sz = fitFont(ctx, p.name, 800, 76, RUB, 1080 - (bw0 && bw0 + 28), 40);
       ctx.fillStyle = SC.cream; ctx.fillText(p.name, 60, 206);
       ctx.font = `500 26px ${INT}`; ctx.fillStyle = SC.mute; ctx.fillText(`${p.pos} · ${team} · ${games} game${games === 1 ? '' : 's'}`, 60, 206 + Math.max(42, sz * 0.62));
       const n = Math.max(1, tiles.length), gap = 20, tw = (1080 - gap * (n - 1)) / n, ty = 290;
@@ -2129,10 +2161,11 @@ function compareShare(c) {
     draw(ctx, logo) {
       cardFrame(ctx, logo, c.kicker);
       const half = 470;
-      fitFont(ctx, c.a.name, 800, 50, RUB, half, 26); ctx.fillStyle = SC.cream; ctx.textAlign = 'left'; ctx.fillText(c.a.name, 60, 186);
-      fitFont(ctx, c.b.name, 800, 50, RUB, half, 26); ctx.textAlign = 'right'; ctx.fillText(c.b.name, 1140, 186);
+      const room = w => w && w + 20, wa = room(badge(ctx, c.a.team, 60, 158, 54)), wb = room(badge(ctx, c.b.team, 1140, 158, 54, true));
+      fitFont(ctx, c.a.name, 800, 50, RUB, half - wa, 24); ctx.fillStyle = SC.cream; ctx.textAlign = 'left'; ctx.fillText(c.a.name, 60 + wa, 186);
+      fitFont(ctx, c.b.name, 800, 50, RUB, half - wb, 24); ctx.textAlign = 'right'; ctx.fillText(c.b.name, 1140 - wb, 186);
       ctx.font = `800 30px ${RUB}`; ctx.fillStyle = SC.amber; ctx.textAlign = 'center'; ctx.fillText('vs', 600, 182);
-      ctx.font = `500 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'left'; ctx.fillText(c.a.sub, 60, 218); ctx.textAlign = 'right'; ctx.fillText(c.b.sub, 1140, 218);
+      ctx.font = `500 20px ${INT}`; ctx.fillStyle = SC.mute; ctx.textAlign = 'left'; ctx.fillText(c.a.sub, 60 + wa, 214); ctx.textAlign = 'right'; ctx.fillText(c.b.sub, 1140 - wb, 214);
       ctx.fillStyle = SC.teal2; ctx.fillRect(60, 232, 120, 5); ctx.fillStyle = SC.cream; ctx.fillRect(1020, 232, 120, 5);
       const rows = c.rows.slice(0, 5), rh = 52;
       rows.forEach((r, i) => {
