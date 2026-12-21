@@ -55,6 +55,7 @@ jobs:
           python3 scripts/build_awards.py
           python3 scripts/build_sos.py
           python3 scripts/build_finder.py
+          python3 scripts/build_dayofweek.py
           python3 scripts/build_values.py
           python3 scripts/build_injuries.py
           python3 scripts/build_news.py

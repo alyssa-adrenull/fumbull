@@ -759,3 +759,10 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .mg-badges li.locked{background:var(--card);opacity:.5;filter:grayscale(1)}
 .mg-vs{border-left:4px solid var(--accent)}.mg-vs2{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.mg-vs2 div{display:grid;padding:10px 16px;border:1px solid var(--line);border-radius:10px;min-width:120px}
 .mg-vs2 div small{color:var(--mute)}.mg-vs2 div b{font:800 1.375rem var(--display)}.mg-vs2 div.won{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--card))}.mg-vs2>span{font-weight:700;color:var(--mute)}
+/* Wins by day of the week (dayofweek.js) */
+.dow-sels{display:flex;gap:8px;flex-wrap:wrap}
+.dow td.dow-c{white-space:nowrap}
+.dow td.dow-c b{display:block}
+.dow td.dow-c small{display:block;font-size:0.75rem;color:var(--mute);font-weight:500}
+.dow td.dow-c.good b{color:var(--good,#2E7D4F)}
+.dow td.dow-c.bad b{color:var(--bad,#B4412B)}
