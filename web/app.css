@@ -679,7 +679,7 @@ body.jn-rail:has(#view .sidelay) .jn-sec{right:calc(100% - max(0px,calc((100% - 
 .jn-sec .wrap{padding:0;max-width:none;height:100%}
 .jn-sec .jn{position:sticky;top:calc(var(--toph,64px) + 18px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0 0 0 2px;border:0;background:none;max-height:calc(100vh - var(--toph,64px) - 36px);overflow-y:auto}
 .jn-h{display:block;font:700 0.75rem/1.3 inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:0 0 8px 12px}
-.jn-top{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 0 12px}.jn-top .jn-h{padding:0 0 0 12px}.jn-sec .jn .jn-all{align-self:stretch}.jn-sec .jn .jn-all button{flex:1;padding:0 8px}
+.jn-top{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:0 0 12px}.jn-top .jn-h{padding:0 0 0 12px}.jn-sec .jn .jn-all{align-self:flex-start;margin-left:10px}
 .jn-sec .jn button{min-height:0;padding:6px 10px;border:0;border-left:3px solid var(--line);border-radius:0;background:none;white-space:normal;text-align:left;font-weight:500;color:var(--accent)}
 .jn-sec .jn button:hover{border-left-color:var(--accent);background:none}
 .jn-sec .jn button.on{border-left-color:var(--teal);background:none;color:var(--ink);font-weight:700}
