@@ -87,7 +87,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|trivia|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|trivia|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;

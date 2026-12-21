@@ -1,4 +1,4 @@
-/* Mini games (#minigames, #play-<game>?n=<puzzle>): eight daily NFL games, the same puzzles for everyone.
+/* Mini games (#minigames, #play-<game>?n=<puzzle>): nine daily football games, the same puzzles for everyone.
    - #play-cointoss    Coin toss: which of two players had more of a stat in a season? Keep the streak going.
    - #play-lineup      Lineup matchup: one season's stat line, blurred; every miss clears more of it.
    - #play-rollout     Roster rollout: name as many players from one team season as you can in two minutes.
@@ -7,6 +7,7 @@
    - #play-gridiron    Gridiron: a 3x3 grid where each square needs a player who fits its row and its column.
    - #play-routes      Routes: draw one line through every square of the field, hitting the numbers in order.
    - #play-scramble    Scramble: player and team names wind through a letter grid; find them all.
+   - #play-laundry  Laundry: name five teams (NFL and college) from their Fumbull badges, drawn one part at a time.
    Puzzles come from data/minigames/days/<n>.json (scripts/build_minigames.py; #1 is 17 Dec 2026, like daily
    trivia) and player facts from data/minigames/players.json (history 1999 on). Progress and stats are saved in this
    browser (fumbull.mg). Signed-in players (account.js, optional) send each finished daily game to the accounts
@@ -24,10 +25,12 @@ const GAMES = [
   { id: 'boxscore', t: 'Box score', i: '🎯', b: 'Guess the final score of a past playoff game from its box score.' },
   { id: 'gridiron', t: 'Gridiron', i: '#️⃣', b: 'Fill a 3x3 grid with players who fit both their row and their column.' },
   { id: 'routes', t: 'Routes', i: '↪️', b: 'Draw one route through every square of the field, hitting the numbers in order.', timed: 1 },
-  { id: 'scramble', t: 'Scramble', i: '🔤', b: 'Player and team names wind through a grid of letters. Find them all.', timed: 1, solve: 1 }];
+  { id: 'scramble', t: 'Scramble', i: '🔤', b: 'Player and team names wind through a grid of letters. Find them all.', timed: 1, solve: 1 },
+  { id: 'laundry', t: 'Laundry', i: '🧺', b: 'Name the team from its badge: the background color, then the slant and stripes, then the letters.' }];
+const LN_SINCE = 6; // Laundry's first day: a full slate before it needs only the first eight games
 const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 F.mgGames = GAMES; // names and icons for profiles
-// badges: worked out from each game's best streak, best score, and days played, plus days with all eight played.
+// badges: worked out from each game's best streak, best score, and days played, plus days with every game played.
 // The same rules run on your own numbers (Mini games page) and on a profile's numbers from the server.
 const BADGES = [
   ['streak3', '🔥', 'Hot streak', 'A 3-day streak in any game', x => maxOf(x, 'best') >= 3],
@@ -42,8 +45,9 @@ const BADGES = [
   ['fullgrid', '#️⃣', 'Full grid', 'All 9 squares in Gridiron', x => topOf(x, 'gridiron') >= 9],
   ['quickroute', '↪️', 'Quick route', 'Routes in under a minute', x => topOf(x, 'routes') >= 3540],
   ['fastbreak', '🔤', 'Fast break', 'Scramble in under two minutes', x => topOf(x, 'scramble') >= 3480],
-  ['utility', '🧩', 'Utility player', 'Played all eight games', x => GAMES.every(G => x.games[G.id]?.days)],
-  ['fullslate', '🗓️', 'Full slate', 'All eight games on one day', x => (x.slate || 0) >= 1],
+  ['colorfast', '🧺', 'Colorfast', '12 of 15 points in Laundry', x => topOf(x, 'laundry') >= 12],
+  ['utility', '🧩', 'Utility player', 'Played eight different games', x => GAMES.filter(G => x.games[G.id]?.days).length >= 8],
+  ['fullslate', '🗓️', 'Full slate', 'Every game on one day', x => (x.slate || 0) >= 1],
 ];
 const maxOf = (x, k) => Math.max(0, ...Object.values(x.games).map(v => v[k] || 0));
 const topOf = (x, g) => x.games[g]?.top || 0;
@@ -55,7 +59,7 @@ F.mgBadges = x => badgesOf(x); F.mgBadgeList = badgeList;
 function localStats() {
   const games = {}; for (const G of GAMES) { const r = rec(G.id); games[G.id] = { best: r.best, top: r.top, days: Object.values(r.s).filter(v => v.done).length }; }
   const ns = new Set(GAMES.flatMap(G => Object.keys(rec(G.id).s)));
-  return { games, slate: [...ns].filter(n => GAMES.every(G => rec(G.id).s[n]?.done)).length };
+  return { games, slate: [...ns].filter(n => GAMES.every(G => (G.id === 'laundry' && n < LN_SINCE) || rec(G.id).s[n]?.done)).length };
 }
 const HL_STAT = { pyd: 'passing yards', ptd: 'passing touchdowns', ryd: 'rushing yards', rtd: 'rushing touchdowns', yd: 'receiving yards', rec: 'catches', sk: 'sacks', int: 'interceptions' };
 const ACH = { p4k: '4,000-yard passing season', r1k: '1,000-yard rushing season', c1k: '1,000-yard receiving season', td10: '10+ touchdown season (rushing and receiving)', s10: '10+ sack season', i5: '5+ interception season', sb: 'Won a Super Bowl', r1: 'First-round pick' };
@@ -65,7 +69,7 @@ const tName = id => OLD[id] || F.D?.T?.[id]?.name || id;
 const ROSTER_SECS = 120, MAXG = 6;
 
 /* ---------- data ---------- */
-const M = { P: null, last: 0, days: {}, box: {}, list: null, sh: undefined };
+const M = { P: null, last: 0, days: {}, box: {}, list: null, sh: undefined, cg: {} };
 const loadP = () => M.P ? null : F.getJSON('minigames/players.json').then(d => { M.P = d?.P || {}; M.last = d?.last || 0; });
 const loadSh = () => M.sh !== undefined ? null : F.getJSON('minigames/schints.json').then(h => { M.sh = h || null; }); // Scramble hints
 const loadDay = n => n in M.days ? null : F.getJSON(`minigames/days/${n}.json`).then(d => { M.days[n] = d || null; });
@@ -88,7 +92,7 @@ const finalPoints = (ga, gh, a, h) => { let p = Math.max(0, 100 - 2 * (Math.abs(
 const S = F.store.get('mg', {});
 const rec = g => S[g] ||= { s: {}, played: 0, wins: 0, streak: 0, best: 0, last: 0, top: 0 };
 const save = () => { for (const g of Object.keys(S)) { const ks = Object.keys(S[g].s).map(Number).sort((a, b) => b - a); for (const k of ks.slice(30)) delete S[g].s[k]; } F.store.set('mg', S); };
-const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 } }[g]);
+const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false } }[g]);
 const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
 const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const pageGame = () => { const m = /^play-([a-z]+)/.exec(location.hash.slice(1)); return m && GBY[m[1]] ? m[1] : null; };
@@ -101,6 +105,7 @@ function result(g, n, st) {
   if (g === 'lineup' || g === 'journeyman') { const ans = g === 'lineup' ? d.gp[0] : d.cp[0], won = st.g.at(-1) === ans; return [won ? 7 - st.g.length : 0, +won, `${won ? st.g.length : 'X'}/${MAXG}`]; }
   if (g === 'rollout') { const s = st.named.length; return [s, 1, `${s} of ${d.rs[3]}`]; }
   if (g === 'boxscore') { const p = finalPoints(st.ga, st.gh, d.fs[6], d.fs[7]); return [p, 1, `${p} points`]; }
+  if (g === 'laundry') { const s = d.cg.reduce((x, t, i) => x + cgPts(t, st.a[i] || []), 0); return [s, 1, `${s}/${d.cg.length * CG_STEPS}`]; }
   if (GBY[g].timed) { if (st.gave) return [0, 0, 'Revealed']; const t = st.secs || 0; return [Math.max(1, 3600 - t), 1, clock(t)]; }
   if (g === 'gridiron') { const s = gridCells(d).filter((c, i) => st.a[i] && fits(st.a[i], c[0]) && fits(st.a[i], c[1])).length; return [s, 1, `${s}/9`]; }
 }
@@ -167,6 +172,7 @@ function shareText(g, n, st) {
   if (g === 'boxscore') return `${head}\n🎯 ${st.lab}\n${link}`;
   if (g === 'routes') return `${head}\n🏈 Every square in ${st.lab}\n${link}`;
   if (g === 'scramble') return `${head}: ${d.sc.theme}\n🔤 ${st.gave ? `${st.f.length} of ${d.sc.words.length} found` : `All ${d.sc.words.length} names in ${st.lab}`}\n${link}`;
+  if (g === 'laundry') return `${head} ${st.lab}\n${d.cg.map((t, i) => ['⬛', '🟧', '🟨', '🟩'][cgPts(t, st.a[i] || [])]).join('')}\n${link}`;
   const cells = gridCells(d).map((c, i) => st.a[i] ? (fits(st.a[i], c[0]) && fits(st.a[i], c[1]) ? '🟩' : '🟥') : '⬜');
   return `${head} ${st.lab}\n${[0, 3, 6].map(i => cells.slice(i, i + 3).join('')).join('\n')}\n${link}`;
 }
@@ -201,10 +207,10 @@ function topCard(g) {
 }
 // each game's own page: today's puzzle up top, then every puzzle so far (newest first) with your result
 const dayDate = k => new Date(START + (k - 1) * 864e5).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-// the puzzle calendar: one month at a time, a square per day with your result; pick a day to see all eight games' puzzles from it
+// the puzzle calendar: one month at a time, a square per day with your result; pick a day to see every game's puzzle from it
 const nDate = k => new Date(START + (k - 1) * 864e5); // puzzle number -> its UTC day
 const dateN = (y, m, d) => Math.round((Date.UTC(y, m, d) - START) / 864e5) + 1;
-const resTxt = s2 => s2?.done ? `✓ ${esc(s2.lab)}` : s2 && (s2.t0 || s2.g?.length || s2.a?.length || s2.named?.length || s2.f?.length || s2.p?.length) ? 'Started' : '';
+const resTxt = s2 => s2?.done ? `✓ ${esc(s2.lab)}` : s2 && (s2.t0 || s2.g?.length || s2.a?.flat().length || s2.named?.length || s2.f?.length || s2.p?.length) ? 'Started' : '';
 function calCard(g, t) {
   const Q = q(), sel = Math.min(t, Math.max(1, +Q.get('d') || t)), r = rec(g);
   const mq = /^(\d{4})-(\d{2})$/.exec(Q.get('m') || ''), sd = nDate(sel);
@@ -225,7 +231,7 @@ function calCard(g, t) {
     return `<a class="mg-cd${k === sel ? ' on' : ''}${s2?.done ? ' done' : ''}${k === t ? ' today' : ''}" href="${link(k, mk(y, m))}" aria-label="${esc(dayDate(k))}, puzzle ${k}${res ? `, ${res.replace('✓ ', 'done: ')}` : ''}"${k === sel ? ' aria-current="date"' : ''}><b>${i + 1}</b><small>#${k}</small>${s2?.done ? '<i aria-hidden="true">✓</i>' : res ? '<i class="mute" aria-hidden="true">…</i>' : ''}</a>`;
   }).join('');
   const nav = `<div class="mg-calnav">${prevOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m - 1))}" aria-label="Previous month">‹</a>` : '<span></span>'}<b>${esc(title)}</b>${nextOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m + 1))}" aria-label="Next month">›</a>` : '<span></span>'}</div>`;
-  // the picked day: this game first, then the other seven
+  // the picked day: this game first, then the others
   const row = G2 => { const s2 = rec(G2.id).s[sel], res = resTxt(s2);
     return `<li class="${G2.id === g ? 'me' : ''}"><a href="#play-${G2.id}?n=${sel}"><span aria-hidden="true">${G2.i}</span> <b>${esc(G2.t)}</b></a><span class="${res ? '' : 'mute'}">${res || 'Not played'}</span><a class="btn ghost small" href="#play-${G2.id}?n=${sel}">${s2?.done ? 'View' : 'Play'}</a></li>`; };
   const dayList = `<div class="mg-day"><h3>${esc(dayDate(sel))}: puzzle #${sel}${sel === t ? ' (today)' : ''}</h3><ul>${[GBY[g], ...GAMES.filter(x => x.id !== g)].map(row).join('')}</ul>${sel === t ? '' : '<p class="note">Earlier puzzles don\'t count toward your stats, streaks, or leaderboards.</p>'}</div>`;
@@ -268,6 +274,7 @@ const HOW = {
 };
 HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
 HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, and stats there), then its initials. Fastest time wins.';
+HOW.laundry = 'Five team badges a day: three NFL and two college (from the SEC, Big Ten, Big 12, ACC, and Notre Dame). Each starts as only its background color. A miss, or Show more, adds the slant and stripes, and the next adds the letters. You get one guess at each step: 3 points on the color alone, 2 with the slant and stripes, and 1 with the letters, for 15 in all. Plenty of teams share a color, so naming a look-alike (a team whose badge looks the same with what\'s showing so far) is free: you guess again without losing a point.';
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
@@ -377,6 +384,54 @@ function gridView(n, d, st) {
   const form = st.done ? '' : `<div class="mg-form">${acBox('Start typing a name', `Square: ${critLabel(sc[0])} and ${critLabel(sc[1])}`)}<button class="btn ghost" type="button" data-mggive="1">Finish</button></div>${msgP()}`;
   const g = `<div class="card"><h2>${tried} of 9 squares tried</h2>${grid}${form}</div>`;
   return st.done ? doneCard('gridiron', n, st, '<p>Each square shows how many players since 1999 fit it.</p>') + g : g;
+}
+
+/* ---------- Laundry: name the team from its badge, one part at a time ---------- */
+const CG_STEPS = 3, CG_SHOWS = ['Background color', 'Slant and stripes', 'Letters'];
+// a badge is [league, team, look-alikes on color alone, look-alikes with the stripes]; naming a look-alike for what's showing is free
+const cgFree = (t, a) => { let step = 0; return a.map(x => { const free = !!x && !!t[2 + step]?.includes(x); if (!free && x !== t[1]) step++; return free; }); };
+const cgUsed = (t, a) => { const free = cgFree(t, a); return a.filter((x, i) => !free[i] && x !== t[1]).length; }; // steps used up by misses and Show more
+const cgPts = (t, a) => a.at(-1) === t[1] ? CG_STEPS - cgUsed(t, a) : 0; // 3 on the color alone, 2, then 1 with the letters
+const cgOver = (t, a) => a.at(-1) === t[1] || cgUsed(t, a) >= CG_STEPS;
+const cgTeams = lg => M.cg[lg] ||= lg === 'nfl'
+  ? Object.values(F.D?.T || {}).filter(t => !OLD[t.id]).map(t => [t.id, t.name, fold(`${t.name} ${t.id}`)])
+  : Object.values(F.cfb.C.T).map(t => [String(t.id), `${t.school} ${t.mascot}`, fold(`${t.school} ${t.mascot} ${t.abbr}`)]);
+const cgName = t => cgTeams(t[0]).find(x => x[0] === t[1])?.[1] || t[1];
+const cgConf = t => { const x = F.cfb.C.T[t[1]]; return !x ? 'College' : /Independent/.test(x.conf) ? 'College, independent' : `College, ${x.conf}`; };
+// the site's own team badge (tmb in app.js and cfb.js) with only its first parts showing
+const cgBadge = (t, step, lab) => `<span class="cg-b"${lab ? ` role="img" aria-label="${esc(lab)}"` : ''}>${(t[0] === 'nfl' ? F.tmb(t[1]) : F.cfb.tmb(+t[1])).replace('class="tmb', `class="tmb${step < 2 ? ' plain' : ''}${step < 3 ? ' blank' : ''}`)}</span>`;
+const cgLink = t => `<a href="#${t[0] === 'nfl' ? 't-' : 'college-t-'}${esc(t[1])}">${esc(cgName(t))}</a>`;
+function colorView(n, d, st) {
+  const cg = d.cg, i = st.a.length - 1, t = cg[i], a = st.a[i], score = cg.reduce((x, y, j) => x + cgPts(y, st.a[j] || []), 0);
+  const dots = `<ol class="cg-dots" aria-label="Badges so far">${cg.map((x, j) => { const y = st.a[j], over = y && (st.done || cgOver(x, y)), p = over ? cgPts(x, y) : 0;
+    return `<li class="${over ? `p${p}` : j === i ? 'on' : ''}" aria-label="Badge ${j + 1}: ${over ? `${p} point${p === 1 ? '' : 's'}` : j === i ? 'now playing' : 'not played yet'}">${over ? p : j + 1}</li>`; }).join('')}</ol>`;
+  const free = cgFree(t, a), used = cgUsed(t, a), close = free.at(-1) && !cgOver(t, a);
+  const misses = a.map((v, j) => !v ? '<li class="bad">Skipped</li>' : free[j] ? `<li class="cg-free">≈ ${esc(cgName([t[0], v]))} <span class="mute">(look-alike, no points lost)</span></li>` : `<li class="bad">✗ ${esc(cgName([t[0], v]))}</li>`).join('');
+  if (st.done) {
+    const rows = cg.map((x, j) => { const p = cgPts(x, st.a[j] || []);
+      return `<li>${cgBadge(x, CG_STEPS)}<span><b>${cgLink(x)}</b><small>${p ? `Named from ${['the letters', 'the slant and stripes', 'the color alone'][p - 1]}` : 'Missed'}</small></span><em class="${p ? 'good' : 'mute'}">${p} point${p === 1 ? '' : 's'}</em></li>`; }).join('');
+    return doneCard('laundry', n, st, `<ul class="cg-list">${rows}</ul>`);
+  }
+  const over = cgOver(t, a), step = over ? CG_STEPS : used + 1, p = cgPts(t, a);
+  const parts = `<ol class="cg-parts">${CG_SHOWS.map((x, j) => `<li class="${j < step ? 'on' : ''}">${x}</li>`).join('')}</ol>`;
+  const top = `<div class="head"><h2>Badge ${i + 1} of ${cg.length}</h2><span class="mg-streak">${score} point${score === 1 ? '' : 's'}</span></div>${dots}
+    <div class="cg-big">${cgBadge(t, step, over ? cgName(t) : `Mystery badge, showing: ${CG_SHOWS.slice(0, step).join(', ').toLowerCase()}`)}</div>${over ? '' : parts}`;
+  if (over) return `<div class="card">${top}<p class="mg-q cg-ans" aria-live="polite">${p ? `<b class="good">Yes!</b> It's the ${cgLink(t)}: ${p} point${p === 1 ? '' : 's'}.` : `It was the ${cgLink(t)}.`}</p>
+    <div class="controls cg-next"><button class="btn on" id="mg-next" data-mgnext="1">${i + 1 < cg.length ? 'Next badge' : 'See your result'}</button></div></div>`;
+  const pts = CG_STEPS - used;
+  return `<div class="card">${top}<p class="mg-q cg-ans">${t[0] === 'nfl' ? 'NFL' : esc(cgConf(t))}: which team is it? <span class="mute">Worth ${pts} point${pts === 1 ? '' : 's'} now.</span></p>
+    ${close ? `<p class="cg-close" role="status"><b>So close, same ${used ? 'colors' : 'color'}!</b> It's not the ${esc(cgName([t[0], a.at(-1)]))}, but guess again. You didn't lose a point.</p>` : ''}
+    <div class="mg-form cg-form">${acBox('Start typing a team', `Your guess (${used + 1} of ${CG_STEPS})`)}<button class="btn ghost" type="button" data-mgskip="1">${pts > 1 ? 'Show more' : 'Skip'}</button></div>${msgP()}${a.length ? `<ol class="mg-guesses cg-form">${misses}</ol>` : ''}</div>`;
+}
+// a guess ('' = Show more); a badge that's over waits for Next, and the last one ends the game
+function cgGuess(id, n, d, st) {
+  const a = st.a.at(-1), t = d.cg[st.a.length - 1]; if (cgOver(t, a)) return;
+  if (id && a.includes(id)) return say('You already guessed that team.');
+  a.push(id); save(); return true;
+}
+function cgNext(n, d, st) {
+  if (!cgOver(d.cg[st.a.length - 1], st.a.at(-1))) return;
+  if (st.a.length < d.cg.length) { st.a.push([]); save(); } else finish('laundry', n, st);
 }
 
 /* ---------- pages ---------- */
@@ -489,11 +544,11 @@ document.addEventListener('pointermove', e => {
 addEventListener('pointerup', () => { if (drag?.k === 'sl' && drag.moved) scrSubmit(); drag = null; });
 addEventListener('pointercancel', () => { drag = null; });
 
-const VIEWS = { cointoss: hiloView, lineup: guessView, rollout: rosterView, journeyman: pathView, boxscore: scoreView, gridiron: gridView, routes: routesView, scramble: scrambleView };
+const VIEWS = { cointoss: hiloView, lineup: guessView, rollout: rosterView, journeyman: pathView, boxscore: scoreView, gridiron: gridView, routes: routesView, scramble: scrambleView, laundry: colorView };
 
 function gameView(h) {
   const g = h.slice(5), n = pageN(), d = M.days[n];
-  if (!M.P || !d) return page(g, n, F.empty('This puzzle isn\'t ready', 'The game files haven\'t been built yet. Try again later.'), {});
+  if (!M.P || !d || (g === 'laundry' && !d.cg)) return page(g, n, F.empty('This puzzle isn\'t ready', 'The game files haven\'t been built yet. Try again later.'), {});
   const st = stateOf(g, n);
   const html = page(g, n, VIEWS[g](n, d, st), st);
   if ((g === 'rollout' || GBY[g].timed) && st.t0 && !st.done) setTimeout(() => { startTick(); if (g === 'routes') drawRoutes(); if (g === 'scramble') drawScr(); });
@@ -507,15 +562,16 @@ function hubView() {
     + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play')
     + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play');
   const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
-  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Eight quick NFL games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Nine quick football games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
     <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>
-    <p class="note">Every game uses regular-season stats since 1999 from nflverse. Earlier puzzles are on each game's page.</p>
+    <p class="note">The stats games use regular seasons since 1999 from nflverse. Laundry uses Fumbull's own team badges. Earlier puzzles are on each game's page.</p>
     ${(() => { const mine = badgesOf(localStats()); return `<div class="card"><h2>Badges</h2><p class="mute">${mine.length} of ${BADGES.length} earned in this browser. Streaks and best scores count puzzles played on their own day. Badges show on your <a href="#account">profile</a> if you make one.</p>${badgeList(mine, true)}</div>`; })()}</div></section>`;
 }
 function need(h) {
   const g = h.startsWith('play-') ? h.slice(5) : null, n = pageN(), w = [loadP()];
   if (g) w.push(loadDay(n));
   if (g === 'scramble') w.push(loadSh());
+  if (g === 'laundry') w.push(F.cfb.C.teams || F.cfb.C.err ? null : F.cfb.load()); // college names and badge colors
   const ws = w.filter(Boolean);
   if (g === 'boxscore' && M.days[n]?.fs) { const b = loadBox(M.days[n].fs); if (b) ws.push(b); }
   return ws.length ? Promise.all(ws).then(() => g === 'boxscore' && M.days[n]?.fs ? loadBox(M.days[n].fs) : null) : null;
@@ -523,18 +579,25 @@ function need(h) {
 
 /* ---------- typing a name ---------- */
 let sugs = [], hi = 0;
+const cgNow = () => { const n = pageN(); return pageGame() === 'laundry' && M.days[n]?.cg ? M.days[n].cg[stateOf('laundry', n).a.length - 1] : null; }; // the badge being guessed
+function suggestTeam(lg, q) {
+  q = fold(q).trim(); if (!q) return [];
+  return cgTeams(lg).filter(r => r[2].includes(q)).sort((a, b) => (b[2].startsWith(q) - a[2].startsWith(q)) || a[1].localeCompare(b[1])).slice(0, 8).map(r => r[0]);
+}
 function drawSug() {
   const ul = document.getElementById('mg-sug'); if (!ul) return;
   ul.hidden = !sugs.length;
-  ul.innerHTML = sugs.map((id, i) => `<li role="option" aria-selected="${i === hi}"><button type="button" data-mgpick="${esc(id)}" class="${i === hi ? 'on' : ''}">${esc(label(id))}</button></li>`).join('');
+  const cg = cgNow(), label2 = id => cg ? cgName([cg[0], id]) : label(id);
+  ul.innerHTML = sugs.map((id, i) => `<li role="option" aria-selected="${i === hi}"><button type="button" data-mgpick="${esc(id)}" class="${i === hi ? 'on' : ''}">${esc(label2(id))}</button></li>`).join('');
 }
-document.addEventListener('input', e => { if (!e.target.matches('[data-mgac]')) return; sugs = suggest(e.target.value); hi = 0; drawSug(); });
+document.addEventListener('input', e => { if (!e.target.matches('[data-mgac]')) return; const cg = cgNow(); sugs = cg ? suggestTeam(cg[0], e.target.value) : suggest(e.target.value); hi = 0; drawSug(); });
 document.addEventListener('keydown', e => {
   if (!e.target.matches?.('[data-mgac]')) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!sugs.length) return; e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : sugs.length - 1)) % sugs.length; drawSug(); }
   else if (e.key === 'Escape') { sugs = []; drawSug(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
+    if (cgNow()) { if (sugs[hi]) pick(sugs[hi]); else say('Pick a team from the list so we know exactly who you mean.'); return; }
     const v = fold(e.target.value).trim(), exact = list().filter(r => r[1] === v);
     const id = sugs[hi] || (exact.length === 1 ? exact[0][0] : null);
     if (id) pick(id); else say('Pick a player from the list so we know exactly who you mean.');
@@ -543,7 +606,8 @@ document.addEventListener('keydown', e => {
 function pick(id) {
   const g = pageGame(), n = pageN(), d = M.days[n], st = g && stateOf(g, n); if (!st || st.done) return;
   sugs = [];
-  if (g === 'lineup' || g === 'journeyman') {
+  if (g === 'laundry') { if (!cgGuess(id, n, d, st)) return clearIn(); }
+  else if (g === 'lineup' || g === 'journeyman') {
     if (st.g.includes(id)) return say('You already guessed that player.');
     st.g.push(id); const ans = g === 'lineup' ? d.gp[0] : d.cp[0];
     if (id === ans || st.g.length >= MAXG) finish(g, n, st); else save();
@@ -558,7 +622,7 @@ function pick(id) {
     save();
   }
   F.route(true);
-  setTimeout(() => document.getElementById('mg-in')?.focus());
+  setTimeout(() => (document.getElementById('mg-in') || document.getElementById('mg-next'))?.focus());
 }
 const clearIn = () => { const i = document.getElementById('mg-in'); if (i) i.value = ''; drawSug(); };
 
@@ -566,7 +630,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-mgtop]'); if (t && archGame()) { TOP.p = t.dataset.mgtop; F.route(true); return; }
   const cl = e.target.closest?.('.mg-cal a'); if (cl && archGame() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); history.replaceState(null, '', cl.getAttribute('href')); F.route(true); return; } // stay in place while browsing days
   const g = pageGame(); if (!g) return;
-  const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear],[data-mghint],[data-mgchal]'); if (!b) return;
+  const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear],[data-mghint],[data-mgchal],[data-mgskip]'); if (!b) return;
   const d = b.dataset, n = pageN(), st = stateOf(g, n), day = M.days[n];
   if (d.mgpick) return pick(d.mgpick);
   if (d.mgchal) { // a link to this puzzle with your result, so a friend can try to beat it
@@ -584,6 +648,8 @@ document.addEventListener('click', e => {
     return;
   }
   if (d.mghl && !st.show && !st.done) { st.a.push(d.mghl); const ok = d.mghl === hlRight(day.hl[st.a.length - 1]); if (!ok || st.a.length >= day.hl.length) finish(g, n, st); else { st.show = true; save(); } }
+  else if (d.mgnext && g === 'laundry') cgNext(n, day, st);
+  else if (d.mgskip && !st.done) { sugs = []; cgGuess('', n, day, st); }
   else if (d.mgnext) { st.show = false; save(); }
   else if (d.mggive && !st.done) { if (g === 'scramble') st.gave = 1; finish(g, n, st); }
   else if (d.mgstart && !st.t0) { st.t0 = Date.now(); save(); if (n === today() && A()?.named()) A().api('games/start', { game: g, n }).catch(() => {}); }
@@ -594,7 +660,7 @@ document.addEventListener('click', e => {
   else if (d.mgcell) { st.sel = +d.mgcell; save(); }
   else return;
   F.route(true);
-  setTimeout(() => document.getElementById(d.mgnext ? 'mg-next' : 'mg-in')?.focus());
+  setTimeout(() => (document.getElementById('mg-in') || document.getElementById('mg-next'))?.focus());
 });
 document.addEventListener('submit', e => {
   if (e.target.id !== 'mg-score') return;
@@ -611,8 +677,8 @@ document.addEventListener('change', e => {
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 
 F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'play', need, view: hubView });
-F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'play', view: archiveView });
-F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'play', need, view: gameView });
-(F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, and Scramble. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
-F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Eight daily NFL games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
+F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry)$/.test(h), nav: 'play', view: archiveView });
+F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry)$/.test(h), nav: 'play', need, view: gameView });
+(F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, Scramble, and Laundry. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
+F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|laundry|color|colour|badge|logo|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Nine daily football games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
 }

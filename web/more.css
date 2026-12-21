@@ -772,3 +772,15 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .dow td.dow-c.bad b{color:var(--bad,#B4412B)}
 /* main team page (teamhist.js): leaders with a second line for the years or the game */
 .th-leads{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.th-leads small{display:block}
+/* Laundry (minigames.js): one big badge drawn a part at a time */
+.cg-big{display:grid;place-items:center;padding:clamp(14px,3vw,28px) 0 14px}.cg-big .tmb{--h:clamp(84px,24vw,128px);margin:0!important}
+.cg-dots,.cg-parts{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.cg-dots li{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700;color:var(--mute)}
+.cg-dots li.on{border-color:var(--amber-fill);color:var(--ink)}.cg-dots li.p0{background:var(--bar2);border-color:var(--bar2)}
+.cg-dots li.p1,.cg-dots li.p2,.cg-dots li.p3{background:#2E7D4F;border-color:#2E7D4F;color:#fff}
+.cg-parts{justify-content:center;gap:6px 18px;font-size:.875rem;color:var(--mute)}.cg-parts li.on{color:var(--ink);font-weight:700}
+.cg-parts li::before{content:"○ "}.cg-parts li.on::before{content:"● "}
+.cg-ans{text-align:center;margin:14px 0 6px}.cg-next{justify-content:center}.cg-form{max-width:560px;margin-left:auto;margin-right:auto}
+.cg-list{list-style:none;margin:8px 0 14px;padding:0;display:grid}.cg-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cg-list li:first-child{border-top:0}.cg-list .tmb{--h:36px;margin:0}.cg-list small{display:block;color:var(--mute)}.cg-list em{font-style:normal;font-weight:700}
+.cg-close{max-width:560px;margin:10px auto 0;padding:10px 14px;border-radius:10px;border:1px solid var(--amber-fill);background:color-mix(in srgb,var(--amber-fill) 12%,var(--card))}.mg-guesses .cg-free{font-weight:600}

@@ -11,7 +11,8 @@ for anyone in players.json. {"first", "last", "P": {id: [name, pos, stints, ach]
            interceptions), sb (on a Super Bowl winner), r1 (first-round pick).
 
 days/<n>.json: one file per puzzle number (#1 is 17 Dec 2026, like daily trivia), always reaching 400 days
-past today. Files already written are kept as they are, so a puzzle never changes once it exists (the web
+past today. Files already written are kept as they are, so a puzzle never changes once it exists (a file from
+before a game was added only gets that game's puzzle added; the web
 page and the accounts server both read them). Each day:
   hl    Higher or lower: 40 rounds [stat, [id, year, team, value], [id, year, team, value]]
   gp    Guess the player: [id, year, team, pos, [[label, value], ...]] one season's stat line
@@ -23,13 +24,18 @@ page and the accounts server both read them). Each day:
         through every square exists (made by walking one first), but any route that works counts
   sc    Scramble: {"w": 6, "h": 8, "team": franchise, "theme": name, "letters": 48 letters row by row,
         "words": [[word, [cells in spelling order], full name], ...]}; the words fill the board exactly
+  cg    Laundry: five team badges to name, [["nfl", team id] or ["cfb", college team id as text], ...], each with two
+        more lists: the teams in that league that look the same with only the background color showing, and
+        with the slant and stripes too. Naming one of those is a free guess
 """
 import csv
 import datetime as dt
 import glob
 import json
+import math
 import os
 import random
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
@@ -97,6 +103,30 @@ def current_season(season):
                 except ValueError:
                     pass
     return cur
+
+
+def lab(h):
+    """A hex color in CIELAB, where the distance between two colors is roughly how different they look."""
+    c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
+    xyz = ((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089)
+    x, y, z = (v ** (1 / 3) if v > 0.008856 else 7.787 * v + 16 / 116 for v in xyz)
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+SAME = 7  # closer than this, two badge colors are too alike to tell apart from memory
+
+
+def alike(a, b):
+    return math.dist(lab(a), lab(b)) < SAME
+
+
+def badge_colors():
+    """{"nfl": {team: (main, second)}, "cfb": {...}} as the site draws them: the .tmb rules in app.css, and cfb/teams.json."""
+    with open(os.path.join(ROOT, "web", "app.css")) as f:
+        nfl = {t: (c, d) for t, c, d in re.findall(r"\.tmb-([A-Z]+)\{--c:(#[0-9a-fA-F]{6});--d:(#[0-9a-fA-F]{6})", f.read())}
+    cfb = {str(t["id"]): (t["color"], t["alt"]) for t in load(os.path.join(DATA, "cfb", "teams.json")) if t.get("color") and t.get("alt")}
+    return {"nfl": nfl, "cfb": cfb}
 
 
 def main():
@@ -432,6 +462,26 @@ def main():
         rs = [t, y, names.get((t, y), t), len(roster[(t, y)])]
         dump(os.path.join(OUT, "days", f"{n}.json"), {"n": n, "hl": hl, "gp": gp, "cp": cp, "rs": rs, "fs": next(fsd), "grid": make_grid(rnd),
                                                               "rt": routes(rnd), "sc": scr(next(scd), rnd)})
+
+    # Laundry: three NFL and two college badges a day, no team twice in a day. Added to files from before the game existed.
+    power = {"SEC", "Big Ten", "Big 12", "ACC"}
+    colleges = sorted(str(t["id"]) for t in load(os.path.join(DATA, "cfb", "teams.json")) if t["conf"] in power or t["school"] == "Notre Dame")
+    nfl_d, cfb_d = deck(sorted(set(franchise_name) & set(franchises)), 16), deck(colleges, 17)
+    colors = badge_colors()
+    for n in range(1, need + 1):
+        teams = []
+        for lg, dk in (("nfl", nfl_d), ("cfb", cfb_d), ("nfl", nfl_d), ("cfb", cfb_d), ("nfl", nfl_d)):
+            t = next(x for x in dk if [lg, x] not in teams)
+            teams.append([lg, t])
+        out = []
+        for lg, t in teams:
+            c = colors[lg].get(t)
+            one = sorted(x for x, v in colors[lg].items() if x != t and alike(v[0], c[0])) if c else []
+            out.append([lg, t, one, [x for x in one if alike(colors[lg][x][1], c[1])]])
+        path = os.path.join(OUT, "days", f"{n}.json")
+        day = load(path)
+        if "cg" not in day:
+            dump(path, {**day, "cg": out})
     print(f"minigames: {len(P)} players, {need - have} new days, {need} in all")
 
 
