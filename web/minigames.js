@@ -280,14 +280,14 @@ const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></d
 /* ---------- Higher or lower ---------- */
 const hlV = v => Number.isInteger(v) ? n0(v) : F.f1(v); // half sacks show as 8.5, so close pairs never look tied
 const hlRight = r => r[1][3] > r[2][3] ? 'A' : 'B';
-// after a run: every round you played, both numbers, and which one you picked
+// after a run: every round you played, folded, outlined green (right) or red (wrong); open one for both numbers and your pick
 function hiloRecap(R, st) {
   const rows = st.a.map((a, j) => {
     const r = R[j], right = hlRight(r), ok = a === right;
     const side = (x, k) => `<div class="${k === right ? 'good' : a === k ? 'bad' : ''}"><b>${pLink(x[0])}</b><small>${x[1]} ${esc(tName(x[2]))}</small><em>${hlV(x[3])}</em>${a === k ? `<span class="mg-pk">${ok ? '✓' : '✗'} Your pick</span>` : ''}</div>`;
-    return `<li><p><span class="mute">Round ${j + 1}</span> Who had more ${esc(HL_STAT[r[0]])}?</p><div class="mg-rc2">${side(r[1], 'A')}${side(r[2], 'B')}</div></li>`;
+    return `<li><details class="mg-rd ${ok ? 'ok' : 'no'}"><summary><i aria-hidden="true">${ok ? '✓' : '✗'}</i><span><small>Round ${j + 1}: ${ok ? 'right' : 'wrong'}</small>Who had more ${esc(HL_STAT[r[0]])}?</span></summary><div class="mg-rc2">${side(r[1], 'A')}${side(r[2], 'B')}</div></details></li>`;
   }).join('');
-  return `<div class="card"><h2>Your picks</h2><p class="mute">Every pair you called, with the player who had more in green.</p><ol class="mg-recap">${rows}</ol></div>`;
+  return `<div class="card"><h2>Your picks</h2><p class="mute">Green rounds you got right, red you got wrong. Open a round to see both players and your pick.</p><ol class="mg-recap">${rows}</ol></div>`;
 }
 function hiloView(n, d, st) {
   const R = d.hl, i = st.show ? st.a.length - 1 : st.a.length, r = R[Math.min(i, R.length - 1)];
