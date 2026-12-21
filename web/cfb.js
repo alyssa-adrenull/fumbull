@@ -23,7 +23,7 @@ const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); retu
 // White or near-black, whichever stands out more on a colour (WCAG contrast).
 const bestInk = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.188 ? '#16181d' : '#fff'; };
 // Team badge (see tmb in app.js): the school's abbreviation in its colours, set on the badge itself since there are 138 of them.
-const tmb = id => { const t = C.T[id]; if (!t) return ''; const c = t.color || '#1E6C7B'; return `<span class="tmb" aria-hidden="true" data-s="--c:${esc(c)};--d:${esc(t.alt || inkOn(c))};--i:${bestInk(c)}" data-t="${esc((t.abbr || t.school.slice(0, 3)).slice(0, 4).toUpperCase())}"></span>`; };
+const tmb = id => { const t = C.T[id]; if (!t) return ''; const c = t.color || '#1E6C7B', s = (t.abbr || t.school.slice(0, 3)).slice(0, 4).toUpperCase(); return `<span class="tmb${s.length > 3 ? ' n4' : ''}" aria-hidden="true" data-s="--c:${esc(c)};--d:${esc(t.alt || inkOn(c))};--i:${bestInk(c)}" data-t="${esc(s)}"></span>`; };
 const recTxt = t => `${t.w}-${t.l}`;
 const confs = () => [...new Set(C.teams.map(t => t.conf).filter(Boolean))].sort();
 

@@ -132,7 +132,7 @@ function franchisesView() {
     <p>Every NFL franchise from its first season: the names it played under, every season's record and playoff run, league titles and Super Bowls, head coaches, Hall of Famers, and its best seasons. Pick a team.</p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="controls">${sel('frsort', 'Sort by', [['name', 'Name'], ['titles', 'Most league titles'], ['sb', 'Most Super Bowl wins'], ['pct', 'Best all-time record'], ['po', 'Most playoff trips'], ['old', 'Oldest']], FS.sort)}</div>
-    <div class="sg-grid">${rows.map(({ t, d, a }) => `<a class="sg-card" href="#franchise-${esc(t)}"><b>${esc(tName(t))}</b><small class="mute">Since ${a.first}${d.eras.length > 1 ? `, first as the ${esc(d.eras[0][1])}` : ''}</small>
+    <div class="sg-grid">${rows.map(({ t, d, a }) => `<a class="sg-card" href="#franchise-${esc(t)}"><b>${F.tmb(t)}${esc(tName(t))}</b><small class="mute">Since ${a.first}${d.eras.length > 1 ? `, first as the ${esc(d.eras[0][1])}` : ''}</small>
       <span class="sg-tags">${a.titles ? `<i>🏆 ${a.titles} league title${a.titles > 1 ? 's' : ''}</i>` : ''}${a.sb ? `<i>${a.sb} Super Bowl win${a.sb > 1 ? 's' : ''}</i>` : ''}<i>${a.po} playoff trip${a.po === 1 ? '' : 's'}</i></span>
       <small>${wlt(a.w, a.l, a.t)} all time · ${pc3(pctOf(a.w, a.l, a.t))}${a.lastTitle ? ` · last title ${a.lastTitle}` : ''}</small></a>`).join('')}</div>
     <p class="note">Records are regular season. League titles count NFL, AFL, and AAFC championships before the Super Bowl and Super Bowl wins, one per season (the 1966 to 1969 champions who also won the Super Bowl count once). Records before 1999 from FiveThirtyEight's NFL game file; from 1999, nfldata.</p>
@@ -321,7 +321,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.dataset?.hofq !== undefined) { const p = e.target.selectionStart; H.q = e.target.value; re(); refocus('data-hofq', p); } });
 // team pages: a link to the franchise's whole history
-(F.slots.teamActs ||= []).push((t, on) => on === 'now' ? '' : `<a class="btn" href="#franchise-${esc(t.id)}"><span class="bi" aria-hidden="true">📜</span>Franchise timeline</a>`);
+(F.slots.teamActs ||= []).push((t, on) => on !== 'all' ? '' : `<a class="btn" href="#franchise-${esc(t.id)}"><span class="bi" aria-hidden="true">📜</span>Franchise timeline</a>`);
 F.search.push(q => {
   const out = [];
   if (/hall|fame|canton|hof|enshrin/.test(q)) out.push({ href: '#hof', l: 'Pro Football Hall of Fame', s: 'Every member by class, position, and team' });
