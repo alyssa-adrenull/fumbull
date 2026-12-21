@@ -4,8 +4,21 @@
    header. Works for every table on every page, including add-on pages, with no per-table code. */
 {
 const box = document.createElement('div');
-box.className = 'sth scroll'; box.hidden = true; box.setAttribute('aria-hidden', 'true');
+box.className = 'sth scroll'; box.hidden = true;
 document.body.appendChild(box);
+// The card's "Columns" menu (colpick.js) rides along too: the real menu moves into this slot while the
+// pinned copy shows, and goes back to its card after. It sits outside the box so its list isn't clipped.
+const slot = document.createElement('div');
+slot.className = 'sth-cp'; slot.hidden = true;
+document.body.appendChild(slot);
+let parked = null; // { d: the moved details.cp, home: the card it came from }
+const unpark = () => { if (!parked) return; const { d, home } = parked; parked = null; slot.hidden = true; if (d.parentNode === slot) home.prepend(d); };
+const park = card => {
+  if (parked?.home === card) return parked.d;
+  unpark();
+  const d = card?.querySelector(':scope > details.cp'); if (!d) return null;
+  parked = { d, home: card }; slot.appendChild(d); return d;
+};
 let cur = null, raf = 0;
 const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
 // Tables long enough to pin, found without measuring anything (measuring right after a page change forces a layout).
@@ -25,26 +38,29 @@ function build(t) {
   head.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
   const src = t.tHead.rows[0].cells, dst = head.rows[0].cells;
   for (let i = 0; i < src.length; i++) dst[i].style.width = src[i].getBoundingClientRect().width + 'px';
-  c.appendChild(head);
+  c.appendChild(head); c.setAttribute('aria-hidden', 'true'); // a copy; screen readers use the real header
   // the table's own title (the card's heading) rides along, so you still know which table you're in
   const card = t.closest('.card'), h = card && [...card.querySelectorAll('h2, h3')].find(x => x.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING && !x.closest('table'));
-  if (h) { const d = document.createElement('div'); d.className = 'sth-t'; d.textContent = h.textContent.trim(); box.replaceChildren(d, c); } else box.replaceChildren(c);
-  box.classList.toggle('in-card', !!t.closest('.card'));
+  const cp = park(card);
+  if (h || cp) { const d = document.createElement('div'); d.className = 'sth-t'; d.setAttribute('aria-hidden', 'true'); d.textContent = h ? h.textContent.trim() : ''; box.replaceChildren(d, c); } else box.replaceChildren(c);
+  box.classList.toggle('in-card', !!card); box.classList.toggle('has-cp', !!cp);
   return { t, wrap, c };
 }
 function update() {
   raf = 0;
   const ts = cands();
-  if (!ts.length) { box.hidden = true; cur = null; return; } // most pages, home included: nothing to pin, so measure nothing
+  if (!ts.length) { box.hidden = true; cur = null; unpark(); return; } // most pages, home included: nothing to pin, so measure nothing
   const t0 = top(), t = pick(t0, ts);
-  if (!t) { box.hidden = true; cur = null; return; }
+  if (!t) { box.hidden = true; cur = null; unpark(); return; }
   if (!cur || cur.t !== t || !box.contains(cur.c) || cur.sig !== t.tHead.textContent + t.getBoundingClientRect().width) { cur = build(t); cur.sig = t.tHead.textContent + t.getBoundingClientRect().width; }
   const w = cur.wrap.getBoundingClientRect(), tr = t.getBoundingClientRect();
   const b = cur.wrap === t ? 0 : cur.wrap.clientLeft; // stay inside the box's border so its edge stays visible
   cur.c.style.marginLeft = (cur.wrap === t ? 0 : tr.left - w.left - b + cur.wrap.scrollLeft) + 'px';
   box.style.top = t0 + 'px'; box.style.left = w.left + b + 'px';
   box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
-  box.hidden = false; box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
+  box.hidden = false;
+  if (parked) { slot.hidden = false; slot.style.top = t0 + 'px'; slot.style.right = Math.max(0, document.documentElement.clientWidth - (w.left + b + box.offsetWidth)) + 'px'; }
+  box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
   // A pinned name column (.stk) sticks at the card's padding edge in the real table; line the copy up with it.
   const rs = t.tHead.rows[0].cells, cs = cur.c.tHead.rows[0].cells;
   for (let i = 0; i < rs.length; i++) if (rs[i].classList.contains('stk')) {
@@ -60,7 +76,7 @@ addEventListener('scroll', e => { // capture also catches sideways scrolls insid
   queue();
 }, { passive: true, capture: true });
 addEventListener('resize', () => { cur = null; queue(); });
-addEventListener('hashchange', () => { cur = null; box.hidden = true; });
+addEventListener('hashchange', () => { cur = null; box.hidden = true; unpark(); });
 // Tables that scroll sideways can be scrolled from the keyboard: focusable, named after their card.
 let fq = 0;
 const focusable = () => { const seen = new Map(); for (const s of document.querySelectorAll('#view .scroll')) {
