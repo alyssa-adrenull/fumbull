@@ -75,11 +75,11 @@ next_week = min((int(g["week"]) for g in games if g["result"] == ""), default=la
 
 # ---------- players ----------
 bio = {p["gsis_id"]: p for p in rows("players.csv")}
-pfr_to_gsis = {p["pfr_id"]: p["gsis_id"] for p in bio.values() if p["pfr_id"]}
+ref_to_gsis = {p["pfr_id"]: p["gsis_id"] for p in bio.values() if p["pfr_id"]}
 
 snaps, snaps_all = {}, {}
 for s in rows("snap_counts.csv"):
-    g = pfr_to_gsis.get(s["pfr_player_id"])
+    g = ref_to_gsis.get(s["pfr_player_id"])
     if g and s["game_type"] == "REG":
         snaps[(g, int(s["week"]))] = round(num(s["offense_pct"]) * 100)
         snaps_all[(g, int(s["week"]))] = {"off_snaps": num(s["offense_snaps"]), "off_pct": num(s["offense_pct"], 3),

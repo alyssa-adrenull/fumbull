@@ -276,7 +276,7 @@ CREDITS = [
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
       "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach, for the coach pages and their records against the spread.",
       "Officials for every game since 2015, for referee crew stats, and play-by-play expected points since 1999 for the fourth down decision grades.",
-      "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with <a href=\"https://www.pro-football-reference.com/\">Pro Football Reference</a>'s Approximate Value for the draft pick trade value chart and the draft class report cards.",
+      "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with Approximate Value for the draft pick trade value chart and the draft class report cards.",
       "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
     ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",

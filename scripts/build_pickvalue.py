@@ -2,8 +2,8 @@
 
   python3 scripts/build_pickvalue.py     reads raw/draft_picks.csv (fetch_data.sh) -> web/data/pickvalue.json
 
-What a pick is worth = the career value its player gave the team that drafted him (Pro Football Reference's
-Approximate Value while on that team, "dr_av" in nflverse's draft picks), averaged over the 2000 to 2021 drafts
+What a pick is worth = the career value its player gave the team that drafted him (Approximate
+Value while on that team, "dr_av" in nflverse's draft picks), averaged over the 2000 to 2021 drafts
 (so most careers are done or well along). One pick's average is noisy, so a smooth curve
 value = a * exp(-b * (pick - 1) ** c) is fitted to all of them (least squares, weighted by drafts),
 the value a late pick gives (the curve at pick 260, about what an undrafted player gives) is taken off,
