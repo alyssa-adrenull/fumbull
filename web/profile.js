@@ -73,7 +73,10 @@ function view(h) {
   const trivia = tv ? `<div class="card"><h2>Daily trivia</h2><div class="kv"><div><span>Streak</span><b>${tv.cur} 🔥</b></div><div><span>Best streak</span><b>${tv.best}</b></div><div><span>Solved</span><b>${tv.wins} of ${tv.played}</b></div><div><span>Average guesses</span><b>${tv.avg ?? '–'}</b></div></div>${sq ? `<p class="tv-sq" aria-label="Last 7 days">${sq}</p>` : ''}<p><a href="#trivia">Play today's puzzle</a></p></div>` : '';
   const pick = pk ? `<div class="card"><h2>Pick'em</h2><div class="kv"><div><span>Season record</span><b>${pk.w}-${pk.l}${pk.t ? `-${pk.t}` : ''}</b></div><div><span>Win rate</span><b>${pk.w + pk.l ? Math.round(pk.w / (pk.w + pk.l) * 100) + '%' : '–'}</b></div><div><span>Rank</span><b>${pk.rank ? `${pk.rank} of ${pk.players}` : '–'}</b></div></div><p><a href="#pickem">Play pick'em</a></p></div>` : '';
   const teams = T || C ? `<div class="card"><h2>My teams</h2><div class="pf-teams">${T ? `<a class="pf-team" href="#t-${esc(T.id)}" data-s="--tc:${F.teamColor(T.id)};--tf:${F.teamInk(T.id)}"><small>NFL</small><b>${esc(T.name)}</b><span>${T.w}-${T.l}${T.t ? `-${T.t}` : ''}</span></a>` : ''}${C ? `<a class="pf-team" href="#college-t-${C.id}" data-s="--tc:${esc(C.color || '#1E6C7B')};--tf:#fff"><small>College</small><b>${esc(C.school)} ${esc(C.mascot || '')}</b><span>${C.w}-${C.l}</span></a>` : ''}</div></div>` : '';
-  const body = [own, `<div class="grid2">${trivia}${pick}</div>`, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
+  // mini games: streak and place on this week's and the all-time board, for each game they've played
+  const GN = Object.fromEntries((F.mgGames || []).map(x => [x.id, x])), place = r => r ? `${F.ord ? F.ord(r.rank) : r.rank} of ${r.of}` : '–';
+  const mg = d.games?.length ? `<div class="card flush scroll"><h2>Mini games</h2><table><thead><tr><th class="l">Game</th><th>Streak</th><th>Best streak</th><th>Days</th><th>This week</th><th>All time</th></tr></thead><tbody>${d.games.map(x => `<tr><td class="l"><a href="#minigames-${esc(x.game)}">${GN[x.game] ? `${GN[x.game].i} ${esc(GN[x.game].t)}` : esc(x.game)}</a></td><td>${x.cur ? `${x.cur} 🔥` : 0}</td><td>${x.best}</td><td>${x.days}</td><td>${place(x.week)}</td><td>${place(x.all)}</td></tr>`).join('')}</tbody></table><p class="note">Places are on each game's leaderboard. <a href="#minigames">Play the mini games</a></p></div>` : '';
+  const body = [own, `<div class="grid2">${trivia}${pick}</div>`, mg, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
   return `${hero}<section class="sec"><div class="wrap stack">${body || '<p class="mute">Nothing shared yet.</p>'}</div></section>`;
 }
 
@@ -82,6 +85,8 @@ function bragCard(d) {
   const K = F.cardKit, f = d.sleeper && P.fan[`${d.sleeper.lid}|${d.sleeper.uid}`], T = d.nfl && F.D.T[d.nfl], C = d.cfb && cfbT?.[d.cfb];
   const lines = [];
   if (d.trivia) lines.push([`${d.trivia.cur}-day trivia streak`, `Best ${d.trivia.best} · ${d.trivia.wins} solved`]);
+  const topMg = (d.games || []).filter(x => x.cur).sort((a, b) => b.cur - a.cur)[0];
+  if (topMg) { const G = (F.mgGames || []).find(x => x.id === topMg.game); lines.push([`${topMg.cur}-day ${G ? G.t : 'mini game'} streak`, topMg.all ? `${F.ord ? F.ord(topMg.all.rank) : topMg.all.rank} of ${topMg.all.of} all time` : '']); }
   if (d.pickem && (d.pickem.w || d.pickem.l)) lines.push([`Pick'em ${d.pickem.w}-${d.pickem.l}${d.pickem.t ? `-${d.pickem.t}` : ''}`, d.pickem.rank ? `Ranked ${d.pickem.rank} of ${d.pickem.players}` : '']);
   if (f && !f.err) lines.push([`${f.team}: ${f.w}-${f.l}${f.t ? `-${f.t}` : ''}`, `${F.ord(f.place)} of ${f.size} in ${f.league}`]);
   if (T || C) lines.push([[T?.name, C?.school].filter(Boolean).join(' · '), 'My teams']);
@@ -114,6 +119,7 @@ function bragCard(d) {
       <label class="ac-check"><input type="checkbox" id="pf-public"${p.public ? ' checked' : ''}> <b>Make my profile public</b> <span class="mute small">(anyone with the link can see it, and your name links to it on leaderboards)</span></label>
       <label class="ac-check"><input type="checkbox" id="pf-trivia"${p.trivia ? ' checked' : ''}> Show my daily trivia streak</label>
       <label class="ac-check"><input type="checkbox" id="pf-pickem"${p.pickem ? ' checked' : ''}> Show my pick'em record and rank</label>
+      <label class="ac-check"><input type="checkbox" id="pf-games"${p.games !== false ? ' checked' : ''}> Show my mini game streaks and leaderboard places</label>
       <div class="grid2"><label class="small">NFL team <select id="pf-nfl"><option value="">None</option>${nflOpts}</select>${myN && myN !== p.nfl ? `<button class="link" type="button" data-pfuse="nfl" data-v="${myN}">Use My team (${esc(myN)})</button>` : ''}</label>
       <label class="small">College team <select id="pf-cfb"><option value="0">None</option>${cfbT ? Object.values(cfbT).sort((a, b) => a.school.localeCompare(b.school)).map(t => `<option value="${t.id}"${t.id === p.cfb ? ' selected' : ''}>${esc(t.school)}${t.mascot ? ` ${esc(t.mascot)}` : ''}</option>`).join('') : p.cfb ? `<option value="${p.cfb}" selected>${esc(cfbName(p.cfb))}</option>` : ''}</select>${myC && myC !== p.cfb && cfbT?.[myC] ? `<button class="link" type="button" data-pfuse="cfb" data-v="${myC}">Use my college team (${esc(cfbName(myC))})</button>` : ''}</label></div>
       <label class="ac-check"><input type="checkbox" id="pf-sl"${slOn ? ' checked' : ''}${!sl && !slOn ? ' disabled' : ''}> Show my Sleeper fantasy team, record, and roster
@@ -129,7 +135,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const g = id => document.getElementById(id), me = F.account.me, sl = F.SL;
   const keepSl = g('pf-sl').checked ? (sl ? { lid: String(sl.lid), uid: String(sl.uid) } : me.profile.sleeper) : null;
-  const body = { public: g('pf-public').checked, trivia: g('pf-trivia').checked, pickem: g('pf-pickem').checked, nfl: g('pf-nfl').value, cfb: +g('pf-cfb').value || 0, sleeper: keepSl, bio: g('pf-bio').value };
+  const body = { public: g('pf-public').checked, trivia: g('pf-trivia').checked, pickem: g('pf-pickem').checked, games: g('pf-games').checked, nfl: g('pf-nfl').value, cfb: +g('pf-cfb').value || 0, sleeper: keepSl, bio: g('pf-bio').value };
   const m = g('pf-emsg');
   try { F.account.set(await F.account.api('me/profile', body)); P.name = ''; F.route(true); setTimeout(() => { const n = document.getElementById('pf-emsg'); if (n) n.textContent = 'Saved.'; }); }
   catch (err) { if (m) m.textContent = err.message; }
