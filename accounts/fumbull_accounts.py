@@ -907,19 +907,28 @@ def mg_score(game, n, a, start):
         if not isinstance(a, list) or sorted(map(str, a)) != sorted(words):
             raise Bad(400, "Not every name is found yet.")
         return mg_timed(start)
-    if game == "laundry":  # one list of guesses per badge, "" for a step skipped: 3 points on the color alone, 2, then 1
+    if game == "laundry":  # one list of guesses per badge, "" for a step skipped: 3 points on the color alone, 2,
+        # then 1. A team that looks the same with what's showing (in the day file) is a free guess
         cg = day.get("cg")
         if not cg:
             raise Bad(503, "Game data isn't ready yet.")
         if not isinstance(a, list) or len(a) != len(cg):
             raise Bad(400, "bad guesses")
         score = 0
-        for g, (_lg, ans) in zip(a, cg, strict=True):
-            if not isinstance(g, list) or not 1 <= len(g) <= 3 or any(not isinstance(x, str) or len(x) > 12 for x in g) or ans in g[:-1]:
+        for g, (_lg, ans, *same) in zip(a, cg, strict=True):
+            if not isinstance(g, list) or not 1 <= len(g) <= 60 or any(not isinstance(x, str) or len(x) > 12 for x in g):
                 raise Bad(400, "bad guesses")
-            if g[-1] == ans:
-                score += 4 - len(g)
-            elif len(g) < 3:
+            named, step = [x for x in g if x], 0
+            if len(set(named)) != len(named) or ans in g[:-1]:
+                raise Bad(400, "bad guesses")
+            for x in g:
+                if step >= 3:
+                    raise Bad(400, "bad guesses")
+                if x == ans:
+                    score += 3 - step
+                elif step >= len(same) or x not in same[step]:
+                    step += 1
+            if g[-1] != ans and step < 3:
                 raise Bad(400, "That badge isn't finished.")
         return score, 1, f"{score}/{3 * len(cg)}"
     raise Bad(404, "Unknown game.")

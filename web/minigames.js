@@ -274,7 +274,7 @@ const HOW = {
 };
 HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
 HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, and stats there), then its initials. Fastest time wins.';
-HOW.laundry = 'Five team badges a day: three NFL and two college (from the SEC, Big Ten, Big 12, ACC, and Notre Dame). Each starts as only its background color. A miss, or Show more, adds the slant and stripes, and the next adds the letters. You get one guess at each step: 3 points on the color alone, 2 with the slant and stripes, and 1 with the letters, for 15 in all. Plenty of teams share a color, so a perfect day takes some luck.';
+HOW.laundry = 'Five team badges a day: three NFL and two college (from the SEC, Big Ten, Big 12, ACC, and Notre Dame). Each starts as only its background color. A miss, or Show more, adds the slant and stripes, and the next adds the letters. You get one guess at each step: 3 points on the color alone, 2 with the slant and stripes, and 1 with the letters, for 15 in all. Plenty of teams share a color, so naming a look-alike (a team whose badge looks the same with what\'s showing so far) is free: you guess again without losing a point.';
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
@@ -388,8 +388,11 @@ function gridView(n, d, st) {
 
 /* ---------- Laundry: name the team from its badge, one part at a time ---------- */
 const CG_STEPS = 3, CG_SHOWS = ['Background color', 'Slant and stripes', 'Letters'];
-const cgPts = (t, a) => a.at(-1) === t[1] ? CG_STEPS + 1 - a.length : 0; // 3 on the color alone, 2, then 1 with the letters
-const cgOver = (t, a) => a.at(-1) === t[1] || a.length >= CG_STEPS;
+// a badge is [league, team, look-alikes on color alone, look-alikes with the stripes]; naming a look-alike for what's showing is free
+const cgFree = (t, a) => { let step = 0; return a.map(x => { const free = !!x && !!t[2 + step]?.includes(x); if (!free && x !== t[1]) step++; return free; }); };
+const cgUsed = (t, a) => { const free = cgFree(t, a); return a.filter((x, i) => !free[i] && x !== t[1]).length; }; // steps used up by misses and Show more
+const cgPts = (t, a) => a.at(-1) === t[1] ? CG_STEPS - cgUsed(t, a) : 0; // 3 on the color alone, 2, then 1 with the letters
+const cgOver = (t, a) => a.at(-1) === t[1] || cgUsed(t, a) >= CG_STEPS;
 const cgTeams = lg => M.cg[lg] ||= lg === 'nfl'
   ? Object.values(F.D?.T || {}).filter(t => !OLD[t.id]).map(t => [t.id, t.name, fold(`${t.name} ${t.id}`)])
   : Object.values(F.cfb.C.T).map(t => [String(t.id), `${t.school} ${t.mascot}`, fold(`${t.school} ${t.mascot} ${t.abbr}`)]);
@@ -402,21 +405,23 @@ function colorView(n, d, st) {
   const cg = d.cg, i = st.a.length - 1, t = cg[i], a = st.a[i], score = cg.reduce((x, y, j) => x + cgPts(y, st.a[j] || []), 0);
   const dots = `<ol class="cg-dots" aria-label="Badges so far">${cg.map((x, j) => { const y = st.a[j], over = y && (st.done || cgOver(x, y)), p = over ? cgPts(x, y) : 0;
     return `<li class="${over ? `p${p}` : j === i ? 'on' : ''}" aria-label="Badge ${j + 1}: ${over ? `${p} point${p === 1 ? '' : 's'}` : j === i ? 'now playing' : 'not played yet'}">${over ? p : j + 1}</li>`; }).join('')}</ol>`;
-  const misses = (x, y) => y.filter(v => v !== x[1]).map(v => v ? `<li class="bad">✗ ${esc(cgName([x[0], v]))}</li>` : '<li class="bad">Skipped</li>').join('');
+  const free = cgFree(t, a), used = cgUsed(t, a), close = free.at(-1) && !cgOver(t, a);
+  const misses = a.map((v, j) => !v ? '<li class="bad">Skipped</li>' : free[j] ? `<li class="cg-free">≈ ${esc(cgName([t[0], v]))} <span class="mute">(look-alike, no points lost)</span></li>` : `<li class="bad">✗ ${esc(cgName([t[0], v]))}</li>`).join('');
   if (st.done) {
     const rows = cg.map((x, j) => { const p = cgPts(x, st.a[j] || []);
       return `<li>${cgBadge(x, CG_STEPS)}<span><b>${cgLink(x)}</b><small>${p ? `Named from ${['the letters', 'the slant and stripes', 'the color alone'][p - 1]}` : 'Missed'}</small></span><em class="${p ? 'good' : 'mute'}">${p} point${p === 1 ? '' : 's'}</em></li>`; }).join('');
     return doneCard('laundry', n, st, `<ul class="cg-list">${rows}</ul>`);
   }
-  const over = cgOver(t, a), step = over ? CG_STEPS : a.length + 1, p = cgPts(t, a);
+  const over = cgOver(t, a), step = over ? CG_STEPS : used + 1, p = cgPts(t, a);
   const parts = `<ol class="cg-parts">${CG_SHOWS.map((x, j) => `<li class="${j < step ? 'on' : ''}">${x}</li>`).join('')}</ol>`;
   const top = `<div class="head"><h2>Badge ${i + 1} of ${cg.length}</h2><span class="mg-streak">${score} point${score === 1 ? '' : 's'}</span></div>${dots}
     <div class="cg-big">${cgBadge(t, step, over ? cgName(t) : `Mystery badge, showing: ${CG_SHOWS.slice(0, step).join(', ').toLowerCase()}`)}</div>${over ? '' : parts}`;
   if (over) return `<div class="card">${top}<p class="mg-q cg-ans" aria-live="polite">${p ? `<b class="good">Yes!</b> It's the ${cgLink(t)}: ${p} point${p === 1 ? '' : 's'}.` : `It was the ${cgLink(t)}.`}</p>
     <div class="controls cg-next"><button class="btn on" id="mg-next" data-mgnext="1">${i + 1 < cg.length ? 'Next badge' : 'See your result'}</button></div></div>`;
-  const pts = CG_STEPS - a.length;
+  const pts = CG_STEPS - used;
   return `<div class="card">${top}<p class="mg-q cg-ans">${t[0] === 'nfl' ? 'NFL' : esc(cgConf(t))}: which team is it? <span class="mute">Worth ${pts} point${pts === 1 ? '' : 's'} now.</span></p>
-    <div class="mg-form cg-form">${acBox('Start typing a team', `Your guess (${a.length + 1} of ${CG_STEPS})`)}<button class="btn ghost" type="button" data-mgskip="1">${pts > 1 ? 'Show more' : 'Skip'}</button></div>${msgP()}${a.length ? `<ol class="mg-guesses cg-form">${misses(t, a)}</ol>` : ''}</div>`;
+    ${close ? `<p class="cg-close" role="status"><b>So close, same ${used ? 'colors' : 'color'}!</b> It's not the ${esc(cgName([t[0], a.at(-1)]))}, but guess again. You didn't lose a point.</p>` : ''}
+    <div class="mg-form cg-form">${acBox('Start typing a team', `Your guess (${used + 1} of ${CG_STEPS})`)}<button class="btn ghost" type="button" data-mgskip="1">${pts > 1 ? 'Show more' : 'Skip'}</button></div>${msgP()}${a.length ? `<ol class="mg-guesses cg-form">${misses}</ol>` : ''}</div>`;
 }
 // a guess ('' = Show more); a badge that's over waits for Next, and the last one ends the game
 function cgGuess(id, n, d, st) {

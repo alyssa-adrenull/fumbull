@@ -783,3 +783,4 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .cg-ans{text-align:center;margin:14px 0 6px}.cg-next{justify-content:center}.cg-form{max-width:560px;margin-left:auto;margin-right:auto}
 .cg-list{list-style:none;margin:8px 0 14px;padding:0;display:grid}.cg-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .cg-list li:first-child{border-top:0}.cg-list .tmb{--h:36px;margin:0}.cg-list small{display:block;color:var(--mute)}.cg-list em{font-style:normal;font-weight:700}
+.cg-close{max-width:560px;margin:10px auto 0;padding:10px 14px;border-radius:10px;border:1px solid var(--amber-fill);background:color-mix(in srgb,var(--amber-fill) 12%,var(--card))}.mg-guesses .cg-free{font-weight:600}
