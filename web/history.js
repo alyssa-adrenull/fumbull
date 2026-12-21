@@ -226,6 +226,7 @@ function careerView(id) {
       ${post.length ? `<h3 class="mt">Playoffs</h3>${tbl(post, ptot, 'Playoffs')}` : ''}
       <p class="note">${cur ? `${cur.season} is the season so far, from the daily update. ` : ''}${legacyNote(L, seasons, post, first)}Team is the player's last team that season.</p></div>`}
     ${F.collegeCard ? F.collegeCard(id) : ''}
+    ${(F.slots.career || []).map(f => { try { return f(id, name) || ''; } catch (e) { console.error(e); return ''; } }).join('')}
   </div></section>`;
 }
 
