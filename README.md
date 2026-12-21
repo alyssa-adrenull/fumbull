@@ -84,6 +84,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 | `setup-cfb-live.sh` | Live college scores (asks for the CollegeFootballData key) |
 | `setup-push.sh` | Phone alerts (makes the push keys, starts the service, exposes `/push/`) |
 | `setup-values-db.sh` | Permanent dynasty value history in SQLite |
+| `setup-accounts.sh` | Optional accounts, pick'em, and trivia leaderboards (asks for the Postmark token, starts the service, exposes `/api/`) |
 
 `deploy/Caddyfile.fumbull` also carries the security headers and the Content Security Policy. Changes to it aren't applied automatically: copy the block into `/etc/caddy/Caddyfile` and reload Caddy.
 
@@ -102,6 +103,10 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 ### Phone alerts
 
 Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, and the scoring format. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends alerts for injury news and big games. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
+
+### Optional accounts, pick'em, and trivia leaderboards
+
+Accounts are optional: nothing else on the site needs one. `accounts/fumbull_accounts.py` (Python standard library only, SQLite at `/var/lib/fumbull-accounts/accounts.db`) runs as a small API on a local port (8809, or the next free one) behind Caddy's `/api/`. Sign-in is a one-time email link sent through Postmark's HTTPS API (the token lives only in `/etc/fumbull/accounts.env`); the session is an HttpOnly cookie limited to `/api/`. Pick'em reads the schedule from `web/data/teams.json` and `live.json` and refuses picks after kickoff. Daily trivia results are checked on the server, which works out each day's answer the same way `web/trivia.js` does. `web/account.js` draws `#account`, `#signin`, and `#pickem`, and adds the leaderboard card to `#trivia`. For moderation, run `fumbull_accounts.py users`, `rename ID NAME`, or `delete ID` on the droplet. Until `setup-accounts.sh` is run, those pages say accounts are coming.
 
 ### Dynasty value history
 

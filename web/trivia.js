@@ -145,9 +145,9 @@ function view() {
   const table = guesses.length ? `<div class="card flush scroll"><h2>Your guesses</h2><table><thead><tr><th class="l">Player</th><th>Position</th><th>Debut</th><th>Last season</th><th>Last team</th><th>Career PPR pts</th></tr></thead><tbody>${guesses.map(g => cmp(g, t)).join('')}</tbody></table>
     <p class="note">Arrows point toward the answer: ↑ later means the answer debuted or retired later than your guess. Players still in the league show this season as their last. Career points count from 1999.</p></div>` : '';
   const stats = `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${S.played}</b></div><div><span>Win rate</span><b>${S.played ? Math.round(S.wins / S.played * 100) : 0}%</b></div><div><span>Streak</span><b>${S.streak}</b></div><div><span>Best streak</span><b>${S.best}</b></div></div>
-    <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i data-s="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser only.</p></div>`;
+    <div class="tv-dist">${S.dist.map((v, i) => `<div><span>${i + 1}</span><i data-s="width:${Math.max(4, v / Math.max(1, ...S.dist) * 100)}%">${v}</i></div>`).join('')}</div><p class="note">Saved in this browser. ${F.account?.named() ? 'Your leaderboard streak is saved to your account too.' : '<a href="#account">Sign in</a> (optional) to keep your streak on the leaderboard.'}</p></div>`;
   return `${hero}<section class="sec"><div class="wrap stack">${banner}${result}${form}<datalist id="tv-list">${[...opts().keys()].map(l => `<option value="${esc(l)}">`).join('')}</datalist>
-    <div class="grid2">${clueHTML}${stats}</div>${table}</div></section>`;
+    <div class="grid2">${clueHTML}${stats}</div>${table}${practice ? '' : (F.slots.trivia || []).map(f => f()).join('')}</div></section>`;
 }
 
 function finish(st, won) {
@@ -155,6 +155,7 @@ function finish(st, won) {
   if (st === S) {
     S.played++; S.last = S.day;
     if (won) { S.wins++; S.streak++; S.best = Math.max(S.best, S.streak); S.dist[S.g.length - 1]++; } else S.streak = 0;
+    dispatchEvent(new CustomEvent('fumbull:trivia', { detail: { n: S.day, g: S.g.slice(), won } })); // account.js saves it for the leaderboard
   }
 }
 const msg = t => { const m = document.getElementById('tv-msg'); if (m) m.textContent = t; };
@@ -192,6 +193,8 @@ document.addEventListener('click', e => {
 
 // A small card on the home page while today's puzzle is unplayed.
 (F.slots.home ||= []).push(() => S.day === today() && S.done ? '' : `<a class="card tv-home" href="#trivia"><b>Daily trivia</b><span>Can you name today's mystery player in ${MAX} guesses?</span><span class="tv-go">Play</span></a>`);
+// today's daily puzzle as it stands, for account.js (leaderboards)
+F.triviaDaily = () => { const n = today(); return S.day === n ? { n, g: S.g.slice(), done: S.done, won: S.won } : { n, g: [], done: false, won: false }; };
 F.pages.push({ id: 'trivia', match: h => h === 'trivia', nav: 'players', need, view });
 F.search.push(q => /trivia|quiz|guess|game of the day|puzzle/.test(q) ? [{ href: '#trivia', l: 'Daily trivia', s: 'Guess the player from clues' }] : []);
 }
