@@ -17,6 +17,8 @@ Writes web/data/teamhist/<TEAM>.json, one per current team (Oakland counts as La
         losses), po ("SB" won it, "SBL" lost it, CON DIV WC = the round it lost in, IN = still playing, "" = none), hc (head coaches), qb (most-used starter),
         oe de (EPA per play, offense and allowed), or dr (ranks), yo ya (yards a game), pr (pass rate), to (turnover margin)
   split {name: [w, l, t]} regular season: home, away, one (one-score games), big (17+ points), div, ot, fav, dog
+  wk    each week of the regular season, all seasons together: [week, w, l, t, points scored a game, points allowed,
+        offense EPA per play, EPA per play allowed, pass rate], each the average of that week's games
   qb    starting QBs: [id, name, w, l, t, first, last], regular season, most starts first
   hc    head coaches: [name, w, l, t, playoff w, playoff l, first, last], most games first
   lead  {stat: [[id, name, position, total, games, first, last]]} regular-season totals with this team, top 5
@@ -84,20 +86,24 @@ def rows(path):
 
 
 def team_season(week_rows):
-    """{team: efficiency for one regular season} from nflverse's team stats by week."""
+    """{team: efficiency for one regular season} from nflverse's team stats by week. "wk" has each game's: {week: [oe, de, pr]}."""
     reg = [r for r in week_rows if r["season_type"] == "REG"]
-    own, opp = defaultdict(Counter), defaultdict(Counter)
+    own, opp, weeks = defaultdict(Counter), defaultdict(Counter), defaultdict(dict)
     for r in reg:
         v = {"plays": num(r["attempts"]) + num(r["sacks_suffered"]) + num(r["carries"]), "epa": num(r["passing_epa"]) + num(r["rushing_epa"]),
              "pass": num(r["attempts"]) + num(r["sacks_suffered"]), "yds": num(r["passing_yards"]) + num(r["rushing_yards"]),
              "to": num(r["passing_interceptions"]) + num(r["fumbles_lost_total"]), "g": 1}
         own[fr(r["team"])].update(v)
         opp[fr(r["opponent_team"])].update(v)
+        for t, side in ((fr(r["team"]), 0), (fr(r["opponent_team"]), 1)):
+            weeks[t].setdefault(str(int(r["week"])), [None] * 3)[side] = round(v["epa"] / (v["plays"] or 1), 3)
+        weeks[fr(r["team"])][str(int(r["week"]))][2] = round(v["pass"] / (v["plays"] or 1), 3)
     out = {}
     for t, o in own.items():
         d = opp[t]
         out[t] = {"oe": round(o["epa"] / (o["plays"] or 1), 3), "de": round(d["epa"] / (d["plays"] or 1), 3), "yo": round(o["yds"] / o["g"], 1),
-                  "ya": round(d["yds"] / (d["g"] or 1), 1), "pr": round(o["pass"] / (o["plays"] or 1), 3), "to": int(d["to"] - o["to"])}
+                  "ya": round(d["yds"] / (d["g"] or 1), 1), "pr": round(o["pass"] / (o["plays"] or 1), 3), "to": int(d["to"] - o["to"]),
+                  "wk": weeks[t]}
     for key, rank, rev in (("oe", "or", True), ("de", "dr", False)):
         for i, t in enumerate(sorted(out, key=lambda t: out[t][key], reverse=rev)):
             out[t][rank] = i + 1
@@ -107,7 +113,7 @@ def team_season(week_rows):
 def efficiency(cur):
     """{season: {team: efficiency}}: kept seasons, any finished one that's missing, and this season's."""
     kept = load(KEPT) if os.path.exists(KEPT) else {}
-    missing = [y for y in range(FIRST, cur) if str(y) not in kept]
+    missing = [y for y in range(FIRST, cur) if not all("wk" in t for t in kept.get(str(y), {"": {}}).values())]
     for y in missing:
         with urllib.request.urlopen(TEAM_URL.format(y), timeout=120) as r:
             kept[str(y)] = team_season(csv.DictReader(r.read().decode().splitlines()))
@@ -157,6 +163,7 @@ def main():
     split = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
     qbs, coaches = defaultdict(dict), defaultdict(dict)
     blow = defaultdict(list)
+    by_week = defaultdict(dict)                             # team -> week -> [w, l, t, points, points allowed]
     used = defaultdict(lambda: (Counter(), Counter()))      # (team, season) -> games by coach, starts by QB
     for g in games:
         y, k, sp = int(g["season"]), kind[g["game_id"]], num(g["spread_line"])
@@ -176,6 +183,10 @@ def main():
                 s["po"] = {"SB": "SB"}.get(g["game_type"], "IN") if i == 0 else {"SB": "SBL"}.get(g["game_type"], g["game_type"])
                 continue
             s["wlt"[i]] += 1
+            wk = by_week[t].setdefault(int(g["week"]), [0] * 5)
+            wk[i] += 1
+            wk[3] += a
+            wk[4] += b
             s["pf"] += a
             s["pa"] += b
             if coach:
@@ -223,7 +234,12 @@ def main():
         for y in sorted(by):
             hc, qb = used[t, y]
             top = qb.most_common(1)[0][0] if qb else None
-            out.append({**by[y], "hc": [c for c, _ in hc.most_common()], "qb": [top, qbs[t][top][1]] if top else None, **eff.get(y, {}).get(t, {})})
+            out.append({**by[y], "hc": [c for c, _ in hc.most_common()], "qb": [top, qbs[t][top][1]] if top else None, **{k: v for k, v in eff.get(y, {}).get(t, {}).items() if k != "wk"}})
+        weeks = defaultdict(list)
+        for y in by:
+            for n, v in eff.get(y, {}).get(t, {}).get("wk", {}).items():
+                if None not in v:
+                    weeks[int(n)].append(v)
         games_best = {}
         for key in STATS:
             top = sorted(best_game[t, key], key=lambda r: (-r[0], r[1]))[:5]
@@ -231,6 +247,7 @@ def main():
         margin = sorted(blow[t], key=lambda r: (r[4] - r[3], -r[3]))
         dump(os.path.join(OUT, f"{t}.json"), {
             "team": t, "first": FIRST, "last": cur, "done": done, "s": out, "split": split[t],
+            "wk": [[n, *r[:3], *(round(x / sum(r[:3]), 1) for x in r[3:]), *(round(sum(x) / len(weeks[n]), 3) for x in zip(*weeks[n]))] for n, r in sorted(by_week[t].items()) if weeks[n]],
             "qb": sorted(qbs[t].values(), key=lambda q: (-sum(q[2:5]), -q[6])),
             "hc": sorted(coaches[t].values(), key=lambda c: (-sum(c[1:6]), -c[7])),
             "lead": {key: [[pid, names[pid], pos_of[pid], tidy(x), *played[t, pid]] for pid, x in career[t, key].most_common(5)] for key in STATS},

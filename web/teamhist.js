@@ -39,7 +39,14 @@ function view(h) {
   const full = s.filter(r => !live(r)), best = [...full].sort((a, b) => winPct(b.w, b.l, b.t) - winPct(a.w, a.l, a.t) || (b.pf - b.pa) - (a.pf - a.pa))[0];
   const cur = s.find(r => r.y === now);
   const x = s.map(r => String(r.y)), tipX = i => `${s[i].y} (${wlt(s[i].w, s[i].l, s[i].t)}${live(s[i]) ? ' so far' : ''})`;
-  const chart = o => F.lineChart({ xName: 'Season', x, tipX, none: '–', labelW: 40, ...o });
+// A by-season chart, and beside it the same numbers for each week of the season, averaged over every year.
+  // lines: [name, value from a season (d.s), value from a week (d.wk)]
+  const wk = d.wk || [], wkTip = i => { const [n, a, b, c] = wk[i]; return `Week ${n} (${wlt(a, b, c)} in ${a + b + c} games)`; };
+  const pair = (title, o, lines, note) => {
+    const say = `${t.name} ${title.toLowerCase()}`;
+    return `<div class="card"><h2>${title} by season</h2>${F.lineChart({ aria: `${say} by season`, xName: 'Season', x, tipX, none: '–', labelW: 40, ...o, series: lines.map(([name, f]) => ({ name, vals: s.map(f) })) })}<p class="note">${note}</p></div>
+      ${wk.length ? `<div class="card"><h2>Average ${title.toLowerCase()} by week</h2>${F.lineChart({ aria: `${say} in each week of the season, averaged since ${d.first}`, x: wk.map(r => String(r[0])), tipX: wkTip, none: '–', ...o, series: lines.map(([name, , f]) => ({ name, vals: wk.map(f) })) })}<p class="note">The average for each week of the season, over every year since ${d.first}. Week 18 started in 2021, so it has only a few games.</p></div>` : ''}`;
+  };
   const epa = (v, rk) => v == null ? '–' : `${sgn(v)} <span class="mute small">${ord(rk)}</span>`;
   const blow = (title, rows) => `<h3>${title}</h3><table><tbody>${rows.map(([gid, home, opp, a, b, k]) => `<tr><td class="l"><a href="${game(gid)}">${a}-${b}</a></td><td class="l">${home ? 'vs' : '@'} ${esc(opp)}</td><td class="l mute small">${gid.slice(0, 4)}, ${k === 'p' ? 'playoffs' : `week ${+gid.slice(5, 7)}`}</td></tr>`).join('')}</tbody></table>`;
   return `<section class="hero"><div class="wrap">${head}<p class="pv-k">${d.first} to ${d.last}</p>${top}
@@ -52,13 +59,10 @@ function view(h) {
     </div></div></section>${slot('teamTop', t, '')}
   <section class="sec"><div class="wrap stack">
     <div class="grid2">
-      <div class="card"><h2>Win rate by season</h2>${chart({ aria: `${t.name} win rate by season`, yMin: 0, yMax: 100, fmt: v => Math.round(v) + '%', ref: { v: 50, label: 'Half' }, series: [{ name: 'Win rate', vals: s.map(r => winPct(r.w, r.l, r.t) * 100) }] })}
-        <p class="note">Regular season. A tie counts as half a win.</p></div>
-      <div class="card"><h2>Efficiency by season</h2>${chart({ aria: `${t.name} offense and defense EPA per play by season`, zero: true, fmt: v => sgn(v, 2), series: [{ name: 'Offense', vals: s.map(r => r.oe ?? null) }, { name: 'Defense allowed', vals: s.map(r => r.de ?? null) }] })}
-        <p class="note">Expected points added per play. For the offense, higher is better. For the defense, it's what opponents gained, so lower is better.</p></div>
-      <div class="card"><h2>Points per game by season</h2>${chart({ aria: `${t.name} points scored and allowed per game by season`, fmt: f1, series: [{ name: 'Scored', vals: s.map(r => r.pf / gp(r)) }, { name: 'Allowed', vals: s.map(r => r.pa / gp(r)) }] })}</div>
-      <div class="card"><h2>Pass rate by season</h2>${chart({ aria: `${t.name} share of plays that were passes by season`, fmt: v => Math.round(v) + '%', series: [{ name: 'Pass rate', vals: s.map(r => r.pr == null ? null : r.pr * 100) }] })}
-        <p class="note">Share of plays that were passes, counting sacks.</p></div>
+      ${pair('Win rate', { yMin: 0, yMax: 100, fmt: v => Math.round(v) + '%', ref: { v: 50, label: 'Half' } }, [['Win rate', r => winPct(r.w, r.l, r.t) * 100, r => winPct(r[1], r[2], r[3]) * 100]], 'Regular season. A tie counts as half a win.')}
+      ${pair('Efficiency', { zero: true, fmt: v => sgn(v, 2) }, [['Offense', r => r.oe ?? null, r => r[6]], ['Defense allowed', r => r.de ?? null, r => r[7]]], "Expected points added per play. For the offense, higher is better. For the defense, it's what opponents gained, so lower is better.")}
+      ${pair('Points per game', { fmt: f1 }, [['Scored', r => r.pf / gp(r), r => r[4]], ['Allowed', r => r.pa / gp(r), r => r[5]]], 'Regular season.')}
+      ${pair('Pass rate', { fmt: v => +v.toFixed(1) + '%' }, [['Pass rate', r => r.pr == null ? null : r.pr * 100, r => r[8] * 100]], 'Share of plays that were passes, counting sacks.')}
     </div>
     <div class="card flush"><h2>Every season</h2><div class="scroll"><table><thead><tr><th class="l stk">Season</th><th>W-L</th><th class="l">Playoffs</th><th>Points for</th><th>Points against</th><th>Off EPA</th><th>Def EPA</th><th>Yards a game</th><th>Yards allowed</th><th>Turnovers</th><th class="l">Head coach</th><th class="l">Main QB</th></tr></thead><tbody>
       ${[...s].reverse().map(r => `<tr${r.po === 'SB' ? ' class="me"' : ''}><td class="l stk"><a href="#ts-${esc(id)}-${r.y}">${r.y}</a>${r.id !== id ? ` <span class="mute small">${esc(r.id)}</span>` : ''}</td><td><b>${wlt(r.w, r.l, r.t)}</b></td><td class="l nw${r.po === 'SB' ? ' good' : ''}">${PO[r.po] || (live(r) ? '<span class="mute">In progress</span>' : '<span class="mute">Missed</span>')}</td><td>${r.pf}</td><td>${r.pa}</td><td class="nw">${epa(r.oe, r.or)}</td><td class="nw">${epa(r.de, r.dr)}</td><td>${r.yo == null ? '–' : f1(r.yo)}</td><td>${r.ya == null ? '–' : f1(r.ya)}</td><td>${r.to == null ? '–' : (r.to > 0 ? '+' : '') + r.to}</td><td class="l nw">${r.hc.map(c => `<a href="#coach-${F.slug(c)}">${esc(c)}</a>`).join(', ')}</td><td class="l nw">${r.qb ? who(...r.qb) : '–'}</td></tr>`).join('')}</tbody></table></div>
