@@ -298,6 +298,8 @@ CREDITS = [
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
     ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts, and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
+    ("Wikipedia", "https://en.wikipedia.org/", "Year-by-year stats for 37 legends from before the 1980s, like Jim Brown, Johnny Unitas, and Walter Payton, on their career pages.",
+     ["Entered by hand from each player's Wikipedia article, under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>, and checked against the career totals on the same page. The list of source articles is in the repository's data/legends.csv history and pull request 224."]),
     ("FiveThirtyEight", "https://github.com/fivethirtyeight/nfl-elo-game", "Historical NFL scores from 1920 to 1998, with pregame Elo win chances, for the all-time series on the rivalry pages.",
      ["From FiveThirtyEight's open nfl-elo-game data. Downloaded once by Fumbull's data build; 1999 on comes from nfldata."]),
     ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts (player pages, compare value history, and team value over time).",
@@ -338,7 +340,7 @@ def credits_page():
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page">{toc}</nav><div class="stack">{cards}
 <div class="card toc-sec" id="built-with"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, or FiveThirtyEight. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, FiveThirtyEight, or Wikipedia. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))

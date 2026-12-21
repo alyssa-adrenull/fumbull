@@ -287,8 +287,8 @@ def build():
             draft = f"{b['draft_year']} round {b['draft_round']}, pick {b.get('draft_pick') or '?'}" + (f" ({b['draft_team']})" if b.get("draft_team") else "")
         elif d:
             draft = f"{d['season']} round {d['round']}, pick {d['pick']} ({d['team']})"
-        elif b.get("rookie_season"):
-            draft = "Undrafted"
+        elif (b.get("rookie_season") or "0").isdigit() and int(b.get("rookie_season") or 0) >= 1980:
+            draft = "Undrafted"  # nflverse's draft data starts in 1980, so older players may just be missing it
         rk, ls = b.get("rookie_season") or "", b.get("last_season") or ""
         yrs = [r[0] for r in s + pst]
         first = min(yrs + ([int(rk)] if rk.isdigit() else [])) if (yrs or rk.isdigit()) else None

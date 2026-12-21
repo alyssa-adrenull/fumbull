@@ -230,7 +230,7 @@ function careerView(id) {
 
 function legacyNote(L, seasons, post, first) {
   const old = [...seasons, ...post].some(s => s.old), y = H.seasons.first;
-  if (old) return `Seasons before ${y} come from ${L?.src === 'hand' ? 'official totals typed in by hand' : "ESPN's unofficial stats"}; stats nobody kept back then, like EPA, targets, and tackles for loss, show a dash. `;
+  if (old) return `Seasons before ${y} come from ${L?.src === 'hand' ? "Wikipedia's stat tables (CC BY-SA), entered by hand and checked against the career totals" : "ESPN's unofficial stats"}; stats nobody kept back then, like EPA, targets, and tackles for loss, show a dash. `;
   return first < y ? `Stats start in ${y}, so earlier seasons aren't counted. ` : '';
 }
 // a pre-1999 player with no year-by-year lines: career totals and honors, when nflverse has them
