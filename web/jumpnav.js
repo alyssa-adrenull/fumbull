@@ -14,13 +14,12 @@ function setOpen(el, open) {
   if (isShut(el) !== open) return;
   if (el.matches('details')) el.open = open; else el.querySelector('.fold-b')?.click(); // the click keeps the team page's remembered folds
 }
-// the button says Collapse all while anything is open, Expand all once everything is folded
+// the Expand all | Collapse all pill lights the side the page is on: everything open, everything folded, or neither when mixed
 function syncAll() {
-  const b = view.querySelector('.jn-all'); if (!b) return;
-  const open = folds().some(el => !isShut(el));
-  b.textContent = open ? 'Collapse all' : 'Expand all'; b.setAttribute('aria-expanded', String(open));
+  const g = view.querySelector('.jn-all'); if (!g) return;
+  const fs = folds(), open = fs.filter(el => !isShut(el)).length;
+  g.querySelectorAll('button').forEach(b => { const on = b.dataset.jnx === 'open' ? open === fs.length : open === 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
 }
-// a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
   : n.matches('select') ? ' ' + (n.selectedOptions[0]?.textContent || '') : [...n.childNodes].map(words).join('');
 const label = h => words(h).replace(/\s+/g, ' ').trim();
@@ -52,7 +51,7 @@ function run() {
       const ex = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
       subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<button type="button" class="jn-all" data-jnx>Collapse all</button>' : ''}</div>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand all</button><button type="button" data-jnx="shut">Collapse all</button></span>' : ''}</div>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
       if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
@@ -63,8 +62,9 @@ let t = 0;
 obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(run, 60); });
 obs.observe(view, { childList: true });
 document.addEventListener('click', e => {
-  if (e.target.closest('[data-jnx]')) {
-    const open = !folds().some(el => !isShut(el)); // nothing open: expand everything; otherwise fold everything
+  const x = e.target.closest('[data-jnx]');
+  if (x) {
+    const open = x.dataset.jnx === 'open';
     // outer cards first when opening, inner parts first when folding
     (open ? folds() : folds().reverse()).forEach(el => setOpen(el, open));
     syncAll(); dispatchEvent(new Event('scroll'));
