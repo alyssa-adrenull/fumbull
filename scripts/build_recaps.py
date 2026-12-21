@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_pages import DATA, SITE, WEB, figs, load, page, player_slugs  # noqa: E402
+from build_pages import DATA, SITE, WEB, figs, load, page, player_slugs, tmb  # noqa: E402
 
 e = html.escape
 OUT_DATA = DATA / "recaps"
@@ -313,7 +313,7 @@ def render(r, T, app):
 
     def tlink(tid, label=None):
         label = label if label is not None else nm(T, tid)
-        return f'<a href="#t-{e(tid)}">{e(label)}</a>' if app else f'<a href="/team/{e(tid.lower())}/">{e(label)}</a>'
+        return f'<a href="#t-{e(tid)}">{tmb(tid)}{e(label)}</a>' if app else f'<a href="/team/{e(tid.lower())}/">{tmb(tid)}{e(label)}</a>'
 
     def glink(gid, label):
         return f'<a href="{"" if app else "/"}#g-{e(gid.replace("_", "-"))}">{label}</a>'

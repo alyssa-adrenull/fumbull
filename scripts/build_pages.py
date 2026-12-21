@@ -42,6 +42,17 @@ def load(name):
     return json.loads((DATA / name).read_text())
 
 
+
+OLD_TEAMS = {"STL": "LA", "SD": "LAC", "OAK": "LV"}
+
+
+def tmb(tid, alone=False):
+    """A team's badge, the same as tmb() in web/app.js: our own mark, coloured by the .tmb-<team> rules in app.css.
+    alone=True: it stands in for the team's name. Otherwise it sits before the name and is hidden from screen readers."""
+    k = e(OLD_TEAMS.get(tid, tid))
+    return f'<span class="tmb tmb-{k}">{e(tid)}</span>' if alone else f'<span class="tmb tmb-{k}" aria-hidden="true" data-t="{e(tid)}"></span>'
+
+
 def slugify(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
     s = s.lower().replace("'", "").replace("’", "")
@@ -293,7 +304,7 @@ def team_page(t, d, ld, season, slugs):
     hcs = "".join(f'<tr><td class="l">{e(c[0])}</td><td class="l">{span(c[6], c[7])}</td><td>{wlt(*c[1:4])}</td><td>{f"{c[4]}-{c[5]}" if c[4] + c[5] else "–"}</td></tr>' for c in h["hc"])
     body = f"""<section class="hero ink"><div class="wrap">
   <a class="crumb" href="/teams/">← All teams</a>
-  <div class="ph"><div class="avatar tm" aria-hidden="true">{e(t['id'])}</div>
+  <div class="ph"><div class="tmb-big">{tmb(t['id'])}</div>
     <div class="who-t"><h1>{e(name)}</h1><div class="facts"><span>{e(t['conf'])} {e(t['div'])}</span><span>Every season, {s[0]['y']} to {s[-1]['y']}</span></div></div>
     <div class="acts"><a class="btn" href="/team/{tid}/season/">{season} season</a><a class="btn" href="/#t-{e(t['id'])}">Open in Fumbull</a></div></div>
   {figs([(f"Record since {s[0]['y']}", wlt(w, l, ti), f"{pct(w, l, ti)} of games won"), ("Playoff trips", str(trips), f"{pw}-{pl} in playoff games" if trips else ""), ("Super Bowl wins", str(len(titles)), ", ".join(map(str, titles))), (f"{season} record", wlt(now["w"], now["l"], now["t"]) if now else "–", "")])}
@@ -354,6 +365,7 @@ CREDITS = [
      ["Open data from DynastyProcess.com under the GPL-3.0 license, based on FantasyPros expert rankings.", "Used only for history before Fumbull started saving Dynasty Dealer values in December 2026."]),
 ]
 BUILT_WITH = [
+    ("Team badges", "Drawn by Fumbull in its own style. NFL team colors from nflverse, college team colors from CollegeFootballData.com and ESPN's public team list. No team or league logos are used."),
     ("Bull logo", "<a href=\"https://openclipart.org/\">Openclipart</a> art (public domain, CC0), reworked for Fumbull."),
     ("Fonts", "<a href=\"https://fonts.google.com/specimen/Rubik\">Rubik</a> and <a href=\"https://fonts.google.com/specimen/Inter\">Inter</a>, both under the SIL Open Font License and served from Fumbull's own server."),
     ("Share images", "Drawn with <a href=\"https://python-pillow.org/\">Pillow</a>."),
@@ -448,7 +460,7 @@ def main():
                 f"{f', {fp:.1f} PPR fantasy points' if nonzero(fp) and grp in ('QB', 'RB', 'WR', 'TE') else ''}. "
                 f"Game log and every stat, free on Fumbull.")
         title = f"{p['name']} Stats {season}: {p['pos']}, {tname} | Fumbull"
-        facts = [f"{e(p['pos'])}{' #' + e(str(p['jersey'])) if p.get('jersey') else ''}, <a href=\"/team/{e(p['team'].lower())}/\">{e(tname)}</a>"]
+        facts = [f"{e(p['pos'])}{' #' + e(str(p['jersey'])) if p.get('jersey') else ''}, <a href=\"/team/{e(p['team'].lower())}/\">{tmb(p['team'])}{e(tname)}</a>"]
         if p.get("ht"):
             ht = int(float(p["ht"]))
             facts.append(f"{ht // 12}′{ht % 12}″{', ' + e(str(p['wt'])) + ' lb' if p.get('wt') else ''}")
@@ -476,7 +488,7 @@ def main():
                 cols = [ppr] + cols[:8]
             head = "".join(f"<th>{e(s['l'])}</th>" for s in cols)
             rows = "".join(
-                f'<tr><td class="l">{w}</td><td class="l"><a href="/team/{e(o.lower())}/">{e(o)}</a></td>'
+                f'<tr><td class="l">{w}</td><td class="l"><a href="/team/{e(o.lower())}/">{tmb(o, True)}</a></td>'
                 + "".join(f"<td>{e(show(s, agg([v], s)))}</td>" for s in cols) + "</tr>"
                 for w, o, v in p["wk"])
             tot = "".join(f"<td><b>{e(show(s, agg(vs, s)))}</b></td>" for s in cols)
@@ -520,7 +532,7 @@ def main():
         diff = t["pf"] - t["pa"]
         sched = "".join(
             f'<tr><td class="l">{g["wk"]}</td><td class="l">{g["date"]}</td><td class="l">{"vs" if g["home"] else "@"} '
-            f'<a href="/team/{e(g["opp"].lower())}/">{e(T[g["opp"]]["name"] if g["opp"] in T else g["opp"])}</a></td>'
+            f'<a href="/team/{e(g["opp"].lower())}/">{tmb(g["opp"])}{e(T[g["opp"]]["name"] if g["opp"] in T else g["opp"])}</a></td>'
             f'<td><a href="/matchup/{season}-week-{g["wk"]}-{(g["opp"] if g["home"] else t["id"]).lower()}-at-{(t["id"] if g["home"] else g["opp"]).lower()}/">'
             f'{(g["res"] + " " + str(g["pf"]) + "-" + str(g["pa"])) if g.get("res") else "Preview"}</a></td></tr>'
             for g in t["games"])
@@ -544,7 +556,7 @@ def main():
         title = f"{t['name']} Stats {season}: Record, Schedule, Roster | Fumbull"
         body = f"""<section class="hero ink"><div class="wrap">
   <a class="crumb" href="/teams/">← All teams</a>
-  <div class="ph"><div class="avatar tm" aria-hidden="true">{e(t['id'])}</div>
+  <div class="ph"><div class="tmb-big">{tmb(t['id'])}</div>
     <div class="who-t"><h1>{e(t['name'])} stats</h1><div class="facts"><span>{e(t['conf'])} {e(t['div'])}</span><span>{season} season, through week {last}</span></div></div>
     <div class="acts"><a class="btn" href="/#ts-{e(t['id'])}-{season}">Open in Fumbull</a></div></div>
   {figs([("Record", rec, ""), ("Points scored", str(t['pf']), f"{t['pf'] / max(1, t['gp']):.1f} per game"), ("Points allowed", str(t['pa']), f"{t['pa'] / max(1, t['gp']):.1f} per game"), ("Point differential", f"{diff:+d}", "")])}
@@ -585,7 +597,7 @@ def main():
         divs[f"{t['conf']} {t['div']}"].append(t)
     tlist = "".join(
         f'<div class="card" data-tfbox><h2>{e(dv)}</h2><ul class="plist">'
-        + "".join(f'<li data-team="{t["id"]}" data-count="1"><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a> <span class="mute">{t["w"]}-{t["l"]}{"-" + str(t["t"]) if t["t"] else ""}</span></li>' for t in sorted(ts, key=lambda x: (-x["w"], x["l"])))
+        + "".join(f'<li data-team="{t["id"]}" data-count="1"><a href="/team/{t["id"].lower()}/">{tmb(t["id"])}{e(t["name"])}</a> <span class="mute">{t["w"]}-{t["l"]}{"-" + str(t["t"]) if t["t"] else ""}</span></li>' for t in sorted(ts, key=lambda x: (-x["w"], x["l"])))
         + "</ul></div>" for dv, ts in sorted(divs.items()))
     (WEB / "teams").mkdir(exist_ok=True)
     (WEB / "teams" / "index.html").write_text(page(
@@ -595,7 +607,7 @@ def main():
         f'<section class="hero ink"><div class="wrap"><h1>NFL teams</h1><p>All 32 teams, {season} season through week {last}.</p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("teams")}<div class="grid-dir">{tlist}</div></div></section>', section="teams"))
     plist = "".join(
-        f'<div class="card" data-tfbox><h2><a href="/team/{t["id"].lower()}/">{e(t["name"])}</a></h2><ul class="plist">'
+        f'<div class="card" data-tfbox><h2><a href="/team/{t["id"].lower()}/">{tmb(t["id"])}{e(t["name"])}</a></h2><ul class="plist">'
         + "".join(f'<li data-team="{t["id"]}" data-pos="{e(p["grp"])}" data-col="{e((p.get("college") or "").replace("; ", ";"))}" data-count="1"><a href="/player/{p["slug"]}/">{e(p["name"])}</a> <span class="mute">{e(p["pos"])}</span></li>'
                   for p in sorted(roster.get(t["id"], []), key=lambda x: (order.index(x["grp"]) if x["grp"] in order else 99, x["name"])))
         + "</ul></div>" for t in sorted(teams, key=lambda x: x["name"]))

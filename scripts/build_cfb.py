@@ -71,6 +71,15 @@ def num(v):
         return None
 
 
+ALT = {183: "#000e54"}  # Syracuse: navy, since both listed colours are nearly the same orange
+
+
+def alt_color(t):
+    """The school's second colour, for its team badge (web/cfb.js)."""
+    c = ALT.get(t["id"]) or g(t, "alternateColor", "alternate_color", "alt_color", default="")
+    return c if not c or c.startswith("#") else "#" + c
+
+
 def main():
     key = os.environ.get("CFBD_API_KEY", "").strip()
     if not key:
@@ -85,7 +94,7 @@ def main():
     teams = {}
     for t in teams_raw:
         teams[t["id"]] = {"id": t["id"], "school": t["school"], "mascot": g(t, "mascot", default=""), "abbr": g(t, "abbreviation", default=""),
-                          "conf": g(t, "conference", default=""), "div": g(t, "division", default=""), "color": g(t, "color", default=""),
+                          "conf": g(t, "conference", default=""), "div": g(t, "division", default=""), "color": g(t, "color", default=""), "alt": alt_color(t),
                           "w": 0, "l": 0, "cw": 0, "cl": 0, "pf": 0, "pa": 0}
     by_name = {t["school"]: t["id"] for t in teams.values()}
 

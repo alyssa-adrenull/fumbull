@@ -70,7 +70,7 @@ function view(h) {
   const games = wk.flatMap(w => w.games.filter(g => g.a === id || g.h === id).map(g => ({ w, g })));
   const row = ({ w, g }) => { const home = g.h === id, us = home ? g.hs : g.as, them = home ? g.as : g.hs, opp = home ? g.a : g.h, res = us > them ? 'W' : us < them ? 'L' : 'T';
     const sp = (home ? 1 : -1) * g.sp, line = g.sp == null || g.sp === '' ? '–' : sp > 0 ? `-${sp}` : sp < 0 ? `+${-sp}` : 'Pick';
-    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${g.day ? DAY.format(new Date(g.day + 'T12:00:00')) : ''}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${esc(opp)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res}</b> <a href="${gLink(g.gid)}">${us}-${them}</a>${g.ot ? ' (OT)' : ''}</td><td>${line}</td></tr>`; };
+    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${g.day ? DAY.format(new Date(g.day + 'T12:00:00')) : ''}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${F.tmb(opp, 1)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res}</b> <a href="${gLink(g.gid)}">${us}-${them}</a>${g.ot ? ' (OT)' : ''}</td><td>${line}</td></tr>`; };
   const pl = r => `<a href="#c-${esc(r[0])}">${F.nm(r[1])}</a>`;
   const lead = (label, k, fmt = n0, min = 1) => { const top = roster.filter(r => v(r, k) >= min).sort((a, b) => v(b, k) - v(a, k)).slice(0, 3);
     return top.length ? `<div class="ts-lead"><h3>${esc(label)}</h3><ol>${top.map(r => `<li>${pl(r)} <span class="mute small">${esc(r[2])}</span><b>${fmt(v(r, k))}</b></li>`).join('')}</ol></div>` : ''; };
@@ -90,7 +90,7 @@ function view(h) {
   const P = me && F.teamParts, diff = t.pf - t.pa;
   const schedule = `<div class="card flush scroll"><h2>Schedule and results</h2>${games.length ? `<table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th class="l">Result</th><th>Line</th></tr></thead><tbody>${games.map(row).join('')}</tbody></table><p class="note">Line is the closing point spread for the ${esc(t.name)}: minus means they were favored.</p>` : '<p class="pad mute">No game-by-game results for this season.</p>'}</div>`;
   return `<section class="hero"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a><p class="pv-k">${y} season</p>
-    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div>${acts}</div>
+    <div class="ph"><div class="tmb-big">${F.tmb(id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div>${acts}</div>
     <p>${rec(t.w, t.l, t.t)}, ${F.ord(place)} in the ${esc(t.div)}. ${t.po ? esc(t.po) + '.' : 'Missed the playoffs.'} They scored ${F.f1(t.pf / gp)} and allowed ${F.f1(t.pa / gp)} points a game (${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)} for the season).</p>
     <div class="figs">${me ? `
       <div class="fig"><b>${F.sgn(x.oe)}</b><span>Offense EPA per play</span><small>${F.ord(x.or)} in the NFL</small></div>
@@ -104,7 +104,7 @@ function view(h) {
       <div class="stack">${me ? P.results(me.games) : ''}${schedule}</div>
       <div class="stack">
         <div class="card"><h2>Leaders</h2><div class="ts-leads">${lead('Passing yards', 'passing_yards')}${lead('Rushing yards', 'rushing_yards')}${lead('Receiving yards', 'receiving_yards')}${lead('Total TDs', 'td', n0)}${lead('Sacks', 'def_sacks', x => x.toFixed(1).replace(/\.0$/, ''), 0.5)}${lead('Interceptions', 'def_interceptions')}${lead('Tackles', 'tk')}</div></div>
-        <div class="card flush scroll"><h2>${esc(t.div)} standings</h2><table><thead><tr><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th></tr></thead><tbody>${div.map(x => `<tr${x === t ? ' class="me"' : ''}><td class="l"><a href="#ts-${esc(x.id)}-${y}">${esc(x.name)}</a></td><td>${rec(x.w, x.l, x.t)}</td><td>${x.pf}</td><td>${x.pa}</td></tr>`).join('')}</tbody></table></div>
+        <div class="card flush scroll"><h2>${esc(t.div)} standings</h2><table><thead><tr><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th></tr></thead><tbody>${div.map(x => `<tr${x === t ? ' class="me"' : ''}><td class="l"><a href="#ts-${esc(x.id)}-${y}">${F.tmb(x.id)}${esc(x.name)}</a></td><td>${rec(x.w, x.l, x.t)}</td><td>${x.pf}</td><td>${x.pa}</td></tr>`).join('')}</tbody></table></div>
         ${me ? `<div class="card"><h2>Fantasy points allowed per game</h2>${P.allowed(me)}</div>` : ''}
       </div>
     </div>

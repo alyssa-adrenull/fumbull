@@ -44,7 +44,7 @@ const POS_L = { PRO: 'Pro-style QB', DUAL: 'Dual-threat QB', APB: 'All-purpose b
 const stars = n => n ? `<span class="rc-stars" title="${n}-star recruit" aria-label="${n} stars">${'★'.repeat(n)}</span>` : '<span class="mute small" title="Not rated yet">NR</span>';
 const ht = v => { const n = Math.round(v || 0); return n ? `${Math.floor(n / 12)}-${n % 12}` : ''; };
 const home = r => [r[6], r[7]].filter(Boolean).join(', ');
-const school = (id, name) => id && X.C.T[id] ? `<a href="#college-t-${id}">${esc(X.C.T[id].school)}</a>` : name ? esc(name) : '<span class="mute">Uncommitted</span>';
+const school = (id, name) => id && X.C.T[id] ? `<a href="#college-t-${id}">${X.tmb(id)}${esc(X.C.T[id].school)}</a>` : name ? esc(name) : '<span class="mute">Uncommitted</span>';
 const confOf = r => X.C.T[r[8]]?.conf || '';
 const pts = v => v == null ? '–' : (+v).toFixed(1);
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;

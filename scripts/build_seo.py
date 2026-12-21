@@ -17,7 +17,7 @@ import json
 import shutil
 from collections import defaultdict
 
-from build_pages import DATA, SITE, WEB, agg, e, load, page, show, slugify
+from build_pages import DATA, SITE, WEB, agg, e, load, page, show, slugify, tmb
 from ogcard import card
 
 
@@ -75,7 +75,7 @@ def build(players, teams, meta, stat_by_key, T):
     urls = []
     plink = lambda p: f'<a href="/player/{p["slug"]}/">{e(p["name"])}</a>'
     tname = lambda tid: T[tid]["name"] if tid in T else tid
-    tlink = lambda tid: f'<a href="/team/{tid.lower()}/">{e(tname(tid))}</a>' if tid in T else e(tid)
+    tlink = lambda tid: f'<a href="/team/{tid.lower()}/">{tmb(tid)}{e(tname(tid))}</a>' if tid in T else e(tid)
     vals = [[v for _, _, v in p["wk"]] for p in players]
     thru = f"through week {last}"
 

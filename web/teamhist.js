@@ -31,7 +31,7 @@ function view(h) {
   const now = F.D.meta.season, slot = (k, ...a) => (F.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
   const head = `<a class="crumb" href="#teams">← All teams</a>`;
   const acts = `<div class="acts"><a class="btn on" href="${F.tNow(id)}">${now} season</a>${slot('teamActs', t, 'all')}</div>`;
-  const top = `<div class="ph"><div class="avatar tm" aria-hidden="true">${esc(id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div>${acts}</div>`;
+  const top = `<div class="ph"><div class="tmb-big">${F.tmb(id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div>${acts}</div>`;
   if (!d) return `<section class="hero"><div class="wrap">${head}${top}</div></section>${slot('teamTop', t, '')}<section class="sec"><div class="wrap">${F.empty('Not available yet', `The all-seasons numbers are built with the next daily refresh. The <a href="${F.tNow(id)}">${now} season page</a> is ready.`)}</div></section>`;
   const s = d.s, sum = k => s.reduce((a, r) => a + r[k], 0), gp = r => Math.max(1, r.w + r.l + r.t), live = r => r.y === now && !d.done;
   const w = sum('w'), l = sum('l'), ti = sum('t'), pw = sum('pw'), pl = sum('pl'), trips = s.filter(r => r.pw + r.pl).length;

@@ -16,7 +16,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from build_pages import DATA, SITE, WEB, e, load, page
+from build_pages import DATA, SITE, WEB, e, load, page, tmb
 from build_seo import crumbs, hero, img, write
 
 ET = ZoneInfo("America/New_York")
@@ -202,7 +202,7 @@ def build(teams, meta, T, preds=None):
             opp = g["away"] if home else g["home"]
             rows.append(f'<tr><td class="l">{w}</td><td class="l">{e(datetime.strptime(g["date"], "%Y-%m-%d").strftime("%a, %b"))} {int(g["date"][-2:])}</td>'
                         f'<td class="l">{ko_html(g.get("ko"))}</td>'
-                        f'<td class="l">{"vs" if home else "at"} <a href="/team/{opp.lower()}/schedule/">{e(tname(opp))}</a></td>'
+                        f'<td class="l">{"vs" if home else "at"} <a href="/team/{opp.lower()}/schedule/">{tmb(opp)}{e(tname(opp))}</a></td>'
                         f'<td class="l">{e(tv.get(g["gid"], "–"))}</td><td class="l">{result_cell(g, tid)}</td></tr>')
         bye = next((w for w in range(1, max(weeks)) if w not in played), None)
         up = [g for g in tg if not g["done"]]
@@ -247,7 +247,7 @@ def build(teams, meta, T, preds=None):
 
     # ---------- hub ----------
     tcards = "".join(f'<div class="card"><h2>{e(dv)}</h2><ul class="plist">'
-                     + "".join(f'<li><a href="/team/{t["id"].lower()}/schedule/">{e(t["name"])} schedule</a> <span class="mute">{rec(t)}</span></li>' for t in sorted(ts, key=lambda x: x["name"]))
+                     + "".join(f'<li><a href="/team/{t["id"].lower()}/schedule/">{tmb(t["id"])}{e(t["name"])} schedule</a> <span class="mute">{rec(t)}</span></li>' for t in sorted(ts, key=lambda x: x["name"]))
                      + "</ul></div>" for dv, ts in sorted(divs.items()))
     nxt_g = sorted((g for g in games.values() if not g["done"] and g.get("ko") and g["ko"] >= now.strftime("%Y-%m-%dT%H:%MZ")), key=sortkey)
     soon = "".join(f'<li><a href="{g["path"]}">{e(tname(g["away"]))} at {e(tname(g["home"]))}</a> <span class="mute">{ko_html(g["ko"], True)}'
