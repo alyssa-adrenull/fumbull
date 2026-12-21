@@ -309,6 +309,8 @@ def main():
                     # later rounds pick closer pairs
                     if i < 10 or abs(a[3] - b[3]) <= max(a[3], b[3]) * (0.35 if i < 25 else 0.2):
                         break
+            while a[0] == b[0] or a[3] == b[3]:  # never a tie or the same player twice, even when no close pair turned up
+                a, b = rnd.sample(hl_pool[k], 2)
             hl.append([k, list(a), list(b)])
         pid, (y, team, v) = next(gpd)
         gp = [pid, y, team, P[pid][1], line(pid, y, team, v)]
