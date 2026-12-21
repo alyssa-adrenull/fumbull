@@ -25,7 +25,7 @@
   sb?.addEventListener('click', () => { const open = document.body.classList.toggle('sopen'); sb.setAttribute('aria-expanded', open); if (open) document.getElementById('search')?.focus(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); // offline copy (web/sw.js)
   if (!window.FumbullPrefs) { const sc = document.createElement('script'); sc.src = '/prefs.js'; document.head.append(sc); } // display settings, for pages built before it was in their <head>
-  for (const src of ['/league.js', '/tabbar.js', '/keys.js']) { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.append(sc); } // NFL/College switch, phone bottom menu, keyboard shortcuts
+  for (const src of ['/league.js', '/tabbar.js', '/keys.js', '/pins.js']) { const sc = document.createElement('script'); sc.src = src; sc.async = false; document.body.append(sc); } // NFL/College switch, phone bottom menu, keyboard shortcuts, pinned pages
   // kickoff times on the schedule and game pages are printed in Eastern time; show the reader's own zone instead
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (tz && tz !== 'America/New_York') for (const t of document.querySelectorAll('time.ko[datetime]')) {

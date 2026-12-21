@@ -700,6 +700,36 @@ h2.sh{margin:0}
 .a11y-dlg fieldset{border:0;padding:0;margin:14px 0 0}
 .a11y-dlg legend{font-weight:600;margin-bottom:6px}
 .a11y-dlg>p{margin:14px 0 0}
+/* pinned pages (web/pins.js): header button and popover, home page strip, phone More menu group */
+.pin-btn .pin-head{fill:none}
+.pin-btn.on .pin-head{fill:currentColor}
+.pin-btn.on{color:#fff;background:var(--teal);border-color:var(--teal)}
+.pin-btn.flash{animation:pinflash .7s}
+@keyframes pinflash{50%{transform:scale(1.15)}}
+.pin-pop{position:fixed;z-index:60;width:min(360px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;box-sizing:border-box;
+  border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.pin-pop[hidden]{display:none}
+.pin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.pin-top h2{margin:0;font:700 1.125rem var(--display)}
+.pin-list{list-style:none;margin:12px 0 0;padding:0;counter-reset:pin}
+.pin-list li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line);counter-increment:pin}
+.pin-list li::before{content:counter(pin);min-width:16px;color:var(--mute);font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.pin-list a{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pin-list a[aria-current]{text-decoration-thickness:2px}
+.pin-list .linkbtn{min-width:32px;min-height:32px;flex:none}
+.pin-list .linkbtn:disabled{opacity:.3;cursor:default}
+.pin-tag{font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;white-space:nowrap}
+.pin-foot{margin:12px 0 0}
+.pin-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pin-strip-h{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--mute);font-size:0.875rem}
+.pin-strip-h svg{width:16px;height:16px}
+.pin-strip-h .pin-head{fill:currentColor}
+.pin-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:0.9375rem}
+.pin-chip:hover{border-color:var(--teal)}
+.pin-edit{font-size:0.875rem}
+.tb-pins .tb-grid a{gap:6px;flex-wrap:wrap}
+.tb-pin{margin-top:8px;width:100%}
+@media(max-width:700px){.pin-btn{display:none}}
 :root[data-contrast=high]{
   --bg:light-dark(#FFFFFF,#000000);--card:light-dark(#FFFFFF,#0B1113);--soft:light-dark(#F1EFE9,#121B1E);
   --ink:light-dark(#000000,#FFFFFF);--mute:light-dark(#2F2D29,#DCE6E8);--line:light-dark(#77726A,#8AA2A8);
