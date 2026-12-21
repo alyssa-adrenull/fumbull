@@ -281,8 +281,10 @@ function routesView(n, d, st) {
   const { n: N, cp } = d.rt;
   if (!st.t0) return startCard('routes', `Draw one route through all ${N * N} squares, starting at 1 and hitting every number in order, ending on ${cp.length}.`);
   const num = Object.fromEntries(cp.map((c, i) => [c, i + 1]));
-  const cells = Array.from({ length: N * N }, (_, c) => `<div class="mg-rc" data-rc="${c}">${num[c] ? `<b>${num[c]}</b>` : ''}</div>`).join('');
-  const board = `<div class="mg-rt" id="mg-rt" data-s="--n:${N}">${cells}<svg viewBox="0 0 ${N} ${N}" aria-hidden="true"><polyline id="mg-rl" points=""/></svg></div>`;
+  // the route drawn so far is part of the HTML, so a finished field keeps showing the winning route
+  const on = new Set(st.p || []), pts = (st.p || []).map(c => `${c % N + 0.5},${Math.floor(c / N) + 0.5}`).join(' ');
+  const cells = Array.from({ length: N * N }, (_, c) => `<div class="mg-rc${on.has(c) ? ' on' : ''}" data-rc="${c}">${num[c] ? `<b>${num[c]}</b>` : ''}</div>`).join('');
+  const board = `<div class="mg-rt" id="mg-rt" data-s="--n:${N}">${cells}<svg viewBox="0 0 ${N} ${N}" aria-hidden="true"><polyline id="mg-rl" points="${pts}"/></svg></div>`;
   const body = `<div class="card">${clockHead('Today\'s field', st)}${board}${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mgundo="1">Undo</button><button class="btn ghost" data-mgclear="1">Clear</button></div>'}${msgP()}</div>`;
   return st.done ? doneCard('routes', n, st, `<p>Every square covered in ${clock(st.secs || 0)}.</p>`) + body : body;
 }
