@@ -1,6 +1,6 @@
 """Draft class report cards: how every team's draft class since 2000 turned out, graded against the league.
 
-  python3 scripts/build_draftgrades.py     raw/draft_picks.csv (nflverse, with Pro Football Reference's Approximate Value)
+  python3 scripts/build_draftgrades.py     raw/draft_picks.csv (nflverse, with Approximate Value)
                                             -> web/data/draftgrades/index.json and web/data/draftgrades/<year>.json
 
 How a class is graded: each pick is worth its player's career Approximate Value (AV, weighted, from Pro Football
@@ -25,7 +25,7 @@ from collections import defaultdict
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "web", "data", "draftgrades")
-# Pro Football Reference team codes -> Fumbull's (franchises keep their history through moves)
+# nflverse draft team codes -> Fumbull's (franchises keep their history through moves)
 TM = {"GNB": "GB", "KAN": "KC", "LAR": "LA", "STL": "LA", "LVR": "LV", "OAK": "LV", "NOR": "NO", "NWE": "NE",
       "SDG": "LAC", "SFO": "SF", "TAM": "TB"}
 GRADES = [(0.94, "A+"), (0.84, "A"), (0.75, "A-"), (0.66, "B+"), (0.56, "B"), (0.47, "B-"), (0.38, "C+"),

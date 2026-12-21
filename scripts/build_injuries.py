@@ -63,14 +63,14 @@ def clean(s):
     return "" if s.lower() in ("", "na", "none", "not injury related", "rest") or s.lower().startswith("not injury related") else s
 
 
-def season_stints(season, inj_rows, snap_rows, games, pfr2gsis, roster_rows=()):
+def season_stints(season, inj_rows, snap_rows, games, ref2gsis, roster_rows=()):
     tw = team_weeks(games, season)
     played = defaultdict(set)  # gsis -> weeks with snaps
     team_of = {}
     for r in snap_rows:
         if int(r["season"]) != season:
             continue
-        pid = pfr2gsis.get(r["pfr_player_id"])
+        pid = ref2gsis.get(r["pfr_player_id"])
         if not pid:
             continue
         snaps = sum(float(r[k] or 0) for k in ("offense_snaps", "defense_snaps", "st_snaps"))
@@ -164,7 +164,7 @@ def pack(out):
     return out
 
 
-def pfr_map():
+def ref_map():
     m = {}
     for r in read_csv("players.csv"):
         if r.get("pfr_id") and r.get("gsis_id"):
@@ -174,7 +174,7 @@ def pfr_map():
 
 def main():
     games = read_csv("games.csv")
-    pfr2gsis = pfr_map()
+    ref2gsis = ref_map()
     if "--all" in sys.argv:
         last = max(int(g["season"]) for g in games if g["home_score"] not in ("", "NA")) - 1
         allp = defaultdict(list)
@@ -182,7 +182,7 @@ def main():
             inj = fetch_csv(f"{REL}/injuries/injuries_{y}.csv")
             snaps = fetch_csv(f"{REL}/snap_counts/snap_counts_{y}.csv")
             ros = fetch_csv(f"{REL}/weekly_rosters/roster_weekly_{y}.csv")
-            got = season_stints(y, inj, snaps, games, pfr2gsis, ros)
+            got = season_stints(y, inj, snaps, games, ref2gsis, ros)
             for pid, rows in got.items():
                 allp[pid].extend(rows)
             print(y, len(got), "players", flush=True)
@@ -201,7 +201,7 @@ def main():
         inj = read_csv("injuries.csv")
         season = max(int(r["season"]) for r in inj)
         ros = read_csv("roster_weekly.csv") if os.path.exists(os.path.join(RAW, "roster_weekly.csv")) else []
-        got = season_stints(season, inj, read_csv("snap_counts.csv"), games, pfr2gsis, ros)
+        got = season_stints(season, inj, read_csv("snap_counts.csv"), games, ref2gsis, ros)
         with open(os.path.join(WEB, "injuries-now.json"), "w") as f:
             json.dump({"season": season, "p": got}, f, separators=(",", ":"))
         print(f"injuries-now.json: {season}, {len(got)} players")
