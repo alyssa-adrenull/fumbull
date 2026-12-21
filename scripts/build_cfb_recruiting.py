@@ -14,17 +14,18 @@ Commitment tracking: CollegeFootballData has no commit dates, so each run compar
 who wasn't committed last time gets today's date (field 13); a recruit whose school changed gets the date and the
 old school (field 14), which is how the page shows "Latest commitments" and flips.
 
-Files: index.json {"years": [...], "built": ..., "cur": incoming class},
+Files: ids/<n>.json (see write_ids), index.json {"years": [...], "built": ..., "cur": incoming class},
        <year>.json {"year", "built", "players": [row, ...], "teams": [row, ...]}
   player row: [rank, name, pos, stars, rating, high school, city, state, FBS team id or 0, committed school or "",
                height in, weight lb, CFBD athlete id or "", commit date or null, previous school or null]
-  team row:   [rank, FBS team id or 0, school, points]
+  team row:   [rank, FBS team id or 0, school, points] ("est": true when the points are Fumbull's estimate, see estimate())
 
 Usage: CFBD_API_KEY=... python3 scripts/build_cfb_recruiting.py [--signing-only] [class year ...]
   --signing-only: do nothing unless today (Eastern time) is a signing day (the GitHub Action's extra game-day-style runs).
 """
 import datetime
 import json
+import math
 import os
 import sys
 
@@ -34,6 +35,7 @@ from build_cfb import call, g, num  # noqa: E402  same API helper, retries, and 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "web", "data", "cfb", "recruiting")
 TEAMS = os.path.join(ROOT, "web", "data", "cfb", "teams.json")
+SHARDS = 20
 KEEP_YEARS = 6  # classes listed on the page (older files are deleted)
 
 
@@ -107,7 +109,39 @@ def build(year, key, calls, team_ids, today):
         school = g(r, "team", default="")
         teams.append([g(r, "rank"), team_ids.get(school, 0), school, num(g(r, "points"))])
     teams.sort(key=lambda r: (r[0] is None, r[0] or 0))
-    return {"year": year, "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "players": players, "teams": teams}
+    est = not teams
+    if est:
+        teams = estimate(players, team_ids)
+    return {"year": year, "est": est, "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "players": players, "teams": teams}
+
+
+def estimate(players, team_ids):
+    """Team class points before CollegeFootballData posts them (it adds a class's team rankings some time after the
+    early signing period). The 247Sports-style formula: each commit's rating on a 0-100 scale, best first, counts
+    (rating - 69) times e^-((n/12)^2) for the nth best (n from 0). Fitted to the posted points for the 2023-2026
+    classes (top 60 teams a year), it lands within about 4 points; the page says these are estimates."""
+    by = {}
+    for r in players:
+        if r[9] and r[4]:
+            by.setdefault(r[9], []).append(r[4] * 100)
+    pts = {k: sum((R - 69) * math.exp(-((n / 12) ** 2)) for n, R in enumerate(sorted(v, reverse=True)) if R > 69) for k, v in by.items()}
+    rows = sorted(((round(v, 1), k) for k, v in pts.items() if v > 0), reverse=True)
+    return [[i + 1, team_ids.get(k, 0), k, v] for i, (v, k) in enumerate(rows)]
+
+
+def write_ids(years):
+    """recruiting/ids/<athlete id % 20>.json: {athlete id: [class, rank, stars, rating, pos, city, state, high school]}
+    for every recruit CollegeFootballData has linked to a college player, so a college player page can show the
+    recruiting profile by loading one small file."""
+    shards = [{} for _ in range(SHARDS)]
+    for y in sorted(years):
+        for r in load(os.path.join(OUT, f"{y}.json"), {}).get("players", []):
+            if str(r[12]).isdigit():
+                shards[int(r[12]) % SHARDS][r[12]] = [y, r[0], r[3], r[4], r[2], r[6], r[7], r[5]]
+    os.makedirs(os.path.join(OUT, "ids"), exist_ok=True)
+    for i, sh in enumerate(shards):
+        with open(os.path.join(OUT, "ids", f"{i}.json"), "w") as fh:
+            json.dump(sh, fh, separators=(",", ":"))
 
 
 def main():
@@ -138,11 +172,13 @@ def main():
         committed = sum(1 for r in data["players"] if r[9])
         print(f"class of {y}: {len(data['players'])} recruits ({committed} committed), {len(data['teams'])} team classes")
     keep = [y for y in range(cur - KEEP_YEARS + 1, cur + 1) if os.path.exists(os.path.join(OUT, f"{y}.json"))]
+    write_ids(keep)
     for f in os.listdir(OUT):
         if f[:4].isdigit() and int(f[:4]) not in keep:
             os.remove(os.path.join(OUT, f))
     es, ee, nsd = signing_days(cur)
     idx = {"years": sorted(keep, reverse=True), "cur": cur, "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+           "est": [y for y in keep if load(os.path.join(OUT, f"{y}.json"), {}).get("est")],
            "early": [es.isoformat(), ee.isoformat()], "nsd": nsd.isoformat(), "calls": len(calls), "source": "CollegeFootballData.com (247Sports Composite)"}
     with open(os.path.join(OUT, "index.json"), "w") as fh:
         json.dump(idx, fh, separators=(",", ":"))

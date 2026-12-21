@@ -1,10 +1,10 @@
 # Fumbull 🐂🏈
 
-**Never fumble the stats.** Free NFL stats, advanced analytics, and fantasy tools for casual fans, fantasy players, and analysts.
+**Never fumble the stats.** Free NFL and college football stats, advanced analytics, and fantasy tools for casual fans, fantasy players, and analysts.
 
 Live site: https://fumbull.com
 
-Fumbull is a static web app with no accounts and no paywall. The browser loads JSON files that are rebuilt every day from open NFL data, and a few small jobs on the server add live scores during games, phone alerts, and dynasty value history.
+Fumbull is a static web app with no paywall, and accounts are optional. The browser loads JSON files that are rebuilt every day from open NFL data, and a few small jobs on the server add live scores during games, phone alerts, and dynasty value history.
 
 ## What's in it
 
@@ -17,10 +17,34 @@ There are close to 100 features. The full, current list is on [fumbull.com/featu
 - **Fantasy**: the fantasy hub (start or sit, waiver risers, injuries, matchups, schedule, and a trade calculator) in PPR, half PPR, standard, or custom scoring, redraft or dynasty, and superflex, plus Sleeper league sync, a live league scoreboard, league power rankings, the waiver wire assistant, the Season Playbook, weekly consistency, and bye week and fantasy playoff planners.
 - **Dynasty and draft**: dynasty and keeper tools, value vs production, value history, the draft kit, a mock draft against bots, incoming rookies and prospect pages, the NFL Draft tracker, a draft pick trade value chart, and draft pick hit rates.
 - **Picks**: a pick and win chance for every game from a simple public rating model, with its full track record.
-- **College football**: scores, live game pages with a live drive chart and drive analytics, a College Red Zone page, leaders, standings, and team and player pages.
+- **College football**: Fumbull College, a full college version of the site (see [Fumbull College](#fumbull-college) below).
 - **Your settings**: follow players, phone alerts, a weekly digest, install as an app (works offline), My team, column picker, embeds for your own site, light and dark mode, display settings, keyboard shortcuts, and share cards.
 
 Fumbull never offers stat downloads or CSV export.
+
+## Fumbull College
+
+Fumbull has a second side for college football (FBS). The **NFL | College** toggle beside the logo switches sides on any page, and the menu, the phone tab bar, and the search box switch with it. Fumbull opens on whichever side you used last. The college pages are laid out like their NFL versions:
+
+- **Home** (`#college`): live and upcoming games, the College Football Playoff, the Top 25 or CFP rankings, the latest results, stat leaders, the recruiting countdown, and your college team once you pick one with ☆ Make my team.
+- **Games** (`#college-scores`): every FBS game by week, with Top 25, all FBS, conference, and My team filters. Game pages (`#college-g-<id>`) have the live field, scoreboard clock, game leaders, and TV channel during games, then game flow and win probability, the drive chart with drive analytics, team stats, a foldable box score, scoring plays, biggest plays, and play by play. The College Red Zone (`#college-redzone`) shows every live game at once.
+- **Players**, **Teams**, and **Stats** (`#college-players`, `#college-teams`, `#college-leaders`): every FBS player with a stat, every team by conference, standings (`#college-standings`), team pages (`#college-t-<id>`) with the schedule, player stats, recruiting class, and former players now in the NFL, player pages (`#college-p-<id>`) with their season, FBS ranks, and recruiting profile, and the top 100 in every stat category.
+- **Compare** (`#college-compare`): two players or two teams head to head.
+- **Picks** (`#college-picks`): a pick and win chance for every FBS game from Fumbull's college ratings, with the season's track record.
+- **History** (`#college-history`): every season since 1978 (stat leaders from 2004) with week-by-week scores, the final AP Top 25, standings, bowls, and a page for every game.
+- **Playoff** (`#college-playoff`): the 12-team College Football Playoff bracket.
+- **Recruiting** (`#college-recruiting`): the incoming freshmen. Team class rankings, every ranked high school recruit with stars, rating, hometown, and commitment, a signing day calendar counting down to the early signing period (December) and National Signing Day (February), and the latest commitments and flips, for the class signing now and the five before it. Rankings are the 247Sports Composite, through CollegeFootballData.com.
+
+The code is `web/league.js` (the toggle and the college menus), `web/cfb.js` (most college pages, plus `F.cfb` for the others), and `web/cfbrecruit.js` (recruiting). The data is in `web/data/cfb/`:
+
+| Script | Writes | Run by |
+| --- | --- | --- |
+| `scripts/build_cfb.py` | `teams.json`, `games.json`, `players.json`, and `meta.json` for this season | `cfb-data.yml` |
+| `scripts/build_cfb_recruiting.py` | `recruiting/` (classes, team points, player profile lookups, and signing dates) | `cfb-recruiting.yml` |
+| `scripts/build_cfb_history.py` | `history/` (past seasons) | `cfb-history.yml` |
+| `scripts/cfb_live.py` and `scripts/cfb_box.py` | `live.json` and `box/` (not in git) | The droplet, every 15 seconds while a game is on |
+
+All of it needs a CollegeFootballData API key: the `CFBD_API_KEY` secret for the GitHub Actions, and `/etc/fumbull/cfb.env` on the droplet (set by `setup-cfb-live.sh`). Fantasy has no college version, since there's no college fantasy data to build it on.
 
 ## How it's built
 
@@ -65,6 +89,7 @@ Each feature has its own `scripts/build_<feature>.py` (for example `build_fourth
 | `build-assets.yml` | After each merge to main | Minifies scripts and styles into `web/min/` |
 | `build-history.yml` | March 1 | Past seasons since 1999, careers, trends, rookies, weather, game finder, injuries, fourth down grades, and on this day |
 | `cfb-data.yml` | Sunday, Wednesday, and Friday, August to January | College football data from CollegeFootballData.com |
+| `cfb-recruiting.yml` | Daily, 11:30 UTC, and every 3 hours on signing days | College recruiting classes and signing day from CollegeFootballData.com |
 | `cfb-history.yml` | February 1 (and by hand) | Past college seasons for College History (backfilled 1978 on; stat leaders from 2004) |
 | `college-stats.yml` | May 15 | College stat lines for NFL players (needs the `CFBD_API_KEY` secret) |
 | `nfl-draft.yml` | Every 10 minutes during the draft | The live NFL Draft tracker |
