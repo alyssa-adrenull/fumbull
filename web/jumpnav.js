@@ -32,6 +32,9 @@ function place() {
   const on = !!sec && WIDE.matches;
   if (document.body.classList.contains('jn-rail') !== on) { document.body.classList.toggle('jn-rail', on); window.Fumbull.redraw(); }
   if (!sec) return;
+  // a page's own picker (team pages' Season dropdown, .jn-pick) sits above the list, or above the bar on narrow screens
+  const pick = view.querySelector('.jn-pick'), nav = sec.querySelector('.jn');
+  if (pick && on !== nav.contains(pick)) on ? nav.prepend(pick) : sec.before(pick);
   const hero = sec.previousElementSibling;
   sec.style.top = WIDE.matches && hero ? hero.offsetTop + hero.offsetHeight + 'px' : '';
 }
@@ -39,7 +42,9 @@ WIDE.addEventListener('change', place);
 addEventListener('resize', place);
 function run() {
   obs.disconnect();
-  view.querySelector('.jn-sec')?.remove();
+  const old = view.querySelector('.jn-sec'), kept = old?.querySelector('.jn-pick');
+  if (kept) old.before(kept);
+  old?.remove();
   targets = []; subs = [];
   if (!view.querySelector('.gl-toc')) {
     const hs = [...view.querySelectorAll(HEAD)].filter(h => h.offsetParent && label(h));
@@ -52,7 +57,8 @@ function run() {
       // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
       subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
       sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand</button><button type="button" data-jnx="shut">Collapse</button></span>' : ''}</div>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
-      if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
+      const pick = view.querySelector(':scope > .jn-pick');
+      if (pick) pick.after(sec); else if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
   place(); syncAll();
