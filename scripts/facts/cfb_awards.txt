@@ -1,0 +1,714 @@
+# College football award winners: one line per winner, "award|year|name|position|school".
+# Public facts compiled by Fumbull from the awards' own published winner lists. Edit by hand; build_legacy.py reads it.
+# Positions are short codes. Awards: heisman, maxwell, camp, obrien, walker, biletnikoff, mackey, outland, rimington,
+# bednarik, nagurski, butkus, thorpe, groza, guy.
+heisman|1935|Jay Berwanger|HB|Chicago
+heisman|1936|Larry Kelley|E|Yale
+heisman|1937|Clint Frank|HB|Yale
+heisman|1938|Davey O'Brien|QB|TCU
+heisman|1939|Nile Kinnick|HB|Iowa
+heisman|1940|Tom Harmon|HB|Michigan
+heisman|1941|Bruce Smith|HB|Minnesota
+heisman|1942|Frank Sinkwich|HB|Georgia
+heisman|1943|Angelo Bertelli|QB|Notre Dame
+heisman|1944|Les Horvath|HB|Ohio State
+heisman|1945|Doc Blanchard|FB|Army
+heisman|1946|Glenn Davis|HB|Army
+heisman|1947|Johnny Lujack|QB|Notre Dame
+heisman|1948|Doak Walker|HB|SMU
+heisman|1949|Leon Hart|E|Notre Dame
+heisman|1950|Vic Janowicz|HB|Ohio State
+heisman|1951|Dick Kazmaier|HB|Princeton
+heisman|1952|Billy Vessels|HB|Oklahoma
+heisman|1953|Johnny Lattner|HB|Notre Dame
+heisman|1954|Alan Ameche|FB|Wisconsin
+heisman|1955|Howard Cassady|HB|Ohio State
+heisman|1956|Paul Hornung|QB|Notre Dame
+heisman|1957|John David Crow|HB|Texas A&M
+heisman|1958|Pete Dawkins|HB|Army
+heisman|1959|Billy Cannon|HB|LSU
+heisman|1960|Joe Bellino|HB|Navy
+heisman|1961|Ernie Davis|HB|Syracuse
+heisman|1962|Terry Baker|QB|Oregon State
+heisman|1963|Roger Staubach|QB|Navy
+heisman|1964|John Huarte|QB|Notre Dame
+heisman|1965|Mike Garrett|HB|USC
+heisman|1966|Steve Spurrier|QB|Florida
+heisman|1967|Gary Beban|QB|UCLA
+heisman|1968|O. J. Simpson|HB|USC
+heisman|1969|Steve Owens|FB|Oklahoma
+heisman|1970|Jim Plunkett|QB|Stanford
+heisman|1971|Pat Sullivan|QB|Auburn
+heisman|1972|Johnny Rodgers|WR|Nebraska
+heisman|1973|John Cappelletti|RB|Penn State
+heisman|1974|Archie Griffin|RB|Ohio State
+heisman|1975|Archie Griffin|RB|Ohio State
+heisman|1976|Tony Dorsett|RB|Pittsburgh
+heisman|1977|Earl Campbell|RB|Texas
+heisman|1978|Billy Sims|RB|Oklahoma
+heisman|1979|Charles White|RB|USC
+heisman|1980|George Rogers|RB|South Carolina
+heisman|1981|Marcus Allen|RB|USC
+heisman|1982|Herschel Walker|RB|Georgia
+heisman|1983|Mike Rozier|RB|Nebraska
+heisman|1984|Doug Flutie|QB|Boston College
+heisman|1985|Bo Jackson|RB|Auburn
+heisman|1986|Vinny Testaverde|QB|Miami (FL)
+heisman|1987|Tim Brown|WR|Notre Dame
+heisman|1988|Barry Sanders|RB|Oklahoma State
+heisman|1989|Andre Ware|QB|Houston
+heisman|1990|Ty Detmer|QB|BYU
+heisman|1991|Desmond Howard|WR|Michigan
+heisman|1992|Gino Torretta|QB|Miami (FL)
+heisman|1993|Charlie Ward|QB|Florida State
+heisman|1994|Rashaan Salaam|RB|Colorado
+heisman|1995|Eddie George|RB|Ohio State
+heisman|1996|Danny Wuerffel|QB|Florida
+heisman|1997|Charles Woodson|CB|Michigan
+heisman|1998|Ricky Williams|RB|Texas
+heisman|1999|Ron Dayne|RB|Wisconsin
+heisman|2000|Chris Weinke|QB|Florida State
+heisman|2001|Eric Crouch|QB|Nebraska
+heisman|2002|Carson Palmer|QB|USC
+heisman|2003|Jason White|QB|Oklahoma
+heisman|2004|Matt Leinart|QB|USC
+heisman|2005|Reggie Bush|RB|USC
+heisman|2006|Troy Smith|QB|Ohio State
+heisman|2007|Tim Tebow|QB|Florida
+heisman|2008|Sam Bradford|QB|Oklahoma
+heisman|2009|Mark Ingram II|RB|Alabama
+heisman|2010|Cam Newton|QB|Auburn
+heisman|2011|Robert Griffin III|QB|Baylor
+heisman|2012|Johnny Manziel|QB|Texas A&M
+heisman|2013|Jameis Winston|QB|Florida State
+heisman|2014|Marcus Mariota|QB|Oregon
+heisman|2015|Derrick Henry|RB|Alabama
+heisman|2016|Lamar Jackson|QB|Louisville
+heisman|2017|Baker Mayfield|QB|Oklahoma
+heisman|2018|Kyler Murray|QB|Oklahoma
+heisman|2019|Joe Burrow|QB|LSU
+heisman|2020|DeVonta Smith|WR|Alabama
+heisman|2021|Bryce Young|QB|Alabama
+heisman|2022|Caleb Williams|QB|USC
+heisman|2023|Jayden Daniels|QB|LSU
+heisman|2024|Travis Hunter|CB/WR|Colorado
+heisman|2025|Fernando Mendoza|QB|Indiana
+heisman|2026|Jeremiah Smith|WR|Ohio State
+maxwell|1937|Clint Frank|HB|Yale
+maxwell|1938|Davey O'Brien|QB|TCU
+maxwell|1939|Nile Kinnick|HB|Iowa
+maxwell|1940|Tom Harmon|HB|Michigan
+maxwell|1941|Bill Dudley|HB|Virginia
+maxwell|1942|Paul Governali|QB|Columbia
+maxwell|1943|Bob Odell|HB|Penn
+maxwell|1944|Glenn Davis|HB|Army
+maxwell|1945|Doc Blanchard|FB|Army
+maxwell|1946|Charley Trippi|HB|Georgia
+maxwell|1947|Doak Walker|HB|SMU
+maxwell|1948|Chuck Bednarik|C/LB|Penn
+maxwell|1949|Leon Hart|E|Notre Dame
+maxwell|1950|Reds Bagnell|HB|Penn
+maxwell|1951|Dick Kazmaier|HB|Princeton
+maxwell|1952|Johnny Lattner|HB|Notre Dame
+maxwell|1953|Johnny Lattner|HB|Notre Dame
+maxwell|1954|Ron Beagle|E|Navy
+maxwell|1955|Howard Cassady|HB|Ohio State
+maxwell|1956|Tommy McDonald|HB|Oklahoma
+maxwell|1957|Bob Reifsnyder|T|Navy
+maxwell|1958|Pete Dawkins|HB|Army
+maxwell|1959|Richie Lucas|QB|Penn State
+maxwell|1960|Joe Bellino|HB|Navy
+maxwell|1961|Bob Ferguson|FB|Ohio State
+maxwell|1962|Terry Baker|QB|Oregon State
+maxwell|1963|Roger Staubach|QB|Navy
+maxwell|1964|Glenn Ressler|G|Penn State
+maxwell|1965|Tommy Nobis|G/LB|Texas
+maxwell|1966|Jim Lynch|LB|Notre Dame
+maxwell|1967|Gary Beban|QB|UCLA
+maxwell|1968|O. J. Simpson|RB|USC
+maxwell|1969|Mike Reid|DT|Penn State
+maxwell|1970|Jim Plunkett|QB|Stanford
+maxwell|1971|Ed Marinaro|RB|Cornell
+maxwell|1972|Brad Van Pelt|S|Michigan State
+maxwell|1973|John Cappelletti|RB|Penn State
+maxwell|1974|Steve Joachim|QB|Temple
+maxwell|1975|Archie Griffin|RB|Ohio State
+maxwell|1976|Tony Dorsett|RB|Pittsburgh
+maxwell|1977|Ross Browner|DE|Notre Dame
+maxwell|1978|Chuck Fusina|QB|Penn State
+maxwell|1979|Charles White|RB|USC
+maxwell|1980|Hugh Green|DE|Pittsburgh
+maxwell|1981|Marcus Allen|RB|USC
+maxwell|1982|Herschel Walker|RB|Georgia
+maxwell|1983|Mike Rozier|RB|Nebraska
+maxwell|1984|Doug Flutie|QB|Boston College
+maxwell|1985|Chuck Long|QB|Iowa
+maxwell|1986|Vinny Testaverde|QB|Miami (FL)
+maxwell|1987|Don McPherson|QB|Syracuse
+maxwell|1988|Barry Sanders|RB|Oklahoma State
+maxwell|1989|Anthony Thompson|RB|Indiana
+maxwell|1990|Ty Detmer|QB|BYU
+maxwell|1991|Desmond Howard|WR|Michigan
+maxwell|1992|Gino Torretta|QB|Miami (FL)
+maxwell|1993|Charlie Ward|QB|Florida State
+maxwell|1994|Kerry Collins|QB|Penn State
+maxwell|1995|Eddie George|RB|Ohio State
+maxwell|1996|Danny Wuerffel|QB|Florida
+maxwell|1997|Peyton Manning|QB|Tennessee
+maxwell|1998|Ricky Williams|RB|Texas
+maxwell|1999|Ron Dayne|RB|Wisconsin
+maxwell|2000|Drew Brees|QB|Purdue
+maxwell|2001|Ken Dorsey|QB|Miami (FL)
+maxwell|2002|Larry Johnson|RB|Penn State
+maxwell|2003|Eli Manning|QB|Ole Miss
+maxwell|2004|Jason White|QB|Oklahoma
+maxwell|2005|Vince Young|QB|Texas
+maxwell|2006|Brady Quinn|QB|Notre Dame
+maxwell|2007|Tim Tebow|QB|Florida
+maxwell|2008|Tim Tebow|QB|Florida
+maxwell|2009|Colt McCoy|QB|Texas
+maxwell|2010|Cam Newton|QB|Auburn
+maxwell|2011|Andrew Luck|QB|Stanford
+maxwell|2012|Manti Te'o|LB|Notre Dame
+maxwell|2013|A. J. McCarron|QB|Alabama
+maxwell|2014|Marcus Mariota|QB|Oregon
+maxwell|2015|Derrick Henry|RB|Alabama
+maxwell|2016|Lamar Jackson|QB|Louisville
+maxwell|2017|Baker Mayfield|QB|Oklahoma
+maxwell|2018|Tua Tagovailoa|QB|Alabama
+maxwell|2019|Joe Burrow|QB|LSU
+maxwell|2020|DeVonta Smith|WR|Alabama
+maxwell|2021|Bryce Young|QB|Alabama
+maxwell|2022|Caleb Williams|QB|USC
+maxwell|2023|Michael Penix Jr.|QB|Washington
+maxwell|2024|Ashton Jeanty|RB|Boise State
+maxwell|2025|Fernando Mendoza|QB|Indiana
+maxwell|2026|Jeremiah Smith|WR|Ohio State
+camp|1967|O. J. Simpson|RB|USC
+camp|1968|O. J. Simpson|RB|USC
+camp|1969|Steve Owens|RB|Oklahoma
+camp|1970|Jim Plunkett|QB|Stanford
+camp|1971|Pat Sullivan|QB|Auburn
+camp|1972|Johnny Rodgers|WR|Nebraska
+camp|1973|John Cappelletti|RB|Penn State
+camp|1974|Archie Griffin|RB|Ohio State
+camp|1975|Archie Griffin|RB|Ohio State
+camp|1976|Tony Dorsett|RB|Pittsburgh
+camp|1977|Ken MacAfee|TE|Notre Dame
+camp|1978|Billy Sims|RB|Oklahoma
+camp|1979|Charles White|RB|USC
+camp|1980|Hugh Green|DE|Pittsburgh
+camp|1981|Marcus Allen|RB|USC
+camp|1982|Herschel Walker|RB|Georgia
+camp|1983|Mike Rozier|RB|Nebraska
+camp|1984|Doug Flutie|QB|Boston College
+camp|1985|Bo Jackson|RB|Auburn
+camp|1986|Vinny Testaverde|QB|Miami (FL)
+camp|1987|Tim Brown|WR|Notre Dame
+camp|1988|Barry Sanders|RB|Oklahoma State
+camp|1989|Anthony Thompson|RB|Indiana
+camp|1990|Raghib Ismail|WR|Notre Dame
+camp|1991|Desmond Howard|WR|Michigan
+camp|1992|Gino Torretta|QB|Miami (FL)
+camp|1993|Charlie Ward|QB|Florida State
+camp|1994|Rashaan Salaam|RB|Colorado
+camp|1995|Eddie George|RB|Ohio State
+camp|1996|Danny Wuerffel|QB|Florida
+camp|1997|Charles Woodson|CB|Michigan
+camp|1998|Ricky Williams|RB|Texas
+camp|1999|Ron Dayne|RB|Wisconsin
+camp|2000|Josh Heupel|QB|Oklahoma
+camp|2001|Eric Crouch|QB|Nebraska
+camp|2002|Larry Johnson|RB|Penn State
+camp|2003|Larry Fitzgerald|WR|Pittsburgh
+camp|2004|Matt Leinart|QB|USC
+camp|2005|Reggie Bush|RB|USC
+camp|2006|Troy Smith|QB|Ohio State
+camp|2007|Darren McFadden|RB|Arkansas
+camp|2008|Colt McCoy|QB|Texas
+camp|2009|Colt McCoy|QB|Texas
+camp|2010|Cam Newton|QB|Auburn
+camp|2011|Andrew Luck|QB|Stanford
+camp|2012|Manti Te'o|LB|Notre Dame
+camp|2013|Jameis Winston|QB|Florida State
+camp|2014|Marcus Mariota|QB|Oregon
+camp|2015|Derrick Henry|RB|Alabama
+camp|2016|Lamar Jackson|QB|Louisville
+camp|2017|Baker Mayfield|QB|Oklahoma
+camp|2018|Tua Tagovailoa|QB|Alabama
+camp|2019|Joe Burrow|QB|LSU
+camp|2020|DeVonta Smith|WR|Alabama
+camp|2021|Kenneth Walker III|RB|Michigan State
+camp|2022|Caleb Williams|QB|USC
+camp|2023|Jayden Daniels|QB|LSU
+camp|2024|Travis Hunter|CB/WR|Colorado
+camp|2025|Fernando Mendoza|QB|Indiana
+camp|2026|Jeremiah Smith|WR|Ohio State
+obrien|1977|Earl Campbell|RB|Texas
+obrien|1978|Billy Sims|RB|Oklahoma
+obrien|1979|Mike Singletary|LB|Baylor
+obrien|1980|Mike Singletary|LB|Baylor
+obrien|1981|Jim McMahon|QB|BYU
+obrien|1982|Todd Blackledge|QB|Penn State
+obrien|1983|Steve Young|QB|BYU
+obrien|1984|Doug Flutie|QB|Boston College
+obrien|1985|Chuck Long|QB|Iowa
+obrien|1986|Vinny Testaverde|QB|Miami (FL)
+obrien|1987|Don McPherson|QB|Syracuse
+obrien|1988|Troy Aikman|QB|UCLA
+obrien|1989|Andre Ware|QB|Houston
+obrien|1990|Ty Detmer|QB|BYU
+obrien|1991|Ty Detmer|QB|BYU
+obrien|1992|Gino Torretta|QB|Miami (FL)
+obrien|1993|Charlie Ward|QB|Florida State
+obrien|1994|Kerry Collins|QB|Penn State
+obrien|1995|Danny Wuerffel|QB|Florida
+obrien|1996|Danny Wuerffel|QB|Florida
+obrien|1997|Peyton Manning|QB|Tennessee
+obrien|1998|Michael Bishop|QB|Kansas State
+obrien|1999|Joe Hamilton|QB|Georgia Tech
+obrien|2000|Chris Weinke|QB|Florida State
+obrien|2001|Eric Crouch|QB|Nebraska
+obrien|2002|Brad Banks|QB|Iowa
+obrien|2003|Jason White|QB|Oklahoma
+obrien|2004|Jason White|QB|Oklahoma
+obrien|2005|Vince Young|QB|Texas
+obrien|2006|Troy Smith|QB|Ohio State
+obrien|2007|Tim Tebow|QB|Florida
+obrien|2008|Sam Bradford|QB|Oklahoma
+obrien|2009|Colt McCoy|QB|Texas
+obrien|2010|Cam Newton|QB|Auburn
+obrien|2011|Robert Griffin III|QB|Baylor
+obrien|2012|Johnny Manziel|QB|Texas A&M
+obrien|2013|Jameis Winston|QB|Florida State
+obrien|2014|Marcus Mariota|QB|Oregon
+obrien|2015|Deshaun Watson|QB|Clemson
+obrien|2016|Deshaun Watson|QB|Clemson
+obrien|2017|Baker Mayfield|QB|Oklahoma
+obrien|2018|Kyler Murray|QB|Oklahoma
+obrien|2019|Joe Burrow|QB|LSU
+obrien|2020|Mac Jones|QB|Alabama
+obrien|2021|Bryce Young|QB|Alabama
+obrien|2022|Max Duggan|QB|TCU
+obrien|2023|Jayden Daniels|QB|LSU
+obrien|2024|Cam Ward|QB|Miami (FL)
+obrien|2025|Fernando Mendoza|QB|Indiana
+obrien|2026|Devon Dampier|QB|Utah
+walker|1990|Greg Lewis|RB|Washington
+walker|1991|Trevor Cobb|RB|Rice
+walker|1992|Garrison Hearst|RB|Georgia
+walker|1993|Bam Morris|RB|Texas Tech
+walker|1994|Rashaan Salaam|RB|Colorado
+walker|1995|Eddie George|RB|Ohio State
+walker|1996|Byron Hanspard|RB|Texas Tech
+walker|1997|Ricky Williams|RB|Texas
+walker|1998|Ricky Williams|RB|Texas
+walker|1999|Ron Dayne|RB|Wisconsin
+walker|2000|LaDainian Tomlinson|RB|TCU
+walker|2001|Luke Staley|RB|BYU
+walker|2002|Larry Johnson|RB|Penn State
+walker|2003|Chris Perry|RB|Michigan
+walker|2004|Cedric Benson|RB|Texas
+walker|2005|Reggie Bush|RB|USC
+walker|2006|Darren McFadden|RB|Arkansas
+walker|2007|Darren McFadden|RB|Arkansas
+walker|2008|Shonn Greene|RB|Iowa
+walker|2009|Toby Gerhart|RB|Stanford
+walker|2010|LaMichael James|RB|Oregon
+walker|2011|Trent Richardson|RB|Alabama
+walker|2012|Montee Ball|RB|Wisconsin
+walker|2013|Andre Williams|RB|Boston College
+walker|2014|Melvin Gordon|RB|Wisconsin
+walker|2015|Derrick Henry|RB|Alabama
+walker|2016|D'Onta Foreman|RB|Texas
+walker|2017|Bryce Love|RB|Stanford
+walker|2018|Jonathan Taylor|RB|Wisconsin
+walker|2019|Jonathan Taylor|RB|Wisconsin
+walker|2020|Najee Harris|RB|Alabama
+walker|2021|Kenneth Walker III|RB|Michigan State
+walker|2022|Bijan Robinson|RB|Texas
+walker|2023|Ollie Gordon II|RB|Oklahoma State
+walker|2024|Ashton Jeanty|RB|Boise State
+walker|2025|Jeremiyah Love|RB|Notre Dame
+walker|2026|Aiden Flora|RB|Iowa State
+biletnikoff|1994|Bobby Engram|WR|Penn State
+biletnikoff|1995|Terry Glenn|WR|Ohio State
+biletnikoff|1996|Marcus Harris|WR|Wyoming
+biletnikoff|1997|Randy Moss|WR|Marshall
+biletnikoff|1998|Troy Edwards|WR|Louisiana Tech
+biletnikoff|1999|Troy Walters|WR|Stanford
+biletnikoff|2000|Antonio Bryant|WR|Pittsburgh
+biletnikoff|2001|Josh Reed|WR|LSU
+biletnikoff|2002|Charles Rogers|WR|Michigan State
+biletnikoff|2003|Larry Fitzgerald|WR|Pittsburgh
+biletnikoff|2004|Braylon Edwards|WR|Michigan
+biletnikoff|2005|Mike Hass|WR|Oregon State
+biletnikoff|2006|Calvin Johnson|WR|Georgia Tech
+biletnikoff|2007|Michael Crabtree|WR|Texas Tech
+biletnikoff|2008|Michael Crabtree|WR|Texas Tech
+biletnikoff|2009|Golden Tate|WR|Notre Dame
+biletnikoff|2010|Justin Blackmon|WR|Oklahoma State
+biletnikoff|2011|Justin Blackmon|WR|Oklahoma State
+biletnikoff|2012|Marqise Lee|WR|USC
+biletnikoff|2013|Brandin Cooks|WR|Oregon State
+biletnikoff|2014|Amari Cooper|WR|Alabama
+biletnikoff|2015|Corey Coleman|WR|Baylor
+biletnikoff|2016|Dede Westbrook|WR|Oklahoma
+biletnikoff|2017|James Washington|WR|Oklahoma State
+biletnikoff|2018|Jerry Jeudy|WR|Alabama
+biletnikoff|2019|Ja'Marr Chase|WR|LSU
+biletnikoff|2020|DeVonta Smith|WR|Alabama
+biletnikoff|2021|Jordan Addison|WR|Pittsburgh
+biletnikoff|2022|Jalin Hyatt|WR|Tennessee
+biletnikoff|2023|Marvin Harrison Jr.|WR|Ohio State
+biletnikoff|2024|Travis Hunter|WR|Colorado
+biletnikoff|2025|Makai Lemon|WR|USC
+biletnikoff|2026|Jeremiah Smith|WR|Ohio State
+mackey|2000|Tim Stratton|TE|Purdue
+mackey|2001|Daniel Graham|TE|Colorado
+mackey|2002|Dallas Clark|TE|Iowa
+mackey|2003|Kellen Winslow II|TE|Miami (FL)
+mackey|2004|Heath Miller|TE|Virginia
+mackey|2005|Marcedes Lewis|TE|UCLA
+mackey|2006|Matt Spaeth|TE|Minnesota
+mackey|2007|Fred Davis|TE|USC
+mackey|2008|Chase Coffman|TE|Missouri
+mackey|2009|Aaron Hernandez|TE|Florida
+mackey|2010|D. J. Williams|TE|Arkansas
+mackey|2011|Dwayne Allen|TE|Clemson
+mackey|2012|Tyler Eifert|TE|Notre Dame
+mackey|2013|Austin Seferian-Jenkins|TE|Washington
+mackey|2014|Nick O'Leary|TE|Florida State
+mackey|2015|Hunter Henry|TE|Arkansas
+mackey|2016|Jake Butt|TE|Michigan
+mackey|2017|Mark Andrews|TE|Oklahoma
+mackey|2018|T. J. Hockenson|TE|Iowa
+mackey|2019|Harrison Bryant|TE|Florida Atlantic
+mackey|2020|Kyle Pitts|TE|Florida
+mackey|2021|Trey McBride|TE|Colorado State
+mackey|2022|Brock Bowers|TE|Georgia
+mackey|2023|Brock Bowers|TE|Georgia
+mackey|2024|Tyler Warren|TE|Penn State
+mackey|2025|Eli Stowers|TE|Vanderbilt
+mackey|2026|Luke Reynolds|TE|Virginia Tech
+outland|1946|George Connor|T|Notre Dame
+outland|1947|Joe Steffy|G|Army
+outland|1948|Bill Fischer|G|Notre Dame
+outland|1949|Ed Bagdon|G|Michigan State
+outland|1950|Bob Gain|T|Kentucky
+outland|1951|Jim Weatherall|T|Oklahoma
+outland|1952|Dick Modzelewski|T|Maryland
+outland|1953|J. D. Roberts|G|Oklahoma
+outland|1954|Bud Brooks|G|Arkansas
+outland|1955|Cal Jones|G|Iowa
+outland|1956|Jim Parker|G|Ohio State
+outland|1957|Alex Karras|T|Iowa
+outland|1958|Zeke Smith|G|Auburn
+outland|1959|Mike McGee|T|Duke
+outland|1960|Tom Brown|G|Minnesota
+outland|1961|Merlin Olsen|T|Utah State
+outland|1962|Bobby Bell|T|Minnesota
+outland|1963|Scott Appleton|T|Texas
+outland|1964|Steve DeLong|MG|Tennessee
+outland|1965|Tommy Nobis|G|Texas
+outland|1966|Loyd Phillips|DT|Arkansas
+outland|1967|Ron Yary|OT|USC
+outland|1968|Bill Stanfill|DT|Georgia
+outland|1969|Mike Reid|DT|Penn State
+outland|1970|Jim Stillwagon|MG|Ohio State
+outland|1971|Larry Jacobson|DT|Nebraska
+outland|1972|Rich Glover|MG|Nebraska
+outland|1973|John Hicks|OT|Ohio State
+outland|1974|Randy White|DT|Maryland
+outland|1975|Lee Roy Selmon|DT|Oklahoma
+outland|1976|Ross Browner|DE|Notre Dame
+outland|1977|Brad Shearer|DT|Texas
+outland|1978|Greg Roberts|G|Oklahoma
+outland|1979|Jim Ritcher|C|NC State
+outland|1980|Mark May|OT|Pittsburgh
+outland|1981|Dave Rimington|C|Nebraska
+outland|1982|Dave Rimington|C|Nebraska
+outland|1983|Dean Steinkuhler|G|Nebraska
+outland|1984|Bruce Smith|DT|Virginia Tech
+outland|1985|Mike Ruth|MG|Boston College
+outland|1986|Jason Buck|DT|BYU
+outland|1987|Chad Hennings|DT|Air Force
+outland|1988|Tracy Rocker|DT|Auburn
+outland|1989|Mohammed Elewonibi|G|BYU
+outland|1990|Russell Maryland|DT|Miami (FL)
+outland|1991|Steve Emtman|DT|Washington
+outland|1992|Will Shields|G|Nebraska
+outland|1993|Rob Waldrop|DT|Arizona
+outland|1994|Zach Wiegert|OT|Nebraska
+outland|1995|Jonathan Ogden|OT|UCLA
+outland|1996|Orlando Pace|OT|Ohio State
+outland|1997|Aaron Taylor|G|Nebraska
+outland|1998|Kris Farris|OT|UCLA
+outland|1999|Chris Samuels|OT|Alabama
+outland|2000|John Henderson|DT|Tennessee
+outland|2001|Bryant McKinnie|OT|Miami (FL)
+outland|2002|Rien Long|DT|Washington State
+outland|2003|Robert Gallery|OT|Iowa
+outland|2004|Jammal Brown|OT|Oklahoma
+outland|2005|Greg Eslinger|C|Minnesota
+outland|2006|Joe Thomas|OT|Wisconsin
+outland|2007|Glenn Dorsey|DT|LSU
+outland|2008|Andre Smith|OT|Alabama
+outland|2009|Ndamukong Suh|DT|Nebraska
+outland|2010|Gabe Carimi|OT|Wisconsin
+outland|2011|Barrett Jones|OT|Alabama
+outland|2012|Luke Joeckel|OT|Texas A&M
+outland|2013|Aaron Donald|DT|Pittsburgh
+outland|2014|Brandon Scherff|OT|Iowa
+outland|2015|Joshua Garnett|G|Stanford
+outland|2016|Cam Robinson|OT|Alabama
+outland|2017|Ed Oliver|DT|Houston
+outland|2018|Quinnen Williams|DT|Alabama
+outland|2019|Penei Sewell|OT|Oregon
+outland|2020|Alex Leatherwood|OT|Alabama
+outland|2021|Jordan Davis|DT|Georgia
+outland|2022|Olu Oluwatimi|C|Michigan
+outland|2023|T'Vondre Sweat|DT|Texas
+outland|2024|Kelvin Banks Jr.|OT|Texas
+outland|2025|Spencer Fano|OT|Utah
+outland|2026|Xavier Gilliam|DT|Tennessee
+rimington|2000|Dominic Raiola|C|Nebraska
+rimington|2001|LeCharles Bentley|C|Ohio State
+rimington|2002|Brett Romberg|C|Miami (FL)
+rimington|2003|Jake Grove|C|Virginia Tech
+rimington|2004|David Baas|C|Michigan
+rimington|2004|Ben Wilkerson|C|LSU
+rimington|2005|Greg Eslinger|C|Minnesota
+rimington|2006|Dan Mozes|C|West Virginia
+rimington|2007|Jonathan Luigs|C|Arkansas
+rimington|2008|A. Q. Shipley|C|Penn State
+rimington|2009|Maurkice Pouncey|C|Florida
+rimington|2010|Jake Kirkpatrick|C|TCU
+rimington|2011|David Molk|C|Michigan
+rimington|2012|Barrett Jones|C|Alabama
+rimington|2013|Bryan Stork|C|Florida State
+rimington|2014|Reese Dismukes|C|Auburn
+rimington|2015|Ryan Kelly|C|Alabama
+rimington|2016|Pat Elflein|C|Ohio State
+rimington|2017|Billy Price|C|Ohio State
+rimington|2018|Garrett Bradbury|C|NC State
+rimington|2019|Tyler Biadasz|C|Wisconsin
+rimington|2020|Landon Dickerson|C|Alabama
+rimington|2021|Tyler Linderbaum|C|Iowa
+rimington|2022|Olu Oluwatimi|C|Michigan
+rimington|2023|Jackson Powers-Johnson|C|Oregon
+rimington|2024|Seth McLaughlin|C|Ohio State
+rimington|2025|Logan Jones|C|Iowa
+rimington|2026|Anthony Boswell|C|Houston
+bednarik|1995|Pat Fitzgerald|LB|Northwestern
+bednarik|1996|Pat Fitzgerald|LB|Northwestern
+bednarik|1997|Charles Woodson|CB|Michigan
+bednarik|1998|Dat Nguyen|LB|Texas A&M
+bednarik|1999|LaVar Arrington|LB|Penn State
+bednarik|2000|Dan Morgan|LB|Miami (FL)
+bednarik|2001|Julius Peppers|DE|North Carolina
+bednarik|2002|E. J. Henderson|LB|Maryland
+bednarik|2003|Teddy Lehman|LB|Oklahoma
+bednarik|2004|David Pollack|DE|Georgia
+bednarik|2005|Paul Posluszny|LB|Penn State
+bednarik|2006|Paul Posluszny|LB|Penn State
+bednarik|2007|Dan Connor|LB|Penn State
+bednarik|2008|Rey Maualuga|LB|USC
+bednarik|2009|Ndamukong Suh|DT|Nebraska
+bednarik|2010|Patrick Peterson|CB|LSU
+bednarik|2011|Tyrann Mathieu|CB|LSU
+bednarik|2012|Manti Te'o|LB|Notre Dame
+bednarik|2013|Aaron Donald|DT|Pittsburgh
+bednarik|2014|Scooby Wright|LB|Arizona
+bednarik|2015|Tyler Matakevich|LB|Temple
+bednarik|2016|Jonathan Allen|DT|Alabama
+bednarik|2017|Minkah Fitzpatrick|S|Alabama
+bednarik|2018|Josh Allen|LB|Kentucky
+bednarik|2019|Chase Young|DE|Ohio State
+bednarik|2020|Zaven Collins|LB|Tulsa
+bednarik|2021|Jordan Davis|DT|Georgia
+bednarik|2022|Will Anderson Jr.|LB|Alabama
+bednarik|2023|Payton Wilson|LB|NC State
+bednarik|2024|Travis Hunter|CB|Colorado
+bednarik|2025|Jacob Rodriguez|LB|Texas Tech
+bednarik|2026|Chris Cole|LB|Georgia
+nagurski|1993|Rob Waldrop|DT|Arizona
+nagurski|1994|Warren Sapp|DT|Miami (FL)
+nagurski|1995|Pat Fitzgerald|LB|Northwestern
+nagurski|1996|Pat Fitzgerald|LB|Northwestern
+nagurski|1997|Charles Woodson|CB|Michigan
+nagurski|1998|Champ Bailey|CB|Georgia
+nagurski|1999|Corey Moore|DE|Virginia Tech
+nagurski|2000|Dan Morgan|LB|Miami (FL)
+nagurski|2001|Roy Williams|S|Oklahoma
+nagurski|2002|Terrell Suggs|DE|Arizona State
+nagurski|2003|Derrick Strait|CB|Oklahoma
+nagurski|2004|Derrick Johnson|LB|Texas
+nagurski|2005|Elvis Dumervil|DE|Louisville
+nagurski|2006|James Laurinaitis|LB|Ohio State
+nagurski|2007|Glenn Dorsey|DT|LSU
+nagurski|2008|Brian Orakpo|DE|Texas
+nagurski|2009|Ndamukong Suh|DT|Nebraska
+nagurski|2010|Da'Quan Bowers|DE|Clemson
+nagurski|2011|Luke Kuechly|LB|Boston College
+nagurski|2012|Manti Te'o|LB|Notre Dame
+nagurski|2013|Aaron Donald|DT|Pittsburgh
+nagurski|2014|Scooby Wright|LB|Arizona
+nagurski|2015|Tyler Matakevich|LB|Temple
+nagurski|2016|Jonathan Allen|DE|Alabama
+nagurski|2017|Bradley Chubb|DE|NC State
+nagurski|2018|Josh Allen|LB|Kentucky
+nagurski|2019|Chase Young|DE|Ohio State
+nagurski|2020|Zaven Collins|LB|Tulsa
+nagurski|2021|Will Anderson Jr.|LB|Alabama
+nagurski|2022|Will Anderson Jr.|LB|Alabama
+nagurski|2023|Xavier Watts|S|Notre Dame
+nagurski|2024|Kyle Kennard|DE|South Carolina
+nagurski|2025|Jacob Rodriguez|LB|Texas Tech
+nagurski|2026|Colin Simmons|DE|Texas
+butkus|1985|Brian Bosworth|LB|Oklahoma
+butkus|1986|Brian Bosworth|LB|Oklahoma
+butkus|1987|Paul McGowan|LB|Florida State
+butkus|1988|Derrick Thomas|LB|Alabama
+butkus|1989|Percy Snow|LB|Michigan State
+butkus|1990|Alfred Williams|LB|Colorado
+butkus|1991|Erick Anderson|LB|Michigan
+butkus|1992|Marvin Jones|LB|Florida State
+butkus|1993|Trev Alberts|LB|Nebraska
+butkus|1994|Dana Howard|LB|Illinois
+butkus|1995|Kevin Hardy|LB|Illinois
+butkus|1996|Matt Russell|LB|Colorado
+butkus|1997|Andy Katzenmoyer|LB|Ohio State
+butkus|1998|Chris Claiborne|LB|USC
+butkus|1999|LaVar Arrington|LB|Penn State
+butkus|2000|Dan Morgan|LB|Miami (FL)
+butkus|2001|Rocky Calmus|LB|Oklahoma
+butkus|2002|E. J. Henderson|LB|Maryland
+butkus|2003|Teddy Lehman|LB|Oklahoma
+butkus|2004|Derrick Johnson|LB|Texas
+butkus|2005|Paul Posluszny|LB|Penn State
+butkus|2006|Patrick Willis|LB|Ole Miss
+butkus|2007|James Laurinaitis|LB|Ohio State
+butkus|2008|Aaron Curry|LB|Wake Forest
+butkus|2009|Rolando McClain|LB|Alabama
+butkus|2010|Von Miller|LB|Texas A&M
+butkus|2011|Luke Kuechly|LB|Boston College
+butkus|2012|Manti Te'o|LB|Notre Dame
+butkus|2013|C. J. Mosley|LB|Alabama
+butkus|2014|Eric Kendricks|LB|UCLA
+butkus|2015|Jaylon Smith|LB|Notre Dame
+butkus|2016|Reuben Foster|LB|Alabama
+butkus|2017|Roquan Smith|LB|Georgia
+butkus|2018|Devin White|LB|LSU
+butkus|2019|Isaiah Simmons|LB|Clemson
+butkus|2020|Jeremiah Owusu-Koramoah|LB|Notre Dame
+butkus|2021|Nakobe Dean|LB|Georgia
+butkus|2022|Jack Campbell|LB|Iowa
+butkus|2023|Payton Wilson|LB|NC State
+butkus|2024|Jalon Walker|LB|Georgia
+butkus|2025|Jacob Rodriguez|LB|Texas Tech
+butkus|2026|Chris Cole|LB|Georgia
+thorpe|1986|Thomas Everett|S|Baylor
+thorpe|1987|Bennie Blades|S|Miami (FL)
+thorpe|1987|Rickey Dixon|S|Oklahoma
+thorpe|1988|Deion Sanders|CB|Florida State
+thorpe|1989|Mark Carrier|S|USC
+thorpe|1990|Darryll Lewis|CB|Arizona
+thorpe|1991|Terrell Buckley|CB|Florida State
+thorpe|1992|Deon Figures|CB|Colorado
+thorpe|1993|Antonio Langham|CB|Alabama
+thorpe|1994|Chris Hudson|DB|Colorado
+thorpe|1995|Greg Myers|S|Colorado State
+thorpe|1996|Lawrence Wright|S|Florida
+thorpe|1997|Charles Woodson|CB|Michigan
+thorpe|1998|Antoine Winfield|CB|Ohio State
+thorpe|1999|Tyrone Carter|S|Minnesota
+thorpe|2000|Jamar Fletcher|CB|Wisconsin
+thorpe|2001|Roy Williams|S|Oklahoma
+thorpe|2002|Terence Newman|CB|Kansas State
+thorpe|2003|Derrick Strait|CB|Oklahoma
+thorpe|2004|Carlos Rogers|CB|Auburn
+thorpe|2005|Michael Huff|S|Texas
+thorpe|2006|Aaron Ross|CB|Texas
+thorpe|2007|Antoine Cason|CB|Arizona
+thorpe|2008|Malcolm Jenkins|CB|Ohio State
+thorpe|2009|Eric Berry|S|Tennessee
+thorpe|2010|Patrick Peterson|CB|LSU
+thorpe|2011|Morris Claiborne|CB|LSU
+thorpe|2012|Johnthan Banks|CB|Mississippi State
+thorpe|2013|Darqueze Dennard|CB|Michigan State
+thorpe|2014|Gerod Holliman|S|Louisville
+thorpe|2015|Desmond King|CB|Iowa
+thorpe|2016|Adoree' Jackson|CB|USC
+thorpe|2017|Minkah Fitzpatrick|S|Alabama
+thorpe|2018|Deandre Baker|CB|Georgia
+thorpe|2019|Grant Delpit|S|LSU
+thorpe|2020|Tre'von Moehrig|S|TCU
+thorpe|2021|Coby Bryant|CB|Cincinnati
+thorpe|2022|Tre Tomlinson|CB|TCU
+thorpe|2023|Trey Taylor|S|Air Force
+thorpe|2024|Jahdae Barron|CB|Texas
+thorpe|2025|Caleb Downs|S|Ohio State
+thorpe|2026|Jelani McDonald|S|Texas
+groza|1992|Joe Allison|K|Memphis State
+groza|1993|Judd Davis|K|Florida
+groza|1994|Steve McLaughlin|K|Arizona
+groza|1995|Michael Reeder|K|TCU
+groza|1996|Marc Primanti|K|NC State
+groza|1997|Martín Gramática|K|Kansas State
+groza|1998|Sebastian Janikowski|K|Florida State
+groza|1999|Sebastian Janikowski|K|Florida State
+groza|2000|Jonathan Ruffin|K|Cincinnati
+groza|2001|Seth Marler|K|Tulane
+groza|2002|Nate Kaeding|K|Iowa
+groza|2003|Jonathan Nichols|K|Ole Miss
+groza|2004|Mike Nugent|K|Ohio State
+groza|2005|Alexis Serna|K|Oregon State
+groza|2006|Art Carmody|K|Louisville
+groza|2007|Thomas Weber|K|Arizona State
+groza|2008|Graham Gano|K|Florida State
+groza|2009|Kai Forbath|K|UCLA
+groza|2010|Dan Bailey|K|Oklahoma State
+groza|2011|Randy Bullock|K|Texas A&M
+groza|2012|Cairo Santos|K|Tulane
+groza|2013|Roberto Aguayo|K|Florida State
+groza|2014|Brad Craddock|K|Maryland
+groza|2015|Ka'imi Fairbairn|K|UCLA
+groza|2016|Zane Gonzalez|K|Arizona State
+groza|2017|Matt Gay|K|Utah
+groza|2018|Andre Szmyt|K|Syracuse
+groza|2019|Rodrigo Blankenship|K|Georgia
+groza|2020|José Borregales|K|Miami (FL)
+groza|2021|Jake Moody|K|Michigan
+groza|2022|Christopher Dunn|K|NC State
+groza|2023|Graham Nicholson|K|Miami (OH)
+groza|2024|Kenneth Almendares|K|Louisiana
+groza|2025|Tate Sandell|K|Oklahoma
+groza|2026|Nolan Hauser|K|Clemson
+guy|2000|Kevin Stemke|P|Wisconsin
+guy|2001|Travis Dorsch|P|Purdue
+guy|2002|Mark Mariscal|P|Colorado
+guy|2003|B. J. Sander|P|Ohio State
+guy|2004|Daniel Sepulveda|P|Baylor
+guy|2005|Ryan Plackemeier|P|Wake Forest
+guy|2006|Daniel Sepulveda|P|Baylor
+guy|2007|Durant Brooks|P|Georgia Tech
+guy|2008|Matt Fodge|P|Oklahoma State
+guy|2009|Drew Butler|P|Georgia
+guy|2010|Chas Henry|P|Florida
+guy|2011|Ryan Allen|P|Louisiana Tech
+guy|2012|Ryan Allen|P|Louisiana Tech
+guy|2013|Tom Hornsey|P|Memphis
+guy|2014|Tom Hackett|P|Utah
+guy|2015|Tom Hackett|P|Utah
+guy|2016|Mitch Wishnowsky|P|Utah
+guy|2017|Michael Dickson|P|Texas
+guy|2018|Braden Mann|P|Texas A&M
+guy|2019|Max Duffy|P|Kentucky
+guy|2020|Pressley Harvin III|P|Georgia Tech
+guy|2021|Matt Araiza|P|San Diego State
+guy|2022|Adam Korsak|P|Rutgers
+guy|2023|Tory Taylor|P|Iowa
+guy|2024|Eddie Czaplicki|P|USC
+guy|2025|Brett Thorson|P|Georgia
+guy|2026|Tyler White|P|Texas A&M
