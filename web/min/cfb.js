@@ -52,6 +52,7 @@
     </div>
   </div></section>
   <section class="sec"><div class="wrap stack">
+    ${(w.slots.collegeHome||[]).map(C=>C()||"").join("")}
     ${Hs()}
     ${O.length?`<div data-jnsec><div class="head"><h2 data-jnh>${t.length?"Live and up next":"Up next"}</h2><a class="more" href="#college-scores">All scores</a></div><div class="games rail">${O.map(oe).join("")}</div></div>`:""}
     ${S.length?`<div data-jnsec><div class="head"><h2 data-jnh>College Football Playoff</h2><a class="more" href="#college-playoff">The bracket</a></div><div class="games rail">${S.slice(0,6).map(oe).join("")}</div></div>`:""}
