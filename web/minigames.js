@@ -165,15 +165,16 @@ HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known p
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
+const hlV = v => Number.isInteger(v) ? n0(v) : F.f1(v); // half sacks show as 8.5, so close pairs never look tied
 const hlRight = r => r[1][3] > r[2][3] ? 'A' : 'B';
 function hiloView(n, d, st) {
   const R = d.hl, i = st.show ? st.a.length - 1 : st.a.length, r = R[Math.min(i, R.length - 1)];
   const side = (x, k) => { const [id, yr, team, v] = x, picked = st.show && st.a[i] === k, right = st.show && hlRight(r) === k;
-    return `<button class="mg-hl${picked ? ' on' : ''}${st.show && right ? ' good' : ''}" data-mghl="${k}"${st.show || st.done ? ' disabled' : ''}><b>${esc(M.P[id]?.[0] || id)}</b><span>${yr} ${esc(tName(team))}</span><em>${st.show || st.done ? n0(v) : '?'}</em></button>`; };
+    return `<button class="mg-hl${picked ? ' on' : ''}${st.show && right ? ' good' : ''}" data-mghl="${k}"${st.show || st.done ? ' disabled' : ''}><b>${esc(M.P[id]?.[0] || id)}</b><span>${yr} ${esc(tName(team))}</span><em>${st.show || st.done ? hlV(v) : '?'}</em></button>`; };
   const score = st.a.filter((x, j) => x === hlRight(R[j])).length;
   if (st.done) {
     const last = R[st.a.length - 1], miss = st.a.at(-1) !== hlRight(last);
-    return doneCard('cointoss', n, st, `<p>${miss ? `The run ended on ${esc(HL_STAT[last[0]])}: ${pLink(last[1][0])} had ${n0(last[1][3])} in ${last[1][1]}, ${pLink(last[2][0])} had ${n0(last[2][3])} in ${last[2][1]}.` : 'A perfect day: all 40 right!'}</p>`);
+    return doneCard('cointoss', n, st, `<p>${miss ? `The run ended on ${esc(HL_STAT[last[0]])}: ${pLink(last[1][0])} had ${hlV(last[1][3])} in ${last[1][1]}, ${pLink(last[2][0])} had ${hlV(last[2][3])} in ${last[2][1]}.` : 'A perfect day: all 40 right!'}</p>`);
   }
   return `<div class="card"><div class="head"><h2>Round ${i + 1} of ${R.length}</h2><span class="mg-streak">🔥 ${score}</span></div><p class="mg-q">Who had more <b>${esc(HL_STAT[r[0]])}</b> that season?</p>
     <div class="mg-hl2">${side(r[1], 'A')}<span class="mg-or">or</span>${side(r[2], 'B')}</div>
