@@ -69,14 +69,14 @@ def current_season(season):
         except OSError:
             return
 
-    pfr, info = {}, {}
+    ref, info = {}, {}
     for r in rows("players.csv"):
         if r.get("gsis_id"):
             info[r["gsis_id"]] = r
             if r.get("pfr_id"):
-                pfr[r["pfr_id"]] = r["gsis_id"]
+                ref[r["pfr_id"]] = r["gsis_id"]
     for r in rows("snap_counts.csv"):
-        pid = pfr.get(r.get("pfr_player_id"))
+        pid = ref.get(r.get("pfr_player_id"))
         snaps = sum(float(r.get(k) or 0) for k in ("offense_snaps", "defense_snaps", "st_snaps"))
         if pid and r.get("season") == str(season) and r.get("game_type") == "REG" and snaps > 0:
             plays.append((int(r["week"]), pid, r["team"], None))

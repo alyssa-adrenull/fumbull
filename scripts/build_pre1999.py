@@ -246,11 +246,11 @@ def read_legends():
 
 def build():
     players = fetch(f"{REL}/players/players.csv", "players.csv", force=True)
-    by_pfr = {p["pfr_id"]: p["gsis_id"] for p in players if p.get("pfr_id") and p.get("gsis_id")}
+    by_ref = {p["pfr_id"]: p["gsis_id"] for p in players if p.get("pfr_id") and p.get("gsis_id")}
     legacy = legacy_players(players)
     picks = {}
     for d in fetch(f"{REL}/draft_picks/draft_picks.csv", "draft_picks.csv", force=True):
-        gid = d.get("gsis_id") or by_pfr.get(d.get("pfr_player_id"))
+        gid = d.get("gsis_id") or by_ref.get(d.get("pfr_player_id"))
         if gid and int(d["season"]) < FIRST:
             picks[gid] = d
     espn = {}
