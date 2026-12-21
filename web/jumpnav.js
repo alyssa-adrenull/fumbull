@@ -5,6 +5,21 @@
 const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2, section.sec [data-jnh]'; // data-jnh: a heading a page marks for the list (the home page's cards)
 let targets = [], subs = [], obs;
+// Everything on the page that folds: team page cards (.foldable, app.js foldWide), <details> cards, and the parts
+// inside them (box score sections, college history's sub-sections). Collapse all / Expand all folds them together.
+const FOLDS = '.foldable, details.card, details[data-jnsub], details.bx-d';
+const folds = () => [...view.querySelectorAll(FOLDS)].filter(el => !el.closest('[hidden], .jn-sec'));
+const isShut = el => el.matches('details') ? !el.open : el.classList.contains('shut');
+function setOpen(el, open) {
+  if (isShut(el) !== open) return;
+  if (el.matches('details')) el.open = open; else el.querySelector('.fold-b')?.click(); // the click keeps the team page's remembered folds
+}
+// the button says Collapse all while anything is open, Expand all once everything is folded
+function syncAll() {
+  const b = view.querySelector('.jn-all'); if (!b) return;
+  const open = folds().some(el => !isShut(el));
+  b.textContent = open ? 'Collapse all' : 'Expand all'; b.setAttribute('aria-expanded', String(open));
+}
 // a heading's own words: skips buttons and icons, and a dropdown counts as its chosen option only ("Trade with <team>")
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
   : n.matches('select') ? ' ' + (n.selectedOptions[0]?.textContent || '') : [...n.childNodes].map(words).join('');
@@ -37,23 +52,33 @@ function run() {
       const ex = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
       subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><span class="jn-h" aria-hidden="true">On this page</span>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<button type="button" class="jn-all" data-jnx>Collapse all</button>' : ''}</div>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
       if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
-  place();
+  place(); syncAll();
   obs.observe(view, { childList: true });
 }
 let t = 0;
 obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(run, 60); });
 obs.observe(view, { childList: true });
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-jnx]')) {
+    const open = !folds().some(el => !isShut(el)); // nothing open: expand everything; otherwise fold everything
+    // outer cards first when opening, inner parts first when folding
+    (open ? folds() : folds().reverse()).forEach(el => setOpen(el, open));
+    syncAll(); dispatchEvent(new Event('scroll'));
+    return;
+  }
+  if (e.target.closest('.foldable .fold-h')) setTimeout(syncAll);
   const b = e.target.closest('[data-jn],[data-jns]'); if (!b) return;
   const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
   if (el.matches('details') && !el.open) el.open = true;
   el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded team page card opens when you jump to it
   scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
+// a card folded or opened by hand: the button follows
+document.addEventListener('toggle', e => { if (e.target.matches?.(FOLDS)) { clearTimeout(syncAll.t); syncAll.t = setTimeout(syncAll, 30); } }, true);
 addEventListener('scroll', () => {
   const nav = view.querySelector('.jn'); if (!nav || !targets.length) return;
   const y = offset() + 4;

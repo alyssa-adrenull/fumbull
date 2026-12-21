@@ -723,8 +723,9 @@ function standingsView() {
   return `<section class="hero ink"><div class="wrap"><h1>College standings</h1><p>Every FBS conference, ordered by conference record, then overall record. Ranked teams show their AP rank.</p>${nav('college-standings')}</div></section>
   <section class="sec"><div class="wrap stack"><div class="controls">${confSel}</div><div class="grid2">
     ${list.map(cf => { const ts = C.teams.filter(t => t.conf === cf).sort((a, b) => (b.cw - b.cl) - (a.cw - a.cl) || (b.w - b.l) - (a.w - a.l) || (b.pf - b.pa) - (a.pf - a.pa));
-      return `<div class="card stand-card"><h2 class="h3">${esc(cf)}</h2><table class="stand"><thead><tr><th>Team</th><th>Conf</th><th>W-L</th><th>Diff</th></tr></thead><tbody>
-      ${ts.map(t => `<tr><td>${tName(t.id)}</td><td>${cf === 'FBS Independents' ? '–' : `${t.cw}-${t.cl}`}</td><td>${recTxt(t)}</td><td class="${t.pf - t.pa >= 0 ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`; }).join('')}
+      // each conference folds from its heading; folded ones stay folded for the visit (the history pages' fumbull.cfHistShut, keyed college-standings:<conference>)
+      return `<details class="card stand-card cf-hf" data-hf="${esc(cf)}"${HS.has('college-standings:' + cf) ? '' : ' open'}><summary><h2 class="h3">${esc(cf)}</h2><span class="mute small">${ts.length} team${ts.length > 1 ? 's' : ''}</span></summary><table class="stand"><thead><tr><th>Team</th><th>Conf</th><th>W-L</th><th>Diff</th></tr></thead><tbody>
+      ${ts.map(t => `<tr><td>${tName(t.id)}</td><td>${cf === 'FBS Independents' ? '–' : `${t.cw}-${t.cl}`}</td><td>${recTxt(t)}</td><td class="${t.pf - t.pa >= 0 ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></details>`; }).join('')}
   </div>${credit()}</div></section>`;
 }
 
