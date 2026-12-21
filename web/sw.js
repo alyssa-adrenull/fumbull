@@ -3,7 +3,7 @@
    Offline: every page, script, style, and data file Fumbull loads is fetched from the network first, so the
    site is always fresh when online, and a copy is kept so it still opens with the last stats seen when the
    phone is offline. Install saves the app shell (the home page and every script it loads) and the core data.
-   Live scores and the alert server are never cached. Data copies are trimmed to the most recent ones. */
+   Live scores, the alert server, and the accounts API (/api/) are never cached. Data copies are trimmed to the most recent ones. */
 const SHELL = 'fumbull-shell-v1', DATA = 'fumbull-data-v1', KEEP = [SHELL, DATA], DATA_MAX = 120;
 const CORE = ['/', '/app.css', '/more.css', '/manifest.webmanifest', '/icon-192.png', '/logo.webp', '/fonts/inter-latin.woff2', '/fonts/rubik-latin.woff2', '/favicon-32.png', '/data/meta.json', '/data/teams.json', '/data/players.json', '/data/predictions.json'];
 
@@ -22,7 +22,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-const skip = url => url.pathname.startsWith('/push/') || url.pathname === '/data/live.json' || url.pathname.startsWith('/embed/');
+const skip = url => url.pathname.startsWith('/push/') || url.pathname.startsWith('/api/') || url.pathname === '/data/live.json' || url.pathname.startsWith('/embed/');
 async function trim() {
   const c = await caches.open(DATA), keys = await c.keys();
   for (const k of keys.slice(0, Math.max(0, keys.length - DATA_MAX))) await c.delete(k);

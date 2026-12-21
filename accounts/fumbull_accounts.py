@@ -1,0 +1,836 @@
+#!/usr/bin/env python3
+"""Optional Fumbull accounts: email sign-in links, pick'em with leagues, and daily trivia leaderboards.
+
+Nothing else on the site needs an account. Python standard library only (no pip installs).
+Run on the droplet by deploy/setup-accounts.sh as a small API on 127.0.0.1 that Caddy serves at
+https://fumbull.com/api/.
+
+  serve                 the API (port in FUMBULL_ACCOUNTS_PORT, default 8809)
+  test-mail ADDRESS     send one test email with the configured SMTP settings
+  rename ID NAME        change a player's display name (moderation)
+  delete ID             delete an account and everything it saved (moderation)
+  users                 list accounts (id, display name, joined); emails are never printed
+
+Sign-in: POST /api/auth/start {email} emails a one-time link (https://fumbull.com/#signin?t=...). The token is
+in the URL fragment, so it never reaches a server log, and it only works through a POST from the page, so mail
+scanners that open links can't use it up. It lasts 15 minutes and works once. Only its SHA-256 is stored.
+The session is a random id in an HttpOnly, Secure, SameSite=Lax cookie limited to /api/ (also stored hashed).
+Every POST must come from https://fumbull.com (Origin check) as JSON.
+
+Pick'em: one pick (the winner) per regular season game. Games come from web/data/teams.json and lock at
+kickoff (teams.json "ko") or as soon as data/live.json says the game has started, whichever is first. Graded
+from final scores in teams.json, or live.json finals until nflverse catches up. A tie scores nothing.
+
+Trivia: the browser sends the finished daily puzzle's guesses. The server works out the puzzle's answer the
+same way web/trivia.js does (from data/history/index.json) and checks the guesses, so only real finishes count.
+The first result for each puzzle is kept.
+
+Settings (environment, from /etc/fumbull/accounts.env): FUMBULL_ACCOUNTS_DB, FUMBULL_DATA, MAIL_FROM,
+MAIL_DAILY_CAP (default 90), and either POSTMARK_TOKEN (Postmark server API token; mail goes over HTTPS) or
+SMTP_HOST, SMTP_PORT (465 = TLS, 587 = STARTTLS), SMTP_USER, SMTP_PASS for any other provider.
+Every SQL query uses ? placeholders.
+"""
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import secrets
+import smtplib
+import sqlite3
+import ssl
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from email.message import EmailMessage
+from email.utils import formataddr, make_msgid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.environ.get("FUMBULL_DATA", os.path.join(ROOT, "web", "data"))
+DB = os.environ.get("FUMBULL_ACCOUNTS_DB", "/var/lib/fumbull-accounts/accounts.db")
+PORT = int(os.environ.get("FUMBULL_ACCOUNTS_PORT", "8809"))
+SITE = os.environ.get("FUMBULL_SITE", "https://fumbull.com")
+DEV = os.environ.get("FUMBULL_ACCOUNTS_DEV") == "1"  # local testing only: prints sign-in links instead of mailing
+MAIL_CAP = int(os.environ.get("MAIL_DAILY_CAP", "90"))
+
+TOKEN_TTL, SESSION_TTL = 15 * 60, 180 * 86400
+COOKIE = "fsid"
+MAX_BODY = 4096
+EMAIL = re.compile(r"^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.'-]{1,18}[A-Za-z0-9]$")
+GID = re.compile(r"^\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}$")
+PID = re.compile(r"^[0-9A-Za-z-]{3,20}$")
+CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I
+MAX_OWNED, MAX_JOINED, MAX_MEMBERS = 10, 25, 500
+# A few names nobody should be able to take. Not a full filter: rename/delete handle the rest.
+RESERVED = re.compile(r"(fumbull|admin|moderator|support|official|nfl\b)", re.I)
+
+# Daily trivia, mirrored from web/trivia.js: puzzle #1 is 17 Dec 2026, 6 guesses, pool of 300.
+TRIVIA_START, TRIVIA_MAX, TRIVIA_POOL, TRIVIA_SEED = dt.date(2026, 12, 17), 6, 300, 20261217
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def now():
+    return int(time.time())
+
+
+def sha(s):
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+# ---------- storage ----------
+def db():
+    os.makedirs(os.path.dirname(DB) or ".", exist_ok=True)
+    c = sqlite3.connect(DB, timeout=10)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA foreign_keys=ON")
+    c.executescript("""
+      CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT UNIQUE COLLATE NOCASE,
+                                        created INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                                           expires INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS mail_log (at INTEGER NOT NULL, ip TEXT NOT NULL, email TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS picks (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, gid TEXT NOT NULL,
+                                        team TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
+      CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
+                                          owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS members (league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
+                                          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                                          joined INTEGER NOT NULL, PRIMARY KEY (league_id, user_id));
+      CREATE TABLE IF NOT EXISTS trivia (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, n INTEGER NOT NULL,
+                                         guesses INTEGER NOT NULL, won INTEGER NOT NULL, at INTEGER NOT NULL,
+                                         PRIMARY KEY (user_id, n));
+      CREATE INDEX IF NOT EXISTS picks_gid ON picks (gid);
+      CREATE INDEX IF NOT EXISTS members_user ON members (user_id);
+      CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
+    """)
+    return c
+
+
+def cleanup(c):
+    t = now()
+    c.execute("DELETE FROM tokens WHERE expires < ?", (t,))
+    c.execute("DELETE FROM sessions WHERE expires < ?", (t,))
+    c.execute("DELETE FROM mail_log WHERE at < ?", (t - 2 * 86400,))
+    c.commit()
+
+
+# ---------- data files (cached by modification time) ----------
+_cache, _cache_lock = {}, threading.Lock()
+
+
+def data(name):
+    path = os.path.join(DATA, name)
+    try:
+        m = os.path.getmtime(path)
+    except OSError:
+        return None
+    with _cache_lock:
+        hit = _cache.get(name)
+        if hit and hit[0] == m:
+            return hit[1]
+    try:
+        with open(path) as f:
+            v = json.load(f)
+    except (OSError, ValueError):
+        return hit[1] if hit else None
+    with _cache_lock:
+        _cache[name] = (m, v)
+    return v
+
+
+def iso(s):
+    try:
+        return int(dt.datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+    except (AttributeError, ValueError):
+        return None
+
+
+def schedule():
+    """{gid: {wk, home, away, ko (unix), hs, as, st}} for every regular season game, with live.json on top."""
+    teams = data("teams.json") or []
+    live = (data("live.json") or {}).get("games", {})
+    out = {}
+    for t in teams:
+        for g in t.get("games", []):
+            gid = g.get("gid")
+            if not gid or gid in out or not GID.match(gid):
+                continue
+            home = g.get("home")
+            row = {"wk": g.get("wk"), "home": t["id"] if home else g.get("opp"), "away": g.get("opp") if home else t["id"],
+                   "ko": iso(g.get("ko") or ""), "hs": None, "as": None, "st": "scheduled"}
+            if g.get("res") is not None and g.get("pf") is not None:
+                row["hs"], row["as"] = (g["pf"], g["pa"]) if home else (g["pa"], g["pf"])
+                row["st"] = "final"
+            out[gid] = row
+    for gid, L in live.items():
+        r = out.get(gid)
+        if not r or r["st"] == "final" or not isinstance(L, dict):
+            continue
+        st = L.get("st")
+        if st in ("in_progress", "final", "halftime") or (st and st != "scheduled"):
+            r["st"] = "final" if st == "final" else "live"
+            if st == "final" and L.get("hs") is not None and L.get("as") is not None:
+                r["hs"], r["as"] = L["hs"], L["as"]
+    return out
+
+
+def locked(g, t=None):
+    t = now() if t is None else t
+    return g["st"] != "scheduled" or g["ko"] is None or t >= g["ko"]
+
+
+def winner(g):
+    if g["st"] != "final" or g["hs"] is None:
+        return None
+    return g["home"] if g["hs"] > g["as"] else g["away"] if g["as"] > g["hs"] else "TIE"
+
+
+# ---------- trivia answers (same as web/trivia.js) ----------
+def _rng(seed):
+    s = [seed & 0xFFFFFFFF]
+
+    def imul(a, b):
+        return (a * b) & 0xFFFFFFFF
+
+    def nxt():
+        s[0] = (s[0] + 0x6D2B79F5) & 0xFFFFFFFF
+        x = s[0]
+        t = imul(x ^ (x >> 15), 1 | x)
+        t = ((t + imul(t ^ (t >> 7), 61 | t)) & 0xFFFFFFFF) ^ t
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+    return nxt
+
+
+_pool = {"m": None, "pool": None, "ids": None}
+
+
+def trivia_pool():
+    idx = data("history/index.json")
+    if not idx:
+        return None, None
+    if _pool["m"] is not idx:
+        players = idx.get("players", [])
+        ps = [r for r in players if r[2] in ("QB", "RB", "WR", "TE") and (r[4] or 0) >= 2005]
+        ps = sorted(ps, key=lambda r: -(r[6] or 0))[:TRIVIA_POOL]
+        r = _rng(TRIVIA_SEED)
+        for i in range(len(ps) - 1, 0, -1):
+            j = int(r() * (i + 1))
+            ps[i], ps[j] = ps[j], ps[i]
+        _pool.update(m=idx, pool=[p[0] for p in ps], ids={p[0] for p in players})
+    return _pool["pool"], _pool["ids"]
+
+
+def trivia_today():
+    return (dt.datetime.now(dt.timezone.utc).date() - TRIVIA_START).days + 1
+
+
+def trivia_answer(n):
+    pool, _ = trivia_pool()
+    return pool[(n - 1) % len(pool)] if pool else None
+
+
+# ---------- email ----------
+def send_mail(to, subject, text, html):
+    if DEV:
+        log(f"[dev] mail to {to}: {subject}\n{text}")
+        return True
+    sender = formataddr(("Fumbull", os.environ.get("MAIL_FROM", "signin@fumbull.com")))
+    token = os.environ.get("POSTMARK_TOKEN")
+    if token:  # Postmark's HTTPS API: works where a host blocks outgoing SMTP ports (DigitalOcean does on many droplets)
+        req = urllib.request.Request("https://api.postmarkapp.com/email", method="POST", data=json.dumps({
+            "From": sender, "To": to, "Subject": subject, "TextBody": text, "HtmlBody": html,
+            "MessageStream": os.environ.get("POSTMARK_STREAM", "outbound"), "TrackOpens": False, "TrackLinks": "None"}).encode(),
+            headers={"Accept": "application/json", "Content-Type": "application/json", "X-Postmark-Server-Token": token})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.status == 200
+        except urllib.error.HTTPError as e:
+            log("postmark failed", e.code, e.read()[:300].decode(errors="replace"))
+        except Exception as e:
+            log("postmark error", type(e).__name__, str(e)[:200])
+        return False
+    host = os.environ.get("SMTP_HOST")
+    if not host:
+        log("Neither POSTMARK_TOKEN nor SMTP_HOST is set; can't send sign-in emails")
+        return False
+    port = int(os.environ.get("SMTP_PORT", "587"))
+    m = EmailMessage()
+    m["Subject"], m["To"] = subject, to
+    m["From"] = sender
+    m["Message-ID"] = make_msgid(domain="fumbull.com")
+    m.set_content(text)
+    m.add_alternative(html, subtype="html")
+    ctx = ssl.create_default_context()
+    try:
+        if port == 465:
+            s = smtplib.SMTP_SSL(host, port, context=ctx, timeout=20)
+        else:
+            s = smtplib.SMTP(host, port, timeout=20)
+            s.starttls(context=ctx)
+        with s:
+            if os.environ.get("SMTP_USER"):
+                s.login(os.environ["SMTP_USER"], os.environ.get("SMTP_PASS", ""))
+            s.send_message(m)
+        return True
+    except Exception as e:
+        log("mail failed", type(e).__name__, str(e)[:200])
+        return False
+
+
+def signin_mail(link):
+    text = (f"Here's your link to sign in to Fumbull:\n\n{link}\n\nIt works once, for the next 15 minutes, in the browser "
+            "where you asked for it or any other.\n\nIf you didn't ask to sign in, you can ignore this email. Nobody can "
+            "sign in without this link.\n\nFumbull, never fumble the stats\nhttps://fumbull.com")
+    html = (f'<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#17242a;max-width:480px">'
+            f'<p style="font-size:20px;font-weight:bold;margin:0 0 12px">Sign in to Fumbull 🐂</p>'
+            f'<p>Tap the button to sign in. It works once, for the next 15 minutes.</p>'
+            f'<p><a href="{link}" style="display:inline-block;background:#C9533A;color:#fff;text-decoration:none;'
+            f'padding:12px 22px;border-radius:8px;font-weight:bold">Sign in to Fumbull</a></p>'
+            f'<p style="font-size:13px;color:#56656b">Or paste this link into your browser:<br>{link}</p>'
+            f'<p style="font-size:13px;color:#56656b">If you didn\'t ask to sign in, ignore this email. Nobody can sign in '
+            f'without this link.</p></div>')
+    return text, html
+
+
+# ---------- rate limits ----------
+HITS, HITS_LOCK = {}, threading.Lock()
+
+
+def limited(key, per_min):
+    t = time.time()
+    with HITS_LOCK:
+        h = [x for x in HITS.get(key, []) if t - x < 60]
+        h.append(t)
+        HITS[key] = h
+        if len(HITS) > 20000:
+            HITS.clear()
+        return len(h) > per_min
+
+
+class Bad(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code, self.msg = code, msg
+
+
+# ---------- API ----------
+class API(BaseHTTPRequestHandler):
+    server_version = "fumbull-accounts"
+
+    def log_message(self, *a):
+        pass
+
+    def ip(self):
+        return (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+
+    def reply(self, code, obj, cookie=None):
+        body = json.dumps(obj, separators=(",", ":")).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def session_cookie(self):
+        raw = self.headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == COOKIE and re.fullmatch(r"[A-Za-z0-9_-]{30,60}", v):
+                return v
+        return None
+
+    def user(self, c):
+        sid = self.session_cookie()
+        if not sid:
+            return None
+        row = c.execute("SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash=? AND s.expires>?",
+                        (sha(sid), now())).fetchone()
+        return {"id": row[0], "name": row[1]} if row else None
+
+    def need_user(self, c):
+        u = self.user(c)
+        if not u:
+            raise Bad(401, "Sign in first.")
+        return u
+
+    def route(self, method):
+        u = urlparse(self.path)
+        path, q = u.path, {k: v[0] for k, v in parse_qs(u.query).items()}
+        if not path.startswith("/api/"):
+            raise Bad(404, "not found")
+        return path[5:], q
+
+    def do_GET(self):
+        self.handle_req("GET")
+
+    def do_POST(self):
+        self.handle_req("POST")
+
+    def handle_req(self, method):
+        c = None
+        try:
+            if limited(self.ip(), 120):
+                raise Bad(429, "Too many requests. Wait a minute and try again.")
+            path, q = self.route(method)
+            body = {}
+            if method == "POST":
+                # Cross-site requests can't post here: the cookie is SameSite=Lax and the Origin has to be the site.
+                origin = self.headers.get("Origin")
+                if origin and origin != SITE and not (DEV and origin.startswith("http://localhost")):
+                    raise Bad(403, "bad origin")
+                if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    raise Bad(415, "send JSON")
+                n = int(self.headers.get("Content-Length") or 0)
+                if n < 0 or n > MAX_BODY:
+                    raise Bad(400, "bad body")
+                try:
+                    body = json.loads(self.rfile.read(n) or b"{}")
+                except ValueError:
+                    raise Bad(400, "bad json") from None
+                if not isinstance(body, dict):
+                    raise Bad(400, "bad json")
+            c = db()
+            fn = ROUTES.get((method, path))
+            if not fn:
+                raise Bad(404, "not found")
+            out = fn(self, c, q, body)
+            if isinstance(out, tuple):
+                self.reply(200, out[0], out[1])
+            else:
+                self.reply(200, out)
+        except Bad as e:
+            self.reply(e.code, {"error": e.msg})
+        except Exception as e:  # never leak details
+            log("error", self.path, type(e).__name__, str(e)[:300])
+            self.reply(500, {"error": "Something went wrong on our side. Try again in a minute."})
+        finally:
+            if c is not None:
+                c.close()
+
+
+def cookie(value, age):
+    return f"{COOKIE}={value}; Path=/api/; Max-Age={age}; HttpOnly; SameSite=Lax" + ("" if DEV else "; Secure")
+
+
+# --- auth ---
+def auth_start(h, c, q, b):
+    email = str(b.get("email", "")).strip()
+    if len(email) > 254 or not EMAIL.match(email):
+        raise Bad(400, "That doesn't look like an email address.")
+    email = email.lower()
+    ip = h.ip()
+    if limited("mail:" + ip, 3):
+        raise Bad(429, "Too many sign-in emails. Wait a minute and try again.")
+    t = now()
+    if c.execute("SELECT COUNT(*) FROM mail_log WHERE ip=? AND at>?", (sha(ip), t - 3600)).fetchone()[0] >= 8:
+        raise Bad(429, "Too many sign-in emails from here. Try again in an hour.")
+    if c.execute("SELECT COUNT(*) FROM mail_log WHERE email=? AND at>?", (sha(email), t - 3600)).fetchone()[0] >= 4:
+        raise Bad(429, "We've sent several links to that address already. Check your inbox and spam folder, or try again in an hour.")
+    if c.execute("SELECT COUNT(*) FROM mail_log WHERE at>?", (t - 86400,)).fetchone()[0] >= MAIL_CAP:
+        raise Bad(503, "Sign-in emails are at today's limit. Try again tomorrow.")
+    cleanup(c)
+    token = secrets.token_urlsafe(32)
+    c.execute("INSERT INTO tokens (hash, email, expires) VALUES (?,?,?)", (sha(token), email, t + TOKEN_TTL))
+    c.execute("INSERT INTO mail_log (at, ip, email) VALUES (?,?,?)", (t, sha(ip), sha(email)))
+    c.commit()
+    text, html = signin_mail(f"{SITE}/#signin?t={token}")
+    if not send_mail(email, "Your Fumbull sign-in link", text, html):
+        raise Bad(503, "We couldn't send the email just now. Try again in a few minutes.")
+    return {"ok": True}
+
+
+def auth_verify(h, c, q, b):
+    token = str(b.get("t", ""))
+    if limited("verify:" + h.ip(), 10):
+        raise Bad(429, "Too many tries. Wait a minute.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{30,60}", token):
+        raise Bad(400, "That sign-in link isn't complete. Copy the whole link from the email.")
+    row = c.execute("SELECT email FROM tokens WHERE hash=? AND expires>?", (sha(token), now())).fetchone()
+    if not row:
+        raise Bad(410, "That sign-in link has expired or was already used. Ask for a new one.")
+    c.execute("DELETE FROM tokens WHERE hash=?", (sha(token),))
+    email = row[0]
+    u = c.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
+    if not u:
+        c.execute("INSERT INTO users (email, name, created) VALUES (?,?,?)", (email, None, now()))
+        u = c.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
+    sid = secrets.token_urlsafe(32)
+    c.execute("INSERT INTO sessions (hash, user_id, expires) VALUES (?,?,?)", (sha(sid), u[0], now() + SESSION_TTL))
+    c.commit()
+    return me_payload(c, u[0]), cookie(sid, SESSION_TTL)
+
+
+def auth_signout(h, c, q, b):
+    sid = h.session_cookie()
+    if sid:
+        c.execute("DELETE FROM sessions WHERE hash=?", (sha(sid),))
+        c.commit()
+    return {"ok": True}, cookie("", 0)
+
+
+def me_payload(c, uid):
+    row = c.execute("SELECT id, name, email, created FROM users WHERE id=?", (uid,)).fetchone()
+    if not row:
+        return {"user": None}
+    leagues = c.execute("""SELECT l.id, l.name, l.code, l.owner = ?, (SELECT COUNT(*) FROM members m2 WHERE m2.league_id = l.id)
+                           FROM leagues l JOIN members m ON m.league_id = l.id WHERE m.user_id = ? ORDER BY l.name""", (uid, uid)).fetchall()
+    e = row[2]
+    at = e.index("@")
+    masked = e[0] + "•" * max(1, min(6, at - 1)) + e[at:]  # shown to the account owner only
+    return {"user": {"id": row[0], "name": row[1], "email": masked, "since": row[3]},
+            "leagues": [{"id": r[0], "name": r[1], "code": r[2], "owner": bool(r[3]), "size": r[4]} for r in leagues]}
+
+
+def me(h, c, q, b):
+    u = h.user(c)
+    return me_payload(c, u["id"]) if u else {"user": None}
+
+
+def set_name(h, c, q, b):
+    u = h.need_user(c)
+    name = re.sub(r"\s+", " ", str(b.get("name", "")).strip())
+    if not NAME.match(name):
+        raise Bad(400, "Use 3 to 20 letters, numbers, spaces, dots, dashes, or underscores, starting and ending with a letter or number.")
+    if RESERVED.search(name):
+        raise Bad(400, "That name is reserved. Pick another.")
+    if c.execute("SELECT 1 FROM users WHERE name=? AND id<>?", (name, u["id"])).fetchone():
+        raise Bad(409, "Someone already has that name. Pick another.")
+    c.execute("UPDATE users SET name=? WHERE id=?", (name, u["id"]))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def delete_user(c, uid):
+    # leagues this person owns pass to the longest-standing member, or go if nobody else is in them
+    for (lid,) in c.execute("SELECT id FROM leagues WHERE owner=?", (uid,)).fetchall():
+        nxt = c.execute("SELECT user_id FROM members WHERE league_id=? AND user_id<>? ORDER BY joined LIMIT 1", (lid, uid)).fetchone()
+        if nxt:
+            c.execute("UPDATE leagues SET owner=? WHERE id=?", (nxt[0], lid))
+        else:
+            c.execute("DELETE FROM leagues WHERE id=?", (lid,))
+    c.execute("DELETE FROM users WHERE id=?", (uid,))  # picks, trivia, sessions, memberships cascade
+    c.commit()
+
+
+def delete_me(h, c, q, b):
+    u = h.need_user(c)
+    if b.get("confirm") is not True:
+        raise Bad(400, "confirm missing")
+    delete_user(c, u["id"])
+    return {"ok": True}, cookie("", 0)
+
+
+# --- leagues ---
+def member_of(c, uid, lid):
+    return c.execute("SELECT 1 FROM members WHERE league_id=? AND user_id=?", (lid, uid)).fetchone() is not None
+
+
+def league_create(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    name = re.sub(r"\s+", " ", str(b.get("name", "")).strip())
+    if not 3 <= len(name) <= 40 or not re.fullmatch(r"[\w .,'&!?#()-]+", name):
+        raise Bad(400, "League names are 3 to 40 letters, numbers, spaces, and simple punctuation.")
+    if c.execute("SELECT COUNT(*) FROM leagues WHERE owner=?", (u["id"],)).fetchone()[0] >= MAX_OWNED:
+        raise Bad(400, f"You can run up to {MAX_OWNED} leagues.")
+    if c.execute("SELECT COUNT(*) FROM members WHERE user_id=?", (u["id"],)).fetchone()[0] >= MAX_JOINED:
+        raise Bad(400, f"You can be in up to {MAX_JOINED} leagues.")
+    for _ in range(20):
+        code = "".join(secrets.choice(CODE_ABC) for _ in range(8))
+        if not c.execute("SELECT 1 FROM leagues WHERE code=?", (code,)).fetchone():
+            break
+    t = now()
+    cur = c.execute("INSERT INTO leagues (name, code, owner, created) VALUES (?,?,?,?)", (name, code, u["id"], t))
+    c.execute("INSERT INTO members (league_id, user_id, joined) VALUES (?,?,?)", (cur.lastrowid, u["id"], t))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def league_join(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("join:" + h.ip(), 10):
+        raise Bad(429, "Too many tries. Wait a minute.")
+    code = re.sub(r"[^A-Z0-9]", "", str(b.get("code", "")).upper())
+    row = c.execute("SELECT id FROM leagues WHERE code=?", (code,)).fetchone()
+    if not row:
+        raise Bad(404, "No league has that code. Check it with whoever sent it.")
+    if member_of(c, u["id"], row[0]):
+        return me_payload(c, u["id"])
+    if c.execute("SELECT COUNT(*) FROM members WHERE user_id=?", (u["id"],)).fetchone()[0] >= MAX_JOINED:
+        raise Bad(400, f"You can be in up to {MAX_JOINED} leagues.")
+    if c.execute("SELECT COUNT(*) FROM members WHERE league_id=?", (row[0],)).fetchone()[0] >= MAX_MEMBERS:
+        raise Bad(400, "That league is full.")
+    c.execute("INSERT INTO members (league_id, user_id, joined) VALUES (?,?,?)", (row[0], u["id"], now()))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def league_leave(h, c, q, b):
+    u = h.need_user(c)
+    lid = b.get("id")
+    if not isinstance(lid, int) or not member_of(c, u["id"], lid):
+        raise Bad(404, "You're not in that league.")
+    c.execute("DELETE FROM members WHERE league_id=? AND user_id=?", (lid, u["id"]))
+    if c.execute("SELECT owner FROM leagues WHERE id=?", (lid,)).fetchone()[0] == u["id"]:
+        nxt = c.execute("SELECT user_id FROM members WHERE league_id=? ORDER BY joined LIMIT 1", (lid,)).fetchone()
+        if nxt:
+            c.execute("UPDATE leagues SET owner=? WHERE id=?", (nxt[0], lid))
+        else:
+            c.execute("DELETE FROM leagues WHERE id=?", (lid,))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def league_new_code(h, c, q, b):
+    u = h.need_user(c)
+    lid = b.get("id")
+    row = c.execute("SELECT owner FROM leagues WHERE id=?", (lid if isinstance(lid, int) else -1,)).fetchone()
+    if not row or row[0] != u["id"]:
+        raise Bad(403, "Only the league's owner can change its code.")
+    code = "".join(secrets.choice(CODE_ABC) for _ in range(8))
+    c.execute("UPDATE leagues SET code=? WHERE id=?", (code, lid))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def league_scope(h, c, q):
+    """(user, league id or None). A league board is only for its members."""
+    u = h.user(c)
+    lid = q.get("league")
+    if not lid:
+        return u, None
+    if not lid.isdigit() or not u or not member_of(c, u["id"], int(lid)):
+        raise Bad(403, "That league's board is for its members.")
+    return u, int(lid)
+
+
+# --- pick'em ---
+def pickem_week(h, c, q, b):
+    u = h.user(c)
+    S = schedule()
+    weeks = sorted({g["wk"] for g in S.values() if g["wk"]})
+    t = now()
+    try:
+        wk = int(q.get("wk", 0))
+    except ValueError:
+        wk = 0
+    if wk not in weeks:  # default: the first week with a game still to play, else the last
+        open_wks = [g["wk"] for g in S.values() if not locked(g, t)]
+        wk = min(open_wks) if open_wks else (weeks[-1] if weeks else 0)
+    games = sorted(((gid, g) for gid, g in S.items() if g["wk"] == wk), key=lambda x: (x[1]["ko"] or 0, x[0]))
+    gids = [gid for gid, _ in games]
+    mine = {}
+    if u and gids:
+        mine = dict(c.execute(f"SELECT gid, team FROM picks WHERE user_id=? AND gid IN ({','.join('?' * len(gids))})", (u["id"], *gids)).fetchall())
+    split = {}
+    lk = [gid for gid, g in games if locked(g, t)]
+    if lk:  # how everyone picked, only once a game is locked
+        for gid, team, n in c.execute(f"SELECT gid, team, COUNT(*) FROM picks WHERE gid IN ({','.join('?' * len(lk))}) GROUP BY gid, team", lk):
+            split.setdefault(gid, {})[team] = n
+    out = []
+    for gid, g in games:
+        w = winner(g)
+        out.append({"gid": gid, "home": g["home"], "away": g["away"], "ko": g["ko"], "locked": locked(g, t), "st": g["st"],
+                    "hs": g["hs"], "as": g["as"], "win": w, "mine": mine.get(gid), "split": split.get(gid, {})})
+    return {"wk": wk, "weeks": weeks, "games": out, "now": t}
+
+
+def pickem_pick(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("pick:" + str(u["id"]), 60):
+        raise Bad(429, "Slow down a little.")
+    gid, team = str(b.get("gid", "")), str(b.get("team", ""))
+    g = schedule().get(gid) if GID.match(gid) else None
+    if not g:
+        raise Bad(404, "Unknown game.")
+    if locked(g):
+        raise Bad(409, "That game has kicked off, so its pick is locked.")
+    if team == "":
+        c.execute("DELETE FROM picks WHERE user_id=? AND gid=?", (u["id"], gid))
+    elif team in (g["home"], g["away"]):
+        c.execute("INSERT INTO picks (user_id, gid, team, at) VALUES (?,?,?,?) ON CONFLICT(user_id, gid) DO UPDATE SET team=excluded.team, at=excluded.at",
+                  (u["id"], gid, team, now()))
+    else:
+        raise Bad(400, "Pick one of the two teams.")
+    c.commit()
+    return {"ok": True, "gid": gid, "mine": team or None}
+
+
+def pickem_board(h, c, q, b):
+    u, lid = league_scope(h, c, q)
+    S = schedule()
+    try:
+        wk = int(q.get("wk", 0))
+    except ValueError:
+        wk = 0
+    sql = "SELECT p.user_id, u.name, p.gid, p.team FROM picks p JOIN users u ON u.id = p.user_id WHERE u.name IS NOT NULL"
+    args = []
+    if lid:
+        sql += " AND p.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    rows = {}
+    for uid, name, gid, team in c.execute(sql, args):
+        g = S.get(gid)
+        if not g:
+            continue
+        r = rows.setdefault(uid, {"name": name, "w": 0, "l": 0, "t": 0, "ww": 0, "wl": 0, "made": 0, "me": bool(u and uid == u["id"])})
+        r["made"] += 1
+        w = winner(g)
+        if w is None:
+            continue
+        k = "t" if w == "TIE" else "w" if w == team else "l"
+        r[k] += 1
+        if g["wk"] == wk and k != "t":
+            r["wk" + k] = r.get("wk" + k, 0) + 1
+    if lid:  # league members who haven't picked yet still show
+        for uid, name in c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)):
+            rows.setdefault(uid, {"name": name, "w": 0, "l": 0, "t": 0, "made": 0, "me": bool(u and uid == u["id"])})
+    out = []
+    for r in rows.values():
+        out.append({"name": r["name"], "w": r["w"], "l": r["l"], "t": r["t"], "wkw": r.get("wkw", 0), "wkl": r.get("wkl", 0), "me": r["me"]})
+    out.sort(key=lambda r: (-r["w"], r["l"], r["name"].lower()))
+    for i, r in enumerate(out):
+        r["rank"] = i + 1 if i == 0 or (r["w"], r["l"]) != (out[i - 1]["w"], out[i - 1]["l"]) else out[i - 1]["rank"]
+    mine = next((r for r in out if r["me"]), None)
+    week = sorted([r for r in out if r["wkw"] or r["wkl"]], key=lambda r: (-r["wkw"], r["wkl"], r["name"].lower()))[:25]
+    return {"players": len(out), "season": out[:100], "you": mine, "week": week, "wk": wk}
+
+
+# --- trivia ---
+def streaks(won_ns, today_n):
+    """(current, best) runs of consecutive puzzles won. Today's unplayed puzzle doesn't break the run."""
+    s = sorted(set(won_ns))
+    best = run = 0
+    prev = None
+    for n in s:
+        run = run + 1 if prev is not None and n == prev + 1 else 1
+        best = max(best, run)
+        prev = n
+    cur = run if s and s[-1] >= today_n - 1 else 0
+    return cur, best
+
+
+def trivia_result(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    n, g = b.get("n"), b.get("g")
+    today = trivia_today()
+    if not isinstance(n, int) or not today - 1 <= n <= today + 1:  # local midnight runs a day either side of UTC
+        raise Bad(400, "Only today's puzzle counts.")
+    if not isinstance(g, list) or not 1 <= len(g) <= TRIVIA_MAX or not all(isinstance(x, str) and PID.match(x) for x in g) or len(set(g)) != len(g):
+        raise Bad(400, "bad guesses")
+    ans = trivia_answer(n)
+    _, ids = trivia_pool()
+    if not ans:
+        raise Bad(503, "Trivia data isn't ready yet.")
+    if any(x not in ids for x in g):
+        raise Bad(400, "bad guesses")
+    won = g[-1] == ans
+    if ans in g[:-1]:
+        raise Bad(400, "bad guesses")
+    c.execute("INSERT OR IGNORE INTO trivia (user_id, n, guesses, won, at) VALUES (?,?,?,?,?)", (u["id"], n, len(g), int(won), now()))
+    c.commit()
+    return trivia_board(h, c, {"n": str(n), **({"league": q["league"]} if q.get("league") else {})}, {})
+
+
+def trivia_board(h, c, q, b):
+    u, lid = league_scope(h, c, q)
+    today = trivia_today()
+    try:
+        n = int(q.get("n", today))
+    except ValueError:
+        n = today
+    scope, args = "", []
+    if lid:
+        scope, args = " AND t.user_id IN (SELECT user_id FROM members WHERE league_id=?)", [lid]
+    day = c.execute(f"""SELECT u.name, t.guesses, t.won, t.at, t.user_id FROM trivia t JOIN users u ON u.id = t.user_id
+                        WHERE t.n=? AND u.name IS NOT NULL{scope} ORDER BY t.won DESC, t.guesses, t.at""", [n, *args]).fetchall()
+    allwins = {}
+    names = {}
+    for uid, name, tn in c.execute(f"""SELECT t.user_id, u.name, t.n FROM trivia t JOIN users u ON u.id = t.user_id
+                                       WHERE t.won=1 AND u.name IS NOT NULL{scope}""", args):
+        allwins.setdefault(uid, []).append(tn)
+        names[uid] = name
+    st = []
+    for uid, ns in allwins.items():
+        cur, best = streaks(ns, today)
+        st.append({"name": names[uid], "cur": cur, "best": best, "wins": len(ns), "me": bool(u and uid == u["id"])})
+    st.sort(key=lambda r: (-r["cur"], -r["best"], -r["wins"], r["name"].lower()))
+    mine = None
+    if u:
+        r = c.execute("SELECT guesses, won FROM trivia WHERE user_id=? AND n=?", (u["id"], n)).fetchone()
+        ns = [x for (x,) in c.execute("SELECT n FROM trivia WHERE user_id=? AND won=1", (u["id"],))]
+        cur, best = streaks(ns, today)
+        played = c.execute("SELECT COUNT(*) FROM trivia WHERE user_id=?", (u["id"],)).fetchone()[0]
+        mine = {"played": played, "wins": len(ns), "cur": cur, "best": best, "today": {"guesses": r[0], "won": bool(r[1])} if r else None}
+    return {"n": n, "today": [{"name": a, "guesses": g, "won": bool(w), "me": bool(u and uid == u["id"])} for a, g, w, _, uid in day[:50]],
+            "solvers": sum(1 for x in day if x[2]), "played": len(day), "streaks": [r for r in st if r["cur"] or r["best"]][:25], "you": mine}
+
+
+ROUTES = {
+    ("POST", "auth/start"): auth_start, ("POST", "auth/verify"): auth_verify, ("POST", "auth/signout"): auth_signout,
+    ("GET", "me"): me, ("POST", "me/name"): set_name, ("POST", "me/delete"): delete_me,
+    ("POST", "leagues/create"): league_create, ("POST", "leagues/join"): league_join,
+    ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
+    ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
+    ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
+    ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
+}
+
+
+def serve():
+    c = db()
+    cleanup(c)
+    c.close()
+    srv = ThreadingHTTPServer(("127.0.0.1", PORT), API)
+    log(f"Fumbull accounts API on 127.0.0.1:{PORT} (db {DB}, data {DATA})")
+    srv.serve_forever()
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "serve":
+        return serve()
+    if cmd == "test-mail" and len(sys.argv) == 3:
+        ok = send_mail(sys.argv[2], "Fumbull test email", "Sign-in emails from Fumbull work.",
+                       "<p>Sign-in emails from Fumbull work. 🐂</p>")
+        print("Sent." if ok else "Failed: see the error above.")
+        return 0 if ok else 1
+    c = db()
+    if cmd == "users":
+        for r in c.execute("SELECT id, COALESCE(name, '(no name yet)'), datetime(created, 'unixepoch') FROM users ORDER BY id"):
+            print(*r, sep="\t")
+        return 0
+    if cmd == "rename" and len(sys.argv) == 4:
+        c.execute("UPDATE users SET name=? WHERE id=?", (sys.argv[3], int(sys.argv[2])))
+        c.commit()
+        print("Renamed.")
+        return 0
+    if cmd == "delete" and len(sys.argv) == 3:
+        delete_user(c, int(sys.argv[2]))
+        print("Deleted.")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

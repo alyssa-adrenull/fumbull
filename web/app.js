@@ -1088,7 +1088,7 @@ function picksView() {
   const cRec = cDone.length ? `: ${cW}-${cDone.length - cW}` : '', cMade = cPicks.find(x => x.made)?.made;
   const cGames = cPicks.map(p => allGames().find(g => g.gid === p.gid)).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
   return `<section class="hero"><div class="wrap"><h1>Fumbull picks every game. ${w}-${done.length - w} so far.</h1>
-    <p>A small, open model rates every team in points and picks a winner and a side against the spread. Every result is public, wins and losses. Weeks 1 to ${D.meta.lastWeek} are a backtest: the model only used results from before each game. From week ${D.meta.nextWeek} on, picks are locked when made and never edited.</p>
+    <p>A small, open model rates every team in points and picks a winner and a side against the spread. Every result is public, wins and losses. Weeks 1 to ${D.meta.lastWeek} are a backtest: the model only used results from before each game. From week ${D.meta.nextWeek} on, picks are locked when made and never edited.</p><p><a class="btn on" href="#pickem">Think you can do better? Play pick'em</a></p>
     <div class="figs">
       <div class="fig"><b>${pct(w / Math.max(1, done.length))}</b><span>Winners picked</span><small>${w} of ${done.length} games</small></div>
       <div class="fig"><b>${aw}-${ats.length - aw}</b><span>Against the spread</span><small>${pct(aw / Math.max(1, ats.length))}, pushes left out</small></div>
