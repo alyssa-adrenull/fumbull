@@ -8,7 +8,7 @@ const GRP = { QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', LT: 'OL', RT: 'O
 const POSN = ['ALL', 'QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'EDGE', 'LB', 'CB', 'S', 'ST'];
 const S = { view: 'fa', pos: 'ALL', st: 'all', sort: 'apy', capSort: 'room' };
 let O = null, busy = null;
-const load = () => busy ||= F.getJSON('offseason.json').then(d => { O = d || null; if (/^#?(offseason|t-)/.test(location.hash)) F.route(true); });
+const load = () => busy ||= F.getJSON('offseason.json').then(d => { O = d || null; if (/^#(offseason|ts-)/.test(location.hash)) F.route(true); });
 const m$ = v => v == null ? '–' : v >= 1 ? `$${F.f1(v)}M` : `$${Math.round(v * 1000)}K`;
 const pl = (id, name) => F.D.P[id] ? F.pLink(F.D.P[id]) : esc(name);
 const status = x => x[7] ? (x[7] === x[3] ? `<b class="good">Re-signed</b> <span class="small">${x[8]} yr${x[8] > 1 ? 's' : ''}, ${m$(x[9])}</span>` : `<b>Signed with ${F.tLink(x[7])}</b> <span class="small">${x[8]} yr${x[8] > 1 ? 's' : ''}, ${m$(x[9])}</span>`) : '<span class="mute">Unsigned</span>';

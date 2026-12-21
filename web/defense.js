@@ -96,7 +96,7 @@ document.addEventListener('click', e => {
   const k = b.dataset.dfsort; S.dir = S.sort === k ? -S.dir : 1; S.sort = k; F.route(true);
 });
 F.slots.team = [...(F.slots.team || []), tm => {
-  if (!X) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  if (!X) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
   const t = X.teams[tm.id]; if (!t) return '';
   const sp = k => { const c = col(k); return `<div class="tdsplit"><span>${esc(c[1])}</span><b>${c[2](v(t, k))}</b><small class="mute">${rk(rank(tm.id, k, c[3]))} of 32</small></div>`; };
   return `<div class="card"><div class="head"><h2>Defense</h2><a class="more" href="#defense-${esc(tm.id)}">Defense deep dive</a></div><div class="tdsplits">${sp('epa_db')}${sp('epa_rush')}${sp('sack')}${sp('third')}</div></div>`;

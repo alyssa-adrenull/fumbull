@@ -46,7 +46,7 @@ document.addEventListener('click', async e => {
 // "Embed" buttons on player pages, team pages, and game centres
 const btn = (k, v) => `<a class="btn" href="#embed?${k}=${encodeURIComponent(v)}"><span class="bi" aria-hidden="true">&lt;/&gt;</span>Embed</a>`;
 F.embedBtn = btn;
-(F.slots.teamActs ||= []).push(t => btn('t', t.id));
+(F.slots.teamActs ||= []).push((t, on) => on === 'now' ? btn('t', t.id) : '');
 (F.slots.playerActs ||= []).push(p => F.D.P[p.id] ? btn('p', p.id) : '');
 (F.slots.gameActs ||= []).push(gid => btn('g', gid));
 F.pages.push({ id: 'embed', match: h => h === 'embed', nav: 'home', view });

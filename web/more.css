@@ -766,3 +766,5 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .dow td.dow-c small{display:block;font-size:0.75rem;color:var(--mute);font-weight:500}
 .dow td.dow-c.good b{color:var(--good,#2E7D4F)}
 .dow td.dow-c.bad b{color:var(--bad,#B4412B)}
+/* main team page (teamhist.js): leaders with a second line for the years or the game */
+.th-leads{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.th-leads small{display:block}

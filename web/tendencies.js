@@ -105,7 +105,7 @@ document.addEventListener('click', e => {
 });
 
 F.slots.team = [...(F.slots.team || []), tm => {
-  if (!T) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  if (!T) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
   const t = T.teams[tm.id], L = T.lg; if (!t) return '';
   return `<div class="card"><div class="head"><h2>Play-calling</h2><a class="more" href="#tendencies-${esc(tm.id)}">Full tendencies</a></div>
     <div class="tdsplits">

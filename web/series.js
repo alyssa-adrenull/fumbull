@@ -124,8 +124,8 @@ document.addEventListener('click', e => {
 });
 
 // team pages: the record against every opponent
-F.slots.team = [...(F.slots.team || []), t => {
-  if (!IDX) { loadIdx().then(() => { if (location.hash === '#t-' + t.id) F.route(true); }); return ''; }
+F.slots.teamAll = [...(F.slots.teamAll || []), t => {
+  if (!IDX) { loadIdx().then(() => { if (F.onTeam(t.id)) F.route(true); }); return ''; }
   const rows = Object.entries(IDX.pairs).filter(([k]) => k.split('-').includes(t.id)).map(([k, r]) => {
     const [a, b] = k.split('-'), me = a === t.id, opp = me ? b : a;
     return { opp, w: me ? r[0] : r[1], l: me ? r[1] : r[0], t: r[2], n: r[3], last: r[4] };

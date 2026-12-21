@@ -393,7 +393,7 @@ function effCard(p, s) {
 function teamsView() {
   // The team filter narrows the standings to a conference or division; a picked team shows its division, highlighted.
   const divs = [...new Set(D.teams.map(t => t.conf + ' ' + t.div))].filter(d => !tfOn() || (TF.team ? D.T[TF.team].conf + ' ' + D.T[TF.team].div === d : D.teams.some(t => t.conf + ' ' + t.div === d && tfOk(t.id))));
-  return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its dashboard.</p><p class="mt pl-links"><a class="btn" href="#playoffs"><span class="bi" aria-hidden="true">📈</span>Playoff odds and simulator</a> <a class="btn" href="#oddstracker"><span class="bi" aria-hidden="true">📉</span>Playoff odds week by week</a> <a class="btn" href="#winsbyday"><span class="bi" aria-hidden="true">📅</span>Wins by day of the week</a> <a class="btn" href="#stadiums"><span class="bi" aria-hidden="true">🏟️</span>Stadium guide</a> <a class="btn" href="#franchises"><span class="bi" aria-hidden="true">📜</span>Franchise timelines</a> <a class="btn" href="#h2h"><span class="bi" aria-hidden="true">⚔️</span>Head-to-head history</a> <a class="btn" href="#rivalries"><span class="bi" aria-hidden="true">🔥</span>Rivalries since 1920</a> <a class="btn" href="#fourth"><span class="bi" aria-hidden="true">🎲</span>Fourth down grades</a> <a class="btn" href="#refs"><span class="bi" aria-hidden="true">🦓</span>Referee crew stats</a> <a class="btn" href="#tendencies"><span class="bi" aria-hidden="true">📋</span>Play-calling tendencies</a> <a class="btn" href="#defense"><span class="bi" aria-hidden="true">🛡️</span>Defense deep dive</a> <a class="btn" href="#needs"><span class="bi" aria-hidden="true">🧩</span>Offseason needs</a> <a class="btn" href="#sos"><span class="bi" aria-hidden="true">🗓️</span>Next season's schedule strength</a> <a class="btn" href="#offseason"><span class="bi" aria-hidden="true">📝</span>Offseason hub: free agents and cap room</a> <a class="btn" href="#pickvalue"><span class="bi" aria-hidden="true">💱</span>Draft pick trade value chart</a></p>
+  return `<section class="hero ink"><div class="wrap"><h1>Who's good, really?</h1><p>Each team's offense and defense measured by expected points added per play. Up and to the right is good on both sides of the ball. Click a team for its page: every season since 1999, and this one.</p><p class="mt pl-links"><a class="btn" href="#playoffs"><span class="bi" aria-hidden="true">📈</span>Playoff odds and simulator</a> <a class="btn" href="#oddstracker"><span class="bi" aria-hidden="true">📉</span>Playoff odds week by week</a> <a class="btn" href="#winsbyday"><span class="bi" aria-hidden="true">📅</span>Wins by day of the week</a> <a class="btn" href="#stadiums"><span class="bi" aria-hidden="true">🏟️</span>Stadium guide</a> <a class="btn" href="#franchises"><span class="bi" aria-hidden="true">📜</span>Franchise timelines</a> <a class="btn" href="#h2h"><span class="bi" aria-hidden="true">⚔️</span>Head-to-head history</a> <a class="btn" href="#rivalries"><span class="bi" aria-hidden="true">🔥</span>Rivalries since 1920</a> <a class="btn" href="#fourth"><span class="bi" aria-hidden="true">🎲</span>Fourth down grades</a> <a class="btn" href="#refs"><span class="bi" aria-hidden="true">🦓</span>Referee crew stats</a> <a class="btn" href="#tendencies"><span class="bi" aria-hidden="true">📋</span>Play-calling tendencies</a> <a class="btn" href="#defense"><span class="bi" aria-hidden="true">🛡️</span>Defense deep dive</a> <a class="btn" href="#needs"><span class="bi" aria-hidden="true">🧩</span>Offseason needs</a> <a class="btn" href="#sos"><span class="bi" aria-hidden="true">🗓️</span>Next season's schedule strength</a> <a class="btn" href="#offseason"><span class="bi" aria-hidden="true">📝</span>Offseason hub: free agents and cap room</a> <a class="btn" href="#pickvalue"><span class="bi" aria-hidden="true">💱</span>Draft pick trade value chart</a></p>
     <div class="card chart-card"><svg class="scatter" id="scatter" role="group" aria-label="Offense EPA per play against defense EPA per play for all 32 teams"></svg></div></div></section>
   <section class="sec"><div class="wrap"><div class="head"><h2>Standings</h2></div>${tfPicker()}${TF.team ? `<p class="mt0"><a class="btn" href="#t-${esc(TF.team)}">Open the ${esc(D.T[TF.team].name)} page</a></p>` : ''}<div class="grid4">${divs.map(d => {
     const ts = D.teams.filter(t => t.conf + ' ' + t.div === d).sort((a, b) => (b.w + b.t / 2) / (b.w + b.l + b.t) - (a.w + a.t / 2) / (a.w + a.l + a.t) || (b.pf - b.pa) - (a.pf - a.pa));
@@ -435,6 +435,9 @@ function drawScatter() {
       return out.join(''); })()}`;
 }
 
+// This season's page for a team, and the team a route is that page for ('' when it isn't one; past seasons are teamseason.js).
+const tNow = id => `#ts-${esc(id)}-${D.meta.season}`;
+const nowTeam = h => { const m = h.match(/^ts-([a-z]{2,3})-(\d{4})$/i), id = m?.[1].toUpperCase(); return m && +m[2] === D.meta.season ? FR[id] || id : ''; };
 function teamView(id) {
   const t = D.T[id];
   if (!t) return notFound();
@@ -443,8 +446,8 @@ function teamView(id) {
   const margins = played.map(g => g.pf - g.pa), mx = Math.max(7, ...margins.map(Math.abs));
   const divRank = D.teams.filter(x => x.conf === t.conf && x.div === t.div).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa)).findIndex(x => x.id === id) + 1;
   return `<section class="hero"><div class="wrap">
-    <a class="crumb" href="#teams">← All teams</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts">${slot('teamActs', t)}<button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
+    <a class="crumb" href="#t-${esc(id)}">← ${esc(t.name)}, all seasons</a><p class="pv-k">${D.meta.season} season</p>
+    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t.id)}</div><div class="who-t"><h1>${esc(t.name)}</h1></div><div class="acts"><a class="btn on" href="#t-${esc(id)}">All seasons</a>${slot('teamActs', t, 'now')}<button class="btn" data-cmp-t="${esc(t.id)}">Compare</button></div></div><p>${rec(t)}, ${ord(divRank)} in the ${esc(t.conf)} ${esc(t.div)}. They score ${f1(t.pf / Math.max(1, played.length))} and allow ${f1(t.pa / Math.max(1, played.length))} points a game.</p>
     <div class="figs">
       <div class="fig"><b>${sgn(t.offEpa)}</b><span>Offense EPA per play</span><small>${ord(t.offEpaRank)} in the NFL</small></div>
       <div class="fig"><b>${sgn(t.defEpa)}</b><span>Defense EPA per play allowed</span><small>${ord(t.defEpaRank)} in the NFL (lower is better)</small></div>
@@ -456,7 +459,7 @@ function teamView(id) {
       <h3 class="mt">Margin by game</h3>
       <div class="div">${played.map(g => { const m = g.pf - g.pa, h = Math.abs(m) / mx * 100, bar = `<i data-s="height:${h}%;background:${m >= 0 ? 'var(--good)' : 'var(--bad)'}"></i>`; return `<div class="c" data-tip="Week ${g.wk} ${g.home ? 'vs' : 'at'} ${esc(g.opp)}: ${m > 0 ? '+' : ''}${m}"><span class="up">${m >= 0 ? bar : ''}</span><span class="dn">${m < 0 ? bar : ''}</span></div>`; }).join('')}</div>
       <div class="axis">${played.map(g => `<span>${g.wk}</span>`).join('')}</div></div>
-    <div class="card"><h2>Still to play</h2>${upcoming.length ? `<div class="scroll"><table><thead><tr><th>Week</th><th class="l">Opponent</th><th>Date</th><th>Line</th></tr></thead><tbody>${upcoming.map(g => `<tr><td>${g.wk}</td><td class="l">${g.home ? 'vs' : '@'} ${tLink(g.opp)} <span class="mute small">${rec(D.T[g.opp])}</span></td><td>${dateTxt(g.date)}</td><td>${g.spread != null ? (g.spread > 0 ? `${esc(id)} -${g.spread}` : g.spread < 0 ? `${esc(g.opp)} ${g.spread}` : 'Pick') : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Regular season complete.</p>'}
+    <div class="card"><h2>Still to play</h2>${upcoming.length ? `<div class="scroll"><table><thead><tr><th>Week</th><th class="l">Opponent</th><th>Date</th><th>Line</th></tr></thead><tbody>${upcoming.map(g => `<tr><td>${g.wk}</td><td class="l">${g.home ? 'vs' : '@'} <a href="${tNow(g.opp)}">${esc(g.opp)}</a> <span class="mute small">${rec(D.T[g.opp])}</span></td><td>${dateTxt(g.date)}</td><td>${g.spread != null ? (g.spread > 0 ? `${esc(id)} -${g.spread}` : g.spread < 0 ? `${esc(g.opp)} ${g.spread}` : 'Pick') : '–'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Regular season complete.</p>'}
       <h3 class="mt">Fantasy points allowed per game</h3>
       ${hrows(POS.map(pos => ({ label: `To ${pos}s`, v: t.allowed[pos], txt: `${f1(t.allowed[pos])}` })))}
       <p class="note">${POS.map(pos => `${pos}: ${ord(t.allowedRank[pos])} toughest`).join(' · ')}. Always PPR.</p></div>
@@ -950,7 +953,7 @@ function gameView(gid) {
     const L = liveOf(meta);
     // each team's points by quarter under its own score (OT as a fifth when played)
     const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
-    const liveScore = L ? `<div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
+    const liveScore = L ? `<div class="score"><div><a href="${tNow(A)}">${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="${tNow(H)}">${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
       ${L.st !== 'final' && L.wx ? `<p class="wx-line">${wxTxt(L.wx, true)} <span class="small">at the stadium now, from AccuWeather via ESPN</span></p>` : ''}
       <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
@@ -975,7 +978,7 @@ function gameView(gid) {
     return `<tr class="${sc ? 'me' : ''}"><td class="l">${x[0] > 4 ? 'OT' : 'Q' + x[0]} ${esc(x[1])}</td><td class="l">${esc(x[2] || '')}</td><td class="l">${esc(ddTxt(x[3], x[4]))}${x[5] != null && x[3] ? ` at ${esc(spot(x[5], x[2], opp))}` : ''}</td><td class="l wrapc">${esc(x[10])}</td><td>${x[8] ? sgn(x[8], 1) : ''}</td><td>${x[9] != null ? Math.round(x[9] * 100) + '%' : ''}</td></tr>`; };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
-    <div class="score"><div><a href="#t-${esc(A)}">${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="#t-${esc(H)}">${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
+    <div class="score"><div><a href="${tNow(A)}">${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
     <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${slot('gameReplay', g, A, H)}
   <section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
     <div class="lcleg flowleg"><span><i class="s0"></i>${esc(D.T[H].name)}</span><span><i class="s1"></i>${esc(D.T[A].name)}</span></div>
@@ -1495,6 +1498,8 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 const JSONC = {};
 let rrT = 0;
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
+  // a team's two pages: #t-<team> spans every season (teamhist.js), #ts-<team>-<this season> is this season (teamView)
+  tNow, onTeam: (id, now) => location.hash === tNow(id) || (!now && location.hash === '#t-' + id),
   getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
   loadStats, route: keep => route(keep),
@@ -1890,7 +1895,7 @@ function route(keepScroll) {
   const waits = [], ext = FB.pages.find(x => x.match(h));
   if (h !== 'home' && !moreCssDone) waits.push(loadMoreCss());
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
-  if ((h.startsWith('p-') || h.startsWith('t-') || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
+  if ((h.startsWith('p-') || nowTeam(h) || h === 'stats' || h === 'compare' || gid) && !SX) waits.push(loadStats());
   if (h === 'stats' && SX && !svDone) { svOpenDefault(qs); return route(keepScroll); }
   if (h === 'stats' && SX && qs && /(^|&)(cat|sort)=/.test(qs) && statLink !== location.hash) { // a search result points at one stat
     statLink = location.hash; const u = new URLSearchParams(qs), c = SX.cats.find(x => x.id === u.get('cat'));
@@ -1907,7 +1912,7 @@ function route(keepScroll) {
   let html, nav = h;
   if (ext) { html = ext.view(h); nav = ext.nav; }
   else if (h.startsWith('p-')) { const id = h.slice(2); html = D.P[id] ? playerView(id) : genericPlayerView(id); nav = D.P[id] ? 'players' : 'stats'; }
-  else if (h.startsWith('t-')) { html = teamView(h.slice(2)); nav = 'teams'; }
+  else if (nowTeam(h)) { html = teamView(nowTeam(h)); nav = 'teams'; }
   else if (gid) { html = gameView(gid); nav = 'games'; }
   else if (h === 'playoffs') { html = playoffsView(); nav = 'teams'; }
   else if (h === 'trends') { html = trendsView(); nav = 'players'; }
@@ -1929,10 +1934,11 @@ function route(keepScroll) {
   requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
-  if (h.startsWith('t-')) foldWide(view);
+  if (h.startsWith('t-') || nowTeam(h)) foldWide(view);
   // Only scroll when there's somewhere to go: scrollTo right after the new page went in forces a layout.
   if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
-  const name = $('#view h1')?.textContent;
+  lastY = keepScroll ? y : 0; // the scroll event lands later; a redraw before it must not jump back to where the last page was
+  const yr = h.match(/^ts-\w+-(\d{4})$/)?.[1], name = (yr ? yr + ' ' : '') + ($('#view h1')?.textContent || '');
   document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull: Free NFL Stats, Fantasy Tools, and Live Scores';
 }
 

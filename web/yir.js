@@ -102,9 +102,9 @@ function teamView(id) {
     t.defEpaRank ? `<li><b>Defense:</b> ${F.ord(t.defEpaRank)} in EPA per play allowed, ${F.f1(t.pa / Math.max(1, g))} points a game allowed</li>` : '',
   ].join('');
   const weeks = d.played.map(x => x.wk);
-  return `<section class="hero ink yir-h"><div class="wrap"><a class="crumb" href="#t-${esc(id)}">← ${esc(t.name)}</a><p class="kicker">${esc(kick())}</p><h1>${esc(t.name)}</h1><p>${done() ? 'The regular season in one page.' : 'The season so far. The final wrap arrives after week 18.'}</p>
+  return `<section class="hero ink yir-h"><div class="wrap"><a class="crumb" href="${F.tNow(id)}">← ${F.D.meta.season} ${esc(t.name)}</a><p class="kicker">${esc(kick())}</p><h1>${esc(t.name)}</h1><p>${done() ? 'The regular season in one page.' : 'The season so far. The final wrap arrives after week 18.'}</p>
     <div class="figs">${tiles.map(([v, l]) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-    <div class="acts"><button class="btn on" data-yir-share="t-${esc(id)}">Share card</button><a class="btn" href="#t-${esc(id)}">Team page</a></div></div></section>
+    <div class="acts"><button class="btn on" data-yir-share="t-${esc(id)}">Share card</button><a class="btn" href="${F.tNow(id)}">Season page</a></div></div></section>
   <section class="sec"><div class="wrap stack">
     ${seasonSel(teamOpts(id), 'yir-t-' + id)}
     <div class="grid2"><div class="card"><h2>Season highlights</h2><ul class="yir-l">${facts}</ul></div>
@@ -345,7 +345,7 @@ function card(h) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-yir-share]'); if (b) F.share(card(b.dataset.yirShare)); });
 const btn = h => `<a class="btn" href="#yir-${h}"><span class="bi" aria-hidden="true">🗓️</span>Year in review</a>`;
 (F.slots.playerActs ||= []).push(p => F.D.P[p.id]?.wk.length ? btn('p-' + p.id) : '');
-(F.slots.teamActs ||= []).push(t => btn('t-' + t.id));
+(F.slots.teamActs ||= []).push((t, on) => on === 'now' ? btn('t-' + t.id) : '');
 // #yir-<this season>... is the same page as #yir...
 const norm = h => { const m = h.match(/^yir-(\d{4})(?:-([pt])-(.+))?$/); return m && +m[1] >= F.D.meta.season ? (m[2] ? `yir-${m[2]}-${m[3]}` : 'yir') : h; };
 const past = h => { const m = h.match(/^yir-(\d{4})(?:-([pt])-(.+))?$/); return m && { y: +m[1], kind: m[2] || '', id: m[3] || '' }; };

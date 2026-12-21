@@ -102,7 +102,7 @@ function detail(id) {
 F.pages.push({ id: 'stadiums', match: h => h === 'stadiums', nav: 'teams', need: () => SD ? null : load(), view: index });
 F.pages.push({ id: 'stadium', match: h => /^stadium-[A-Z]{3}\d\d$/.test(h), nav: 'teams', need: () => SD ? null : load(), view: h => detail(h.slice(8)) });
 // team page: its home stadium in brief
-(F.slots.team ||= []).push(t => {
+(F.slots.teamAll ||= []).push(t => {
   if (!SD) { load(); return ''; }
   const v = SD.stadiums.find(x => x.active && x.teams.includes(t.id)); if (!v) return '';
   const f = v.facts || [], x = v.rec[t.id];

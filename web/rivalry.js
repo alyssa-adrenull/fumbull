@@ -122,7 +122,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', e => { const b = e.target.closest('[data-rvshow]'); if (!b) return; S.show = b.dataset.rvshow; re(); });
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#rivalry-')) { S.show = 'all'; S.dec = ''; } });
 // Team pages: their top rivalries by meetings, with the all-time record.
-(F.slots.team ||= []).push(t => {
+(F.slots.teamAll ||= []).push(t => {
   if (!IDX) { loadIdx(); return ''; }
   const rows = Object.entries(IDX.pairs).filter(([k]) => k.split('-').includes(t.id)).map(([k, r]) => { const [a, b] = k.split('-'), me = a === t.id; return { o: me ? b : a, w: me ? r[0] : r[1], l: me ? r[1] : r[0], tt: r[2], n: r[0] + r[1] + r[2] }; }).sort((x, y) => y.n - x.n).slice(0, 4);
   if (!rows.length) return '';

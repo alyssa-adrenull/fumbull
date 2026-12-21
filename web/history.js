@@ -261,19 +261,6 @@ F.careerOf = id => {
 };
 F.careerPts = fpts;
 
-/* ---------- team page: franchise record since 1999 ---------- */
-F.slots.team = [t => {
-  if (!H.seasons) { loadSeasons().then(() => F.route(true)).catch(() => {}); return ''; }
-  const rows = H.seasons.seasons.map(s => { const e = Object.entries(s.teams).find(([, r]) => r[0] === t.id); return e && { s, id: e[0], r: e[1] }; }).filter(Boolean);
-  if (!rows.length) return '';
-  const w = rows.reduce((a, x) => a + x.r[1], 0), l = rows.reduce((a, x) => a + x.r[2], 0), ti = rows.reduce((a, x) => a + x.r[3], 0);
-  const titles = rows.filter(x => x.r[6] === 'Won Super Bowl').length, po = rows.filter(x => x.r[6] != null).length;
-  return `<div class="card flush"><h2>Franchise history since ${H.seasons.first}</h2>
-    <p class="mute small sub">${w}-${l}${ti ? '-' + ti : ''} in the regular season, ${po} playoff trips${titles ? `, ${titles} Super Bowl title${titles > 1 ? 's' : ''}` : ''}.</p>
-    <div class="scroll"><table><thead><tr><th class="l">Season</th><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th><th class="l">Playoffs</th></tr></thead><tbody>
-    ${rows.map(({ s, id, r }) => `<tr><td class="l"><a href="#ts-${esc(id)}-${s.season}">${s.season}</a></td><td class="l">${esc(id)}</td><td>${r[1]}-${r[2]}${r[3] ? '-' + r[3] : ''}</td><td>${r[4]}</td><td>${r[5]}</td><td class="l ${r[6] === 'Won Super Bowl' ? 'good' : ''}">${r[6] == null ? '<span class="mute">–</span>' : esc(r[6] || 'Made playoffs')}</td></tr>`).join('')}</tbody></table></div></div>`;
-}];
-
 /* ---------- pages, search, and clicks ---------- */
 /* ---------- #hg-<game id>: a past game (weeks-<year>.json + box/<year>-<week>.json) ---------- */
 const gidHash = gid => '#hg-' + gid.replace(/_/g, '-');
