@@ -1500,7 +1500,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   loadStats, route: keep => route(keep),
   // Redraw once data an add-on was waiting for arrives. Calls in the same moment become one redraw, so a page
   // that several add-ons fill in isn't rebuilt (and laid out) once per add-on.
-  reroute: () => { rrT ||= setTimeout(() => { rrT = 0; route(true); }); },
+  reroute: () => { rrT ||= setTimeout(() => { rrT = 0; if (D) route(true); }); }, // before the data lands there's nothing to redraw: the first draw comes after it
   // Home-page add-ons push the promise for their data here while the page loads; the first home draw waits
   // for them (briefly), so home is drawn once instead of once per card.
   homeWait: [],

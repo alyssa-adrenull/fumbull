@@ -132,6 +132,7 @@ FEATURES = [
         ("My team", "/#teams", "Pick your team to see it first on the home page and in lists."),
         ("Light and dark mode", "/", "The half-moon button in the header."),
         ("Display settings", "/", "Larger text and a high-contrast theme, from the Aa button in the header (or Display settings in the phone menu)."),
+        ("Pinned pages", "/", "Pin any page, NFL or College, with the pin button in the header (or Pin this page in the phone More menu, or press b), and it's one tap away from every page: in the pin button's list, in a Pinned row on the NFL and College home pages, and at the top of the phone More menu. Reorder or unpin them from the list, and press g then 1 to 9 to open one. Up to 30 pins, saved in this browser."),
         ("Foldable footer", "/", "Tap any footer group heading (Stats and scores, Fantasy and picks, History, Guides, or About) to fold its links away. Fumbull remembers which groups you've folded on every page."),
         ("Search and keyboard shortcuts", "/", "Search players, teams, stats, and pages from the header (or press /). Press ? for all shortcuts."),
         ("Share cards", "/#compare", "Share images for players, comparisons, trivia, weekly recaps, and player birthdays, plus a preview image for every matchup, start or sit, and comparison page when you share its link."),
@@ -150,6 +151,7 @@ METHODS = [
          "Converted to Dynasty Dealer's scale by rank: on the first day both were available, both lists were sorted and each DynastyProcess value maps to the Dynasty Dealer value at the same rank (straight lines between). Each player's estimate is then eased over the final year so it meets their first Dynasty Dealer value without a jump."),
         ("Contracts and cap", "Offseason hub, team pages", "OverTheCap.com contract data, via nflverse, downloaded each morning.", "Free agents to be: players whose latest contract ends this season. A signing shows up once OverTheCap lists the new contract. Committed: the sum of each player's cap number for next season; cap room = the cap (estimated at 7% above this year's until the league sets it) minus that. Dead money, carryover, and the top-51 rule aren't counted."),
         ("Sleeper leagues", "League sync, scoreboard, power rankings", "Sleeper's public API, called by your browser.", "Fumbull only reads; it never changes anything in your league."),
+        ("Your pins and settings", "Pinned pages, followed players, My team, display settings, saved views", "Your own browser.", "Kept in your browser's local storage and never sent to Fumbull. A pin is just the page's address and name, in the order you set."),
     ]),
     ("Fantasy points and projections", [
         ("Fantasy points", "Everywhere", "nflverse stats.",
