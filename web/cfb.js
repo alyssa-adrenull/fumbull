@@ -311,6 +311,7 @@ function homeView() {
       <a class="card cf-go" href="#college-teams"><h2>Teams</h2><p class="mute">All ${C.teams.length} FBS teams by conference.</p></a>
       <a class="card cf-go" href="#college-players"><h2>Players</h2><p class="mute">Every FBS player with a stat this season.</p></a>
     </div>
+    ${(F.slots.collegeHomeEnd || []).map(f => f() || '').join('')}
     ${credit()}
   </div></section>`;
 }
@@ -354,7 +355,7 @@ function scoresView() {
   </div></section>`;
 }
 // The college pages' menu is the header's own now (league.js swaps it in), so the pages no longer carry their own.
-const REL = { college: [['college-redzone', 'Red Zone (live)'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']], 'college-standings': [['college-teams', 'All teams'], ['college-playoff', 'Playoff bracket']],
+const REL = { college: [['college-redzone', 'Red Zone (live)'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings'], ['college-recruiting', 'Recruiting']], 'college-standings': [['college-teams', 'All teams'], ['college-playoff', 'Playoff bracket']],
   'college-playoff': [['college-scores', 'All games'], ['college-standings', 'Standings']], 'college-leaders': [['college-players', 'All players'], ['college-compare', 'Compare players']],
   'college-teams': [['college-standings', 'Standings'], ['college-compare', 'Compare teams']] };
 const nav = on => REL[on] ? `<p class="mt pl-links">${REL[on].map(([h, l]) => `<a class="btn" href="#${h}">${l}</a>`).join(' ')}</p>` : '';
@@ -761,6 +762,7 @@ function teamView(id) {
     ${chart ? `<div class="card"><h2>Points by game</h2>${chart}</div>` : ''}
     <div class="card flush"><h2>Schedule and results</h2>${sched}</div>
     ${tbl ? `<div class="card flush"><h2>Player stats</h2>${tbl}</div>` : ''}
+    ${(F.slots.collegeTeam || []).map(f => f(id) || '').join('')}
     ${alumni == null ? '' : alumni.length ? `<div class="card"><h2>In the NFL this season</h2><p class="mute small">${alumni.length} former ${esc(t.school)} player${alumni.length > 1 ? 's' : ''} with an NFL stat in ${F.D.meta.season}.</p>
       <div class="chips">${alumni.sort((a, b) => b.wk.length - a.wk.length).map(p => `<a class="chip" href="#p-${esc(p.id)}">${esc(p.name)} <span class="mute small">${esc(p.pos)}, ${esc(p.team)}</span></a>`).join('')}</div></div>` : ''}
     ${credit()}
@@ -783,6 +785,7 @@ function playerView(id) {
     ${cats.map(c => { const v = statObj(p, c), keys = C.players.cats[c], ex = (EXTRA[c] || []).filter(e => e[1](v) != null);
       return `<div class="card"><h2>${esc(CAT_L[c] || c)}</h2><div class="figs">${keys.filter(k => v[k]).map(k => `<div class="fig"><b>${Number.isInteger(v[k]) ? v[k].toLocaleString() : v[k]}</b><span>${esc(ST_L[k] || k)}</span>${k === MAIN[c] ? `<small>${rank(c, k)} in FBS</small>` : ''}</div>`).join('')}
         ${ex.map(e => `<div class="fig"><b>${e[1](v).toFixed(e[2])}</b><span>${esc(e[0])}</span></div>`).join('')}</div></div>`; }).join('') || empty('No stats', 'No stats recorded this season.')}
+    ${(F.slots.collegePlayer || []).map(f => f(String(id)) || '').join('')}
     ${credit()}
   </div></section>`;
 }
@@ -827,6 +830,8 @@ function cfpView() {
 
 /* ---------- routes, clicks, search ---------- */
 const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
+// For the pages in other files (cfbrecruit.js): the loaded data and the shared bits of the college pages.
+F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, confs, inkOn, nav: on => nav(on), need: h => need(h) };
 const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);
 F.pages.push(
   { match: h => h === 'college', nav: 'college', need, view: guard(homeView) },
