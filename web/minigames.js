@@ -316,14 +316,18 @@ const SCC = 6; // found-word colours
 function scrambleView(n, d, st) {
   const S2 = d.sc;
   if (!st.t0) return startCard('scramble', `Today's theme: <b>${esc(S2.theme)}</b>. ${S2.words.length} names, the team's and its players', wind through the letters. Every letter belongs to exactly one name.`);
-  const own = {}; st.f.forEach((i, k) => S2.words[i][1].forEach(c => { own[c] = k % SCC; }));
+  // each found name takes the first colour its neighbours aren't using, so two names side by side never match
+  const own = {}, col = {}, W = S2.w, nbr = c => [c - W, c + W, c % W ? c - 1 : -1, (c + 1) % W ? c + 1 : -1].filter(x => x >= 0 && x < S2.letters.length);
+  for (const i of st.f) { const near = new Set(S2.words[i][1].flatMap(nbr).map(x => own[x]).filter(x => x != null));
+    let k = 0; while (near.has(k) && k < SCC - 1) k++; col[i] = k; S2.words[i][1].forEach(c => { own[c] = k; }); }
   if (st.done) S2.words.forEach((w, i) => { if (!st.f.includes(i)) w[1].forEach(c => { own[c] ??= 'x'; }); });
   const cells = [...S2.letters].map((ch, c) => `<button type="button" class="mg-sl${own[c] != null ? ` f${own[c]}` : ''}" data-sl="${c}"${st.done || own[c] != null ? ' disabled' : ''}>${ch}</button>`).join('');
-  const found = `<ul class="mg-found">${S2.words.map((w, i) => st.f.includes(i) || st.done ? `<li class="${st.f.includes(i) ? `f${st.f.indexOf(i) % SCC}` : 'mute'}"><b>${w[0]}</b> <span>${esc(w[2])}</span></li>` : '').join('')}</ul>`;
-  const body = `<div class="card">${clockHead(`${esc(S2.theme)}: ${st.f.length} of ${S2.words.length} found`, st)}<div class="mg-sc" id="mg-sc" data-s="--w:${S2.w}">${cells}</div><p class="mg-cur" id="mg-cur" aria-live="polite"></p>${msgP()}
-    ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}${found}</div>`;
-  const used = Object.keys(st.h || {}).length, hints = scrHints(S2, st);
-  return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}${used ? ` You used ${used} hint${used === 1 ? '' : 's'}.` : ''}</p>`) + body + hints : body + hints;
+  const found = `<ul class="mg-found">${S2.words.map((w, i) => st.f.includes(i) || st.done ? `<li class="${st.f.includes(i) ? `f${col[i]}` : 'mute'}"><b>${w[0]}</b> <span>${esc(w[2])}</span></li>` : '').join('')}</ul>`;
+  // board on the left; found names and hints in a column beside it on wide screens (under it on phones)
+  const body = `<div class="card">${clockHead(`${esc(S2.theme)}: ${st.f.length} of ${S2.words.length} found`, st)}<div class="mg-scw"><div><div class="mg-sc" id="mg-sc" data-s="--w:${S2.w}">${cells}</div><p class="mg-cur" id="mg-cur" aria-live="polite"></p>${msgP()}
+    ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}</div><div class="mg-scside">${st.f.length || st.done ? `<h3>Found</h3>${found}` : ''}${scrHints(S2, st)}</div></div></div>`;
+  const used = Object.keys(st.h || {}).length;
+  return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}${used ? ` You used ${used} hint${used === 1 ? '' : 's'}.` : ''}</p>`) + body : body;
 }
 // hints for each name still hidden: tap once for position, years with the team, and stats there, again for the initials
 function scrHints(S2, st) {
@@ -335,7 +339,7 @@ function scrHints(S2, st) {
     const ini = nick ? `${w[0][0]}.` : w[2].split(/\s+/).map(x => x[0]).join('. ') + '.';
     return `<li><b>${st.done ? esc(w[2]) : `${w[0].length} letters`}</b><span>${k >= 1 ? what : ''}${k >= 2 ? `${k >= 1 ? '. ' : ''}Initials ${esc(ini)}` : ''}${k < 2 ? `<button class="btn ghost small" type="button" data-mghint="${i}">${k ? 'Show initials' : 'Hint'}</button>` : ''}</span></li>`;
   }).join('');
-  return rows ? `<div class="card"><h2>${st.done ? 'Who they were' : 'Hints'}</h2><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Stats are with this team, regular seasons through last season. Hints don\'t change your time on the leaderboard, but the clock keeps running.</p>'}</div>` : '';
+  return rows ? `<h3>${st.done ? 'Who they were' : 'Hints'}</h3><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Stats are with this team, regular seasons through last season. Hints don\'t change your time on the leaderboard, but the clock keeps running.</p>'}` : '';
 }
 let sel = [];
 function drawScr() {
