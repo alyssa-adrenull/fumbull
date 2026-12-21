@@ -126,9 +126,10 @@ const LB = { data: {}, busy: {}, lg: F.store.get('acctLg', '') };
 const A = () => F.account;
 async function send(g, n, st, quiet) {
   if (!A()?.named() || st.sent || st.gave) return;
+  if ((g === 'lineup' || g === 'journeyman') && !st.g.length) { st.sent = 1; st.why = 'you gave up before making a guess.'; save(); return; }
   try { await A().api('games/result', { game: g, n, a: answerOf(g, st) }); st.sent = 1; }
   catch (e) { if (e.code === 400 || e.code === 404) { st.sent = 1; st.why = e.message; } else if (!quiet) console.warn('game result not saved', e.message); }
-  save(); delete LB.data[g]; if (pageGame() === g) F.route(true);
+  save(); delete LB.data[g]; topStale(g); if (pageGame() === g) F.route(true);
 }
 function lbLoad(g, n) {
   const k = `${g}|${n}|${LB.lg}`;
@@ -182,28 +183,36 @@ function statsCard(g) {
     <p class="note">Saved in this browser. The streak counts days in a row ${solve ? 'solved' : 'played'}.</p></div>`;
 }
 // a game's leaderboard (this week or all time) on its main page; anyone can look, signing in puts you on it
-const TOP = { p: 'week', d: {}, busy: {} };
+const TOP = { p: 'week', d: {}, at: {}, busy: {} }, TOP_MS = 60000; // a board older than a minute is fetched again, with the old one showing meanwhile
+const topStale = g => { for (const k of Object.keys(TOP.at)) if (k.startsWith(`${g}|`)) delete TOP.at[k]; };
+async function topLoad(g, k) {
+  const n = today(), st = rec(g).s[n];
+  if (st?.done && !st.sent && A().named()) { await loadDay(n); if (M.days[n]) await send(g, n, st, true); } // finished before signing in, or the first try didn't get through
+  try { TOP.d[k] = await A().api(`games/top?game=${g}&period=${k.split('|')[1]}${LB.lg ? `&league=${LB.lg}` : ''}`); }
+  catch (e) { if (e.code === 403) LB.lg = ''; TOP.d[k] ||= null; }
+  TOP.at[k] = Date.now();
+}
 const archGame = () => { const m = /^minigames-([a-z]+)$/.exec(location.hash.slice(1).split('?')[0]); return m && GBY[m[1]] ? m[1] : null; };
 function topCard(g) {
   const ac = A(); if (!ac || ac.up === false) return '';
   if (ac.me === undefined) { ac.ensure()?.then(() => archGame() === g && F.route(true)); return ''; }
   const k = `${g}|${TOP.p}|${LB.lg}`;
-  if (!(k in TOP.d) && !TOP.busy[k]) TOP.busy[k] = ac.api(`games/top?game=${g}&period=${TOP.p}${LB.lg ? `&league=${LB.lg}` : ''}`)
-    .then(v => { TOP.d[k] = v; }, e => { if (e.code === 403) LB.lg = ''; TOP.d[k] = null; })
-    .finally(() => { delete TOP.busy[k]; if (archGame() === g) F.route(true); });
+  if (!(Date.now() - TOP.at[k] < TOP_MS) && !TOP.busy[k]) TOP.busy[k] = topLoad(g, k).finally(() => { delete TOP.busy[k]; if (archGame() === g) F.route(true); });
   const T = TOP.d[k], timed = GBY[g].timed, solve = GBY[g].solve;
   const tabs = `<div class="seg" role="group" aria-label="Period">${[['week', 'This week'], ['all', 'All time']].map(([v, l]) => `<button type="button" class="${TOP.p === v ? 'on' : ''}" aria-pressed="${TOP.p === v}" data-mgtop="${v}">${l}</button>`).join('')}</div>`;
   const sel = ac.me?.leagues?.length ? `<label class="small ac-inline">Board <select id="mg-lg">${ac.leagueOpts(LB.lg)}</select></label>` : '';
   const name = r => ac.who ? ac.who(r) : `<b>${esc(r.name)}</b>`;
   const cols = timed ? [['Solved', r => r.clocked], ['Average', r => r.avg == null ? '–' : clock(r.avg)], ['Fastest', r => r.fast == null ? '–' : clock(r.fast)]]
     : [['Played', r => r.days], ...(solve ? [['Solved', r => r.won]] : []), ['Total', r => n0(r.total)], ['Best', r => n0(r.best)]];
+  const mine = rec(g).s[today()], why = ac.named() && mine?.done && mine.why ? `<p class="small mute">Your result today isn't on the board: ${esc(mine.why)}</p>` : '';
+  const start = !ac.named() ? 'Sign in and play to start the board.' : mine?.done ? '' : "You're signed in, so finish today's puzzle to start the board.";
   const body = T === undefined ? '<p class="mute">Loading…</p>' : !T ? '<p class="mute">Couldn\'t load the leaderboard just now.</p>'
-    : !T.rows.length ? `<p class="mute">No results ${TOP.p === 'week' ? 'this week' : 'yet'}. Sign in and play to start the board.</p>`
+    : !T.rows.length ? `<p class="mute">No results ${TOP.p === 'week' ? 'this week' : 'yet'}. ${start}</p>`
     : `<table><thead><tr><th>#</th><th class="l">Player</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${T.rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank}</td><td class="l">${name(r)}</td>${cols.map(c => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const how = timed ? 'Ranked by puzzles solved on the clock, then average time.' : `Ranked by total ${g === 'boxscore' ? 'points' : 'score'} across the puzzles, then puzzles played.`;
   const span2 = T ? (TOP.p === 'week' ? `Puzzles #${T.from} to #${T.to}. ` : '') : '';
   const join = ac.named() ? '' : ` <a href="#account" data-acback="minigames-${g}">${ac.signedIn() ? 'Pick a display name' : 'Sign in'}</a> (optional) to get on the board.`;
-  return `<div class="card flush scroll"><div class="head"><h2>Leaderboard</h2>${tabs}${sel}</div>${body}<p class="note">${span2}${how} Only results saved while signed in count, and the server checks each one against the day's puzzle.${join}</p></div>`;
+  return `<div class="card flush scroll"><div class="head"><h2>Leaderboard</h2>${tabs}${sel}</div>${body}${why}<p class="note">${span2}${how} Only results saved while signed in count, and the server checks each one against the day's puzzle.${join}</p></div>`;
 }
 // each game's own page: today's puzzle up top, then every puzzle so far (newest first) with your result
 const dayDate = k => new Date(START + (k - 1) * 864e5).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
