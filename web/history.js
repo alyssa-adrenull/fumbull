@@ -7,7 +7,7 @@ const { esc, f1 } = F;
 const once = {};
 const get = F.histGet = n => once[n] ||= F.getJSON('history/' + n).then(d => d ?? Promise.reject(new Error(n + ' missing'))).catch(e => { delete once[n]; throw e; });
 const H = { seasons: null, season: {}, weeks: {}, index: null, shard: {}, box: {}, lindex: null, legacy: {} };
-const tl = id => `<a href="#t-${esc(F.FR[id] || id)}">${esc(id)}</a>`;
+const tl = id => `<a href="#t-${esc(F.FR[id] || id)}">${F.tmb(id, 1)}</a>`;
 const { shardOf } = F;
 const toObj = (cols, vals) => Object.fromEntries(cols.map((c, i) => [c, vals[i]]));
 const DEF = new Set(['DE', 'DT', 'NT', 'DL', 'LB', 'ILB', 'OLB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'SAF']);
@@ -93,7 +93,7 @@ function seasonView(y) {
     ${leaderTable(S, y)}
     <div><h2>Standings</h2><div class="grid4">${divs.map(d => {
       const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
-      return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#ts-${esc(t.id)}-${y}" title="${esc(t.name)}, ${y} season">${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
+      return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#ts-${esc(t.id)}-${y}" title="${esc(t.name)}, ${y} season">${F.tmb(t.id)}${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
     }).join('')}</div></div>
     ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
   </div></section>`;
@@ -118,7 +118,7 @@ function weekCard(y) {
   const list = W.weeks, cur = list.find(w => w.wk === hui.wk[y]) || list[0], i = list.indexOf(cur);
   const label = w => w.kind === 'REG' ? String(w.wk) : RDS[w.kind] || w.kind;
   const title = cur.kind === 'REG' ? `Week ${cur.wk}` : RDL[cur.kind] || cur.kind;
-  const game = g => { const aw = g.as > g.hs; return `<a class="hgc glink" href="${gidHash(g.gid)}"><div class="${aw ? 'win' : ''}">${esc(g.a)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${esc(g.h)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</a>`; };
+  const game = g => { const aw = g.as > g.hs; return `<a class="hgc glink" href="${gidHash(g.gid)}"><div class="${aw ? 'win' : ''}">${F.tmb(g.a, 1)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${F.tmb(g.h, 1)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</a>`; };
   const top = cur.top.map(r => ({ r, v: toObj(W.cols, r.slice(5)) })).map(x => ({ ...x, p: fpts(x.v) })).sort((a, b) => b.p - a.p).slice(0, 12);
   return `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-hwk="${list[i - 1]?.wk ?? ''}" ${i ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-hwk="${list[i + 1]?.wk ?? ''}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
@@ -294,7 +294,7 @@ function pastGameView(gid) {
       ${list.map(({ r, v }) => `<tr><td class="l"><a href="#c-${esc(r[0])}">${F.nm(r[1])}</a> <span class="mute small">${esc(r[2])}</span></td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : ''; }).join('') : '';
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a>
     <h1 class="vh">${esc(nm(g.a))} ${g.as}, ${esc(nm(g.h))} ${g.hs}: final</h1>
-    <div class="score"><div><a href="#ts-${esc(g.a)}-${y}">${esc(nm(g.a))}</a><b class="${aw ? '' : 'lose'}">${g.as}</b></div><span>Final${g.ot ? ' (OT)' : ''}</span><div><a href="#ts-${esc(g.h)}-${y}">${esc(nm(g.h))}</a><b class="${aw ? 'lose' : ''}">${g.hs}</b></div></div>
+    <div class="score"><div><a href="#ts-${esc(g.a)}-${y}">${F.tmb(g.a)}${esc(nm(g.a))}</a><b class="${aw ? '' : 'lose'}">${g.as}</b></div><span>Final${g.ot ? ' (OT)' : ''}</span><div><a href="#ts-${esc(g.h)}-${y}">${F.tmb(g.h)}${esc(nm(g.h))}</a><b class="${aw ? 'lose' : ''}">${g.hs}</b></div></div>
     <p>${esc(round)}, ${y} season${day ? `, ${esc(day)}` : ''}${g.stad ? `, ${esc(g.stad)}` : ''}.</p>
     <div class="acts"><a class="btn sm" href="#ts-${esc(g.a)}-${y}">${esc(nm(g.a))}’ ${y}</a><a class="btn sm" href="#ts-${esc(g.h)}-${y}">${esc(nm(g.h))}’ ${y}</a>${F.pages.some(p => p.id === 'h2h') ? `<a class="btn sm" href="#h2h-${esc(F.FR[g.a] || g.a)}-${esc(F.FR[g.h] || g.h)}">Head to head</a>` : ''}</div></div></section>
   <section class="sec"><div class="wrap grid2">

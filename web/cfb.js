@@ -19,7 +19,11 @@ const loadPlayers = () => C.pbusy ||= get('players.json').then(d => { C.players 
 const ET = { timeZone: 'America/New_York' };
 const when = g => { if (!g.date) return 'TBD'; const d = new Date(g.date), zone = g.tbd ? ET : {}; return d.toLocaleDateString(undefined, { ...zone, weekday: 'short', month: 'short', day: 'numeric' }) + (g.tbd ? ', time TBD' : ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })); }; // kickoff in the viewer's timezone; };
 const apRank = id => C.meta.ranks.ap?.teams.find(x => x[1] === id)?.[0] ?? null;
-const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `<a href="#college-t-${id}">${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</a>` : esc(name || '?'); };
+const tName = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `<a href="#college-t-${id}">${tmb(id)}${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</a>` : esc(name || '?'); };
+// White or near-black, whichever stands out more on a colour (WCAG contrast).
+const bestInk = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.188 ? '#16181d' : '#fff'; };
+// Team badge (see tmb in app.js): the school's abbreviation in its colours, set on the badge itself since there are 138 of them.
+const tmb = id => { const t = C.T[id]; if (!t) return ''; const c = t.color || '#1E6C7B'; return `<span class="tmb" aria-hidden="true" data-s="--c:${esc(c)};--d:${esc(t.alt || inkOn(c))};--i:${bestInk(c)}" data-t="${esc((t.abbr || t.school.slice(0, 3)).slice(0, 4).toUpperCase())}"></span>`; };
 const recTxt = t => `${t.w}-${t.l}`;
 const confs = () => [...new Set(C.teams.map(t => t.conf).filter(Boolean))].sort();
 
@@ -49,7 +53,7 @@ const strip = (g, L) => { const s = L.sit; if (L.st !== 'in_progress' || L.brk |
 const toDots = (L, i) => L.st === 'in_progress' && L.sit?.to ? `<span class="tk-to" title="${L.sit.to[i]} timeout${L.sit.to[i] === 1 ? '' : 's'} left" aria-label="${L.sit.to[i]} timeouts left">${'<i></i>'.repeat(Math.max(0, Math.min(3, L.sit.to[i])))}${'<i class="u"></i>'.repeat(Math.max(0, 3 - L.sit.to[i]))}</span>` : '';
 
 // Whole card is one link (like the NFL game cards), so nothing inside it is a link of its own.
-const tPlain = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}` : esc(name || '?'); };
+const tPlain = (id, name) => { const t = C.T[id]; const r = t && apRank(id); return t ? `${tmb(id)}${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}` : esc(name || '?'); };
 function gameCard(g) {
   const L = liveOf(g), hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, fin = g.done || L?.st === 'completed', has = hp != null && (fin || L);
   const T = C.live?.games?.[g.id], tv = !fin && T?.tv, wx = !fin && T?.wx && F.wxTxt ? F.wxTxt(T.wx) : '', on = L?.st === 'in_progress', rz = on && rzSide(L), [A, H] = sides(g), my = myTeam();
@@ -109,7 +113,7 @@ function gamePage(id, past) {
   if ((fin || L) && !B.p && (B.d === undefined || (on && Date.now() - (B.t || 0) > 60e3))) loadBox(id).then(() => { if (location.hash === (past ? past.hash : '#college-g-' + id)) F.route(true); });
   const hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, has = hp != null && (fin || L);
   const nm = (tid, name) => C.T[tid]?.school || name || '?';
-  const tl = (tid, name) => C.T[tid] ? `<a href="#college-t-${tid}">${esc(nm(tid, name))}</a>` : esc(nm(tid, name));
+  const tl = (tid, name) => C.T[tid] ? `<a href="#college-t-${tid}">${tmb(tid)}${esc(nm(tid, name))}</a>` : esc(nm(tid, name));
   const ql = (L && (T?.al?.length || T?.hl?.length)) ? [T.al, T.hl] : [g.al, g.hl];
   const qs = arr => arr?.length ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${ordQ(i + 1)}</small>${x}</span>`).join('')}</div>` : '';
   const winner = fin ? (hp > ap ? 'h' : ap > hp ? 'a' : '') : '';
@@ -247,7 +251,7 @@ function myCard(id) {
       <button class="btn ghost" data-cfmyteam="0" title="Stop showing ${esc(t.school)} first">Change team</button></div>
     <div class="mt-grid">
       <div><h3>${live ? 'Live now' : next ? 'Next up' : last ? 'Last game' : 'Season over'}</h3>${next || last ? `<div class="games">${gameCard(next || last)}</div>` : '<p class="mute">No games on the schedule.</p>'}${!next && last ? '<p class="mute small">Season over. No games left on the schedule.</p>' : ''}</div>
-      ${t.conf !== 'FBS Independents' ? `<div><h3>${esc(t.conf)}</h3><table class="mt-div"><thead><tr><th class="l">Team</th><th>Conf</th><th>W-L</th></tr></thead><tbody>${conf.map(x => `<tr class="${x.id === id ? 'me' : ''}"><td class="l"><a href="#college-t-${x.id}">${esc(x.school)}</a></td><td>${x.cw}-${x.cl}</td><td>${recTxt(x)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${t.conf !== 'FBS Independents' ? `<div><h3>${esc(t.conf)}</h3><table class="mt-div"><thead><tr><th class="l">Team</th><th>Conf</th><th>W-L</th></tr></thead><tbody>${conf.map(x => `<tr class="${x.id === id ? 'me' : ''}"><td class="l"><a href="#college-t-${x.id}">${tmb(x.id)}${esc(x.school)}</a></td><td>${x.cw}-${x.cl}</td><td>${recTxt(x)}</td></tr>`).join('')}</tbody></table></div>` : ''}
       <div><h3>Top players</h3><ul class="mt-list">${key}</ul></div>
     </div></div>`;
 }
@@ -303,7 +307,7 @@ function homeView() {
     ${slate.length ? `<div data-jnsec><div class="head"><h2 data-jnh>${live.length ? 'Live and up next' : 'Up next'}</h2><a class="more" href="#college-scores">All scores</a></div><div class="games rail">${slate.map(gameCard).join('')}</div></div>` : ''}
     ${cfp.length ? `<div data-jnsec><div class="head"><h2 data-jnh>College Football Playoff</h2><a class="more" href="#college-playoff">The bracket</a></div><div class="games rail">${cfp.slice(0, 6).map(gameCard).join('')}</div></div>` : ''}
     <div class="grid2">
-      ${poll ? `<div class="card"><div class="head"><h2>${pollName}</h2><a class="more" href="#college-scores">Full poll</a></div><ol class="cf-top">${poll.teams.slice(0, 10).map(r => { const t = C.T[r[1]]; return t ? `<li><span class="rk">${r[0]}</span><a href="#college-t-${t.id}">${esc(t.school)}</a> <span class="mute small">${esc(t.conf)}</span><b>${recTxt(t)}</b></li>` : ''; }).join('')}</ol></div>` : ''}
+      ${poll ? `<div class="card"><div class="head"><h2>${pollName}</h2><a class="more" href="#college-scores">Full poll</a></div><ol class="cf-top">${poll.teams.slice(0, 10).map(r => { const t = C.T[r[1]]; return t ? `<li><span class="rk">${r[0]}</span><a href="#college-t-${t.id}">${tmb(t.id)}${esc(t.school)}</a> <span class="mute small">${esc(t.conf)}</span><b>${recTxt(t)}</b></li>` : ''; }).join('')}</ol></div>` : ''}
       <div class="card"><div class="head"><h2>Latest results</h2><a class="more" href="#college-scores">All scores</a></div><ul class="cf-top">${results.map(g => { const aw = g.ap > g.hp; return `<li><a href="#college-g-${g.id}">${aw ? '<b class="w">' : ''}${esc(nm(g.a, g.an))} ${g.ap}${aw ? '</b>' : ''}, ${!aw ? '<b class="w">' : ''}${esc(nm(g.h, g.hn))} ${g.hp}${!aw ? '</b>' : ''}</a> <span class="mute small">${esc(g.notes || when(g))}</span></li>`; }).join('')}</ul></div>
     </div>
     <div class="card"><div class="head"><h2>Stat leaders</h2><a class="more" href="#college-leaders">Every stat</a></div>${leaders}</div>
@@ -350,7 +354,7 @@ function scoresView() {
     ${list.length ? `<div class="games">${list.map(gameCard).join('')}</div>` : empty('No games here', cu.conf === 'top' ? 'No ranked teams play this week. Pick "All FBS games" to see every game.' : cu.conf === 'mine' ? 'Your team doesn\'t play this week.' : 'Try another week or conference.')}
     ${poll ? `<details class="card cf-hf" data-hf="poll"${pollOpen ? ' open' : ''}><summary><h2>${pollName}</h2><span class="mute small">${poll.type === 'postseason' ? 'Final poll' : 'Week ' + poll.week}</span></summary>
       <div class="scroll"><table><thead><tr><th>#</th><th class="l">Team</th><th>Record</th><th class="l">Conference</th>${C.meta.ranks.cfp ? '' : '<th>Points</th>'}</tr></thead><tbody>
-      ${poll.teams.map(r => { const t = C.T[r[1]]; return t ? `<tr><td>${r[0]}</td><td class="l"><a href="#college-t-${t.id}">${esc(t.school)}</a></td><td>${recTxt(t)}</td><td class="l">${esc(t.conf)}</td>${C.meta.ranks.cfp ? '' : `<td>${r[2] ?? ''}${r[3] ? ` <span class="mute small">(${r[3]})</span>` : ''}</td>`}</tr>` : ''; }).join('')}</tbody></table></div></details>` : ''}
+      ${poll.teams.map(r => { const t = C.T[r[1]]; return t ? `<tr><td>${r[0]}</td><td class="l"><a href="#college-t-${t.id}">${tmb(t.id)}${esc(t.school)}</a></td><td>${recTxt(t)}</td><td class="l">${esc(t.conf)}</td>${C.meta.ranks.cfp ? '' : `<td>${r[2] ?? ''}${r[3] ? ` <span class="mute small">(${r[3]})</span>` : ''}</td>`}</tr>` : ''; }).join('')}</tbody></table></div></details>` : ''}
     ${credit()}
   </div></section>`;
 }
@@ -371,8 +375,8 @@ function teamsView() {
   const list = (cu.lconf ? [cu.lconf] : confs()).map(cf => [cf, C.teams.filter(t => t.conf === cf).sort((a, b) => a.school.localeCompare(b.school))]);
   const confSel = `<label class="tfpick"><select id="cf-lconf" aria-label="Conference"><option value="">Every conference</option>${confs().map(c => `<option ${cu.lconf === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
   const all = list.every(([cf]) => shut.has(cf));
-  const row = t => { const r = apRank(t.id), c = t.color || '#1E6C7B';
-    return `<li data-k="${esc(key(t))}"${q && !key(t).includes(q) ? ' hidden' : ''}><a class="cf-team" href="#college-t-${t.id}"><span class="cf-badge" data-s="background:${esc(c)};color:${inkOn(c)}" aria-hidden="true">${esc((t.abbr || t.school.slice(0, 3)).slice(0, 4))}</span><span class="cf-nm"><b>${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</b><small>${esc(t.mascot || '')}</small></span><span class="cf-rec">${recTxt(t)}</span></a></li>`; };
+  const row = t => { const r = apRank(t.id);
+    return `<li data-k="${esc(key(t))}"${q && !key(t).includes(q) ? ' hidden' : ''}><a class="cf-team" href="#college-t-${t.id}">${tmb(t.id)}<span class="cf-nm"><b>${r ? `<span class="rk">${r}</span>` : ''}${esc(t.school)}</b><small>${esc(t.mascot || '')}</small></span><span class="cf-rec">${recTxt(t)}</span></a></li>`; };
   return `<section class="hero ink"><div class="wrap"><h1>College teams</h1><p>All ${C.teams.length} FBS teams for ${C.meta.season}, by conference. Pick a team for its schedule, results, player stats, and former players now in the NFL.</p>${nav('college-teams')}</div></section>
   <section class="sec"><div class="wrap stack"><div class="controls"><label class="tfsearch"><input id="cf-tq" type="search" placeholder="Find a team" aria-label="Find a team" value="${esc(cu.tq || '')}" autocomplete="off"></label>${confSel}${list.length > 1 ? `<button type="button" class="btn ghost sm" data-cffold="${all ? 'open' : 'shut'}">${all ? 'Open every conference' : 'Fold every conference'}</button>` : ''}</div>
     <div><div class="grid4" id="cf-teams">${list.map(([cf, ts]) => `<details class="card cf-conf" data-cf="${esc(cf)}"${q && !ts.some(t => key(t).includes(q)) ? ' hidden' : ''}${shut.has(cf) && !q ? '' : ' open'}><summary><h2 class="h3">${esc(cf)}</h2><span class="mute small">${ts.length} team${ts.length > 1 ? 's' : ''}</span></summary><ul class="cf-teams">${ts.map(row).join('')}</ul></details>`).join('')}</div>
@@ -479,7 +483,7 @@ function compareView() {
   const gp = t => Math.max(1, t.w + t.l), pg = cu.cpg, per = (t, v) => pg ? v / gp(t) : v;
   const R = ratingsBefore('9999'), rating = t => R[t.id];
   const meet = C.games.filter(g => (g.h === A.id && g.a === B.id) || (g.h === B.id && g.a === A.id));
-  const card = t => `<div class="card who ${t === A ? 'a' : 'b'}"><h3><a href="#college-t-${t.id}">${apRank(t.id) ? `<span class="rk">${apRank(t.id)}</span> ` : ''}${esc(t.school)}</a></h3><p class="mute small">${recTxt(t)} · ${esc(t.conf)} · ${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa} point differential${rating(t) != null ? ` · rating ${rating(t) > 0 ? '+' : ''}${rating(t).toFixed(1)}` : ''}</p></div>`;
+  const card = t => `<div class="card who ${t === A ? 'a' : 'b'}"><h3><a href="#college-t-${t.id}">${tmb(t.id)}${apRank(t.id) ? `<span class="rk">${apRank(t.id)}</span> ` : ''}${esc(t.school)}</a></h3><p class="mute small">${recTxt(t)} · ${esc(t.conf)} · ${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa} point differential${rating(t) != null ? ` · rating ${rating(t) > 0 ? '+' : ''}${rating(t).toFixed(1)}` : ''}</p></div>`;
   const rows = [['Wins', A.w, B.w, false, 0], ['Losses', A.l, B.l, true, 0], ['Conference wins', A.cw, B.cw, false, 0], ['Points scored', per(A, A.pf), per(B, B.pf), false, pg ? 1 : 0],
     ['Points allowed', per(A, A.pa), per(B, B.pa), true, pg ? 1 : 0], ['Point differential', per(A, A.pf - A.pa), per(B, B.pf - B.pa), false, pg ? 1 : 0],
     ['Fumbull rating', rating(A), rating(B), false, 1], ['AP rank', apRank(A.id), apRank(B.id), true, 0]].filter(r => r[1] != null || r[2] != null);
@@ -596,7 +600,7 @@ function historySeason(y) {
   const T = Object.fromEntries(d.teams.map(t => [t[0], t]));
   const years = (H.index || []).map(r => r.y), i = years.indexOf(y), prev = years[i + 1], next = years[i - 1];
   const nmOf = (id, name) => T[id]?.[1] || name || '?';
-  const tl = (id, name) => C.T[id] ? `<a href="#college-t-${id}">${esc(nmOf(id, name))}</a>` : esc(nmOf(id, name));
+  const tl = (id, name) => C.T[id] ? `<a href="#college-t-${id}">${tmb(id)}${esc(nmOf(id, name))}</a>` : esc(nmOf(id, name));
   const isTitle = x => x[9] && /national championship/i.test(x[8] || '');
   const title = d.games.filter(isTitle), confG = d.games.filter(x => !x[9]), bowls = d.games.filter(x => x[9] && !isTitle(x));
   const apOf = Object.fromEntries(d.ap.map(r => [r[1], r[0]]));
@@ -613,7 +617,7 @@ function historySeason(y) {
   const wkGames = all.filter(x => (x[1] ? 'bowls' : String(x[0])) === hw).sort((a, b) => (!!T[b[2]] + !!T[b[3]]) - (!!T[a[2]] + !!T[a[3]]));
   const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
   const hgc = x => { const aw = x[5] > x[4], k = `${nmOf(x[2], x[6])} ${nmOf(x[3], x[7])}`.toLowerCase(), cf = [T[x[2]]?.[3], T[x[3]]?.[3]].filter(Boolean).join('|');
-    const tag = x[9] ? 'a' : 'div', href = x[9] ? ` href="#college-history-${y}-g-${x[9]}"` : '', nmT = x[9] ? (id, nm) => esc(nmOf(id, nm)) : tl; // a card that links holds no links of its own
+    const tag = x[9] ? 'a' : 'div', href = x[9] ? ` href="#college-history-${y}-g-${x[9]}"` : '', nmT = x[9] ? (id, nm) => tmb(id) + esc(nmOf(id, nm)) : tl; // a card that links holds no links of its own
     return `<${tag} class="hgc${x[9] ? ' glink' : ''}"${href} data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${nmT(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${nmT(x[2], x[6])}<b>${x[4]}</b></div></${tag}>`; };
   const weekCard = wks.length ? `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-cfhwk="${wks[wi - 1] ?? ''}" ${wi ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-cfhwk="${wks[wi + 1] ?? ''}" ${wi < wks.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
@@ -755,7 +759,7 @@ function teamView(id) {
     ${roster.filter(p => p[4][cat]).sort((a, b) => (statObj(b, cat)[MAIN[cat]] || 0) - (statObj(a, cat)[MAIN[cat]] || 0)).map(p => `<tr><td class="l stk"><a href="#college-p-${esc(p[0])}">${F.nm(p[1])}</a></td><td>${esc(p[2])}</td>${p[4][cat].map(v => `<td>${v ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const alumni = F.SX ? F.SX.players.filter(p => p.college && sameSchool(t.school, p.college) && p.wk.length) : null;
   return `<section class="hero"><div class="wrap"><a class="crumb" href="#college-standings">← College standings</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true" data-s="${t.color ? `background:${esc(t.color)};color:#fff` : ''}">${esc(t.abbr || t.school.slice(0, 3))}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>
+    <div class="ph"><div class="tmb-big">${tmb(id)}</div><div class="who-t"><h1>${r ? `<span class="rk">No. ${r}</span>` : ''}${esc(t.school)} ${esc(t.mascot)}</h1></div></div>
     <p>${recTxt(t)}${t.conf !== 'FBS Independents' ? `, ${t.cw}-${t.cl} in the ${esc(t.conf)}` : ', FBS independent'}. ${t.pf} points scored, ${t.pa} allowed.</p>
     <div class="acts">${(on => `<button class="btn${on ? '' : ' ghost'}" data-cfmyteam="${on ? 0 : id}" aria-pressed="${on}">${on ? '★ My team' : '☆ Make my team'}</button>`)(myTeam() === id)}</div>
     <div class="figs">${lead('passing', 'YDS', 'Passing yards')}${lead('rushing', 'YDS', 'Rushing yards')}${lead('receiving', 'YDS', 'Receiving yards')}${lead('defensive', 'TOT', 'Tackles')}</div></div></section>
@@ -814,7 +818,7 @@ function cfpView() {
     return { g, L, sc: hp != null ? { [g.h]: hp, [g.a]: ap } : null, w: done ? (g.hp > g.ap ? g.h : g.a) : null }; };
   const box = (a, b, label) => { const r = res(a, b), g = r.g;
     const row = s => { if (!s) return `<div class="bk-r tbd"><b></b><span>TBD</span><i></i></div>`; const [seed, id] = s, t = C.T[id];
-      return `<div class="bk-r${r.w && r.w !== id ? ' lost' : ''}${r.w === id ? ' won' : ''}"><b>${seed}</b><span><a href="#college-t-${id}">${esc(t?.school || '?')}</a> <span class="mute small">${t ? recTxt(t) : ''}</span></span><i>${r.sc ? r.sc[id] ?? '' : ''}</i></div>`; };
+      return `<div class="bk-r${r.w && r.w !== id ? ' lost' : ''}${r.w === id ? ' won' : ''}"><b>${seed}</b><span><a href="#college-t-${id}">${tmb(id)}${esc(t?.school || '?')}</a> <span class="mute small">${t ? recTxt(t) : ''}</span></span><i>${r.sc ? r.sc[id] ?? '' : ''}</i></div>`; };
     const meta = g ? `<a href="#college-g-${g.id}">${r.L ? `<span class="live">● ${esc(liveTxt(r.L))}</span>` : g.done ? 'Final' : esc(when(g))}</a>${g.notes ? ' · ' + esc(g.notes.replace(/^College Football Playoff /i, '').replace(/ Game$/, '')) : ''}` : esc(label);
     return { html: `<div class="bk-m">${row(a)}${row(b)}<div class="bk-meta">${meta}</div></div>`, w: r.w ? (r.w === a?.[1] ? a : b) : null }; };
   const r1 = [[sd[4], sd[11]], [sd[5], sd[10]], [sd[6], sd[9]], [sd[7], sd[8]]].map(([a, b]) => box(a, b, 'First round'));
@@ -832,7 +836,7 @@ function cfpView() {
 /* ---------- routes, clicks, search ---------- */
 const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
 // For the pages in other files (cfbrecruit.js): the loaded data and the shared bits of the college pages.
-F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, confs, inkOn, nav: on => nav(on), need: h => need(h) };
+F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, tmb, confs, inkOn, nav: on => nav(on), need: h => need(h) };
 const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);
 F.pages.push(
   { match: h => h === 'college', nav: 'college', need, view: guard(homeView) },

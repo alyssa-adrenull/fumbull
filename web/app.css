@@ -800,7 +800,6 @@ h2.sh{margin:0}
 .cf-team{display:flex;align-items:center;gap:10px;padding:6px 0;text-decoration:none;color:inherit;border-top:1px solid var(--line)}
 .cf-teams li:first-child .cf-team{border-top:0}
 .cf-team:hover b{text-decoration:underline}
-.cf-badge{width:38px;height:28px;border-radius:7px;display:grid;place-items:center;font:800 0.6875rem/1 var(--display);flex:none}
 .cf-nm{display:flex;flex-direction:column;min-width:0;flex:1}
 .cf-nm small{color:var(--mute);font-size:0.8125rem}
 .cf-rec{font-variant-numeric:tabular-nums;font-weight:600}
@@ -867,3 +866,27 @@ table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparen
 .rc-sum{margin:0 0 10px}
 @media(max-width:600px){.rc-sum{padding:0 6px}}
 .rc-caltbl{width:100%;table-layout:fixed}.rc-caltbl td,.rc-caltbl th{white-space:normal;overflow-wrap:anywhere}.rc-caltbl th:first-child{width:8em}
+
+/* ---------- team badges ----------
+   Our own mark, not a logo: the abbreviation in the team's colours, a slant on the left and two jersey stripes on the
+   right. --c main colour, --d second colour, --i text. College colours are set on the badge (tmb in cfb.js).
+   Main colours match TCOL in myteam.js; second colours are nflverse's team_color2. */
+.tmb{--h:22px;--i:#fff;display:inline-block;flex:none;box-sizing:border-box;height:var(--h);width:calc(var(--h)*2.3);padding-right:calc(var(--h)*.1);border-radius:calc(var(--h)*.24);overflow:hidden;font:800 calc(var(--h)*.47)/var(--h) var(--display);letter-spacing:0;text-align:center;text-transform:none;white-space:nowrap;vertical-align:middle;color:var(--i);box-shadow:0 0 0 1px rgba(140,150,155,.55);
+  background:linear-gradient(108deg,var(--d) 19%,transparent 19%,transparent 76.5%,var(--d) 76.5%,var(--d) 80.5%,transparent 80.5%,transparent 84.5%,var(--d) 84.5%,var(--d) 88.5%,transparent 88.5%),var(--c)}
+.tmb::before{content:attr(data-t)}
+.tmb[aria-hidden]{margin-right:.5em}
+h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
+/* parts left out, for games: plain = main colour only (no slant or stripes), blank = no letters */
+.tmb.plain{--d:transparent!important}.tmb.blank{color:transparent}
+.tmb-big .tmb{--h:56px;margin:0}
+@media(max-width:600px){h1 .tmb{--h:26px}.tmb-big .tmb{--h:42px}}
+@media(forced-colors:active){.tmb{forced-color-adjust:none}}
+.tmb-ARI{--c:#97233f;--d:#000000}.tmb-ATL{--c:#a71930;--d:#000000}.tmb-BAL{--c:#241773;--d:#9e7c0c}.tmb-BUF{--c:#00338d;--d:#c60c30}
+.tmb-CAR{--c:#0085ca;--d:#000000;--i:#16181d}.tmb-CHI{--c:#0b162a;--d:#e64100}.tmb-CIN{--c:#fb4f14;--d:#000000;--i:#16181d}.tmb-CLE{--c:#ff3c00;--d:#311d00;--i:#16181d}
+.tmb-DAL{--c:#002244;--d:#b0b7bc}.tmb-DEN{--c:#002244;--d:#fb4f14}.tmb-DET{--c:#0076b6;--d:#b0b7bc}.tmb-GB{--c:#203731;--d:#ffb612}
+.tmb-HOU{--c:#03202f;--d:#a71930}.tmb-IND{--c:#002c5f;--d:#a5acaf}.tmb-JAX{--c:#006778;--d:#000000}.tmb-KC{--c:#e31837;--d:#ffb612}
+.tmb-LA{--c:#003594;--d:#ffd100}.tmb-LAC{--c:#007bc7;--d:#ffc20e}.tmb-LV{--c:#101820;--d:#a5acaf}.tmb-MIA{--c:#008e97;--d:#f58220;--i:#16181d}
+.tmb-MIN{--c:#4f2683;--d:#ffc62f}.tmb-NE{--c:#002244;--d:#c60c30}.tmb-NO{--c:#d3bc8d;--d:#000000;--i:#16181d}.tmb-NYG{--c:#0b2265;--d:#a71930}
+.tmb-NYJ{--c:#003f2d;--d:#000000}.tmb-PHI{--c:#004c54;--d:#a5acaf}.tmb-PIT{--c:#101820;--d:#ffb612}.tmb-SEA{--c:#002244;--d:#69be28}
+.tmb-SF{--c:#aa0000;--d:#b3995d}.tmb-TB{--c:#a71930;--d:#322f2b}.tmb-TEN{--c:#4495d2;--d:#d50a0a;--i:#16181d}.tmb-WAS{--c:#5a1414;--d:#ffb612}
+

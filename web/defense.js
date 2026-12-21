@@ -41,7 +41,7 @@ function leagueView() {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Defense deep dive</h1><p>Every defense this season: pass rush, coverage, run defense, third downs, and the red zone. Sorted best first; click a column to re-sort and a team for its full breakdown, including which positions it gives up the most to and where passes beat it.</p></div></section>
   <section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Every defense</h2>
     <table class="tdt"><thead><tr>${th('team', 'Team')}${COLS.map(c => th(c[0], c[1], c[4])).join('')}</tr></thead><tbody>${ids.map(id => { const t = X.teams[id];
-      return `<tr><td class="l stk"><a href="#defense-${esc(id)}">${esc(name(id))}</a></td>${COLS.map(c => { const r = rank(id, c[0], c[3]); return `<td class="${r <= 8 ? 'good' : r >= 25 ? 'bad' : ''}">${c[2](v(t, c[0]))}</td>`; }).join('')}</tr>`; }).join('')}
+      return `<tr><td class="l stk"><a href="#defense-${esc(id)}">${F.tmb(id)}${esc(name(id))}</a></td>${COLS.map(c => { const r = rank(id, c[0], c[3]); return `<td class="${r <= 8 ? 'good' : r >= 25 ? 'bad' : ''}">${c[2](v(t, c[0]))}</td>`; }).join('')}</tr>`; }).join('')}
     <tr class="tdlg"><td class="l stk"><b>League</b></td>${COLS.map(c => `<td><b>${c[2](v(X.lg, c[0]))}</b></td>`).join('')}</tr></tbody></table>
     <p class="note">Green: top 8 defenses on that number. Red: bottom 8. Regular season and playoffs, from nflverse play-by-play.</p></div></div></section>`;
 }
@@ -66,7 +66,7 @@ function teamView(id) {
     return `<tr><td class="l"><b>${ps}s</b></td><td>${F.f1(tg / g)} <span class="mute small">lg ${F.f1(ltg / lg2)}</span></td><td>${P(v(t, `t_${ps}_cmp`))}</td><td>${D1(v(t, `t_${ps}_ypt`))} <span class="mute small">lg ${D1(v(L, `t_${ps}_ypt`))}</span></td><td>${E(v(t, `t_${ps}_epa`))}</td><td>${n(t, `t_${ps}_td`) ? Math.round(v(t, `t_${ps}_td`) * n(t, `t_${ps}_td`)) : 0}</td><td>${al != null ? `${F.f1(al)} ${ar ? `<span class="pv-rk${ar <= 8 ? ' good' : ar >= 25 ? ' bad' : ''}" title="${ar === 1 ? 'Toughest' : F.ord(ar) + ' toughest'} on ${ps}s">${ar <= 8 ? 'tough' : ar >= 25 ? 'soft' : 'avg'}</span>` : ''}` : '–'}</td></tr>`; };
   const worst = ['WR', 'TE', 'RB'].map(ps => [ps, (v(t, `t_${ps}_epa`) ?? 0) - (v(L, `t_${ps}_epa`) ?? 0)]).sort((a, b) => b[1] - a[1])[0];
   const run = loc => `<div class="tdsplit"><span>Runs ${loc}</span><b>${D1(v(t, `r_${loc}_ypc`))} yds</b><small class="mute">${E(v(t, `r_${loc}_epa`))} EPA · lg ${D1(v(L, `r_${loc}_ypc`))} yds</small></div>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#defense">← All defenses</a><p class="pv-k">Defense deep dive · ${F.D.meta.season}</p><h1>${esc(tm.name)} defense</h1>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#defense">← All defenses</a><p class="pv-k">Defense deep dive · ${F.D.meta.season}</p><h1>${F.tmb(id)}${esc(tm.name)} defense</h1>
     <p>Ranked 1 to 32, where 1 is the stingiest. Biggest soft spot by position: <b>${worst[0]}s</b> (${E(worst[1] + (v(L, `t_${worst[0]}_epa`) ?? 0))} EPA per target, league ${E(v(L, `t_${worst[0]}_epa`))}).</p>
     <div class="figs">${fig('epa_db', 'EPA per dropback allowed')}${fig('epa_rush', 'EPA per rush allowed')}${fig('sack')}${fig('third', '3rd downs converted')}</div></div></section>
   <section class="sec"><div class="wrap stack">

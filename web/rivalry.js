@@ -110,7 +110,7 @@ function graphs(A, B, gs, scope) {
 function landing() {
   const P = IDX.pairs;
   const card = k => { const r = P[k]; if (!r) return ''; const [a, b] = k.split('-'); const lead = r[0] > r[1] ? a : r[1] > r[0] ? b : null;
-    return `<a class="rv-card" href="#rivalry-${k}"><b>${esc(nick(a))} vs ${esc(nick(b))}</b><span>${lead ? `${esc(nick(lead))} lead ${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}${r[2] ? `-${r[2]}` : ''}` : `Even at ${r[0]}-${r[1]}${r[2] ? `-${r[2]}` : ''}`}</span><small class="mute">${r[0] + r[1] + r[2]} meetings since ${r[4]}${r[3] ? `, ${r[3]} in the playoffs` : ''}</small></a>`; };
+    return `<a class="rv-card" href="#rivalry-${k}"><b>${F.tmb(a)}${esc(nick(a))} vs ${F.tmb(b)}${esc(nick(b))}</b><span>${lead ? `${esc(nick(lead))} lead ${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}${r[2] ? `-${r[2]}` : ''}` : `Even at ${r[0]}-${r[1]}${r[2] ? `-${r[2]}` : ''}`}</span><small class="mute">${r[0] + r[1] + r[2]} meetings since ${r[4]}${r[3] ? `, ${r[3]} in the playoffs` : ''}</small></a>`; };
   const ts = [...F.D.teams].sort((x, y) => x.name.localeCompare(y.name));
   const sel = (id, v) => `<label class="small">${id === 'rva' ? 'Team' : 'Against'} <select id="${id}"><option value="">Pick a team</option>${ts.map(t => `<option value="${t.id}" ${t.id === v ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`;
   const my = F.store.get('myteam', '');
@@ -144,7 +144,7 @@ function pairView(A, B) {
   const plots = graphs(A, B, list, scope && ` (${scope})`);
   list = [...list].reverse();
   const h2h = F.pages.some(p => p.id === 'h2h');
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#rivalries">← Rivalries</a><h1>${esc(name(A))} vs ${esc(name(B))}</h1><p>${lead ? `The ${esc(nick(lead))} lead the all-time series ${rec(Math.max(s.w, s.l), Math.min(s.w, s.l), s.t)}` : `The series is even at ${rec(s.w, s.l, s.t)}`} over ${s.n} meetings since ${all[0][1]}. ${st ? `The ${esc(nick(st.t))} have won the last ${st.n === 1 ? 'one' : st.n}.` : 'The last meeting was a tie.'}</p>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#rivalries">← Rivalries</a><h1>${F.tmb(A)}${esc(name(A))} vs ${F.tmb(B)}${esc(name(B))}</h1><p>${lead ? `The ${esc(nick(lead))} lead the all-time series ${rec(Math.max(s.w, s.l), Math.min(s.w, s.l), s.t)}` : `The series is even at ${rec(s.w, s.l, s.t)}`} over ${s.n} meetings since ${all[0][1]}. ${st ? `The ${esc(nick(st.t))} have won the last ${st.n === 1 ? 'one' : st.n}.` : 'The last meeting was a tie.'}</p>
     <div class="figs"><div class="fig"><b>${rec(s.w, s.l, s.t)}</b><span>All-time, ${esc(nick(A))} first</span></div><div class="fig"><b>${s.pw + s.pl + s.pt ? rec(s.pw, s.pl, s.pt) : '–'}</b><span>In the playoffs</span></div><div class="fig"><b>${rec(...s.hw.slice(0, 2), s.hw[2])}</b><span>${esc(nick(A))} at home</span><small>${rec(...s.aw.slice(0, 2), s.aw[2])} on the road</small></div><div class="fig"><b>${s.pa.toLocaleString()}-${s.pb.toLocaleString()}</b><span>Total points</span><small>${(s.pa / s.n).toFixed(1)} to ${(s.pb / s.n).toFixed(1)} a game</small></div></div>
     <p class="mt"><a class="btn" href="#rivalry-${esc(B)}-${esc(A)}">Flip sides</a>${h2h ? ` <a class="btn" href="#h2h-${esc(A)}-${esc(B)}"><span class="bi" aria-hidden="true">⚔️</span>Best player games since 1999</a>` : ''}</p></div></section>
   <section class="sec"><div class="wrap">
@@ -177,7 +177,7 @@ addEventListener('hashchange', () => { if (!location.hash.startsWith('#rivalry-'
   if (!IDX) { loadIdx(); return ''; }
   const rows = Object.entries(IDX.pairs).filter(([k]) => k.split('-').includes(t.id)).map(([k, r]) => { const [a, b] = k.split('-'), me = a === t.id; return { o: me ? b : a, w: me ? r[0] : r[1], l: me ? r[1] : r[0], tt: r[2], n: r[0] + r[1] + r[2] }; }).sort((x, y) => y.n - x.n).slice(0, 4);
   if (!rows.length) return '';
-  return `<div class="card"><div class="head"><h2>All-time rivalries</h2><a class="more" href="#rivalries">All rivalries</a></div><div class="kv">${rows.map(r => `<div><span>vs <a href="#rivalry-${esc(t.id)}-${esc(r.o)}">${esc(name(r.o))}</a></span><b>${r.w}-${r.l}${r.tt ? `-${r.tt}` : ''}</b><small>${r.n} meetings</small></div>`).join('')}</div></div>`;
+  return `<div class="card"><div class="head"><h2>All-time rivalries</h2><a class="more" href="#rivalries">All rivalries</a></div><div class="kv">${rows.map(r => `<div><span>vs <a href="#rivalry-${esc(t.id)}-${esc(r.o)}">${F.tmb(r.o)}${esc(name(r.o))}</a></span><b>${r.w}-${r.l}${r.tt ? `-${r.tt}` : ''}</b><small>${r.n} meetings</small></div>`).join('')}</div></div>`;
 });
 F.pages.push({ id: 'rivalry', match: h => h === 'rivalries' || h.startsWith('rivalry-'), nav: 'teams', view });
 F.search.push(q => /rival|all.time series|series record/.test(q) ? [{ href: '#rivalries', l: 'Rivalries', s: 'All-time series between any two teams, back to 1920' }] : []);

@@ -156,6 +156,7 @@ Fumbull is free because people share their work openly. The full list, with what
 - [Dynasty Dealer](https://www.dynastydealer.com): market values. Their terms require a visible "Values by Dynasty Dealer" link wherever the values appear.
 - [FiveThirtyEight](https://github.com/fivethirtyeight/nfl-elo-game): scores from 1920 to 1998 for the rivalry pages.
 - [DynastyProcess](https://github.com/dynastyprocess/data): weekly dynasty values back to 2019 for the estimated part of the value history charts, under GPL-3.0.
+- Team badges are Fumbull's own design (the abbreviation in the team's colors), not official logos: `tmb()` in `web/app.js`, `web/cfb.js`, and `scripts/build_pages.py`, with the colors in `web/app.css`.
 - The bull logo is reworked from public-domain (CC0) [Openclipart](https://openclipart.org/) art. Fonts are [Rubik](https://fonts.google.com/specimen/Rubik) and [Inter](https://fonts.google.com/specimen/Inter) under the SIL Open Font License, served from Fumbull's own server.
 
 Projections, waiver picks, and game picks are simple in-house formulas, not a betting or ranking service. Picks are for fun, not betting advice.

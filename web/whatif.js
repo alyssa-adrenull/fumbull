@@ -72,13 +72,13 @@ function view() {
   const teams = [...D.teams].sort((a, b) => a.name.localeCompare(b.name));
   const swings = D.teams.map(t => ({ t, a: real.C[t.id].po, b: what.C[t.id].po })).filter(x => Math.round(Math.abs(x.b - x.a) / N * 100) >= 1).sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a)).slice(0, 10);
   const seeds = c => `<div class="card"><h3>${c} if the season ended today</h3><ol class="seeds">${what.now[c].slice(0, 7).map((id, k) => { const was = real.now[c].indexOf(id);
-    return `<li><b>${k + 1}</b> <a href="#t-${esc(id)}">${esc(D.T[id].name)}</a> <span class="mute small">${recTxt(what.rec[id])}${k < 4 ? ', division leader' : ', wild card'}${was !== k ? (was >= 0 && was < 7 ? `, was No. ${was + 1}` : ', was out') : ''}</span></li>`; }).join('')}</ol>
-    <p class="note">First out: ${what.now[c].slice(7, 9).map(id => `<a href="#t-${esc(id)}">${esc(id)}</a>`).join(', ')}</p></div>`;
+    return `<li><b>${k + 1}</b> <a href="#t-${esc(id)}">${F.tmb(id)}${esc(D.T[id].name)}</a> <span class="mute small">${recTxt(what.rec[id])}${k < 4 ? ', division leader' : ', wild card'}${was !== k ? (was >= 0 && was < 7 ? `, was No. ${was + 1}` : ', was out') : ''}</span></li>`; }).join('')}</ol>
+    <p class="note">First out: ${what.now[c].slice(7, 9).map(id => `<a href="#t-${esc(id)}">${F.tmb(id)}${esc(id)}</a>`).join(', ')}</p></div>`;
   const conf = c => {
     const ts = D.teams.filter(t => t.conf === c).sort((a, b) => what.C[b.id].po - what.C[a.id].po || what.C[b.id].w - what.C[a.id].w);
     return `<div class="card flush scroll"><h2>${c}</h2><table><thead><tr><th class="l stk">Team</th><th>Record</th><th>Real odds</th><th>What-if odds</th><th>Change</th><th>Division</th><th>No. 1 seed</th><th>Proj. wins</th></tr></thead><tbody>${ts.map(t => {
       const a = real.C[t.id], b = what.C[t.id], r = what.rec[t.id], r0 = real.rec[t.id], ch = r.join() !== r0.join();
-      return `<tr class="${ch ? 'me' : ''}"><td class="l stk"><a href="#t-${esc(t.id)}">${esc(t.name)}</a></td><td>${recTxt(r)}${ch ? ` <span class="mute small">(${recTxt(r0)})</span>` : ''}</td><td>${pc(a.po)}</td><td><span class="pobar"><i data-s="width:${b.po / N * 100}%"></i></span><b>${pc(b.po)}</b></td><td>${delta(a.po, b.po)}</td><td>${pc(b.div)}</td><td>${pc(b.top)}</td><td>${F.f1(b.w / N)}</td></tr>`;
+      return `<tr class="${ch ? 'me' : ''}"><td class="l stk"><a href="#t-${esc(t.id)}">${F.tmb(t.id)}${esc(t.name)}</a></td><td>${recTxt(r)}${ch ? ` <span class="mute small">(${recTxt(r0)})</span>` : ''}</td><td>${pc(a.po)}</td><td><span class="pobar"><i data-s="width:${b.po / N * 100}%"></i></span><b>${pc(b.po)}</b></td><td>${delta(a.po, b.po)}</td><td>${pc(b.div)}</td><td>${pc(b.top)}</td><td>${F.f1(b.w / N)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
   };
   const shareUrl = `${location.origin}${location.pathname}#whatif-${enc(S.flips)}`;

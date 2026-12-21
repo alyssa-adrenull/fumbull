@@ -16,7 +16,7 @@ import shutil
 from datetime import date
 from itertools import combinations
 
-from build_pages import DATA, SITE, WEB, e, load, page
+from build_pages import DATA, SITE, WEB, e, load, page, tmb
 from build_schedule import event_ld, ko_html, ko_text, long_date
 from ogcard import card
 
@@ -71,7 +71,7 @@ def build(players, teams, meta, T):
     slug_of = {p["id"]: p["slug"] for p in players}
     nick = lambda tid: T[tid]["name"].split()[-1] if tid in T else tid
     tname = lambda tid: T[tid]["name"] if tid in T else tid
-    tlink = lambda tid: f'<a href="/team/{tid.lower()}/">{e(tname(tid))}</a>' if tid in T else e(tid)
+    tlink = lambda tid: f'<a href="/team/{tid.lower()}/">{tmb(tid)}{e(tname(tid))}</a>' if tid in T else e(tid)
     rec = lambda t: f"{t['w']}-{t['l']}{'-' + str(t['t']) if t['t'] else ''}"
 
     # ---------- fantasy players and projections ----------

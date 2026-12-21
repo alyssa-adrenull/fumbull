@@ -35,7 +35,7 @@ function card({ g, L }) {
   // d: BALLDONTLIE play by play (GOAT plan), else ESPN's scoreboard situation (ball, down and distance, timeouts, latest play)
   const live = L?.st === 'in_progress', fin = L?.st === 'final', d = L?.drive || L?.sit, rz = F.redZone(L);
   const to = i => live && d?.to ? `<span class="tk-to" title="${d.to[i]} timeout${d.to[i] === 1 ? '' : 's'} left" aria-label="${d.to[i]} timeouts left">${F.pips(d.to[i])}</span>` : '';
-  const side = (t, s, i) => `<div class="tk-row"><b>${esc(t)}</b>${d?.pos === t && live ? '<span class="tk-ball" title="Has the ball">🏈</span>' : ''}${to(i)}<span class="tk-sc">${s ?? ''}</span></div>`;
+  const side = (t, s, i) => `<div class="tk-row"><b>${F.tmb(t, 1)}</b>${d?.pos === t && live ? '<span class="tk-ball" title="Has the ball">🏈</span>' : ''}${to(i)}<span class="tk-sc">${s ?? ''}</span></div>`;
   const status = live ? `<span class="live">● ${esc(F.liveTxt(L))}</span>${rz ? ` <span class="rz-tag">${esc(rz)} in the red zone</span>` : ''}` : fin ? 'Final' : L?.status ? esc(L.status) : `Today${g.spread != null ? ` · ${esc(F.lineTxt(g))}` : ''}`;
   const tv = !fin && !live && L?.tv ? ` · ${esc(L.tv)}` : ''; // live cards are full enough
   const wx = !fin && L?.wx ? ' · ' + F.wxTxt(L.wx) : ''; // outdoor games only (server leaves it out for domes)

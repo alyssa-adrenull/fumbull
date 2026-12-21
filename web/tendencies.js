@@ -39,7 +39,7 @@ function leagueView() {
     <div class="figs"><div class="fig"><b>${P(v(L, 'neu'))}</b><span>League pass rate in neutral situations</span></div><div class="fig"><b>${P(v(L, 'go4sm'))}</b><span>League go rate on 4th and short</span><small>past their own 40</small></div><div class="fig"><b>${P(v(L, 'gun'))}</b><span>Plays from shotgun</span></div></div></div></section>
   <section class="sec"><div class="wrap stack"><div class="card flush scroll"><h2>Every offense</h2>
     <table class="tdt"><thead><tr>${th('team', 'Team')}<th class="l">Head coach</th>${COLS.map(c => th(c[0], c[1], c[3])).join('')}</tr></thead><tbody>${ids.map(id => { const t = T.teams[id];
-      return `<tr><td class="l stk"><a href="#tendencies-${esc(id)}">${esc(name(id))}</a></td><td class="l small">${esc(t.coach || '')}</td>${COLS.map(c => `<td${c[0] === 'neu' || c[0] === 'neu12' ? tint(v(t, c[0]), v(L, c[0]), 0.12) : ''}>${c[2](v(t, c[0]))}</td>`).join('')}</tr>`; }).join('')}
+      return `<tr><td class="l stk"><a href="#tendencies-${esc(id)}">${F.tmb(id)}${esc(name(id))}</a></td><td class="l small">${esc(t.coach || '')}</td>${COLS.map(c => `<td${c[0] === 'neu' || c[0] === 'neu12' ? tint(v(t, c[0]), v(L, c[0]), 0.12) : ''}>${c[2](v(t, c[0]))}</td>`).join('')}</tr>`; }).join('')}
       <tr class="tdlg"><td class="l stk"><b>League</b></td><td></td>${COLS.map(c => `<td><b>${c[2](v(L, c[0]))}</b></td>`).join('')}</tr></tbody></table>
     <p class="note">Pass plays include sacks and scrambles (they were called passes). Kneel-downs, spikes, and two-point tries are left out. Orange cells pass more than average, teal cells run more. Regular season and playoffs, from nflverse play-by-play.</p></div></div></section>`;
 }
@@ -62,7 +62,7 @@ function teamView(id) {
   const split = (pre, keys, lab) => keys.map(k => `<div class="tdsplit"><span>${esc(lab(k))}</span><b>${P(v(t, pre + k))}</b><small class="mute">lg ${P(v(L, pre + k))}</small></div>`).join('');
   const go = v(t, 'go4sm');
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#tendencies">← All teams</a>
-    <p class="pv-k">Play-calling tendencies · ${T.season}</p><h1>${esc(tm.name)}</h1>
+    <p class="pv-k">Play-calling tendencies · ${T.season}</p><h1>${F.tmb(id)}${esc(tm.name)}</h1>
     <p>${t.coach ? `Head coach ${esc(t.coach)}. ` : ''}In neutral situations they pass ${P(neu)} of the time, ${lean(neu, v(L, 'neu'))} (league ${P(v(L, 'neu'))}), and their pass rate is ${Math.abs(Math.round(proe * 100))} points ${proe >= 0 ? 'above' : 'below'} what an average team would call in the same spots.</p>
     <div class="figs">
       <div class="fig"><b>${PP(proe)}</b><span>Pass rate over expected</span><small>${F.ord(rank('proe'))} most pass-happy of 32</small></div>

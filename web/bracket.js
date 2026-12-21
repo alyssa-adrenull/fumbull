@@ -24,7 +24,7 @@ function box(top, bot) {
   const g = top?.[1] && bot?.[1] ? find(top[1], bot[1]) : null, esc = F.esc;
   const row = s => { if (!s?.[1]) return `<div class="bk-r tbd"><b></b><span>TBD</span><i></i></div>`;
     const [seed, id] = s, lost = g?.done && g.win !== id;
-    return `<div class="bk-r${lost ? ' lost' : ''}${g?.win === id ? ' won' : ''}"><b>${seed}</b><span><a href="#t-${id}" title="${esc(F.D.T[id]?.name || id)}">${esc(nick(id))}</a></span><i>${g?.sc ? g.sc[id] : ''}</i></div>`; };
+    return `<div class="bk-r${lost ? ' lost' : ''}${g?.win === id ? ' won' : ''}"><b>${seed}</b><span><a href="#t-${id}" title="${esc(F.D.T[id]?.name || id)}">${F.tmb(id)}${esc(nick(id))}</a></span><i>${g?.sc ? g.sc[id] : ''}</i></div>`; };
   const meta = g ? (g.live ? '<span class="live">● Live</span>' : g.done ? 'Final' : (g.time ? F.koTxt({ ko: F.etKo(g.day, g.time) }) : F.dateTxt(g.day))) : '';
   return `<div class="bk-m">${row(top)}${row(bot)}${meta ? `<div class="bk-meta">${meta}</div>` : ''}</div>`;
 }
@@ -40,7 +40,7 @@ function conf(c, seeds) {
   const con = [dW[0] && dW[1] ? (dW[0][0] < dW[1][0] ? dW[0] : dW[1]) : dW[0], dW[0] && dW[1] ? (dW[0][0] < dW[1][0] ? dW[1] : dW[0]) : dW[1]];
   const champ = winner(con[0], con[1]);
   return { c, champ, html: `<div class="bk-conf"><h3>${c}</h3><div class="bk-cols">
-    <div class="bk-col"><h4>${RD.WC}</h4><div class="bk-body"><div class="bk-m bye"><div class="bk-r"><b>1</b><span><a href="#t-${s[0][1]}" title="${F.esc(F.D.T[s[0][1]].name)}">${F.esc(nick(s[0][1]))}</a></span><i></i></div><div class="bk-meta">First-round bye</div></div>${wc.map(([a, b]) => box(a, b)).join('')}</div></div>
+    <div class="bk-col"><h4>${RD.WC}</h4><div class="bk-body"><div class="bk-m bye"><div class="bk-r"><b>1</b><span><a href="#t-${s[0][1]}" title="${F.esc(F.D.T[s[0][1]].name)}">${F.tmb(s[0][1])}${F.esc(nick(s[0][1]))}</a></span><i></i></div><div class="bk-meta">First-round bye</div></div>${wc.map(([a, b]) => box(a, b)).join('')}</div></div>
     <div class="bk-col"><h4>${RD.DIV}</h4><div class="bk-body">${div.map(([a, b]) => box(a, b)).join('')}</div></div>
     <div class="bk-col"><h4>${c} title</h4><div class="bk-body">${box(con[0], con[1])}</div></div></div></div>` };
 }
@@ -61,7 +61,7 @@ function needs(R) {
     <p class="sub mute small">Playoff odds if each team wins or loses its next game, from the same simulations. Teams already in or out in every simulation are listed below the table.</p>
     <table><thead><tr><th class="l stk">Team</th><th>Now</th><th class="l">Next game</th><th>If they win</th><th>If they lose</th><th class="l"><span class="vh">Stakes</span></th></tr></thead><tbody>${rows.map(r => {
       const g = left[nextK[r.t.id]], opp = g.h === r.t.id ? g.a : g.h;
-      return `<tr><td class="l stk"><a href="#t-${r.t.id}">${esc(r.t.name)}</a> <span class="mute small">${F.rec(r.t)}</span></td><td><b>${F.poPct(r.c.po, n)}</b></td><td class="l">Wk ${g.wk} ${g.h === r.t.id ? 'vs' : '@'} ${F.tLink(opp)}</td><td class="good">${r.c.nw ? pct(r.c.pw, r.c.nw) + '%' : '–'}</td><td class="bad">${r.c.nl ? pct(r.c.pl, r.c.nl) + '%' : '–'}</td><td class="l">${tag(r)}</td></tr>`; }).join('')}</tbody></table>
+      return `<tr><td class="l stk"><a href="#t-${r.t.id}">${F.tmb(r.t.id)}${esc(r.t.name)}</a> <span class="mute small">${F.rec(r.t)}</span></td><td><b>${F.poPct(r.c.po, n)}</b></td><td class="l">Wk ${g.wk} ${g.h === r.t.id ? 'vs' : '@'} ${F.tLink(opp)}</td><td class="good">${r.c.nw ? pct(r.c.pw, r.c.nw) + '%' : '–'}</td><td class="bad">${r.c.nl ? pct(r.c.pl, r.c.nl) + '%' : '–'}</td><td class="l">${tag(r)}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">${locked.length ? `In the playoffs in every simulation: ${locked.join(', ')}. ` : ''}${gone.length ? `Out in every simulation: ${gone.join(', ')}. ` : ''}Simulations aren't proofs: "every simulation" means ${n.toLocaleString()} out of ${n.toLocaleString()}, not a mathematical clinch, and ties count as losses here.</p></div>`;
 }
 

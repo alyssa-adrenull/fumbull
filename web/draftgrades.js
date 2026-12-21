@@ -80,7 +80,7 @@ function homeView() {
     <div class="controls">${yearSel(0).replace(' selected', '')}${teamSel('')}</div>
     <p class="mt0"><a class="btn" href="#draftgrades-${y}">The ${y} classes</a> <a class="btn" href="#draftgrades-${I.years[I.years.length - 1]}">${I.years[I.years.length - 1]} (early grades)</a></p>
     <div class="grid2">${list(I.best, 'The best classes since ' + I.years[0])}${list(I.worst, 'The weakest classes')}</div>
-    <div class="card flush scroll"><h2>Best drafting teams</h2><table><thead><tr><th class="l">Team</th><th>Average rank</th><th>A classes</th></tr></thead><tbody>${avg.map(([t, r, a]) => `<tr><td class="l"><a href="#draftgrades-${esc(t.toLowerCase())}">${esc(tName(t))}</a></td><td><b>${r.toFixed(1)}</b></td><td>${a}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card flush scroll"><h2>Best drafting teams</h2><table><thead><tr><th class="l">Team</th><th>Average rank</th><th>A classes</th></tr></thead><tbody>${avg.map(([t, r, a]) => `<tr><td class="l"><a href="#draftgrades-${esc(t.toLowerCase())}">${F.tmb(t)}${esc(tName(t))}</a></td><td><b>${r.toFixed(1)}</b></td><td>${a}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">Graded classes run ${I.years[0]} to ${y}; ${I.early.join(', ')} have early grades. <a href="/how-it-works/#history-and-draft-charts">How it works</a>.</p>
   </div></section>`;
 }

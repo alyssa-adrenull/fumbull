@@ -45,7 +45,7 @@ function clash(A, H) {
 
 function form(id) {
   const t = F.D.T[id], last = t.games.filter(g => g.res).slice(-5);
-  return `<div><h3>${F.esc(t.name)}</h3><div class="pv-form">${last.map(g => `<span class="pv-r ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 't'}" title="Week ${g.wk}: ${g.res} ${g.pf}-${g.pa} ${g.home ? 'vs' : 'at'} ${F.esc(g.opp)}">${g.res}</span>`).join('')}</div>
+  return `<div><h3>${F.tmb(id)}${F.esc(t.name)}</h3><div class="pv-form">${last.map(g => `<span class="pv-r ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 't'}" title="Week ${g.wk}: ${g.res} ${g.pf}-${g.pa} ${g.home ? 'vs' : 'at'} ${F.esc(g.opp)}">${g.res}</span>`).join('')}</div>
     <ul class="mt-list">${last.slice().reverse().map(g => `<li><span class="mute small">Wk ${g.wk}</span> ${g.res === 'W' ? 'Beat' : g.res === 'L' ? 'Lost to' : 'Tied'} ${g.home ? '' : '@ '}${F.tLink(g.opp)} ${g.pf}-${g.pa}</li>`).join('')}</ul></div>`;
 }
 
@@ -58,7 +58,7 @@ function players(id, opp, wk) {
   const rows = list.map(p => { const pr = F.project(p, wk), r = to.allowedRank[p.pos];
     const tag = r >= 25 ? `<span class="pill good" title="${esc(opp)} allow the ${F.ord(33 - r)} most points to ${p.pos}s">Good matchup</span>` : r <= 8 ? `<span class="pill out" title="${esc(opp)} are the ${F.ord(r)} toughest on ${p.pos}s">Tough matchup</span>` : '';
     return `<tr><td class="l">${F.pLink(p)}${F.injPill(p)}</td><td>${esc(p.pos)}</td><td>${F.f1(F.ppg(p))}</td><td><b>${pr && !pr.bye && !pr.stale ? F.f1(pr.pts) : '–'}</b></td><td class="l">${tag}</td></tr>`; }).join('');
-  return `<div class="card flush scroll"><h2>${esc(D.T[id].name)}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Per game</th><th>Week ${wk} proj</th><th class="l">Matchup</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">No fantasy players.</td></tr>'}</tbody></table></div>`;
+  return `<div class="card flush scroll"><h2>${F.tmb(id)}${esc(D.T[id].name)}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Per game</th><th>Week ${wk} proj</th><th class="l">Matchup</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">No fantasy players.</td></tr>'}</tbody></table></div>`;
 }
 
 function angles(A, H, wk) {
@@ -82,7 +82,7 @@ function angles(A, H, wk) {
 
 function injuries(id) {
   const D = F.D, esc = F.esc, hurt = D.players.filter(p => p.team === id && F.injState(p)).sort((a, b) => F.ppg(b) - F.ppg(a));
-  return `<div><h3>${esc(D.T[id].name)}</h3>${hurt.length ? `<ul class="mt-list">${hurt.map(p => { const s = F.injState(p); return `<li>${F.pLink(p)} <span class="pill ${s.cls}">${esc(s.label)}</span> <span class="mute small">${esc(p.pos)}${p.inj?.injury ? ', ' + esc(p.inj.injury) : ''}${p.inj?.practice ? `. ${esc(p.inj.practice)}` : ''}</span></li>`; }).join('')}</ul>` : '<p class="mute">Nobody on the fantasy injury watch.</p>'}</div>`;
+  return `<div><h3>${F.tmb(id)}${esc(D.T[id].name)}</h3>${hurt.length ? `<ul class="mt-list">${hurt.map(p => { const s = F.injState(p); return `<li>${F.pLink(p)} <span class="pill ${s.cls}">${esc(s.label)}</span> <span class="mute small">${esc(p.pos)}${p.inj?.injury ? ', ' + esc(p.inj.injury) : ''}${p.inj?.practice ? `. ${esc(p.inj.practice)}` : ''}</span></li>`; }).join('')}</ul>` : '<p class="mute">Nobody on the fantasy injury watch.</p>'}</div>`;
 }
 
 function meetings(gid, A, H) {
@@ -103,7 +103,7 @@ function previewView(h) {
   const done = g.res != null;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <p class="pv-k">Matchup preview · week ${wk} · ${F.dateTxt(g.date)}</p>
-    <h1>${esc(ta.name)} at ${esc(th.name)}</h1>
+    <h1>${F.tmb(A)}${esc(ta.name)} at ${F.tmb(H)}${esc(th.name)}</h1>
     <p class="pv-recs">${esc(A)} ${F.rec(ta)} · ${esc(H)} ${F.rec(th)}</p>
     <p>${g.spread != null ? `${esc(F.lineTxt(g))}, total ${g.total}. ` : ''}${p ? `Fumbull picks ${esc(p.pick)} by ${F.f1(Math.abs(p.pred))}.` : ''}${L || done ? ` <a href="${F.gHash(gid)}">${done ? 'Final score and game centre' : 'Live now: open the game centre'}</a>` : ''}</p>
     <div class="figs">

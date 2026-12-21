@@ -265,7 +265,7 @@ function pastTeamData(y, q) {
   return { t, games, rank: div.indexOf(t) + 1, best: wins[0], worst: losses[0], streak: top, leaders, fant, po, offR, defR, reg, n: S.teams.length };
 }
 const poTile = t => t.po ? (t.po === 'Won Super Bowl' ? ['Champions', 'Won the Super Bowl'] : [PO[t.po]?.[0] || 'Playoffs', 'Playoff exit']) : ['Missed', 'Playoffs'];
-const ptLink = (opp, y) => `<a href="#ts-${esc(opp)}-${y}">${esc(opp)}</a>`;
+const ptLink = (opp, y) => `<a href="#ts-${esc(opp)}-${y}">${F.tmb(opp, 1)}</a>`;
 function pastTeamView(y, q) {
   const d = pastTeamData(y, q); if (!d) return F.notFound();
   const { t } = d, g = d.games.length || Math.max(1, t.w + t.l + t.t), rec = `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;

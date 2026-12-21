@@ -45,7 +45,7 @@ function view(h) {
   const place = div.indexOf(t) + 1;
   const games = wk.flatMap(w => w.games.filter(g => g.a === id || g.h === id).map(g => ({ w, g })));
   const row = ({ w, g }) => { const home = g.h === id, us = home ? g.hs : g.as, them = home ? g.as : g.hs, opp = home ? g.a : g.h, res = us > them ? 'W' : us < them ? 'L' : 'T';
-    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${esc(g.day || '')}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${esc(opp)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res}</b> ${us}-${them}${g.ot ? ' (OT)' : ''}</td></tr>`; };
+    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${esc(g.day || '')}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${F.tmb(opp, 1)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res}</b> ${us}-${them}${g.ot ? ' (OT)' : ''}</td></tr>`; };
   const pl = r => `<a href="#c-${esc(r[0])}">${F.nm(r[1])}</a>`;
   const lead = (label, k, fmt = n0, min = 1) => { const top = roster.filter(r => v(r, k) >= min).sort((a, b) => v(b, k) - v(a, k)).slice(0, 3);
     return top.length ? `<div class="ts-lead"><h3>${esc(label)}</h3><ol>${top.map(r => `<li>${pl(r)} <span class="mute small">${esc(r[2])}</span><b>${fmt(v(r, k))}</b></li>`).join('')}</ol></div>` : ''; };
@@ -53,7 +53,7 @@ function view(h) {
   const years = S.years;
   const prev = years.includes(y - 1) ? y - 1 : null, next = years.includes(y + 1) ? y + 1 : null;
   const curTeam = F.D?.T?.[t.fr];
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a><p class="pv-k">${y} season</p><h1>${esc(t.name)}</h1>
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a><p class="pv-k">${y} season</p><h1>${F.tmb(t.id)}${esc(t.name)}</h1>
     <p>${t.w}-${t.l}${t.t ? '-' + t.t : ''}, ${F.ord(place)} in the ${esc(t.div)}. ${t.po ? esc(t.po) + '.' : 'Missed the playoffs.'}</p>
     <div class="figs"><div class="fig"><b>${t.w}-${t.l}${t.t ? '-' + t.t : ''}</b><span>Record</span></div><div class="fig"><b>${t.pf}</b><span>Points scored</span><small>${(t.pf / Math.max(1, t.w + t.l + t.t)).toFixed(1)} a game</small></div><div class="fig"><b>${t.pa}</b><span>Points allowed</span><small>${(t.pa / Math.max(1, t.w + t.l + t.t)).toFixed(1)} a game</small></div><div class="fig"><b>${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</b><span>Point differential</span></div></div>
     <p class="mt pl-links">${prev ? `<a class="btn" href="#ts-${esc(t.fr)}-${prev}">← ${prev}</a>` : ''}${next ? `<a class="btn" href="#ts-${esc(t.fr)}-${next}">${next}</a>` : ''}<a class="btn" href="#yir-${y}-t-${esc(t.fr)}">Year in review</a>${curTeam ? `<a class="btn" href="#t-${esc(t.fr)}">All seasons</a>` : ''}</p></div></section>${seasonPick(t.fr, y)}
@@ -62,7 +62,7 @@ function view(h) {
       <div class="card flush scroll"><h2>Schedule and results</h2>${games.length ? `<table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th class="l">Result</th></tr></thead><tbody>${games.map(row).join('')}</tbody></table>` : '<p class="pad mute">No game-by-game results for this season.</p>'}</div>
       <div class="stack">
         <div class="card"><h2>Leaders</h2><div class="ts-leads">${lead('Passing yards', 'passing_yards')}${lead('Rushing yards', 'rushing_yards')}${lead('Receiving yards', 'receiving_yards')}${lead('Total TDs', 'td', n0)}${lead('Sacks', 'def_sacks', x => x.toFixed(1).replace(/\.0$/, ''), 0.5)}${lead('Interceptions', 'def_interceptions')}${lead('Tackles', 'tk')}</div></div>
-        <div class="card flush scroll"><h2>${esc(t.div)} standings</h2><table><thead><tr><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th></tr></thead><tbody>${div.map(x => `<tr${x === t ? ' class="me"' : ''}><td class="l"><a href="#ts-${esc(x.id)}-${y}">${esc(x.name)}</a></td><td>${x.w}-${x.l}${x.t ? '-' + x.t : ''}</td><td>${x.pf}</td><td>${x.pa}</td></tr>`).join('')}</tbody></table></div>
+        <div class="card flush scroll"><h2>${esc(t.div)} standings</h2><table><thead><tr><th class="l">Team</th><th>W-L</th><th>PF</th><th>PA</th></tr></thead><tbody>${div.map(x => `<tr${x === t ? ' class="me"' : ''}><td class="l"><a href="#ts-${esc(x.id)}-${y}">${F.tmb(x.id)}${esc(x.name)}</a></td><td>${x.w}-${x.l}${x.t ? '-' + x.t : ''}</td><td>${x.pf}</td><td>${x.pa}</td></tr>`).join('')}</tbody></table></div>
       </div>
     </div>
     <div class="card flush scroll"><h2>Offense</h2><table><thead><tr><th class="l stk">Player</th><th>Pos</th><th>G</th><th>Pass yds</th><th>Pass TD</th><th>Int</th><th>Rush yds</th><th>Rush TD</th><th>Rec</th><th>Rec yds</th><th>Rec TD</th><th>PPR</th></tr></thead><tbody>

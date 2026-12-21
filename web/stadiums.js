@@ -10,7 +10,7 @@ const load = () => busy ||= F.getJSON('stadiums.json').then(d => { SD = d || { s
 const S = { roof: 'ALL', surf: 'ALL', sort: 'name' };
 const OLD = { SD: 'San Diego Chargers', OAK: 'Oakland Raiders', STL: 'St. Louis Rams' };
 const tName = id => F.D?.T[id]?.name || OLD[id] || id;
-const tLink = id => { const cur = F.FR[id] || id; return F.D?.T[cur] ? `<a href="#t-${esc(cur)}">${esc(tName(id))}</a>` : esc(tName(id)); };
+const tLink = id => { const cur = F.FR[id] || id; return F.D?.T[cur] ? `<a href="#t-${esc(cur)}">${F.tmb(cur)}${esc(tName(id))}</a>` : esc(tName(id)); };
 const MON = { 8: 'Aug', 9: 'Sep', 10: 'Oct', 11: 'Nov', 12: 'Dec', 1: 'Jan', 2: 'Feb' };
 const covered = v => /dome|roof/i.test(v.facts?.[4] || '') && !/canopy|over most seats/i.test(v.facts?.[4] || '') || ['dome', 'closed'].includes(v.roof);
 const turf = v => /artificial/i.test(v.surface || '');

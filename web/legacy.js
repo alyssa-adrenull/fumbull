@@ -19,7 +19,7 @@ const pctOf = (w, l, t) => w + l + t ? (w + t / 2) / (w + l + t) : 0;
 const pc3 = p => p.toFixed(3).replace(/^0/, '');
 const tName = t => t.startsWith('x:') ? t.slice(2) : F.D?.T[t]?.name || t;
 const tNick = t => (F.D?.T[t]?.name || t).split(' ').slice(-1)[0];
-const frLink = t => t.startsWith('x:') ? esc(t.slice(2)) : `<a href="#franchise-${esc(t)}">${esc(tName(t))}</a>`;
+const frLink = t => t.startsWith('x:') ? esc(t.slice(2)) : `<a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a>`;
 const TEAMS = () => Object.keys(F.D?.T || {}).sort((a, b) => tName(a).localeCompare(tName(b)));
 const teamOpts = all => [['ALL', all], ...TEAMS().map(t => [t, tName(t)])];
 const gameHash = (gid, season) => gid ? `#${season < (F.D?.meta?.season || 9999) ? 'hg' : 'g'}-${gid.replace(/_/g, '-')}` : '';
@@ -101,11 +101,11 @@ function sbView() {
     ${next ? `<div class="card"><h2>Next: Super Bowl ${esc(next.n)}</h2><p>The ${next.season} season's Super Bowl, at ${esc(next.stadium)} in ${esc(next.city)}.${SBS.team !== 'ALL' ? '' : ' <a href="#playoffs">Playoff odds and simulator</a>'}</p></div>` : ''}
     <div class="card flush scroll"><h2>${SBS.team === 'ALL' ? 'Every Super Bowl' : `Super Bowls with the ${esc(tName(SBS.team))}`}</h2>
       ${rows.length ? `<table><thead><tr><th class="l stk">Game</th><th class="l">Played</th><th class="l">Winner</th><th>Score</th><th class="l">Loser</th><th class="l">MVP</th><th class="l">Stadium</th><th class="l"></th></tr></thead><tbody>
-      ${rows.map(s => `<tr${SBS.team !== 'ALL' ? ` class="${s.w === SBS.team ? 'me' : ''}"` : ''}><td class="l stk"><b>${esc(s.n)}</b> <span class="mute small">${s.season} season</span></td><td class="l nw">${esc(dLong(s.date))}</td><td class="l"><a href="#franchise-${esc(s.w)}">${esc(s.wn)}</a></td><td>${sc(s)}</td><td class="l"><a href="#franchise-${esc(s.l)}">${esc(s.ln)}</a></td><td class="l">${mvpTxt(s)}</td><td class="l small">${esc(s.stadium)}, ${esc(s.city)}</td><td class="l">${box(s)}</td></tr>`).join('')}</tbody></table>`
+      ${rows.map(s => `<tr${SBS.team !== 'ALL' ? ` class="${s.w === SBS.team ? 'me' : ''}"` : ''}><td class="l stk"><b>${esc(s.n)}</b> <span class="mute small">${s.season} season</span></td><td class="l nw">${esc(dLong(s.date))}</td><td class="l"><a href="#franchise-${esc(s.w)}">${F.tmb(s.w)}${esc(s.wn)}</a></td><td>${sc(s)}</td><td class="l"><a href="#franchise-${esc(s.l)}">${F.tmb(s.l)}${esc(s.ln)}</a></td><td class="l">${mvpTxt(s)}</td><td class="l small">${esc(s.stadium)}, ${esc(s.city)}</td><td class="l">${box(s)}</td></tr>`).join('')}</tbody></table>`
       : `<p class="mute">The ${esc(tName(SBS.team))} haven't played in a Super Bowl yet.</p>`}</div>
     <div class="card flush scroll"><h2>Super Bowls by franchise</h2><table><thead><tr><th class="l stk">Team</th><th>Won</th><th>Lost</th><th>Played</th><th>Last win</th></tr></thead><tbody>
-      ${topW.filter(([t]) => !t.startsWith('x:')).map(([t, x]) => `<tr><td class="l stk"><a href="#franchise-${esc(t)}">${esc(tName(t))}</a></td><td><b>${x.w}</b></td><td>${x.l}</td><td>${x.w + x.l}</td><td>${x.last || '–'}</td></tr>`).join('')}</tbody></table>
-      ${never.length ? `<p class="note">Never played in one: ${never.map(t => `<a href="#franchise-${esc(t)}">${esc(tName(t))}</a>`).join(', ').replace(/, ([^,]*)$/, ', and $1')}.</p>` : ''}</div>
+      ${topW.filter(([t]) => !t.startsWith('x:')).map(([t, x]) => `<tr><td class="l stk"><a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a></td><td><b>${x.w}</b></td><td>${x.l}</td><td>${x.w + x.l}</td><td>${x.last || '–'}</td></tr>`).join('')}</tbody></table>
+      ${never.length ? `<p class="note">Never played in one: ${never.map(t => `<a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a>`).join(', ').replace(/, ([^,]*)$/, ', and $1')}.</p>` : ''}</div>
     <p class="note">Team names are as they were that season; the links go to each franchise's timeline. Scores from FiveThirtyEight's NFL game file (to the 1998 season) and nfldata (1999 on). MVPs, stadiums, and cities compiled by Fumbull. Fumbull isn't connected with the NFL. "Series" links open the all-time series between the two teams.</p>
   </div></section>`;
 }
@@ -175,7 +175,7 @@ function franchiseView(t) {
   const titles = Object.entries(tby).map(([y, x]) => [+y, x.join(', ').replace(/^./, c => c.toUpperCase())]).sort((x, y) => y[0] - x[0]);
   const last = d.s.at(-1);
   return `<section class="hero"><div class="wrap"><a class="crumb" href="#franchises">← Franchise timelines</a>
-    <div class="ph"><div class="avatar tm" aria-hidden="true">${esc(t)}</div><div class="who-t"><h1>${esc(tName(t))}</h1><div class="facts"><span>Since ${a.first}</span>${d.eras.length > 1 ? `<span>First as the ${esc(d.eras[0][1])}</span>` : ''}${last ? `<span>${last[0]}: ${wlt(last[2], last[3], last[4])}${last[0] === cur && !last[9] ? ' so far' : ''}</span>` : ''}</div></div>
+    <div class="ph"><div class="tmb-big">${F.tmb(t)}</div><div class="who-t"><h1>${esc(tName(t))}</h1><div class="facts"><span>Since ${a.first}</span>${d.eras.length > 1 ? `<span>First as the ${esc(d.eras[0][1])}</span>` : ''}${last ? `<span>${last[0]}: ${wlt(last[2], last[3], last[4])}${last[0] === cur && !last[9] ? ' so far' : ''}</span>` : ''}</div></div>
       <div class="acts"><a class="btn" href="#t-${esc(t)}">Team page</a><a class="btn" href="#hof?t=${esc(t)}">Hall of Famers</a><a class="btn" href="#superbowls?t=${esc(t)}">Super Bowls</a></div></div>
     <div class="figs"><div class="fig"><b>${wlt(a.w, a.l, a.t)}</b><span>All-time record</span><small>${pc3(pctOf(a.w, a.l, a.t))}, regular season</small></div>
       <div class="fig"><b>${a.po}</b><span>Playoff trips</span><small>${wlt(a.pw, a.pl, 0)} in playoff games${a.lastPo ? `, last in ${a.lastPo}` : ''}</small></div>

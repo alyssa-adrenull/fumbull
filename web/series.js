@@ -59,7 +59,7 @@ function picker(A, B) {
 function landing() {
   const P = IDX?.pairs || {}, my = F.store.get('myteam', '');
   const rows = Object.entries(P).sort((a, b) => b[1][3] - a[1][3]).slice(0, 12);
-  const most = rows.map(([k, r]) => { const [a, b] = k.split('-'); return `<tr><td class="l"><a href="#h2h-${a}-${b}">${esc(name(a))} vs ${esc(name(b))}</a></td><td>${r[3]}</td><td class="l">${r[0] === r[1] ? `Level ${r[0]}-${r[1]}` : `${esc(r[0] > r[1] ? a : b)} lead ${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}`}${r[2] ? `-${r[2]}` : ''}</td></tr>`; }).join('');
+  const most = rows.map(([k, r]) => { const [a, b] = k.split('-'); return `<tr><td class="l"><a href="#h2h-${a}-${b}">${F.tmb(a)}${esc(name(a))} vs ${F.tmb(b)}${esc(name(b))}</a></td><td>${r[3]}</td><td class="l">${r[0] === r[1] ? `Level ${r[0]}-${r[1]}` : `${esc(r[0] > r[1] ? a : b)} lead ${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}`}${r[2] ? `-${r[2]}` : ''}</td></tr>`; }).join('');
   const lop = Object.entries(P).filter(([, r]) => r[3] >= 8).map(([k, r]) => [k, r, Math.max(r[0], r[1]) / (r[0] + r[1] + r[2])]).sort((a, b) => b[2] - a[2] || b[1][3] - a[1][3]).slice(0, 8);
   const lops = lop.map(([k, r]) => { const [a, b] = k.split('-'), lead = r[0] > r[1] ? a : b; return `<tr><td class="l"><a href="#h2h-${a}-${b}">${esc(name(lead))} over ${esc(name(lead === a ? b : a))}</a></td><td>${Math.max(r[0], r[1])}-${Math.min(r[0], r[1])}${r[2] ? `-${r[2]}` : ''}</td><td>${Math.round(Math.max(r[0], r[1]) / r[3] * 100)}%</td></tr>`; }).join('');
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Head-to-head history</h1><p>Every meeting between two teams since 1999, playoffs included: the series record, streaks, biggest wins, and the best individual games.</p>${picker(typeof my === 'string' && ok(my) ? my : '', '')}</div></section>
@@ -71,7 +71,7 @@ function landing() {
 
 function pairView(A, B) {
   const P = PAIR[key(A, B)], gs = P?.games || [];
-  if (!gs.length) return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#h2h">← Head-to-head</a><h1>${esc(name(A))} vs ${esc(name(B))}</h1>${picker(A, B)}</div></section><section class="sec"><div class="wrap">${F.empty('No meetings yet', 'These teams haven\'t played each other since 1999.')}</div></section>`;
+  if (!gs.length) return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#h2h">← Head-to-head</a><h1>${F.tmb(A)}${esc(name(A))} vs ${F.tmb(B)}${esc(name(B))}</h1>${picker(A, B)}</div></section><section class="sec"><div class="wrap">${F.empty('No meetings yet', 'These teams haven\'t played each other since 1999.')}</div></section>`;
   const s = sum(A, B, gs), last = gs[gs.length - 1];
   const lead = s.w === s.l ? `Level at ${s.w}-${s.l}` : s.w > s.l ? `${esc(A)} lead ${s.w}-${s.l}` : `${esc(B)} lead ${s.l}-${s.w}`;
   const st = s.streak, rng = r => r.from[0] === r.to[0] ? `${r.from[0]}` : `${r.from[0]}-${r.to[0]}`;
@@ -82,7 +82,7 @@ function pairView(A, B) {
   const shown = S.all ? gs.slice().reverse() : gs.slice().reverse().slice(0, 12);
   const top = m => { const l = (m[10] || []).slice().sort((x, y) => y[8] - x[8])[0]; return l ? `${pl(l[1], l[2])} <span class="mute small">${esc(l[3])}, ${line(l)}</span>` : '<span class="mute">–</span>'; };
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#h2h">← Head-to-head</a>
-    <p class="pv-k">All-time series since 1999</p><h1>${esc(name(A))} vs ${esc(name(B))}</h1>${picker(A, B)}${F.pages.some(p => p.id === 'rivalry') ? `<p class="mt"><a class="btn" href="#rivalry-${esc(A)}-${esc(B)}"><span class="bi" aria-hidden="true">🔥</span>The full rivalry back to 1920</a></p>` : ''}
+    <p class="pv-k">All-time series since 1999</p><h1>${F.tmb(A)}${esc(name(A))} vs ${F.tmb(B)}${esc(name(B))}</h1>${picker(A, B)}${F.pages.some(p => p.id === 'rivalry') ? `<p class="mt"><a class="btn" href="#rivalry-${esc(A)}-${esc(B)}"><span class="bi" aria-hidden="true">🔥</span>The full rivalry back to 1920</a></p>` : ''}
     <div class="figs">
       ${fig(lead + (s.t ? `-${s.t}` : ''), 'Series record', `${s.n} games, playoffs included`)}
       ${s.pw + s.pl ? fig(`${s.pw}-${s.pl}`, `${esc(A)} in the playoffs`, `${s.pw + s.pl} playoff meeting${s.pw + s.pl > 1 ? 's' : ''}`) : ''}
@@ -132,7 +132,7 @@ F.slots.teamAll = [...(F.slots.teamAll || []), t => {
   }).sort((x, y) => y.n - x.n || x.opp.localeCompare(y.opp));
   if (!rows.length) return '';
   return `<div class="card flush scroll"><h2>Series records since 1999</h2><table><thead><tr><th class="l">Opponent</th><th>Games</th><th>W-L${rows.some(r => r.t) ? '-T' : ''}</th><th>Win %</th><th>Last met</th></tr></thead><tbody>${rows.map(r =>
-    `<tr><td class="l"><a href="#h2h-${t.id}-${r.opp}">${esc(name(r.opp))}</a></td><td>${r.n}</td><td class="${r.w > r.l ? 'good' : r.w < r.l ? 'bad' : ''}">${r.w}-${r.l}${r.t ? `-${r.t}` : ''}</td><td>${Math.round((r.w + r.t / 2) / r.n * 100)}%</td><td>${r.last}</td></tr>`).join('')}</tbody></table>
+    `<tr><td class="l"><a href="#h2h-${t.id}-${r.opp}">${F.tmb(r.opp)}${esc(name(r.opp))}</a></td><td>${r.n}</td><td class="${r.w > r.l ? 'good' : r.w < r.l ? 'bad' : ''}">${r.w}-${r.l}${r.t ? `-${r.t}` : ''}</td><td>${Math.round((r.w + r.t / 2) / r.n * 100)}%</td><td>${r.last}</td></tr>`).join('')}</tbody></table>
     <p class="note">Regular season and playoffs. Click an opponent for the full head-to-head history.</p></div>`;
 }];
 
