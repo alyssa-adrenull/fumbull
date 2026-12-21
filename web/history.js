@@ -198,7 +198,7 @@ function careerView(id) {
     <a class="crumb" href="${isNow ? `#p-${esc(id)}` : '#history'}">← ${isNow ? `${esc(name)} this season` : 'History'}</a>
     <div class="ph"><div class="avatar" aria-hidden="true">${esc(initials)}</div>
       <div class="who-t"><h1>${esc(name)}</h1><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div></div>
-      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}${yirY ? `<a class="btn" href="#yir-${yirY}-p-${esc(id)}"><span class="bi" aria-hidden="true">🗓️</span>${yirY} year in review</a>` : ''}${(C?.born || sx?.born) && F.isBday(C?.born || sx.born) && F.bdayBtn ? F.bdayBtn([id, name, pos, cur ? sx.team : seasons.at(-1)?.team || '', C?.born || sx.born, cur ? 1 : 0, first, last], new Date(), true) : ''}</div></div>
+      <div class="acts">${isNow ? `<a class="btn" href="#p-${esc(id)}">This season</a>` : ''}<a class="btn" href="#careers?a=${esc(id)}"><span class="bi" aria-hidden="true">📊</span>Compare careers</a>${yirY ? `<a class="btn" href="#yir-${yirY}-p-${esc(id)}"><span class="bi" aria-hidden="true">🗓️</span>${yirY} year in review</a>` : ''}${(C?.born || sx?.born) && F.isBday(C?.born || sx.born) && F.bdayBtn ? F.bdayBtn([id, name, pos, cur ? sx.team : seasons.at(-1)?.team || '', C?.born || sx.born, cur ? 1 : 0, first, last], new Date(), true) : ''}</div></div>
     ${figs}
   </div></section>
   <section class="sec"><div class="wrap stack">
@@ -211,6 +211,18 @@ function careerView(id) {
     ${F.collegeCard ? F.collegeCard(id) : ''}
   </div></section>`;
 }
+
+/* Shared with careers.js (#careers): one player's regular seasons, this season included. */
+F.careerLoad = id => loadCareer(id);
+F.careerIndex = () => loadIndex();
+F.careerOf = id => {
+  const C = H.shard[String(shardOf(id)).padStart(2, '0')]?.players[id], sx = F.SX?.byId[id];
+  if (!H.seasons || (!C && !sx)) return null;
+  const seasons = (C ? C.s : []).map(r => ({ season: r[0], team: r[1], v: toObj(H.seasons.cols, r.slice(2)) }));
+  const cur = currentSeason(id); if (cur) seasons.push(cur);
+  return { id, name: C?.name || sx.name, pos: C?.pos || sx.pos, born: C?.born || sx?.born || null, draft: C?.draft || null, seasons, first: H.seasons.first };
+};
+F.careerPts = fpts;
 
 /* ---------- team page: franchise record since 1999 ---------- */
 F.slots.team = [t => {

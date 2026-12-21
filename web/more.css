@@ -638,6 +638,19 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .zpie{margin:0;text-align:center;min-width:0}.zpie figcaption{margin-bottom:6px}.zpie svg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
 .zpie path,.zpie circle{stroke:var(--card);stroke-width:1.2}.zpie path:hover,.zpie circle:hover{opacity:.8}.zpie-top{margin:6px 0 0}
 .zleg{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem}.zleg li{display:flex;align-items:center;gap:5px}.zleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* compare careers (careers.js): card borders match the chart's two series colours */
+.cc-cards{--c0:light-dark(#0A8AA0,#2FA7BC);--c1:light-dark(#B86E00,#CF8A22)}.cc-cards .who.a{border-top-color:var(--c0)}.cc-cards .who.b{border-top-color:var(--c1)}
+.cc-thru{margin:0 0 10px}
+/* playoff odds tracker (oddstracker.js): one-hue heat cells, light to dark teal */
+.ot-t td.ot-c{background:color-mix(in srgb,light-dark(#0A8AA0,#2FA7BC) calc(var(--o,0)*45%),transparent);font-variant-numeric:tabular-nums;min-width:46px}
+.ot-t tr.me td.stk{font-weight:800}
+.ot-l{margin:0;padding-left:1.4em;display:grid;gap:6px}
+/* stadium guide (stadiums.js) */
+.sg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.sg-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--soft));color:var(--ink);text-decoration:none}
+.sg-card:hover{border-color:var(--accent)}.sg-card b{font:800 1.125rem/1.2 var(--display)}
+.sg-tags{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}.sg-tags i{font-style:normal;font-size:.8125rem;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.sg-q{margin:0;padding-left:1.2em;display:grid;gap:8px}
 /* accounts, pick'em (account.js) */
 .ac-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}.ac-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;flex:1 1 220px;min-width:0}
 .ac-form input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;width:100%;box-sizing:border-box}
