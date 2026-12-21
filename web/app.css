@@ -874,12 +874,14 @@ table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparen
 .tmb{--h:22px;--i:#fff;display:inline-block;flex:none;box-sizing:border-box;height:var(--h);width:calc(var(--h)*2.3);padding-right:calc(var(--h)*.1);border-radius:calc(var(--h)*.24);overflow:hidden;font:800 calc(var(--h)*.47)/var(--h) var(--display);letter-spacing:0;text-align:center;text-transform:none;white-space:nowrap;vertical-align:middle;color:var(--i);box-shadow:0 0 0 1px rgba(140,150,155,.55);
   background:linear-gradient(108deg,var(--d) 19%,transparent 19%,transparent 76.5%,var(--d) 76.5%,var(--d) 80.5%,transparent 80.5%,transparent 84.5%,var(--d) 84.5%,var(--d) 88.5%,transparent 88.5%),var(--c)}
 .tmb::before{content:attr(data-t)}
-.tmb[aria-hidden]{margin-right:.5em}
+.tmb[aria-hidden]{margin-right:calc(var(--h)*.34)}
+.tmb.n4{font-size:calc(var(--h)*.41)}
+.tk-row .tmb{--h:24px}
 h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
 /* parts left out, for games: plain = main colour only (no slant or stripes), blank = no letters */
 .tmb.plain{--d:transparent!important}.tmb.blank{color:transparent}
 .tmb-big .tmb{--h:56px;margin:0}
-@media(max-width:600px){h1 .tmb{--h:26px}.tmb-big .tmb{--h:42px}}
+@media(max-width:600px){h1 .tmb{--h:26px}.tmb-big .tmb{--h:42px}.score .tmb[aria-hidden]{display:block;margin:0 0 5px}.score div:last-child .tmb[aria-hidden]{margin-left:auto}}
 @media(forced-colors:active){.tmb{forced-color-adjust:none}}
 .tmb-ARI{--c:#97233f;--d:#000000}.tmb-ATL{--c:#a71930;--d:#000000}.tmb-BAL{--c:#241773;--d:#9e7c0c}.tmb-BUF{--c:#00338d;--d:#c60c30}
 .tmb-CAR{--c:#0085ca;--d:#000000;--i:#16181d}.tmb-CHI{--c:#0b162a;--d:#e64100}.tmb-CIN{--c:#fb4f14;--d:#000000;--i:#16181d}.tmb-CLE{--c:#ff3c00;--d:#311d00;--i:#16181d}
