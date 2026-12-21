@@ -154,7 +154,7 @@ function page(g, n, inner, st) {
 }
 const HOW = {
   cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go.',
-  lineup: 'The stat line is one regular season since 1999. You see the position and a couple of numbers; each miss clears two more, then the season, then the team. Six guesses.',
+  lineup: 'The stat line is one regular season since 1999. You start with the position, the season, games played, and the first stat; each miss clears two more, and the team comes last. Six guesses.',
   rollout: 'Any player with a regular-season game for that team that season counts (from 1999 on, players are listed with the team they finished the season with). Wrong names don\'t cost anything. The clock keeps running if you leave the page.',
   journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft, then initials. Seasons since 1999 only. Six guesses.',
   boxscore: 'Passing, rushing, and receiving for both teams, without the kicking. 100 points for the exact score, minus 2 for every point you miss by on either side, and halved if you pick the wrong winner.',
@@ -190,10 +190,10 @@ function guessForm(st, what) {
 }
 function guessView(n, d, st) {
   const [id, yr, team, pos, line] = d.gp, misses = st.done ? 99 : st.g.length, all = line.length;
-  // reveal order: games and the stats first, then PPR points, then the season, then the team
-  const order = [1, ...line.map((_, k) => k).filter(k => k > 1 && k < all - 2), all - 2, 0, all - 1];
-  const vis = new Set(order.slice(0, misses >= 5 ? all : misses === 4 ? all - 1 : Math.min(all - 2, 2 + 2 * misses)));
-  const cells = line.map(([k, v], j) => `<div class="mg-cell"><span>${esc(k)}</span>${vis.has(j) ? `<b>${esc(typeof v === 'number' ? (Number.isInteger(v) ? n0(v) : F.f1(v)) : tName(v))}</b>` : '<b class="mg-blur" aria-label="hidden">8888</b>'}</div>`).join('');
+  // reveal order: the season, games, and the first stat to start, then two more stats a miss, PPR points, and the team last
+  const order = [0, 1, ...line.map((_, k) => k).filter(k => k > 1 && k < all - 2), all - 2, all - 1];
+  const vis = new Set(order.slice(0, misses >= 5 ? all : Math.min(all - 1, 3 + 2 * misses)));
+  const cells = line.map(([k, v], j) => `<div class="mg-cell"><span>${esc(k)}</span>${vis.has(j) ? `<b>${esc(k === 'Season' ? String(v) : typeof v === 'number' ? (Number.isInteger(v) ? n0(v) : F.f1(v)) : tName(v))}</b>` : '<b class="mg-blur" aria-label="hidden">8888</b>'}</div>`).join('');
   const top = `<div class="card"><h2>Mystery ${esc(pos)}: one season</h2><div class="mg-line">${cells}</div></div>`;
   if (st.done) return top + doneCard('lineup', n, st, `<p>It was ${pLink(id)} in ${yr} with the ${esc(tName(team))}.</p>${guessList(st, id)}`);
   return top + `<div class="card">${guessForm(st, 'Pick a name from the list. Anyone who played since 1999 can be guessed.')}${guessList(st, id)}</div>`;
