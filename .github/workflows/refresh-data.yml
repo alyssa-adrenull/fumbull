@@ -66,6 +66,7 @@ jobs:
           python3 scripts/build_rivalries.py
           python3 scripts/build_sotd.py
           python3 scripts/build_coaches.py
+          python3 scripts/build_legacy.py
           python3 scripts/build_draftgrades.py
           python3 scripts/build_birthdays.py
       - name: Check the new data (fails the run, so nothing broken is committed)

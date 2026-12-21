@@ -37,7 +37,7 @@ const hui = { hcat: 'fantasy_points_ppr', scat: 'fantasy', spos: 'ALL', ssort: n
 async function loadSeasons() { H.seasons ||= await get('seasons.json'); }
 async function loadSeason(y) { await loadSeasons(); [H.season[y], H.weeks[y]] = await Promise.all([H.season[y] || get(`season-${y}.json`), H.weeks[y] || get(`weeks-${y}.json`).catch(() => null)]); }
 async function loadIndex() { H.index ||= await get('index.json'); return H.index; }
-// players from before 1999 (scripts/build_legacy.py): bios, totals, and pre-1999 lines; optional, so a missing file is fine
+// players from before 1999 (scripts/build_pre1999.py): bios, totals, and pre-1999 lines; optional, so a missing file is fine
 const NOLEG = { players: {} };
 async function loadLegacyIndex() { H.lindex ||= await get('legacy/index.json').catch(() => ({ players: [] })); return H.lindex; }
 const legacyOf = id => H.legacy[String(shardOf(id)).padStart(2, '0')]?.players[id] || null;
@@ -52,7 +52,8 @@ function historyView() {
   const S = H.seasons, at = S.alltime[hui.hcat] || [];
   const cur = F.D?.meta?.season;
   return `<section class="hero ink"><div class="wrap"><h1>NFL history since ${S.first}</h1>
-    <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls, and every player's season line. Click a season, or search any player in the top bar for their full career.</p></div></section>
+    <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls, and every player's season line. Click a season, or search any player in the top bar for their full career.</p>
+    <p class="mt pl-links"><a class="btn" href="#hof"><span class="bi" aria-hidden="true">🏛️</span>Hall of Fame</a> <a class="btn" href="#superbowls"><span class="bi" aria-hidden="true">🏆</span>Super Bowl history</a> <a class="btn" href="#franchises"><span class="bi" aria-hidden="true">📜</span>Franchise timelines</a> <a class="btn" href="#rivalries"><span class="bi" aria-hidden="true">🔥</span>Rivalries</a> <a class="btn" href="#coaches"><span class="bi" aria-hidden="true">📋</span>Head coaches</a></p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card"><h2>Seasons</h2><div class="hseasons">
       ${cur && cur > S.last ? `<a class="hs" href="#home"><b>${cur}</b><span>This season</span><small>In progress</small></a>` : ''}

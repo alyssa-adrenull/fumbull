@@ -19,15 +19,16 @@
   const TABS = { nfl: [['home', 'Home'], ['games', 'Games'], ['players', 'Players'], ['fantasy', 'Fantasy']],
     cfb: [['college', 'Home', 'home'], ['college-scores', 'Games', 'games'], ['college-players', 'Players', 'players'], ['college-teams', 'Teams', 'shield']] };
   const HELP = ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['a11y', 'Display settings'], ['support', 'Support Fumbull']]];
-  const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-recruiting', 'Recruiting'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
+  const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-awards', 'Awards'], ['college-recruiting', 'Recruiting'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
     ['Switch', [['home', 'Fumbull NFL']]], ['You', [['account', 'Log in or your account']]], HELP];
   const MORE = [
     ['Play', [['minigames', 'Mini games'], ['trivia', 'Daily trivia'], ['pickem', 'Pick\'em contest']]],
     ['You', [['account', 'Log in or your account']]],
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'Fumbull College']]],
+    ['History', [['hof', 'Hall of Fame'], ['superbowls', 'Super Bowls'], ['franchises', 'Franchise timelines'], ['rivalries', 'Rivalries'], ['coaches', 'Head coaches']]],
     ['Teams and games', [['redzone', 'Red Zone (live)'], ['playoffs', 'Playoff odds'], ['oddstracker', 'Odds by week'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['rivalries', 'Rivalries'], ['fourth', 'Fourth down grades'], ['refs', 'Referee crews'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['offseason', 'Offseason hub'], ['pickvalue', 'Draft pick values'], ['weather', 'Weather and venue'], ['stadiums', 'Stadium guide'], ['recap', 'Weekly recap']]],
     ['Players', [['news', 'Player news'], ['trends', 'Trends'], ['careers', 'Compare careers'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['yir', 'Year in review']]],
-    ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['power', 'Power rankings'], ['waiver', 'Waiver assistant'], ['playbook', 'Season Playbook'], ['trade', 'Trade calculator'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['mockdraft', 'Mock draft'], ['dynasty', 'Dynasty']]],
+    ['Fantasy tools', [['scoreboard', 'Live scoreboard'], ['power', 'Power rankings'], ['leaguehistory', 'League history'], ['waiver', 'Waiver assistant'], ['playbook', 'Season Playbook'], ['trade', 'Trade calculator'], ['planner', 'Playoff planner'], ['scoring', 'Custom scoring'], ['draft', 'Draft kit'], ['mockdraft', 'Mock draft'], ['dynasty', 'Dynasty']]],
     HELP
   ];
   const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${I[k]}</svg>`;

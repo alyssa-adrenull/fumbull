@@ -1,377 +1,310 @@
-#!/usr/bin/env python3
-"""Players from before 1999: bios, career totals, and year-by-year lines where they exist.
+"""NFL and college history pages: the Hall of Fame (#hof), every Super Bowl (#superbowls), franchise timelines
+(#franchises, #franchise-<TEAM>), and college trophies and awards (#college-awards).
 
-Fumbull's main history (build_history.py) starts in 1999, the first season of nflverse play-by-play.
-This adds what free sources have for older careers:
+Inputs:
+  scripts/facts/hof.txt         Hall of Fame classes (hand-compiled public facts)
+  scripts/facts/superbowls.txt  each Super Bowl's stadium, city, and MVP (hand-compiled public facts)
+  scripts/facts/champions.txt   NFL, AFL, and AAFC champions before the Super Bowl decided it
+  scripts/facts/franchises.txt  franchise names over the years
+  scripts/facts/cfb_awards.txt  college award winners
+  raw/nfl_games_538.csv         FiveThirtyEight's NFL games, 1920 to 2020 (CC BY 4.0), for seasons before 1999
+  raw/games.csv                 nfldata schedules and results, 1999 on
+  web/data/coaches.json         head coaches since 1999 (build_coaches.py)
+  web/data/history/index.json   career page ids, to link players who played since 1999
+  web/data/cfb/players.json, teams.json   this season's college players and teams, to link award winners
 
-  nflverse players.csv     bio for about 10,000 players who debuted before 1999 (birth date, college,
-                           height, weight, position, years, draft slot)
-  nflverse draft_picks.csv career totals, Pro Bowls, All-Pro teams, and the Hall of Fame flag for
-                           players drafted 1980 to 1998
-  ESPN athlete stats       regular season and playoff lines by year, for players nflverse links to an
-                           ESPN id (mostly careers that started in the 1980s and 1990s). Unofficial and
-                           not licensed, the same footing as the live red zone feed.
-  data/legends.csv         lines typed in by hand for legends none of the above covers (see its header)
-
-Usage:
-  python3 scripts/build_legacy.py --fetch   download ESPN lines into data/legacy/espn.json (slow, ~2 requests
-                                            a player; cached in raw/legacy/, so a rerun only gets what's missing)
-  python3 scripts/build_legacy.py           build web/data/history/legacy/ from the files above (fast)
-  python3 scripts/build_legacy.py --todo    print legends that still need hand-entered lines
-
-Writes web/data/history/legacy/:
-  index.json      players who never played in 1999 or later, for search: [id, name, pos, first, last, team, ppr, lines]
-                  (lines = 1 when there are year-by-year stats, 0 for bio and totals only)
-  <xx>.json       per player id shard (same split as careers/): bio, honors, career totals, and pre-1999 lines
-                  in the same column order as careers/ (null where a stat wasn't kept back then)
-Old careers don't change, so .github/workflows/build-legacy.yml runs this by hand or when data/legends.csv changes.
+Writes web/data/legacy/{hof,superbowls,franchises,cfbawards}.json. Cheap; runs with the daily refresh.
+Pre-1999 player stats are not used here.
 """
-import csv, json, os, sys, time, urllib.request
+import csv, json, os, urllib.request
 from collections import defaultdict
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_history import COLS, SHARDS, REL, fetch, dump, shard  # noqa: E402
-
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-RAW = os.path.join(ROOT, "raw", "legacy")
-SRC = os.path.join(ROOT, "data", "legacy")
-ESPN_FILE = os.path.join(SRC, "espn.json")
-LEGENDS = os.path.join(ROOT, "data", "legends.csv")
-OUT = os.path.join(ROOT, "web", "data", "history", "legacy")
-FIRST = 1999  # main history starts here; legacy lines stop the season before
-ESPN = "https://site.api.espn.com/apis/common/v3/sports/football/nfl/athletes/{}/stats?seasontype={}"
-UA = "fumbull-history/1"
-
-# ESPN team id -> Fumbull's id for that season. Old homes get their own ids, which app.js maps to today's team.
-def espn_team(tid, y):
-    t = {"1": "ATL", "2": "BUF", "3": "CHI", "4": "CIN", "5": "CLE", "6": "DAL", "7": "DEN", "8": "DET", "9": "GB",
-         "10": "TEN", "11": "IND", "12": "KC", "13": "LV", "14": "LA", "15": "MIA", "16": "MIN", "17": "NE", "18": "NO",
-         "19": "NYG", "20": "NYJ", "21": "PHI", "22": "ARI", "23": "PIT", "24": "LAC", "25": "SF", "26": "SEA", "27": "TB",
-         "28": "WAS", "29": "CAR", "30": "JAX", "33": "BAL", "34": "HOU"}.get(str(tid), "")
-    if t == "TEN" and y <= 1996: return "OIL"   # Houston Oilers
-    if t == "IND" and y <= 1983: return "BLC"   # Baltimore Colts
-    if t == "LV": return "OAK" if y <= 1981 or y >= 1995 else "RAI"  # Los Angeles Raiders 1982-94
-    if t == "LA": return "RAM" if y <= 1994 else "STL"  # Los Angeles Rams to 1994, then St. Louis
-    if t == "LAC": return "SD"
-    if t == "ARI": return "SLC" if y <= 1987 else "PHO" if y <= 1993 else "ARI"
-    return t
+FACTS = os.path.join(ROOT, "scripts", "facts")
+RAW = os.path.join(ROOT, "raw")
+WEB = os.path.join(ROOT, "web", "data")
+OUT = os.path.join(WEB, "legacy")
+URL538 = "https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv"
+TEAMS = "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split()
+M538 = {"WSH": "WAS", "LAR": "LA", "OAK": "LV"}
+MNOW = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
+AFL = {"BUF", "DEN", "KC", "LAC", "LV", "NE", "NYJ", "TEN", "MIA", "CIN"}
 
 
-def n(v):
-    """'1,470' -> 1470, '12.5' -> 12.5, '' -> 0"""
+def facts(name):
+    with open(os.path.join(FACTS, name), encoding="utf-8") as f:
+        return [ln.rstrip("\n").split("|") for ln in f if ln.strip() and not ln.startswith("#")]
+
+
+def load_json(*p):
     try:
-        x = float(str(v).replace(",", ""))
-    except ValueError:
-        return 0
-    return int(x) if x.is_integer() else round(x, 1)
-
-
-def get_json(url, path):
-    if os.path.exists(path):
-        with open(path) as f:
+        with open(os.path.join(WEB, *p), encoding="utf-8") as f:
             return json.load(f)
-    for attempt in range(4):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                d = json.load(r)
-            break
-        except Exception as e:
-            if getattr(e, "code", 0) == 404:
-                d = {}
-                break
-            if attempt == 3:
-                print("  gave up:", url, e, flush=True)
-                return None
-            time.sleep(2 * (attempt + 1))
-    with open(path, "w") as f:
-        json.dump(d, f)
-    time.sleep(0.25)  # be gentle
-    return d
+    except (OSError, ValueError):
+        return None
 
 
-def espn_lines(d):
-    """ESPN's per-category tables -> {season: [team, {col: value}]}, rows for one season merged."""
-    out = {}
-    for cat in (d or {}).get("categories", []):
-        names = cat.get("names", [])
-        for st in cat.get("statistics", []):
-            y = st.get("season", {}).get("year")
-            if not y or y >= FIRST:
+def num(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def league_of(t, s):
+    if t in ("CLE", "SF") and s <= 1949:
+        return "AAFC"
+    if t in AFL and 1960 <= s <= 1969:
+        return "AFL"
+    return "NFL"
+
+
+def games():
+    """Every game as dicts: season, date, home, away, hs, as, po (round or ''), neutral, gid. 538 before 1999, nfldata after."""
+    p538 = os.path.join(RAW, "nfl_games_538.csv")
+    if not os.path.exists(p538):
+        os.makedirs(RAW, exist_ok=True)
+        with urllib.request.urlopen(URL538, timeout=120) as r, open(p538, "wb") as f:
+            f.write(r.read())
+    out = []
+    with open(p538, newline="") as f:
+        for x in csv.DictReader(f):
+            s = int(x["season"])
+            if s >= 1999:
                 continue
-            v = dict(zip(names, st.get("stats", [])))
-            team = espn_team(st.get("teamId", ""), y)
-            rec = out.setdefault(y, {"teams": [], "v": defaultdict(float), "gp": {}})
-            if team and team not in rec["teams"]:
-                rec["teams"].append(team)
-            o = rec["v"]
-            rec["gp"][team] = max(rec["gp"].get(team, 0), n(v.get("gamesPlayed")))  # one row per team: add teams up
-            o["games"] = sum(rec["gp"].values())
-            c = cat["name"]
-            if c == "passing":
-                o["completions"] += n(v.get("completions")); o["attempts"] += n(v.get("passingAttempts"))
-                o["passing_yards"] += n(v.get("passingYards")); o["passing_tds"] += n(v.get("passingTouchdowns"))
-                o["passing_interceptions"] += n(v.get("interceptions")); o["sacks_suffered"] += n(v.get("sacks"))
-            elif c == "rushing":
-                o["carries"] += n(v.get("rushingAttempts")); o["rushing_yards"] += n(v.get("rushingYards"))
-                o["rushing_tds"] += n(v.get("rushingTouchdowns")); o["fumbles_lost_total"] += n(v.get("rushingFumblesLost"))
-            elif c == "receiving":
-                o["targets"] += n(v.get("receivingTargets")); o["receptions"] += n(v.get("receptions"))
-                o["receiving_yards"] += n(v.get("receivingYards")); o["receiving_tds"] += n(v.get("receivingTouchdowns"))
-                o["fumbles_lost_total"] += n(v.get("receivingFumblesLost"))
-            elif c == "defensive":
-                o["def_tackles_solo"] += n(v.get("soloTackles")); o["def_tackle_assists"] += n(v.get("assistTackles"))
-                o["def_sacks"] += n(v.get("sacks")); o["def_interceptions"] += n(v.get("interceptions"))
-                o["def_pass_defended"] += n(v.get("passesDefended")); o["def_fumbles_forced"] += n(v.get("fumblesForced"))
-                o["def_tds"] += n(v.get("interceptionTouchdowns"))
-            elif c == "kicking":
-                m, _, a = str(v.get("fieldGoalsMade-fieldGoalAttempts", "")).partition("-")
-                o["fg_made"] += n(m); o["fg_att"] += n(a)
-                o["fg_long"] = max(o["fg_long"], n(v.get("longFieldGoalMade")))
-                o["pat_made"] += n(v.get("extraPointsMade")); o["pat_att"] += n(v.get("extraPointAttempts"))
-            elif c == "punting":
-                o["pt_att"] += n(v.get("punts")); o["pt_yards"] += n(v.get("puntYards"))
-            elif c == "returning":
-                o["punt_return_yards"] += n(v.get("puntReturnYards")); o["kickoff_return_yards"] += n(v.get("kickReturnYards"))
-                o["special_teams_tds"] += n(v.get("puntReturnTouchdowns")) + n(v.get("kickReturnTouchdowns"))
-    return {y: [r["teams"][-1] if r["teams"] else "", r["v"]] for y, r in sorted(out.items())}
+            h, a = M538.get(x["team1"], x["team1"]), M538.get(x["team2"], x["team2"])
+            out.append({"season": s, "date": x["date"], "home": h, "away": a, "hs": num(x["score1"]), "as": num(x["score2"]),
+                        "po": "P" if x["playoff"] == "1" else "", "neutral": x["neutral"] == "1", "gid": None})
+    with open(os.path.join(RAW, "games.csv"), newline="") as f:
+        for x in csv.DictReader(f):
+            s = int(x["season"])
+            if s < 1999:
+                continue
+            h, a = MNOW.get(x["home_team"], x["home_team"]), MNOW.get(x["away_team"], x["away_team"])
+            gt = x["game_type"]
+            out.append({"season": s, "date": x["gameday"], "home": h, "away": a, "hs": num(x["home_score"]), "as": num(x["away_score"]),
+                        "po": "" if gt == "REG" else gt, "neutral": x["location"] == "Neutral", "gid": x["game_id"]})
+    return out
 
 
-# stats nobody kept (or ESPN doesn't carry) before 1999: shown as a dash, not a zero
-NOT_KEPT = {"passing_epa", "rushing_epa", "receiving_epa", "def_tackles_for_loss", "def_qb_hits"}
+def career_index():
+    h = load_json("history", "index.json") or {"players": []}
+    by = defaultdict(list)
+    for r in h["players"]:
+        by[r[1].lower()].append(r)
+    return by
 
 
-def fantasy(v):
-    std = (v.get("passing_yards", 0) * 0.04 + v.get("passing_tds", 0) * 4 - v.get("passing_interceptions", 0) * 2
-           + (v.get("rushing_yards", 0) + v.get("receiving_yards", 0)) * 0.1
-           + (v.get("rushing_tds", 0) + v.get("receiving_tds", 0) + v.get("special_teams_tds", 0)) * 6
-           - v.get("fumbles_lost_total", 0) * 2)
-    return round(std, 2), round(std + v.get("receptions", 0), 2)
+def find_career(by, name, lo, hi):
+    """Career page id for a name whose first season is between lo and hi (inclusive), if exactly one fits."""
+    hits = [r for r in by.get(name.lower(), []) if lo <= r[3] <= hi]
+    return hits[0][0] if len(hits) == 1 else None
 
 
-def row(season, team, v, sparse=False):
-    v = dict(v)
-    v["fantasy_points"], v["fantasy_points_ppr"] = fantasy(v)
-    out = [season, team]
-    for c in COLS:
-        x = v.get(c)
-        if c in NOT_KEPT or (c == "targets" and not x) or (sparse and x is None):
-            out.append(None)
+def eras():
+    e = defaultdict(list)
+    for t, y, n in facts("franchises.txt"):
+        e[t].append([int(y), n])
+    return e
+
+
+def name_in(E, t, s):
+    if t not in E:
+        return t
+    n = E[t][0][1]
+    for y, nm in E[t]:
+        if y <= s:
+            n = nm
+    return n
+
+
+def build_hof(by):
+    rows = []
+    for cls, name, kind, pos, teams in facts("hof.txt"):
+        c = int(cls)
+        cid = find_career(by, name, 1975, c - 5) if kind == "P" else None
+        rows.append([c, name, kind, pos, teams.split(" ") if teams else [], cid])
+    return rows
+
+
+def build_superbowls(G, by, E):
+    sbf = {int(r[1]): r for r in facts("superbowls.txt")}
+    out = []
+    by_season = defaultdict(list)
+    for g in G:
+        if g["po"]:
+            by_season[g["season"]].append(g)
+    for s in sorted(sbf):
+        f = sbf[s]
+        ps = by_season.get(s, [])
+        g = None
+        if s >= 1999:
+            g = next((x for x in ps if x["po"] == "SB"), None)
+        elif ps:
+            g = max(ps, key=lambda x: x["date"])
+        row = {"n": f[0], "season": s, "stadium": f[2], "city": f[3]}
+        if g and g["hs"] is not None and g["as"] is not None and (g["hs"] or g["as"]):
+            w, l, ws, ls = (g["home"], g["away"], g["hs"], g["as"]) if g["hs"] > g["as"] else (g["away"], g["home"], g["as"], g["hs"])
+            row.update({"date": g["date"], "w": w, "l": l, "ws": ws, "ls": ls, "wn": name_in(E, w, s), "ln": name_in(E, l, s), "gid": g["gid"]})
+            if f[4]:
+                names, poss = f[4].split(" & "), f[5].split(" & ")
+                row["mvp"] = [[n, poss[i] if i < len(poss) else poss[0], f[6], find_career(by, n, 1980, s)] for i, n in enumerate(names)]
+        elif g:
+            row.update({"date": g["date"], "w": None})
         else:
-            x = x or 0
-            out.append(int(x) if float(x).is_integer() else round(x, 1))
+            row["w"] = None  # not played yet
+        out.append(row)
     return out
 
 
-def has_stats(r):
-    return any(x for c, x in zip(COLS, r[2:]) if c not in ("games", "fantasy_points", "fantasy_points_ppr"))
-
-
-def legacy_players(players):
+def build_franchises(G, E, by, hof, sbs):
+    champs = defaultdict(dict)  # season -> league -> team
+    for s, lg, t in facts("champions.txt"):
+        champs[int(s)][lg] = t
+    for sb in sbs:
+        if sb.get("w"):
+            champs[sb["season"]]["SB"] = sb["w"]
+    seasons = defaultdict(dict)  # team -> season -> row
+    po_games = defaultdict(list)
+    for g in G:
+        if g["hs"] is None or g["as"] is None:
+            continue
+        if g["po"]:
+            po_games[g["season"]].append(g)
+            continue
+        for t, pf, pa in ((g["home"], g["hs"], g["as"]), (g["away"], g["as"], g["hs"])):
+            if t not in TEAMS:
+                continue
+            r = seasons[t].setdefault(g["season"], {"w": 0, "l": 0, "t": 0, "pf": 0, "pa": 0, "pw": 0, "pl": 0, "fin": ""})
+            r["pf"] += pf
+            r["pa"] += pa
+            r["w" if pf > pa else "l" if pf < pa else "t"] += 1
+    # playoffs
+    for s, ps in po_games.items():
+        ps.sort(key=lambda x: x["date"])
+        sb_game = None
+        if s >= 1999:
+            sb_game = next((x for x in ps if x["po"] == "SB"), None)
+        elif s >= 1966:
+            sb_game = ps[-1]
+        teams = {t for g in ps for t in (g["home"], g["away"]) if t in TEAMS}
+        for t in teams:
+            r = seasons[t].setdefault(s, {"w": 0, "l": 0, "t": 0, "pf": 0, "pa": 0, "pw": 0, "pl": 0, "fin": ""})
+            mine = [g for g in ps if t in (g["home"], g["away"])]
+            for g in mine:
+                won = (g["hs"] > g["as"]) == (g["home"] == t)
+                r["pw" if won else "pl"] += 1
+            last = mine[-1]
+            won_last = (last["hs"] > last["as"]) == (last["home"] == t)
+            lg = league_of(t, s)
+            if sb_game is not None and t in (sb_game["home"], sb_game["away"]):
+                r["fin"] = "SB" if won_last else "SBL"
+            elif s < 1970 and champs[s].get(lg) == t:
+                r["fin"] = "CH"
+            elif s >= 1999:
+                r["fin"] = last["po"] if not won_last else ""
+            elif not won_last:
+                # how many rounds were left: games the league's eventual champion played after this one (not the Super Bowl)
+                ref = champs[s].get("SB") if s >= 1970 else champs[s].get(lg)
+                later = [g for g in ps if ref in (g["home"], g["away"]) and g is not sb_game and g["date"] > _plus(last["date"], 3)]
+                d = len(later) + (1 if s >= 1970 else 0)
+                if s >= 1970:
+                    r["fin"] = {1: "CON", 2: "DIV"}.get(d, "WC")
+                else:
+                    r["fin"] = "CHL" if d == 0 else "PO"
+    # league titles decided by the standings (no title game)
+    for s, lgs in champs.items():
+        for lg, t in lgs.items():
+            if lg != "SB" and t in TEAMS and s in seasons[t] and not seasons[t][s]["fin"]:
+                seasons[t][s]["fin"] = "CH"
+    co = load_json("coaches.json") or {"c": {}}
+    coach_by = defaultdict(lambda: defaultdict(list))  # team -> season -> names
+    for n, o in co["c"].items():
+        for row in o["s"]:
+            coach_by[MNOW.get(row[1], row[1])][row[0]].append(n)
     out = {}
-    for p in players:
-        rk, ls = p.get("rookie_season") or "", p.get("last_season") or ""
-        first = int(rk) if rk.isdigit() else int(ls) if ls.isdigit() else None
-        if first is not None and first < FIRST and p.get("gsis_id") and p.get("display_name"):
-            out[p["gsis_id"]] = p
+    for t in TEAMS:
+        rows = []
+        for s in sorted(seasons[t]):
+            r = seasons[t][s]
+            rows.append([s, league_of(t, s), r["w"], r["l"], r["t"], r["pf"], r["pa"], r["pw"], r["pl"], r["fin"], coach_by[t].get(s, [])])
+        hofs = [[h[1], h[0], h[2], h[3], h[5]] for h in hof if t in h[4]]
+        out[t] = {"eras": E[t], "s": rows, "hof": hofs,
+                  "titles": [[s, lg] for s in sorted(champs) for lg, x in champs[s].items() if x == t and lg != "SB"]}
     return out
 
 
-def do_fetch():
-    players = legacy_players(fetch(f"{REL}/players/players.csv", "players.csv", force=True))
-    os.makedirs(RAW, exist_ok=True)
-    have = {}
-    if os.path.exists(ESPN_FILE):
-        with open(ESPN_FILE) as f:
-            have = json.load(f).get("players", {})
-    todo = [(gid, p["espn_id"]) for gid, p in players.items() if p.get("espn_id")]
-    print(f"{len(todo)} players with an ESPN id", flush=True)
-    res = {}
-
-    def one(item):
-        gid, eid = item
-        if gid in have and not os.path.exists(os.path.join(RAW, f"{eid}-2.json")):
-            return gid, have[gid]
-        reg = get_json(ESPN.format(eid, 2), os.path.join(RAW, f"{eid}-2.json"))
-        if reg is None:
-            return gid, have.get(gid)
-        s = espn_lines(reg)
-        p = {}
-        if s:  # a player with no pre-1999 regular season has no pre-1999 playoffs either
-            post = get_json(ESPN.format(eid, 3), os.path.join(RAW, f"{eid}-3.json"))
-            p = espn_lines(post) if post else {}
-        if s or p:
-            return gid, {"e": eid, "s": [row(y, t, v) for y, (t, v) in s.items()], "p": [row(y, t, v) for y, (t, v) in p.items()]}
-        return gid, None
-
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(4) as ex:  # four at a time, each pausing between calls
-        for i, (gid, r) in enumerate(ex.map(one, todo)):
-            if r:
-                res[gid] = r
-            if i % 200 == 0:
-                print(f"  {i}/{len(todo)}", flush=True)
-    os.makedirs(SRC, exist_ok=True)
-    with open(ESPN_FILE, "w") as f:
-        json.dump({"source": "ESPN athlete stats (site.api.espn.com), unofficial", "cols": COLS,
-                   "fetched": time.strftime("%Y-%m-%d"), "players": res}, f, separators=(",", ":"))
-    print(f"ESPN lines for {len(res)} players -> {os.path.relpath(ESPN_FILE, ROOT)}")
+def _plus(d, days):
+    from datetime import date, timedelta
+    y, m, dd = map(int, d.split("-"))
+    return (date(y, m, dd) + timedelta(days=days)).isoformat()
 
 
-LEGEND_KEYS = ["id", "name", "pos", "season", "type", "team"] + COLS
-
-
-def read_legends():
-    """data/legends.csv: one line per player season. Blank cells mean 'not kept', not zero."""
-    out = defaultdict(lambda: {"s": [], "p": [], "name": "", "pos": ""})
-    if not os.path.exists(LEGENDS):
-        return out
-    with open(LEGENDS, newline="") as f:
-        lines = [l for l in f if not l.startswith("#")]
-    for r in csv.DictReader(lines):
-        if not (r.get("id") and (r.get("season") or "").strip().isdigit()):
-            continue
-        y = int(r["season"])
-        v = {c: n(r[c]) if (r.get(c) or "").strip() else None for c in COLS if c not in ("fantasy_points", "fantasy_points_ppr")}
-        vv = {k: x or 0 for k, x in v.items()}
-        fp, ppr = fantasy(vv)
-        line = [y, r.get("team", "").strip()] + [
-            (fp if c == "fantasy_points" else ppr if c == "fantasy_points_ppr" else v.get(c)) for c in COLS]
-        e = out[r["id"].strip()]
-        e["name"] = e["name"] or r.get("name", "").strip()
-        e["pos"] = e["pos"] or r.get("pos", "").strip()
-        e["p" if (r.get("type") or "").strip().lower().startswith("p") else "s"].append(line)
-    return out
-
-
-def build():
-    players = fetch(f"{REL}/players/players.csv", "players.csv", force=True)
-    by_pfr = {p["pfr_id"]: p["gsis_id"] for p in players if p.get("pfr_id") and p.get("gsis_id")}
-    legacy = legacy_players(players)
-    picks = {}
-    for d in fetch(f"{REL}/draft_picks/draft_picks.csv", "draft_picks.csv", force=True):
-        gid = d.get("gsis_id") or by_pfr.get(d.get("pfr_player_id"))
-        if gid and int(d["season"]) < FIRST:
-            picks[gid] = d
-    espn = {}
-    if os.path.exists(ESPN_FILE):
-        with open(ESPN_FILE) as f:
-            espn = json.load(f)["players"]
-    legends = read_legends()
-    main_ids = set()
-    hidx = os.path.join(ROOT, "web", "data", "history", "index.json")
-    if os.path.exists(hidx):
-        with open(hidx) as f:
-            main_ids = {r[0] for r in json.load(f)["players"]}
-
-    def num0(x):
-        return n(x) if x not in (None, "", "NA") else 0
-
-    shards, index = defaultdict(dict), []
-    for gid in sorted(set(legacy) | set(legends)):
-        b = legacy.get(gid, {})
-        lg = legends.get(gid)
-        e = espn.get(gid, {})
-        s = (lg["s"] if lg and lg["s"] else e.get("s", []))
-        s = [r for r in s if r[0] < FIRST]
-        pst = [r for r in (lg["p"] if lg and lg["p"] else e.get("p", [])) if r[0] < FIRST]
-        s = [r for r in s if has_stats(r) or r[2]]
-        pst = [r for r in pst if has_stats(r) or r[2]]
-        d = picks.get(gid)
-        name = b.get("display_name") or (lg and lg["name"]) or (d and d.get("pfr_player_name")) or ""
-        if not name:
-            continue
-        pos = b.get("position") or (lg and lg["pos"]) or (d and d.get("position")) or ""
-        draft = ""
-        if b.get("draft_year") and b.get("draft_round"):
-            draft = f"{b['draft_year']} round {b['draft_round']}, pick {b.get('draft_pick') or '?'}" + (f" ({b['draft_team']})" if b.get("draft_team") else "")
-        elif d:
-            draft = f"{d['season']} round {d['round']}, pick {d['pick']} ({d['team']})"
-        elif (b.get("rookie_season") or "0").isdigit() and int(b.get("rookie_season") or 0) >= 1980:
-            draft = "Undrafted"  # nflverse's draft data starts in 1980, so older players may just be missing it
-        rk, ls = b.get("rookie_season") or "", b.get("last_season") or ""
-        yrs = [r[0] for r in s + pst]
-        first = min(yrs + ([int(rk)] if rk.isdigit() else [])) if (yrs or rk.isdigit()) else None
-        last = max(yrs + ([int(ls)] if ls.isdigit() else [])) if (yrs or ls.isdigit()) else None
-        tot = None
-        if d and num0(d.get("games")):
-            tot = {"games": num0(d["games"]), "completions": num0(d["pass_completions"]), "attempts": num0(d["pass_attempts"]),
-                   "passing_yards": num0(d["pass_yards"]), "passing_tds": num0(d["pass_tds"]), "passing_interceptions": num0(d["pass_ints"]),
-                   "carries": num0(d["rush_atts"]), "rushing_yards": num0(d["rush_yards"]), "rushing_tds": num0(d["rush_tds"]),
-                   "receptions": num0(d["receptions"]), "receiving_yards": num0(d["rec_yards"]), "receiving_tds": num0(d["rec_tds"]),
-                   "def_tackles_solo": num0(d["def_solo_tackles"]), "def_interceptions": num0(d["def_ints"]), "def_sacks": num0(d["def_sacks"]),
-                   "to": num0(d.get("to"))}
-        entry = {
-            "name": name, "pos": pos, "born": b.get("birth_date") or None,
-            "college": (b.get("college_name") or (d and d.get("college")) or None),
-            "draft": draft or None, "ht": num0(b.get("height")) or None, "wt": num0(b.get("weight")) or None,
-            "first": first, "last": last,
-            "hof": 1 if d and d.get("hof") == "TRUE" else 0,
-            "pb": num0(d.get("probowls")) if d else 0, "ap": num0(d.get("allpro")) if d else 0,
-            "tot": tot, "s": s, "p": pst,
-            "src": "hand" if lg and (lg["s"] or lg["p"]) else "espn" if (s or pst) else None,
-        }
-        # keep the file small: drop a bio-only player we know nothing useful about
-        if not (s or pst or tot or entry["born"] or entry["college"] or first):
-            continue
-        shards[shard(gid)][gid] = entry
-        if gid not in main_ids:
-            ppr_i = 2 + COLS.index("fantasy_points_ppr")
-            ppr = round(sum(r[ppr_i] or 0 for r in s), 1)
-            team = (s or pst)[-1][1] if (s or pst) else b.get("latest_team") or ""
-            index.append([gid, name, pos, first or 0, last or 0, team, ppr, 1 if (s or pst) else 0])
-    for k in range(SHARDS):
-        dump(os.path.join(OUT, f"{k:02d}.json"), {"cols": COLS, "players": shards.get(k, {})})
-    index.sort(key=lambda r: (-r[7], -r[6], r[1]))
-    dump(os.path.join(OUT, "index.json"), {"first": FIRST, "players": index})
-    nl = sum(1 for sh in shards.values() for e in sh.values() if e["s"] or e["p"])
-    print(f"Legacy: {sum(len(v) for v in shards.values())} players ({nl} with year-by-year lines), {len(index)} new to search.")
-
-
-# Legends worth a hand-entered line: Hall of Famers and greats from before 1999 that no free source above covers.
-# (name, position, years) - checked against the built data by --todo.
-LEGEND_LIST = [
-    ("Jim Brown", "RB", "1957-1965"), ("Johnny Unitas", "QB", "1956-1973"), ("Walter Payton", "RB", "1975-1987"),
-    ("Gale Sayers", "RB", "1965-1971"), ("Dick Butkus", "LB", "1965-1973"), ("Joe Namath", "QB", "1965-1977"),
-    ("Bart Starr", "QB", "1956-1971"), ("Roger Staubach", "QB", "1969-1979"), ("Terry Bradshaw", "QB", "1970-1983"),
-    ("Fran Tarkenton", "QB", "1961-1978"), ("O.J. Simpson", "RB", "1969-1979"), ("Earl Campbell", "RB", "1978-1985"),
-    ("Tony Dorsett", "RB", "1977-1988"), ("Franco Harris", "RB", "1972-1984"), ("Lance Alworth", "WR", "1962-1972"),
-    ("Don Hutson", "WR", "1935-1945"), ("Raymond Berry", "WR", "1955-1967"), ("Paul Warfield", "WR", "1964-1977"),
-    ("Lynn Swann", "WR", "1974-1982"), ("John Stallworth", "WR", "1974-1987"), ("Steve Largent", "WR", "1976-1989"),
-    ("Kellen Winslow", "TE", "1979-1987"), ("John Mackey", "TE", "1963-1972"), ("Mike Ditka", "TE", "1961-1972"),
-    ("Deacon Jones", "DE", "1961-1974"), ("Joe Greene", "DT", "1969-1981"), ("Jack Lambert", "LB", "1974-1984"),
-    ("Ray Nitschke", "LB", "1958-1972"), ("Night Train Lane", "CB", "1952-1965"), ("Mel Blount", "CB", "1970-1983"),
-    ("Sammy Baugh", "QB", "1937-1952"), ("Otto Graham", "QB", "1946-1955"), ("Y.A. Tittle", "QB", "1948-1964"),
-    ("Bob Griese", "QB", "1967-1980"), ("Ken Stabler", "QB", "1970-1984"), ("Dan Fouts", "QB", "1973-1987"),
-    ("Jim Kelly", "QB", "1986-1996"), ("Joe Montana", "QB", "1979-1994"), ("John Riggins", "RB", "1971-1985"),
-    ("Eric Dickerson", "RB", "1983-1993"), ("Marcus Allen", "RB", "1982-1997"), ("Barry Sanders", "RB", "1989-1998"),
-    ("Jan Stenerud", "K", "1967-1985"), ("George Blanda", "QB/K", "1949-1975"), ("Ray Guy", "P", "1973-1986"),
-    ("Lawrence Taylor", "LB", "1981-1993"), ("Reggie White", "DE", "1985-2000"), ("Mike Singletary", "LB", "1981-1992"),
-    ("Ronnie Lott", "S", "1981-1994"), ("Paul Krause", "S", "1964-1979"),
+AWARDS = [
+    ("heisman", "Heisman Trophy", "The most outstanding player in college football"),
+    ("maxwell", "Maxwell Award", "College player of the year"),
+    ("camp", "Walter Camp Award", "Player of the year, voted by coaches and sports information directors"),
+    ("obrien", "Davey O'Brien Award", "Best quarterback (best player in the Southwest before 1981)"),
+    ("walker", "Doak Walker Award", "Best running back"),
+    ("biletnikoff", "Biletnikoff Award", "Best receiver"),
+    ("mackey", "John Mackey Award", "Best tight end"),
+    ("outland", "Outland Trophy", "Best interior lineman, on offense or defense"),
+    ("rimington", "Rimington Trophy", "Best center"),
+    ("bednarik", "Chuck Bednarik Award", "Best defensive player"),
+    ("nagurski", "Bronko Nagurski Trophy", "Best defensive player"),
+    ("butkus", "Butkus Award", "Best linebacker"),
+    ("thorpe", "Jim Thorpe Award", "Best defensive back"),
+    ("groza", "Lou Groza Award", "Best place-kicker"),
+    ("guy", "Ray Guy Award", "Best punter"),
 ]
 
 
-def todo():
-    """Legends with no year-by-year lines yet, with the id to use in data/legends.csv."""
-    have = {}
-    for k in range(SHARDS):
-        p = os.path.join(OUT, f"{k:02d}.json")
-        if os.path.exists(p):
-            with open(p) as f:
-                for gid, e in json.load(f)["players"].items():
-                    have.setdefault(e["name"].lower(), []).append((gid, e))
-    for name, pos, yrs in LEGEND_LIST:
-        es = have.get(name.lower(), [])
-        if any(e["s"] for _, e in es):
-            continue
-        gid = es[0][0] if es else "leg-" + "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
-        print(f"{gid},{name},{pos},{yrs}" + ("" if es else ",new id (not in nflverse)"))
+def build_cfb_awards(by):
+    pl = load_json("cfb", "players.json") or {"players": []}
+    tm = load_json("cfb", "teams.json")
+    meta = load_json("cfb", "meta.json") or {}
+    school_id = {}
+    tlist = tm.get("teams", tm) if isinstance(tm, dict) else (tm or [])
+    if isinstance(tlist, dict):
+        tlist = list(tlist.values())
+    for t in tlist:
+        if isinstance(t, dict) and t.get("school"):
+            school_id[t["school"]] = t.get("id")
+    cur = {}
+    for p in pl["players"]:
+        cur.setdefault(p[1].lower(), []).append(p)
+    rows = []
+    for aw, y, name, pos, school in facts("cfb_awards.txt"):
+        y = int(y)
+        cid = find_career(by, name, y + 1, y + 5)
+        pid = None
+        hits = cur.get(name.lower(), [])
+        if hits and y >= int(meta.get("season") or 0):
+            sid = school_id.get(school)
+            pick = [p for p in hits if sid is None or p[3] == sid]
+            pid = pick[0][0] if len(pick) == 1 else None
+        rows.append([aw, y, name, pos, school, cid, pid])
+    hist = sorted(int(f[:4]) for f in os.listdir(os.path.join(WEB, "cfb", "history")) if f[:4].isdigit()) if os.path.isdir(os.path.join(WEB, "cfb", "history")) else []
+    return {"awards": [{"id": a, "name": n, "what": w} for a, n, w in AWARDS], "w": rows, "schools": school_id, "hist": hist}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    G = games()
+    by = career_index()
+    E = eras()
+    hof = build_hof(by)
+    sbs = build_superbowls(G, by, E)
+    fr = build_franchises(G, E, by, hof, sbs)
+    co = load_json("coaches.json") or {}
+    cur = co.get("cur")
+    dump = lambda n, d: json.dump(d, open(os.path.join(OUT, n), "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+    dump("hof.json", {"m": hof})
+    dump("superbowls.json", {"sb": sbs, "season": cur})
+    dump("franchises.json", {"t": fr, "season": cur, "coachFrom": co.get("from", 1999)})
+    dump("cfbawards.json", build_cfb_awards(by))
+    print(f"legacy: {len(hof)} Hall of Famers, {len(sbs)} Super Bowls, {len(fr)} franchises")
 
 
 if __name__ == "__main__":
-    if "--fetch" in sys.argv:
-        do_fetch()
-    elif "--todo" in sys.argv:
-        todo()
-    else:
-        build()
+    main()

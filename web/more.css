@@ -332,7 +332,7 @@ svg.flow text{font-size:0.75rem;fill:var(--mute)}
 /* Daily trivia (#trivia) */
 /* Plays like (player similarity) */
 .sim-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.sim-bar i{display:block;height:100%;background:var(--bar);border-radius:3px}
-.hero .pl-links{display:flex;flex-wrap:wrap;gap:10px;max-width:none}
+.hero .pl-links{display:flex;flex-wrap:wrap;gap:10px;max-width:none;margin-top:18px}
 /* Records and milestones */
 table.trd td.l{white-space:normal}table.trd td:last-child{width:1%;padding-right:0}
 table.trd .nw{white-space:nowrap}
@@ -749,6 +749,10 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .mg-cd.today{border-color:var(--accent);border-width:2px}a.mg-cd:hover{border-color:var(--teal)}.mg-cd.on{background:var(--teal);border-color:var(--teal);color:#fff}.mg-cd.on small,.mg-cd.on i{color:#fff}
 .mg-day h3{margin:0 0 8px;font-size:1rem}.mg-day ul{list-style:none;margin:0;padding:0;display:grid}.mg-day li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .mg-day li:first-child{border-top:0}.mg-day li.me b{color:var(--accent)}.mg-day li a:first-child{color:var(--ink);text-decoration:none}.mg-day .btn{padding:2px 10px;font-size:.8125rem;min-height:0}
+/* league history: franchise timelines, Hall of Fame, Super Bowls (legacy.js) */
+.lg-bar{display:inline-block;width:90px;height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden;vertical-align:middle}
+.lg-bar i{display:block;height:100%;background:var(--accent)}
+.lg-tl td.l.small{min-width:160px}
 .mg-badges{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .mg-badges li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--amber) 10%,var(--card))}
 .mg-badges li span{grid-row:span 2;font-size:1.5rem;line-height:1}.mg-badges li b{font-size:.9375rem}.mg-badges li small{color:var(--mute);font-size:.75rem;line-height:1.3}
