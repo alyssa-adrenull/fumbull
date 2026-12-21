@@ -1679,17 +1679,19 @@ function niceTicks(lo, hi, n = 5) {
   const out = []; for (let v = Math.floor(lo / step + 1e-9) * step; v < Math.ceil(hi / step - 1e-9) * step + step / 2; v += step) out.push(+v.toFixed(10));
   return out;
 }
+// A chart is drawn again when its own width changes, such as when the side panel or On this page list appears.
+const chRO = new ResizeObserver(es => { if (es.some(e => e.target.isConnected && e.target.clientWidth !== e.target.drawnW)) drawCharts(); });
 function drawCharts() {
   for (const k in CH) if (!document.getElementById(k)) delete CH[k];
   document.querySelectorAll('svg.lc').forEach(svg => {
     const o = CH[svg.id]; if (!o) return;
-    const W = svg.clientWidth, H = svg.clientHeight; if (W < 120) return;
+    const W = svg.clientWidth, H = svg.clientHeight; svg.drawnW = W; chRO.observe(svg); if (W < 120) return;
     const f = o.fmt || f1, n = o.x.length, multi = o.series.length > 1, ends = multi && W >= 520;
     const all = o.series.flatMap(s => s.vals).filter(v => v != null); if (!all.length) return;
     let lo = Math.min(...all, ...(o.zero ? [0] : []), ...(o.yMin != null ? [o.yMin] : [])), hi = Math.max(...all, ...(o.zero ? [0] : []), ...(o.yMax != null ? [o.yMax] : []));
     if (lo === hi) { lo -= 1; hi += 1; }
     const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
-    const pad = { l: 46, r: ends ? 18 + 7.4 * Math.max(...o.series.map(x => x.name.length)) : 14, t: 12, b: 26 };
+    const pad = { l: o.padL || 46, r: ends ? 18 + 7.4 * Math.max(...o.series.map(x => x.name.length)) : 14, t: 12, b: 26 };
     const X = i => pad.l + (n === 1 ? (W - pad.l - pad.r) / 2 : i / (n - 1) * (W - pad.l - pad.r)), Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
     const step = n > 1 ? (W - pad.l - pad.r) / (n - 1) : W, every = Math.ceil((o.labelW || 28) / step);
     const path = vals => vals.map((v, i) => v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');

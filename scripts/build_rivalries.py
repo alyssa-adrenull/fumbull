@@ -6,14 +6,19 @@ through moves and renames (Oilers -> Titans, Cardinals in Chicago and St. Louis 
 the NFL counts them; the Browns of 1946-95 are Cleveland's, and the Ravens start in 1996.
 
   rivalry/<TEAM>.json  every game the team played against another of today's franchises:
-                       [date yyyymmdd, season, home, away, home score, away score, round, neutral, overtime, home win chance]
+                       [date yyyymmdd, season, home, away, home score, away score, round, neutral, overtime, home win chance],
+                       and for regular-season games since 1999: week, home offense EPA per play, away offense EPA per play,
+                       home pass rate, away pass rate (null when not known)
                        round: "" regular season, P playoffs (before 1999), WC/DIV/CON/SB; overtime is null before 1999
   rivalry/index.json   each pair's all-time record and last meeting, for the rivalries index and team pages
 
-Runs daily (cheap); the FiveThirtyEight file is downloaded once to raw/.
+Runs daily (cheap); the FiveThirtyEight file is downloaded once to raw/. Efficiency and pass rate come from
+build_teamhist.py's team numbers for each game (nflverse's team stats by week).
 """
 import csv, json, math, os, urllib.request
 from collections import defaultdict
+
+from build_teamhist import efficiency
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -59,16 +64,22 @@ def main():
         if x["playoff"] == "1":
             rd = "SB" if s >= 1966 and x["date"] == last_po[x["season"]] else "P"
         games.append([int(x["date"].replace("-", "")), s, h, a, int(x["score1"]), int(x["score2"]), rd, int(x["neutral"]), None, round(float(x["elo_prob1"]), 3)])
+    with open(os.path.join(ROOT, "web", "data", "meta.json")) as f:
+        eff = efficiency(json.load(f)["season"])
     with open(os.path.join(RAW, "games.csv"), newline="") as f:
         for g in csv.DictReader(f):
             if g["home_score"] == "" or int(g["season"]) < 1999:
                 continue
             h, a = MNOW.get(g["home_team"], g["home_team"]), MNOW.get(g["away_team"], g["away_team"])
             sp = num(g["spread_line"])
-            games.append([int(g["gameday"].replace("-", "")), int(g["season"]), h, a, int(g["home_score"]), int(g["away_score"]),
+            row = [int(g["gameday"].replace("-", "")), int(g["season"]), h, a, int(g["home_score"]), int(g["away_score"]),
                           "" if g["game_type"] == "REG" else g["game_type"], 1 if g["location"] == "Neutral" else 0,
-                          1 if g["overtime"] == "1" else 0, round(phi(sp / 13.5), 3) if sp is not None else None])
-    games.sort()
+                          1 if g["overtime"] == "1" else 0, round(phi(sp / 13.5), 3) if sp is not None else None]
+            if g["game_type"] == "REG":
+                wk = {t: eff.get(row[1], {}).get(t, {}).get("wk", {}).get(g["week"]) or [None] * 3 for t in (h, a)}
+                row += [int(g["week"]), wk[h][0], wk[a][0], wk[h][2], wk[a][2]]
+            games.append(row)
+    games.sort(key=lambda g: g[:4])
     by = defaultdict(list)
     for g in games:
         by[g[2]].append(g)
