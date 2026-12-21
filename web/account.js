@@ -5,6 +5,7 @@
    - #signin?t=...: the link from the email. The token goes to the server by POST and is wiped from the address bar.
    - #pickem: pick the winner of every game, locked at kickoff by the server; season and week leaderboards,
      for everyone or one of your leagues. Fumbull's own model pick is shown as a hint.
+   - Mini games (minigames.js) post finished daily games to /api/games/ and draw their own leaderboards with F.account.
    - Daily trivia: a finished daily puzzle is sent to the server (trivia.js fires "fumbull:trivia"), and the
      trivia page gets a leaderboard and streak board through F.slots.trivia.
    Until the server is set up (/api/ answers 404), the pages say accounts are coming and nothing else changes. */
@@ -27,13 +28,14 @@ const setMe = j => { A.me = j.user ? j : null; F.store.set('acct', !!j.user); if
 const redraw = () => F.route(true);
 const page = () => location.hash.slice(1).split('?')[0];
 const hashQ = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }) // no answer, or Caddy has no /api/ yet: accounts are off.finally(() => { A.busy = null; });
+// no answer, or Caddy has no /api/ yet: accounts are off
+const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;
 const named = () => !!A.me?.user?.name;
-F.account = { get me() { return A.me; }, signedIn, named };
+F.account = { get me() { return A.me; }, get up() { return A.up; }, signedIn, named, api, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel) }; // minigames.js uses these
 
 /* ---------- small pieces ---------- */
-const offCard = () => `<div class="card"><h2>Accounts are almost here</h2><p>Sign-in, pick'em, and trivia leaderboards switch on as soon as the server side is set up. Everything else on Fumbull works without an account, as always.</p></div>`;
+const offCard = () => `<div class="card"><h2>Accounts are almost here</h2><p>Sign-in, pick'em, and the trivia and mini game leaderboards switch on as soon as the server side is set up. Everything else on Fumbull works without an account, as always.</p></div>`;
 const signInForm = why => `<div class="card ac-card"><h2>Sign in or create an account</h2>
   <p>${why || 'Optional, free, and only for pick\'em and leaderboards. Every other part of Fumbull works without one.'}</p>
   ${A.sent ? `<p class="ac-ok" role="status"><b>Check your email.</b> We sent a sign-in link to ${esc(A.sent)}. It works once, for 15 minutes. Not there? Look in spam, or send another below.</p>` : ''}
@@ -50,7 +52,7 @@ const pct = (w, l) => w + l ? (w / (w + l) * 100).toFixed(0) + '%' : '–';
 
 /* ---------- #account ---------- */
 function accountView() {
-  const hero = `<section class="hero ink"><div class="wrap"><h1>Your Fumbull account</h1><p>Optional. Sign in to play pick'em, get on the daily trivia leaderboards, and keep your streaks. Everything else works without an account.</p></div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap"><h1>Your Fumbull account</h1><p>Optional. Sign in to play pick'em, get on the daily trivia and mini game leaderboards, and keep your streaks. Everything else works without an account.</p></div></section>`;
   if (A.me === undefined) return hero + F.loadingHTML('Checking your account…');
   const g = gate();
   if (g) return `${hero}<section class="sec"><div class="wrap stack">${g}</div></section>`;
@@ -59,10 +61,10 @@ function accountView() {
       <td class="l ac-acts"><button class="btn sm" data-accopy="${esc(l.code)}">Copy invite link</button>${l.owner ? `<button class="btn sm ghost" data-acnewcode="${l.id}" title="Old links and codes stop working">New code</button>` : ''}<button class="btn sm ghost" data-acleave="${l.id}">Leave</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">You\'re not in a league yet. Start one and send friends the invite link, or join one with a code.</p>'}
     <div class="grid2 ac-lg"><form id="ac-create" class="ac-form" autocomplete="off"><label class="grow">Start a league <input id="ac-lgname" maxlength="40" minlength="3" required placeholder="League name"></label><button class="btn on" type="submit">Create</button></form>
     <form id="ac-join" class="ac-form" autocomplete="off"><label class="grow">Join with a code <input id="ac-code" maxlength="12" required placeholder="8 letters and numbers" autocapitalize="characters"></label><button class="btn" type="submit">Join</button></form></div>
-    <p class="note">A league is a private leaderboard for pick'em and trivia. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
+    <p class="note">A league is a private leaderboard for pick'em, trivia, and the mini games. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
   const prof = `<div class="card"><h2>Profile</h2><div class="kv"><div><span>Display name</span><b>${esc(u.name)}</b></div><div><span>Email</span><b>${esc(u.email)}</b></div><div><span>Member since</span><b>${new Date(u.since * 1000).toLocaleDateString()}</b></div></div>${nameForm(false)}
-    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#trivia">Daily trivia</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
-  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your trivia results, and your league memberships right away. Leagues you run pass to their longest-standing member.</p>
+    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#trivia">Daily trivia</a><a class="btn" href="#minigames">Mini games</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
+  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your trivia and mini game results, and your league memberships right away. Leagues you run pass to their longest-standing member.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
   return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${leagues}${del}</div></section>`;
 }
@@ -73,7 +75,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|trivia|account)(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|trivia|account|minigames|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
@@ -249,6 +251,6 @@ F.pages.push({ id: 'signin', match: h => h === 'signin', nav: '', need: signinNe
 F.pages.push({ id: 'pickem', match: h => h === 'pickem', nav: 'games', need: pickemNeed, view: pickemView });
 F.search.push(q => [
   ...(/pick.?em|pickem|contest|leaderboard|tipping|confidence/.test(q) ? [{ href: '#pickem', l: 'Pick\'em', s: 'Pick every winner, leaderboards and private leagues' }] : []),
-  ...(/account|sign ?in|log ?in|login|profile|league code|join/.test(q) ? [{ href: '#account', l: 'Your account', s: 'Optional sign-in for pick\'em and trivia leaderboards' }] : [])
+  ...(/account|sign ?in|log ?in|login|profile|league code|join/.test(q) ? [{ href: '#account', l: 'Your account', s: 'Optional sign-in for pick\'em, trivia, and mini game leaderboards' }] : [])
 ]);
 }

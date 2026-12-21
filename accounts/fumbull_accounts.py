@@ -25,6 +25,13 @@ Trivia: the browser sends the finished daily puzzle's guesses. The server works 
 same way web/trivia.js does (from data/history/index.json) and checks the guesses, so only real finishes count.
 The first result for each puzzle is kept.
 
+Mini games (web/minigames.js): Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron,
+Routes, and Scramble. Each day's puzzles are in web/data/minigames/days/<n>.json (scripts/build_minigames.py), and the
+server scores what the browser sends against that file and minigames/players.json, so only real results count.
+Roster rollout has a two-minute clock: the browser calls games/start when the clock starts, and a result
+more than two minutes (plus a little for slow networks) after that doesn't count. Routes and Scramble are timed from the same games/start call. The first result for each
+game and puzzle is kept.
+
 Settings (environment, from /etc/fumbull/accounts.env): FUMBULL_ACCOUNTS_DB, FUMBULL_DATA, MAIL_FROM,
 MAIL_DAILY_CAP (default 90), and either POSTMARK_TOKEN (Postmark server API token; mail goes over HTTPS) or
 SMTP_HOST, SMTP_PORT (465 = TLS, 587 = STARTTLS), SMTP_USER, SMTP_PASS for any other provider.
@@ -108,6 +115,12 @@ def db():
       CREATE TABLE IF NOT EXISTS trivia (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, n INTEGER NOT NULL,
                                          guesses INTEGER NOT NULL, won INTEGER NOT NULL, at INTEGER NOT NULL,
                                          PRIMARY KEY (user_id, n));
+      CREATE TABLE IF NOT EXISTS games (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL,
+                                        n INTEGER NOT NULL, score INTEGER NOT NULL, won INTEGER NOT NULL, label TEXT NOT NULL,
+                                        at INTEGER NOT NULL, PRIMARY KEY (user_id, game, n));
+      CREATE TABLE IF NOT EXISTS game_starts (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL,
+                                              n INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, game, n));
+      CREATE INDEX IF NOT EXISTS games_gn ON games (game, n);
       CREATE INDEX IF NOT EXISTS picks_gid ON picks (gid);
       CREATE INDEX IF NOT EXISTS members_user ON members (user_id);
       CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
@@ -785,6 +798,189 @@ def trivia_board(h, c, q, b):
             "solvers": sum(1 for x in day if x[2]), "played": len(day), "streaks": [r for r in st if r["cur"] or r["best"]][:25], "you": mine}
 
 
+# --- mini games ---
+MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble")
+MG_SOLVE = ("lineup", "journeyman", "scramble")  # streaks count days solved; for the rest, days played
+ROSTER_SECS, ROSTER_GRACE = 120, 20
+
+
+def mg_franchise(t):
+    return {"STL": "LA", "SD": "LAC", "OAK": "LV"}.get(t, t)
+
+
+def mg_fits(p, crit):
+    k, _, v = crit.partition(":")
+    return any(mg_franchise(s[0]) == v for s in p[2]) if k == "t" else v in p[3]
+
+
+def mg_guesses(a, ans, P):
+    if not isinstance(a, list) or not 1 <= len(a) <= 6 or len(set(a)) != len(a):
+        raise Bad(400, "bad guesses")
+    if any(not isinstance(x, str) or x not in P for x in a) or ans in a[:-1]:
+        raise Bad(400, "bad guesses")
+    won = a[-1] == ans  # a miss with guesses left means they gave up
+    return (7 - len(a) if won else 0), int(won), f"{len(a) if won else 'X'}/6"
+
+
+def mg_score(game, n, a, start):
+    """(score, won, label) for a finished game, worked out from the day's puzzle. Higher scores rank higher."""
+    day = data(f"minigames/days/{n}.json")
+    P = (data("minigames/players.json") or {}).get("P")
+    if not day or not P:
+        raise Bad(503, "Game data isn't ready yet.")
+    if game == "cointoss":
+        R = day["hl"]
+        if not isinstance(a, list) or not 1 <= len(a) <= len(R) or any(x not in ("A", "B") for x in a):
+            raise Bad(400, "bad answers")
+        score = 0
+        for i, x in enumerate(a):
+            right = "A" if R[i][1][3] > R[i][2][3] else "B"
+            if x != right:
+                if i != len(a) - 1:
+                    raise Bad(400, "bad answers")
+                break
+            score += 1
+        else:
+            if len(a) < len(R):
+                raise Bad(400, "That run isn't finished.")
+        return score, 1, f"{score} in a row"
+    if game == "lineup":
+        return mg_guesses(a, day["gp"][0], P)
+    if game == "journeyman":
+        return mg_guesses(a, day["cp"][0], P)
+    if game == "rollout":
+        if start is None:
+            raise Bad(400, "The clock wasn't started while you were signed in, so this one can't go on the board.")
+        if now() - start > ROSTER_SECS + ROSTER_GRACE:
+            raise Bad(400, "That came in after the two minutes were up.")
+        if not isinstance(a, list) or len(a) > 120 or len(set(a)) != len(a) or any(not isinstance(x, str) for x in a):
+            raise Bad(400, "bad answers")
+        team, yr, _, size = day["rs"]
+        score = sum(1 for x in a if x in P and any(s[0] == team and s[1] <= yr <= s[2] for s in P[x][2]))
+        return score, 1, f"{score} of {size}"
+    if game == "boxscore":
+        if not isinstance(a, dict) or not all(isinstance(a.get(k), int) and 0 <= a[k] <= 99 for k in ("a", "h")):
+            raise Bad(400, "bad guess")
+        f = day["fs"]
+        pts = mg_final_points(a["a"], a["h"], f[6], f[7])
+        return pts, 1, f"{pts} points"
+    if game == "gridiron":
+        cells = [(r, c) for r in day["grid"]["r"] for c in day["grid"]["c"]]
+        if not isinstance(a, list) or len(a) != 9 or any(not isinstance(x, str) for x in a):
+            raise Bad(400, "bad answers")
+        used = [x for x in a if x]
+        if len(set(used)) != len(used):
+            raise Bad(400, "bad answers")
+        score = sum(1 for x, (r, c) in zip(a, cells, strict=True) if x in P and mg_fits(P[x], r) and mg_fits(P[x], c))
+        return score, 1, f"{score}/9"
+    if game == "routes":
+        N, cp = day["rt"]["n"], day["rt"]["cp"]
+        if not isinstance(a, list) or len(a) != N * N or any(not isinstance(x, int) or not 0 <= x < N * N for x in a) or len(set(a)) != N * N:
+            raise Bad(400, "bad route")
+        if any(abs(x % N - y % N) + abs(x // N - y // N) != 1 for x, y in zip(a, a[1:], strict=False)) or a[0] != cp[0] or a[-1] != cp[-1]:
+            raise Bad(400, "bad route")
+        at = [a.index(c) for c in cp]
+        if at != sorted(at):
+            raise Bad(400, "bad route")
+        return mg_timed(start)
+    if game == "scramble":
+        words = [w[0] for w in day["sc"]["words"]]
+        if not isinstance(a, list) or sorted(map(str, a)) != sorted(words):
+            raise Bad(400, "Not every name is found yet.")
+        return mg_timed(start)
+    raise Bad(404, "Unknown game.")
+
+
+def mg_timed(start):
+    """Routes and Scramble: the time from pressing Start (when signed in) to the result arriving. Faster ranks higher."""
+    if start is None:
+        return 0, 1, "Solved"
+    secs = max(0, now() - start)
+    if secs > 3600:
+        return 0, 1, "Over an hour"
+    return 3600 - secs, 1, f"{secs // 60}:{secs % 60:02d}"
+
+
+def mg_final_points(ga, gh, a, h):
+    """Final score: 100 for the exact score, 2 off for every point missed on either side, halved for the wrong winner."""
+    pts = max(0, 100 - 2 * (abs(ga - a) + abs(gh - h)))
+    if (ga > gh) != (a > h) or (ga == gh) != (a == h):
+        pts //= 2
+    return pts
+
+
+def mg_check(b):
+    game, n = b.get("game"), b.get("n")
+    if game not in MG_GAMES:
+        raise Bad(404, "Unknown game.")
+    today = trivia_today()
+    if not isinstance(n, int) or not today - 1 <= n <= today + 1:  # local midnight runs a day either side of UTC
+        raise Bad(400, "Only today's puzzle counts.")
+    return game, n
+
+
+def games_start(h, c, q, b):
+    u = h.need_user(c)
+    game, n = mg_check(b)
+    c.execute("INSERT OR IGNORE INTO game_starts (user_id, game, n, at) VALUES (?,?,?,?)", (u["id"], game, n, now()))
+    c.commit()
+    return {"ok": True}
+
+
+def games_result(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("games:" + str(u["id"]), 30):
+        raise Bad(429, "Slow down a little.")
+    game, n = mg_check(b)
+    st = c.execute("SELECT at FROM game_starts WHERE user_id=? AND game=? AND n=?", (u["id"], game, n)).fetchone()
+    score, won, label = mg_score(game, n, b.get("a"), st[0] if st else None)
+    c.execute("INSERT OR IGNORE INTO games (user_id, game, n, score, won, label, at) VALUES (?,?,?,?,?,?,?)",
+              (u["id"], game, n, score, won, label, now()))
+    c.commit()
+    return games_board(h, c, {"game": game, "n": str(n), **({"league": q["league"]} if q.get("league") else {})}, {})
+
+
+def games_board(h, c, q, b):
+    u, lid = league_scope(h, c, q)
+    game = q.get("game")
+    if game not in MG_GAMES:
+        raise Bad(404, "Unknown game.")
+    today = trivia_today()
+    try:
+        n = int(q.get("n", today))
+    except ValueError:
+        n = today
+    scope, args = "", []
+    if lid:
+        scope, args = " AND g.user_id IN (SELECT user_id FROM members WHERE league_id=?)", [lid]
+    day = c.execute(f"""SELECT u.name, g.score, g.won, g.label, g.user_id FROM games g JOIN users u ON u.id = g.user_id
+                        WHERE g.game=? AND g.n=? AND u.name IS NOT NULL{scope} ORDER BY g.score DESC, g.at""", [game, n, *args]).fetchall()
+    wins, names = {}, {}
+    for uid, name, gn in c.execute(f"""SELECT g.user_id, u.name, g.n FROM games g JOIN users u ON u.id = g.user_id
+                                       WHERE g.game=? AND g.won=1 AND u.name IS NOT NULL{scope}""", [game, *args]):
+        wins.setdefault(uid, []).append(gn)
+        names[uid] = name
+    st = []
+    for uid, ns in wins.items():
+        cur, best = streaks(ns, today)
+        st.append({"name": names[uid], "cur": cur, "best": best, "days": len(ns), "me": bool(u and uid == u["id"])})
+    st.sort(key=lambda r: (-r["cur"], -r["best"], -r["days"], r["name"].lower()))
+    mine = None
+    if u:
+        r = c.execute("SELECT score, label FROM games WHERE user_id=? AND game=? AND n=?", (u["id"], game, n)).fetchone()
+        ns = [x for (x,) in c.execute("SELECT n FROM games WHERE user_id=? AND game=? AND won=1", (u["id"], game))]
+        cur, best = streaks(ns, today)
+        top = c.execute("SELECT MAX(score) FROM games WHERE user_id=? AND game=?", (u["id"], game)).fetchone()[0]
+        mine = {"cur": cur, "best": best, "days": len(ns), "top": top, "today": {"score": r[0], "label": r[1]} if r else None}
+    rows, rank = [], 0
+    for i, (name, score, _won, label, uid) in enumerate(day[:50]):
+        rank = i + 1 if i == 0 or score != day[i - 1][1] else rank
+        rows.append({"rank": rank, "name": name, "label": label, "me": bool(u and uid == u["id"])})
+    return {"game": game, "n": n, "today": rows, "played": len(day), "streaks": [r for r in st if r["cur"] or r["best"]][:25], "you": mine}
+
+
 ROUTES = {
     ("POST", "auth/start"): auth_start, ("POST", "auth/verify"): auth_verify, ("POST", "auth/signout"): auth_signout,
     ("GET", "me"): me, ("POST", "me/name"): set_name, ("POST", "me/delete"): delete_me,
@@ -792,6 +988,7 @@ ROUTES = {
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
+    ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
 }
 

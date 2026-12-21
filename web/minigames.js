@@ -1,0 +1,477 @@
+/* Mini games (#minigames, #play-<game>?n=<puzzle>): eight daily NFL games, the same puzzles for everyone.
+   - #play-cointoss    Coin toss: which of two players had more of a stat in a season? Keep the streak going.
+   - #play-lineup      Lineup matchup: one season's stat line, blurred; every miss clears more of it.
+   - #play-rollout     Roster rollout: name as many players from one team season as you can in two minutes.
+   - #play-journeyman  Journeyman: only the teams a player played for, in order. Who is it?
+   - #play-boxscore    Box score: guess a past playoff game's final score from its box score.
+   - #play-gridiron    Gridiron: a 3x3 grid where each square needs a player who fits its row and its column.
+   - #play-routes      Routes: draw one line through every square of the field, hitting the numbers in order.
+   - #play-scramble    Scramble: player and team names wind through a letter grid; find them all.
+   Puzzles come from data/minigames/days/<n>.json (scripts/build_minigames.py; #1 is 17 Dec 2026, like daily
+   trivia) and player facts from data/minigames/players.json (history 1999 on). Progress and stats are saved in this
+   browser (fumbull.mg). Signed-in players (account.js, optional) send each finished daily game to the accounts
+   server, which scores it again from the same files, for the leaderboards and streaks. Earlier puzzles can be
+   played any time but don't count. */
+{
+const F = window.Fumbull, { esc, n0 } = F;
+const START = Date.UTC(2026, 11, 17);
+const today = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - START) / 864e5) + 1; };
+const GAMES = [
+  { id: 'cointoss', t: 'Coin toss', i: '🪙', b: 'Which player had more? Call it right to keep your streak going.' },
+  { id: 'lineup', t: 'Lineup matchup', i: '🕵️', b: 'One season\'s stat line, blurred. Every miss clears up more of it.', solve: 1 },
+  { id: 'rollout', t: 'Roster rollout', i: '⏱️', b: 'Name as many players from one team\'s season as you can in two minutes.' },
+  { id: 'journeyman', t: 'Journeyman', i: '🧳', b: 'Only the teams a player played for, in order. Who is it?', solve: 1 },
+  { id: 'boxscore', t: 'Box score', i: '🎯', b: 'Guess the final score of a past playoff game from its box score.' },
+  { id: 'gridiron', t: 'Gridiron', i: '#️⃣', b: 'Fill a 3x3 grid with players who fit both their row and their column.' },
+  { id: 'routes', t: 'Routes', i: '↪️', b: 'Draw one route through every square of the field, hitting the numbers in order.', timed: 1 },
+  { id: 'scramble', t: 'Scramble', i: '🔤', b: 'Player and team names wind through a grid of letters. Find them all.', timed: 1, solve: 1 }];
+const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const HL_STAT = { pyd: 'passing yards', ptd: 'passing touchdowns', ryd: 'rushing yards', rtd: 'rushing touchdowns', yd: 'receiving yards', rec: 'catches', sk: 'sacks', int: 'interceptions' };
+const ACH = { p4k: '4,000-yard passing season', r1k: '1,000-yard rushing season', c1k: '1,000-yard receiving season', td10: '10+ touchdown season (rushing and receiving)', s10: '10+ sack season', i5: '5+ interception season', sb: 'Won a Super Bowl', r1: 'First-round pick' };
+const OLD = { OAK: 'Oakland Raiders', SD: 'San Diego Chargers', STL: 'St. Louis Rams' };
+const FRN = { STL: 'LA', SD: 'LAC', OAK: 'LV' };
+const tName = id => OLD[id] || F.D?.T?.[id]?.name || id;
+const ROSTER_SECS = 120, MAXG = 6;
+
+/* ---------- data ---------- */
+const M = { P: null, last: 0, days: {}, box: {}, list: null };
+const loadP = () => M.P ? null : F.getJSON('minigames/players.json').then(d => { M.P = d?.P || {}; M.last = d?.last || 0; });
+const loadDay = n => n in M.days ? null : F.getJSON(`minigames/days/${n}.json`).then(d => { M.days[n] = d || null; });
+const boxKey = f => `${f[0].slice(0, 4)}-${String(f[1]).padStart(2, '0')}`;
+const loadBox = f => M.box[boxKey(f)] !== undefined ? null : F.getJSON(`history/box/${boxKey(f)}.json`).then(d => { M.box[boxKey(f)] = d || null; });
+const span = p => `${p[2][0][1]}-${p[2].at(-1)[2]}`;
+const label = id => { const p = M.P[id]; return p ? `${p[0]} (${p[1]}, ${span(p)})` : id; };
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '');
+const list = () => M.list ||= Object.entries(M.P).map(([id, p]) => [id, fold(p[0]), p[2].reduce((a, s) => a + s[2] - s[1] + 1, 0)]);
+function suggest(q) {
+  q = fold(q).trim(); if (q.length < 2) return [];
+  return list().filter(r => r[1].includes(q)).sort((a, b) => (b[1].startsWith(q) - a[1].startsWith(q)) || b[2] - a[2] || a[1].localeCompare(b[1])).slice(0, 8).map(r => r[0]);
+}
+const fits = (id, crit) => { const p = M.P[id], [k, v] = crit.split(':'); return !!p && (k === 't' ? p[2].some(s => (FRN[s[0]] || s[0]) === v) : p[3].includes(v)); };
+const critLabel = c => { const [k, v] = c.split(':'); return k === 't' ? tName(v) : ACH[v] || v; };
+const onRoster = (id, team, yr) => !!M.P[id]?.[2].some(s => s[0] === team && s[1] <= yr && yr <= s[2]);
+const finalPoints = (ga, gh, a, h) => { let p = Math.max(0, 100 - 2 * (Math.abs(ga - a) + Math.abs(gh - h))); if ((ga > gh) !== (a > h) || (ga === gh) !== (a === h)) p = Math.floor(p / 2); return p; };
+
+/* ---------- saved progress: fumbull.mg = { <game>: { s: { <n>: state }, played, wins, streak, best, last, top } } ---------- */
+const S = F.store.get('mg', {});
+const rec = g => S[g] ||= { s: {}, played: 0, wins: 0, streak: 0, best: 0, last: 0, top: 0 };
+const save = () => { for (const g of Object.keys(S)) { const ks = Object.keys(S[g].s).map(Number).sort((a, b) => b - a); for (const k of ks.slice(30)) delete S[g].s[k]; } F.store.set('mg', S); };
+const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 } }[g]);
+const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
+const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
+const pageGame = () => { const m = /^play-([a-z]+)/.exec(location.hash.slice(1)); return m && GBY[m[1]] ? m[1] : null; };
+const pageN = () => { const n = +q().get('n'); return n >= 1 && n <= today() ? n : today(); };
+
+// score, solved, and label for a finished game: the same as the accounts server works out
+function result(g, n, st) {
+  const d = M.days[n];
+  if (g === 'cointoss') { const s = st.a.filter((x, i) => x === hlRight(d.hl[i])).length; return [s, 1, `${s} in a row`]; }
+  if (g === 'lineup' || g === 'journeyman') { const ans = g === 'lineup' ? d.gp[0] : d.cp[0], won = st.g.at(-1) === ans; return [won ? 7 - st.g.length : 0, +won, `${won ? st.g.length : 'X'}/${MAXG}`]; }
+  if (g === 'rollout') { const s = st.named.length; return [s, 1, `${s} of ${d.rs[3]}`]; }
+  if (g === 'boxscore') { const p = finalPoints(st.ga, st.gh, d.fs[6], d.fs[7]); return [p, 1, `${p} points`]; }
+  if (GBY[g].timed) { if (st.gave) return [0, 0, 'Revealed']; const t = st.secs || 0; return [Math.max(1, 3600 - t), 1, clock(t)]; }
+  if (g === 'gridiron') { const s = gridCells(d).filter((c, i) => st.a[i] && fits(st.a[i], c[0]) && fits(st.a[i], c[1])).length; return [s, 1, `${s}/9`]; }
+}
+const answerOf = (g, st) => g === 'routes' ? st.p : g === 'scramble' ? st.f.map(i => M.days[pageN()].sc.words[i][0]) : g === 'cointoss' ? st.a : g === 'lineup' || g === 'journeyman' ? st.g : g === 'rollout' ? st.named : g === 'boxscore' ? { a: st.ga, h: st.gh } : st.a;
+function finish(g, n, st) {
+  st.done = true; if (st.t0 && GBY[g].timed) st.secs = Math.round((Date.now() - st.t0) / 1000);
+  const [score, won, lab] = result(g, n, st); st.lab = lab;
+  if (n === today()) {
+    const r = rec(g); r.played++; r.top = Math.max(r.top, score);
+    if (won) { r.wins++; r.streak = (r.last === n - 1 ? r.streak : 0) + 1; r.best = Math.max(r.best, r.streak); r.last = n; } else r.streak = 0;
+    send(g, n, st);
+  }
+  save();
+}
+
+/* ---------- leaderboards (optional accounts, account.js) ---------- */
+const LB = { data: {}, busy: {}, lg: F.store.get('acctLg', '') };
+const A = () => F.account;
+async function send(g, n, st, quiet) {
+  if (!A()?.named() || st.sent || st.gave) return;
+  try { await A().api('games/result', { game: g, n, a: answerOf(g, st) }); st.sent = 1; }
+  catch (e) { if (e.code === 400 || e.code === 404) { st.sent = 1; st.why = e.message; } else if (!quiet) console.warn('game result not saved', e.message); }
+  save(); delete LB.data[g]; if (pageGame() === g) F.route(true);
+}
+function lbLoad(g, n) {
+  const k = `${g}|${n}|${LB.lg}`;
+  if (LB.data[g]?.k === k || LB.busy[g]) return;
+  LB.busy[g] = (async () => {
+    const st = rec(g).s[n];
+    if (st?.done && !st.sent && n === today()) await send(g, n, st, true);
+    try { LB.data[g] = { k, v: await A().api(`games/board?game=${g}&n=${n}${LB.lg ? `&league=${LB.lg}` : ''}`) }; }
+    catch (e) { if (e.code === 403) LB.lg = ''; LB.data[g] = { k, v: null }; }
+    LB.busy[g] = null; if (pageGame() === g) F.route(true);
+  })();
+}
+function boardCard(g, n, st) {
+  const ac = A(); if (!ac || ac.up === false || n !== today()) return '';
+  if (ac.me === undefined) { ac.ensure()?.then(() => pageGame() === g && F.route(true)); return ''; }
+  const solve = GBY[g].solve;
+  if (!ac.named()) return `<div class="card ac-card"><h2>Leaderboards and streaks</h2><p>${ac.signedIn() ? '<a href="#account">Pick a display name</a>' : `<a href="#account" data-acback="play-${g}">Sign in</a>`} to put your daily results on the leaderboard and keep your streak across phones and computers. Optional, and the game works the same without it.${g === 'rollout' ? ' For Name the roster, sign in before you start the clock.' : ''}</p></div>`;
+  lbLoad(g, n);
+  const T = LB.data[g]?.v;
+  if (!T) return `<div class="card"><h2>Leaderboards</h2><p class="mute">${LB.busy[g] ? 'Loading…' : 'Couldn\'t load the leaderboard just now.'}</p></div>`;
+  const sel = ac.me.leagues.length ? `<label class="small ac-inline">Board <select id="mg-lg">${ac.leagueOpts(LB.lg)}</select></label>` : '';
+  const day = st.done ? (T.today.length ? `<div class="card flush scroll"><table><thead><tr><th>#</th><th class="l">Player</th><th>Result</th></tr></thead><tbody>${T.today.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${r.rank}</td><td class="l"><b>${esc(r.name)}</b></td><td>${esc(r.label)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Nobody yet.</p>')
+    : `<p class="mute">Finish today's game to see how everyone did. ${T.played} played so far.</p>`;
+  const sk = T.streaks.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">Player</th><th>Streak</th><th>Best</th><th>Days</th></tr></thead><tbody>${T.streaks.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="l"><b>${esc(r.name)}</b></td><td>${r.cur}</td><td>${r.best}</td><td>${r.days}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">No streaks yet.</p>';
+  const you = T.you ? `<p class="small">You: ${T.you.cur} day${T.you.cur === 1 ? '' : 's'} in a row (best ${T.you.best})${T.you.today ? `, today ${esc(T.you.today.label)}` : ''}.</p>` : '';
+  const why = st.why ? `<p class="small mute">Today's result isn't on the board: ${esc(st.why)}</p>` : '';
+  return `<div class="card"><div class="head"><h2>Leaderboards, #${T.n}</h2>${sel}</div>${you}${why}<div class="grid2"><div><h3>Today</h3>${day}</div><div><h3>Streaks</h3>${sk}</div></div>
+    <p class="note">Ranked by result, then who finished first. Streaks count days in a row ${solve ? 'solved' : 'played'}, from results saved while signed in. The server checks every result against the day's puzzle.</p></div>`;
+}
+
+/* ---------- shared pieces ---------- */
+const acBox = (ph, lab) => `<div class="mg-ac"><label class="grow">${lab} <input id="mg-in" data-mgac autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" aria-autocomplete="list" aria-controls="mg-sug"></label><ul id="mg-sug" class="mg-sug" role="listbox" hidden></ul></div>`;
+const msgP = () => '<p class="mute small" id="mg-msg" aria-live="polite"></p>';
+const say = t => { const m = document.getElementById('mg-msg'); if (m) m.textContent = t; };
+const pLink = id => `<a href="#c-${esc(id)}">${esc(M.P[id]?.[0] || id)}</a>`;
+function shareText(g, n, st) {
+  const d = M.days[n], head = `Fumbull ${GBY[g].t} #${n}`, link = `fumbull.com/#play-${g}`;
+  if (g === 'cointoss') return `${head}\n🔥 ${st.lab}\n${link}`;
+  if (g === 'lineup' || g === 'journeyman') { const ans = g === 'lineup' ? d.gp[0] : d.cp[0]; return `${head} ${st.lab}\n${st.g.map(x => x === ans ? '🟩' : '⬛').join('')}\n${link}`; }
+  if (g === 'rollout') return `${head}\n${d.rs[1]} ${tName(d.rs[0])}: ${st.lab} in 2:00\n${link}`;
+  if (g === 'boxscore') return `${head}\n🎯 ${st.lab}\n${link}`;
+  if (g === 'routes') return `${head}\n🏈 Every square in ${st.lab}\n${link}`;
+  if (g === 'scramble') return `${head}: ${d.sc.theme}\n🔤 ${st.gave ? `${st.f.length} of ${d.sc.words.length} found` : `All ${d.sc.words.length} names in ${st.lab}`}\n${link}`;
+  const cells = gridCells(d).map((c, i) => st.a[i] ? (fits(st.a[i], c[0]) && fits(st.a[i], c[1]) ? '🟩' : '🟥') : '⬜');
+  return `${head} ${st.lab}\n${[0, 3, 6].map(i => cells.slice(i, i + 3).join('')).join('\n')}\n${link}`;
+}
+function statsCard(g) {
+  const r = rec(g), solve = GBY[g].solve;
+  return `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${r.played}</b></div>${solve ? `<div><span>Solved</span><b>${r.played ? Math.round(r.wins / r.played * 100) : 0}%</b></div>` : `<div><span>Best</span><b>${r.top}</b></div>`}<div><span>Streak</span><b>${streakNow(r)}</b></div><div><span>Best streak</span><b>${r.best}</b></div></div>
+    <p class="note">Saved in this browser. The streak counts days in a row ${solve ? 'solved' : 'played'}.</p></div>`;
+}
+function doneCard(g, n, st, body) {
+  return `<div class="card tv-done"><h2>${esc(st.lab)}</h2>${body}<div class="controls"><button class="btn on" data-mgshare="1"><span class="bi" aria-hidden="true">📣</span>Share result</button><a class="btn" href="#minigames">More games</a>${n !== today() ? `<a class="btn ghost" href="#play-${g}">Today's puzzle</a>` : ''}</div>${msgP()}</div>`;
+}
+function page(g, n, inner, st) {
+  const G = GBY[g], arch = n !== today();
+  const past = `<label class="small ac-inline">Puzzle <select id="mg-n">${Array.from({ length: today() }, (_, i) => today() - i).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k === today() ? `Today (#${k})` : `#${k}${rec(g).s[k]?.done ? ' ✓' : ''}`}</option>`).join('')}</select></label>`;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : 'A new puzzle every day at midnight, the same for everyone.'}</p></div></section>
+    <section class="sec"><div class="wrap stack"><div class="controls">${past}</div>${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
+}
+const HOW = {
+  cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go.',
+  lineup: 'The stat line is one regular season since 1999. You see the position and a couple of numbers; each miss clears two more, then the season, then the team. Six guesses.',
+  rollout: 'Any player with a regular-season game for that team that season counts (from 1999 on, players are listed with the team they finished the season with). Wrong names don\'t cost anything. The clock keeps running if you leave the page.',
+  journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft, then initials. Seasons since 1999 only. Six guesses.',
+  boxscore: 'Passing, rushing, and receiving for both teams, without the kicking. 100 points for the exact score, minus 2 for every point you miss by on either side, and halved if you pick the wrong winner.',
+  gridiron: 'Pick a square, then name a player who fits its row and its column. One try per square, and each player once. Teams count any season since 1999 (moved teams count as today\'s team); stat seasons are regular season since 1999.'
+};
+HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
+HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one in any direction, diagonals too. Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Fastest time wins.';
+const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
+
+/* ---------- Higher or lower ---------- */
+const hlRight = r => r[1][3] > r[2][3] ? 'A' : 'B';
+function hiloView(n, d, st) {
+  const R = d.hl, i = st.show ? st.a.length - 1 : st.a.length, r = R[Math.min(i, R.length - 1)];
+  const side = (x, k) => { const [id, yr, team, v] = x, picked = st.show && st.a[i] === k, right = st.show && hlRight(r) === k;
+    return `<button class="mg-hl${picked ? ' on' : ''}${st.show && right ? ' good' : ''}" data-mghl="${k}"${st.show || st.done ? ' disabled' : ''}><b>${esc(M.P[id]?.[0] || id)}</b><span>${yr} ${esc(tName(team))}</span><em>${st.show || st.done ? n0(v) : '?'}</em></button>`; };
+  const score = st.a.filter((x, j) => x === hlRight(R[j])).length;
+  if (st.done) {
+    const last = R[st.a.length - 1], miss = st.a.at(-1) !== hlRight(last);
+    return doneCard('cointoss', n, st, `<p>${miss ? `The run ended on ${esc(HL_STAT[last[0]])}: ${pLink(last[1][0])} had ${n0(last[1][3])} in ${last[1][1]}, ${pLink(last[2][0])} had ${n0(last[2][3])} in ${last[2][1]}.` : 'A perfect day: all 40 right!'}</p>`);
+  }
+  return `<div class="card"><div class="head"><h2>Round ${i + 1} of ${R.length}</h2><span class="mg-streak">🔥 ${score}</span></div><p class="mg-q">Who had more <b>${esc(HL_STAT[r[0]])}</b> that season?</p>
+    <div class="mg-hl2">${side(r[1], 'A')}<span class="mg-or">or</span>${side(r[2], 'B')}</div>
+    ${st.show ? '<div class="controls"><button class="btn on" data-mgnext="1">Next pair</button></div>' : ''}</div>`;
+}
+
+/* ---------- Guess the player and Career path ---------- */
+function guessList(st, ans) {
+  return st.g.length ? `<ol class="mg-guesses">${st.g.map(id => `<li class="${id === ans ? 'good' : 'bad'}">${id === ans ? '✓' : '✗'} ${esc(label(id))}</li>`).join('')}</ol>` : '';
+}
+function guessForm(st, what) {
+  return st.done ? '' : `<div class="mg-form">${acBox('Start typing a name', `Your guess (${st.g.length + 1} of ${MAXG})`)}<button class="btn ghost" type="button" data-mggive="1">Give up</button></div>${msgP()}<p class="note">${what}</p>`;
+}
+function guessView(n, d, st) {
+  const [id, yr, team, pos, line] = d.gp, misses = st.done ? 99 : st.g.length, all = line.length;
+  // reveal order: games and the stats first, then PPR points, then the season, then the team
+  const order = [1, ...line.map((_, k) => k).filter(k => k > 1 && k < all - 2), all - 2, 0, all - 1];
+  const vis = new Set(order.slice(0, misses >= 5 ? all : misses === 4 ? all - 1 : Math.min(all - 2, 2 + 2 * misses)));
+  const cells = line.map(([k, v], j) => `<div class="mg-cell"><span>${esc(k)}</span>${vis.has(j) ? `<b>${esc(typeof v === 'number' ? (Number.isInteger(v) ? n0(v) : F.f1(v)) : tName(v))}</b>` : '<b class="mg-blur" aria-label="hidden">8888</b>'}</div>`).join('');
+  const top = `<div class="card"><h2>Mystery ${esc(pos)}: one season</h2><div class="mg-line">${cells}</div></div>`;
+  if (st.done) return top + doneCard('lineup', n, st, `<p>It was ${pLink(id)} in ${yr} with the ${esc(tName(team))}.</p>${guessList(st, id)}`);
+  return top + `<div class="card">${guessForm(st, 'Pick a name from the list. Anyone who played since 1999 can be guessed.')}${guessList(st, id)}</div>`;
+}
+function pathView(n, d, st) {
+  const [id, college, draft] = d.cp, p = M.P[id], misses = st.done ? 99 : st.g.length;
+  const chips = p[2].map(s => `<li><b>${esc(tName(s[0]))}</b>${misses >= 2 ? `<span>${s[1] === s[2] ? s[1] : `${s[1]}-${s[2]}`}</span>` : ''}</li>`).join('');
+  const ini = p[0].split(/\s+/).map(w => w[0]).join('. ') + '.';
+  const clues = [['Position', p[1]], ['Years', 'Shown on each team'], ['College', college || 'Unknown'], ['Draft', draft || 'Undrafted'], ['Initials', ini]];
+  const cl = `<ol class="tv-clues">${clues.map(([h, v], j) => `<li class="${misses > j ? '' : 'locked'}"><b>${h}</b><span>${misses > j ? esc(v) : `Unlocks after ${j + 1} miss${j ? 'es' : ''}`}</span></li>`).join('')}</ol>`;
+  const top = `<div class="card"><h2>The career path</h2><ol class="mg-path">${chips}</ol></div>`;
+  if (st.done) return top + doneCard('journeyman', n, st, `<p>It was ${pLink(id)} (${esc(p[1])}, ${span(p)}).</p>${guessList(st, id)}`);
+  return top + `<div class="grid2"><div class="card">${guessForm(st, 'Pick a name from the list.')}${guessList(st, id)}</div><div class="card"><h2>Clues</h2>${cl}</div></div>`;
+}
+
+/* ---------- Name the roster ---------- */
+let tick = 0;
+const left = st => Math.max(0, ROSTER_SECS - Math.floor((Date.now() - st.t0) / 1000));
+const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function rosterView(n, d, st) {
+  const [team, yr, name, size] = d.rs;
+  if (st.t0 && !st.done && !left(st)) finish('rollout', n, st);
+  const named = st.named.map(id => `<li>${esc(M.P[id]?.[0] || id)} <span class="mute small">${esc(M.P[id]?.[1] || '')}</span></li>`).join('');
+  const head = `<div class="card"><div class="head"><h2>${yr} ${esc(name)}</h2>${st.t0 && !st.done ? `<span class="mg-clock" id="mg-clock">${clock(left(st))}</span>` : ''}</div><p>${size} players played for them that season. How many can you name in two minutes?</p>`;
+  if (!st.t0) return `${head}<div class="controls"><button class="btn on" data-mgstart="1">Start the clock</button></div></div>`;
+  if (st.done) {
+    const all = Object.keys(M.P).filter(id => onRoster(id, team, yr)), got = new Set(st.named);
+    const by = {}; for (const id of all) (by[M.P[id][1] || '?'] ||= []).push(id);
+    const ord = ['QB', 'RB', 'FB', 'WR', 'TE'];
+    const rows = Object.keys(by).sort((a, b) => ((ord.indexOf(a) + 1 || 9) - (ord.indexOf(b) + 1 || 9)) || a.localeCompare(b)).map(pos => `<li><b>${esc(pos)}</b> ${by[pos].sort((a, b) => M.P[a][0].localeCompare(M.P[b][0])).map(id => `<span class="${got.has(id) ? 'good' : 'mute'}">${esc(M.P[id][0])}</span>`).join(', ')}</li>`).join('');
+    return `${head}</div>` + doneCard('rollout', n, st, `<p>You named ${st.named.length} of ${size}${st.miss ? `, with ${st.miss} name${st.miss === 1 ? '' : 's'} not on the roster` : ''}. The full roster, yours in green:</p><ul class="mg-roster">${rows}</ul>`);
+  }
+  return `${head}<div class="mg-form">${acBox('Type a name, then Enter', `Named ${st.named.length} of ${size}`)}<button class="btn ghost" type="button" data-mgstop="1">Stop now</button></div>${msgP()}<ul class="mg-named">${named}</ul></div>`;
+}
+function startTick() {
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const g = pageGame(), n = pageN(), st = (g === 'rollout' || GBY[g]?.timed) && rec(g).s[n];
+    if (!st || !st.t0 || st.done) { clearInterval(tick); return; }
+    const el = document.getElementById('mg-clock');
+    if (g !== 'rollout') { if (el) el.textContent = clock(Math.round((Date.now() - st.t0) / 1000)); return; }
+    const s = left(st);
+    if (el) { el.textContent = clock(s); el.classList.toggle('low', s <= 15); }
+    if (!s) { clearInterval(tick); finish('rollout', n, st); F.route(true); }
+  }, 250);
+}
+
+/* ---------- Final score ---------- */
+function scoreView(n, d, st) {
+  const f = d.fs, [gid, , kind, day, a, h, as, hs, an, hn, ot] = f, B = M.box[boxKey(f)], rows = B?.g?.[gid] || [];
+  const RD = { WC: 'Wild card round', DIV: 'Divisional round', CON: 'Conference title game', SB: 'Super Bowl' };
+  const when = day ? new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
+  const vOf = r => { const v = {}; for (let i = 0; i < r[4].length; i += 2) v[B.cols[r[4][i]]] = r[4][i + 1]; return v; };
+  const ps = rows.map(r => ({ r, v: vOf(r) }));
+  const part = (title, has, cols, sort) => { const L = ps.filter(x => has(x.v)).sort((x, y) => (y.v[sort] || 0) - (x.v[sort] || 0)); return L.length ? `<h3 class="bx">${title}</h3><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map(({ r, v }) => `<tr><td class="l">${esc(F.nm ? F.nm(r[1]) : r[1])}</td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]] || 0))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; };
+  const box = ps.length ? part('Passing', v => v.attempts, [['C/Att', v => `${v.completions || 0}/${v.attempts}`], ['Yds', 'passing_yards'], ['TD', 'passing_tds'], ['INT', 'passing_interceptions'], ['Sacked', 'sacks_suffered']], 'passing_yards')
+    + part('Rushing', v => v.carries, [['Car', 'carries'], ['Yds', 'rushing_yards'], ['TD', 'rushing_tds']], 'rushing_yards')
+    + part('Receiving', v => v.receptions || v.targets, [['Rec', 'receptions'], ['Yds', 'receiving_yards'], ['TD', 'receiving_tds']], 'receiving_yards') : '<p class="mute">No box score for this game.</p>';
+  const top = `<div class="card"><h2>${esc(an)} at ${esc(hn)}</h2><p>${esc(RD[kind] || kind)}, ${f[0].slice(0, 4)} season${when ? `, ${esc(when)}` : ''}.</p></div>`;
+  const boxCard = `<div class="card flush scroll"><h2>Box score</h2>${box}</div>`;
+  if (st.done) return top + doneCard('boxscore', n, st, `<p>Final${ot ? ' (OT)' : ''}: <b>${esc(a)} ${as}, ${esc(h)} ${hs}</b>. You said ${esc(a)} ${st.ga}, ${esc(h)} ${st.gh}.</p><p><a href="#hg-${esc(gid.replace(/_/g, '-'))}">Open the game page</a></p>`) + boxCard;
+  return top + `<div class="card"><h2>Your guess</h2><form class="mg-score" id="mg-score" autocomplete="off"><label>${esc(an)} <input type="number" id="mg-ga" min="0" max="99" inputmode="numeric" required></label><label>${esc(hn)} <input type="number" id="mg-gh" min="0" max="99" inputmode="numeric" required></label><button class="btn on" type="submit">Lock it in</button></form>${msgP()}<p class="note">One guess. Kicking is left out of the box score.</p></div>` + boxCard;
+}
+
+/* ---------- Grid game ---------- */
+const gridCells = d => d.grid.r.flatMap(r => d.grid.c.map(c => [r, c]));
+function gridView(n, d, st) {
+  const cells = gridCells(d), tried = st.a.filter(Boolean).length;
+  if (!st.done && tried === 9) finish('gridiron', n, st);
+  const many = c => Object.keys(M.P).filter(id => fits(id, c[0]) && fits(id, c[1])).length;
+  const cell = (c, i) => { const id = st.a[i], ok = id && fits(id, c[0]) && fits(id, c[1]);
+    return `<button class="mg-gc${id ? ok ? ' good' : ' bad' : ''}${!st.done && !id && st.sel === i ? ' on' : ''}" data-mgcell="${i}"${id || st.done ? ' disabled' : ''} aria-label="${esc(critLabel(c[0]))} and ${esc(critLabel(c[1]))}">${id ? `<b>${esc(M.P[id]?.[0] || id)}</b>` : st.done ? '<span class="mute">–</span>' : '<span class="mute">+</span>'}${st.done ? `<small>${n0(many(c))} fit</small>` : ''}</button>`; };
+  const grid = `<div class="mg-grid" role="gridiron"><div></div>${d.grid.c.map(c => `<div class="mg-gh">${esc(critLabel(c))}</div>`).join('')}${d.grid.r.map((r, ri) => `<div class="mg-gh mg-gr">${esc(critLabel(r))}</div>${[0, 1, 2].map(ci => cell(cells[ri * 3 + ci], ri * 3 + ci)).join('')}`).join('')}</div>`;
+  const sc = cells[st.sel] || cells[0];
+  const form = st.done ? '' : `<div class="mg-form">${acBox('Start typing a name', `Square: ${critLabel(sc[0])} and ${critLabel(sc[1])}`)}<button class="btn ghost" type="button" data-mggive="1">Finish</button></div>${msgP()}`;
+  const g = `<div class="card"><h2>${tried} of 9 squares tried</h2>${grid}${form}</div>`;
+  return st.done ? doneCard('gridiron', n, st, '<p>Each square shows how many players since 1999 fit it.</p>') + g : g;
+}
+
+/* ---------- pages ---------- */
+/* ---------- Routes and Scramble: drawn boards you trace with a finger or the mouse ---------- */
+const startCard = (g, what) => `<div class="card"><p>${what}</p><div class="controls"><button class="btn on" data-mgstart="1">Start the clock</button></div><p class="note">The clock starts when you press Start and keeps running if you leave the page.</p></div>`;
+const clockHead = (t, st) => `<div class="head"><h2>${t}</h2>${st.done ? '' : `<span class="mg-clock" id="mg-clock">${clock(Math.round((Date.now() - st.t0) / 1000))}</span>`}</div>`;
+function routesView(n, d, st) {
+  const { n: N, cp } = d.rt;
+  if (!st.t0) return startCard('routes', `Draw one route through all ${N * N} squares, starting at 1 and hitting every number in order, ending on ${cp.length}.`);
+  const num = Object.fromEntries(cp.map((c, i) => [c, i + 1]));
+  const cells = Array.from({ length: N * N }, (_, c) => `<div class="mg-rc" data-rc="${c}">${num[c] ? `<b>${num[c]}</b>` : ''}</div>`).join('');
+  const board = `<div class="mg-rt" id="mg-rt" data-s="--n:${N}">${cells}<svg viewBox="0 0 ${N} ${N}" aria-hidden="true"><polyline id="mg-rl" points=""/></svg></div>`;
+  const body = `<div class="card">${clockHead('Today\'s field', st)}${board}${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mgundo="1">Undo</button><button class="btn ghost" data-mgclear="1">Clear</button></div>'}${msgP()}</div>`;
+  return st.done ? doneCard('routes', n, st, `<p>Every square covered in ${clock(st.secs || 0)}.</p>`) + body : body;
+}
+function drawRoutes() {
+  const b = document.getElementById('mg-rt'), n = pageN(), st = rec('routes').s[n], d = M.days[n]; if (!b || !st) return;
+  const N = d.rt.n, on = new Set(st.p);
+  for (const el of b.querySelectorAll('.mg-rc')) el.classList.toggle('on', on.has(+el.dataset.rc));
+  b.querySelector('#mg-rl').setAttribute('points', st.p.map(c => `${c % N + 0.5},${Math.floor(c / N) + 0.5}`).join(' '));
+}
+const adj4 = (a, b, N) => Math.abs(a % N - b % N) + Math.abs(Math.floor(a / N) - Math.floor(b / N)) === 1;
+const adj8 = (a, b, W) => a !== b && Math.abs(a % W - b % W) <= 1 && Math.abs(Math.floor(a / W) - Math.floor(b / W)) <= 1;
+function routeStep(c, press) {
+  const n = pageN(), st = rec('routes').s[n], d = M.days[n]; if (!st || st.done) return;
+  const { n: N, cp } = d.rt, p = st.p, k = cp.indexOf(c);
+  if (!p.length) { if (c === cp[0]) p.push(c); else if (press) say('Start on square 1.'); }
+  else if (c === p.at(-2)) p.pop();
+  else if (p.includes(c)) { if (press) p.length = p.indexOf(c) + 1; }
+  else if (adj4(c, p.at(-1), N)) {
+    if (k >= 0 && cp.slice(0, k).some(x => !p.includes(x))) { say(`Get to ${cp.findIndex(x => !p.includes(x)) + 1} first.`); return; }
+    if (k !== cp.length - 1 && p.length === N * N - 1) return;
+    if (k === cp.length - 1 && p.length !== N * N - 1) { say(`Save ${cp.length} for the very end.`); return; }
+    p.push(c);
+  } else return;
+  drawRoutes(); save();
+  if (p.length === N * N && p.at(-1) === cp.at(-1)) { finish('routes', n, st); F.route(true); }
+  else if (p.length === N * N) say(`Finish on ${cp.length}.`);
+}
+const SCC = 6; // found-word colours
+function scrambleView(n, d, st) {
+  const S2 = d.sc;
+  if (!st.t0) return startCard('scramble', `Today's theme: <b>${esc(S2.theme)}</b>. ${S2.words.length} names, the team's and its players', wind through the letters. Every letter belongs to exactly one name.`);
+  const own = {}; st.f.forEach((i, k) => S2.words[i][1].forEach(c => { own[c] = k % SCC; }));
+  if (st.done) S2.words.forEach((w, i) => { if (!st.f.includes(i)) w[1].forEach(c => { own[c] ??= 'x'; }); });
+  const cells = [...S2.letters].map((ch, c) => `<button type="button" class="mg-sl${own[c] != null ? ` f${own[c]}` : ''}" data-sl="${c}"${st.done || own[c] != null ? ' disabled' : ''}>${ch}</button>`).join('');
+  const found = `<ul class="mg-found">${S2.words.map((w, i) => st.f.includes(i) || st.done ? `<li class="${st.f.includes(i) ? `f${st.f.indexOf(i) % SCC}` : 'mute'}"><b>${w[0]}</b> <span>${esc(w[2])}</span></li>` : '').join('')}</ul>`;
+  const body = `<div class="card">${clockHead(`${esc(S2.theme)}: ${st.f.length} of ${S2.words.length} found`, st)}<div class="mg-sc" id="mg-sc" data-s="--w:${S2.w}">${cells}</div><p class="mg-cur" id="mg-cur" aria-live="polite"></p>${msgP()}
+    ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}${found}</div>`;
+  return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}</p>`) + body : body;
+}
+let sel = [];
+function drawScr() {
+  const b = document.getElementById('mg-sc'), d = M.days[pageN()]; if (!b) return;
+  for (const el of b.querySelectorAll('.mg-sl')) el.classList.toggle('on', sel.includes(+el.dataset.sl));
+  const cur = document.getElementById('mg-cur'); if (cur) cur.textContent = sel.map(c => d.sc.letters[c]).join('') || ' ';
+}
+function scrStep(c) {
+  const st = rec('scramble').s[pageN()], W = M.days[pageN()].sc.w; if (!st || st.done) return;
+  if (c === sel.at(-2)) sel.pop(); else if (!sel.includes(c) && (!sel.length || adj8(c, sel.at(-1), W))) sel.push(c); else return;
+  drawScr();
+}
+function scrSubmit() {
+  const n = pageN(), st = rec('scramble').s[n], S2 = M.days[n].sc, word = sel.map(c => S2.letters[c]).join('');
+  if (sel.length < 2) { sel = []; drawScr(); return; }
+  const i = S2.words.findIndex(w => w[0] === word && w[1].length === sel.length && w[1].every(c => sel.includes(c)));
+  if (i >= 0 && !st.f.includes(i)) { st.f.push(i); sel = []; save(); if (st.f.length === S2.words.length) finish('scramble', n, st); F.route(true); return; }
+  say(S2.words.some(w => w[0] === word) ? `${word} is right, but those aren't its letters. Try another path.` : `${word} isn't one of today's names.`);
+  sel = []; drawScr();
+}
+// one pointer handler for both boards: press, drag across squares, release
+let drag = null;
+const cellAt = (e, attr) => document.elementFromPoint(e.clientX, e.clientY)?.closest(`[data-${attr}]`);
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('[data-rc],[data-sl]'); if (!el || el.disabled) return;
+  e.preventDefault();
+  if (el.dataset.rc != null) { drag = { k: 'rc' }; routeStep(+el.dataset.rc, true); }
+  else {
+    const c = +el.dataset.sl, W = M.days[pageN()].sc.w;
+    if (c === sel.at(-1) && sel.length > 1) { scrSubmit(); return; } // tap the last letter again to send it
+    if (sel.length && !adj8(c, sel.at(-1), W) && !sel.includes(c)) sel = [];
+    drag = { k: 'sl', moved: false }; scrStep(c);
+  }
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const el = cellAt(e, drag.k); if (!el || el.disabled) return;
+  if (drag.k === 'rc') routeStep(+el.dataset.rc, false);
+  else if (+el.dataset.sl !== sel.at(-1)) { drag.moved = true; scrStep(+el.dataset.sl); }
+});
+addEventListener('pointerup', () => { if (drag?.k === 'sl' && drag.moved) scrSubmit(); drag = null; });
+addEventListener('pointercancel', () => { drag = null; });
+
+const VIEWS = { cointoss: hiloView, lineup: guessView, rollout: rosterView, journeyman: pathView, boxscore: scoreView, gridiron: gridView, routes: routesView, scramble: scrambleView };
+
+function gameView(h) {
+  const g = h.slice(5), n = pageN(), d = M.days[n];
+  if (!M.P || !d) return page(g, n, F.empty('This puzzle isn\'t ready', 'The game files haven\'t been built yet. Try again later.'), {});
+  const st = stateOf(g, n);
+  const html = page(g, n, VIEWS[g](n, d, st), st);
+  if ((g === 'rollout' || GBY[g].timed) && st.t0 && !st.done) setTimeout(() => { startTick(); if (g === 'routes') drawRoutes(); if (g === 'scramble') drawScr(); });
+  return html;
+}
+function hubView() {
+  const n = today(), tv = F.triviaDaily?.();
+  const card = (href, i, t, b, st, extra) => `<a class="card mg-card" href="${href}"><span class="mg-i" aria-hidden="true">${i}</span><b>${esc(t)}</b><span>${esc(b)}</span><span class="mg-st">${st}</span>${extra || ''}</a>`;
+  const cards = GAMES.map(G => { const s = rec(G.id).s[n], r = rec(G.id), sk = streakNow(r);
+    return card(`#play-${G.id}`, G.i, G.t, G.b, s?.done ? `✓ ${esc(s.lab)}` : 'Play', sk ? `<span class="mg-sk">🔥 ${sk}</span>` : ''); }).join('')
+    + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play');
+  const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
+  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Eight quick NFL games, plus daily trivia, with new puzzles every day at midnight, the same for everyone. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
+    <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>
+    <p class="note">Every game uses regular-season stats since 1999 from nflverse. Earlier puzzles are on each game's page.</p></div></section>`;
+}
+function need(h) {
+  const g = h.startsWith('play-') ? h.slice(5) : null, n = pageN(), w = [loadP()];
+  if (g) w.push(loadDay(n));
+  const ws = w.filter(Boolean);
+  if (g === 'boxscore' && M.days[n]?.fs) { const b = loadBox(M.days[n].fs); if (b) ws.push(b); }
+  return ws.length ? Promise.all(ws).then(() => g === 'boxscore' && M.days[n]?.fs ? loadBox(M.days[n].fs) : null) : null;
+}
+
+/* ---------- typing a name ---------- */
+let sugs = [], hi = 0;
+function drawSug() {
+  const ul = document.getElementById('mg-sug'); if (!ul) return;
+  ul.hidden = !sugs.length;
+  ul.innerHTML = sugs.map((id, i) => `<li role="option" aria-selected="${i === hi}"><button type="button" data-mgpick="${esc(id)}" class="${i === hi ? 'on' : ''}">${esc(label(id))}</button></li>`).join('');
+}
+document.addEventListener('input', e => { if (!e.target.matches('[data-mgac]')) return; sugs = suggest(e.target.value); hi = 0; drawSug(); });
+document.addEventListener('keydown', e => {
+  if (!e.target.matches?.('[data-mgac]')) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!sugs.length) return; e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : sugs.length - 1)) % sugs.length; drawSug(); }
+  else if (e.key === 'Escape') { sugs = []; drawSug(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const v = fold(e.target.value).trim(), exact = list().filter(r => r[1] === v);
+    const id = sugs[hi] || (exact.length === 1 ? exact[0][0] : null);
+    if (id) pick(id); else say('Pick a player from the list so we know exactly who you mean.');
+  }
+});
+function pick(id) {
+  const g = pageGame(), n = pageN(), d = M.days[n], st = g && stateOf(g, n); if (!st || st.done) return;
+  sugs = [];
+  if (g === 'lineup' || g === 'journeyman') {
+    if (st.g.includes(id)) return say('You already guessed that player.');
+    st.g.push(id); const ans = g === 'lineup' ? d.gp[0] : d.cp[0];
+    if (id === ans || st.g.length >= MAXG) finish(g, n, st); else save();
+  } else if (g === 'rollout') {
+    if (!left(st)) return;
+    if (st.named.includes(id)) { say(`You already named ${M.P[id][0]}.`); return clearIn(); }
+    if (!onRoster(id, d.rs[0], d.rs[1])) { st.miss++; save(); say(`${M.P[id][0]} didn't play for them that season.`); return clearIn(); }
+    st.named.push(id); save();
+  } else if (g === 'gridiron') {
+    if (st.a.includes(id)) return say('You already used that player.');
+    st.a[st.sel] = id; const nx = st.a.findIndex(x => !x); if (nx >= 0) st.sel = nx; else finish(g, n, st);
+    save();
+  }
+  F.route(true);
+  setTimeout(() => document.getElementById('mg-in')?.focus());
+}
+const clearIn = () => { const i = document.getElementById('mg-in'); if (i) i.value = ''; drawSug(); };
+
+document.addEventListener('click', e => {
+  const g = pageGame(); if (!g) return;
+  const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear]'); if (!b) return;
+  const d = b.dataset, n = pageN(), st = stateOf(g, n), day = M.days[n];
+  if (d.mgpick) return pick(d.mgpick);
+  if (d.mgshare) {
+    const t = shareText(g, n, st);
+    if (navigator.share) navigator.share({ title: `Fumbull ${GBY[g].t}`, text: t }).catch(() => {});
+    else navigator.clipboard?.writeText(t).then(() => say('Copied! Paste it anywhere.'), () => say(t));
+    return;
+  }
+  if (d.mghl && !st.show && !st.done) { st.a.push(d.mghl); const ok = d.mghl === hlRight(day.hl[st.a.length - 1]); if (!ok || st.a.length >= day.hl.length) finish(g, n, st); else { st.show = true; save(); } }
+  else if (d.mgnext) { st.show = false; save(); }
+  else if (d.mggive && !st.done) { if (g === 'scramble') st.gave = 1; finish(g, n, st); }
+  else if (d.mgstart && !st.t0) { st.t0 = Date.now(); save(); if (n === today() && A()?.named()) A().api('games/start', { game: g, n }).catch(() => {}); }
+  else if (d.mgundo && st.p?.length) { st.p.pop(); save(); drawRoutes(); return; }
+  else if (d.mgclear) { st.p = []; save(); drawRoutes(); return; }
+  else if (d.mgstop && !st.done) finish(g, n, st);
+  else if (d.mgcell) { st.sel = +d.mgcell; save(); }
+  else return;
+  F.route(true);
+  setTimeout(() => document.getElementById(d.mgnext ? 'mg-next' : 'mg-in')?.focus());
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'mg-score') return;
+  e.preventDefault();
+  const n = pageN(), st = stateOf('boxscore', n), ga = +document.getElementById('mg-ga').value, gh = +document.getElementById('mg-gh').value;
+  if (!Number.isInteger(ga) || !Number.isInteger(gh) || ga < 0 || gh < 0 || ga > 99 || gh > 99) return say('Enter two whole numbers from 0 to 99.');
+  if (st.done) return;
+  st.ga = ga; st.gh = gh; finish('boxscore', n, st); F.route(true);
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'mg-n') { const g = pageGame(), k = +e.target.value; location.hash = `play-${g}${k === today() ? '' : `?n=${k}`}`; }
+  else if (e.target.id === 'mg-lg') { LB.lg = e.target.value; const g = pageGame(); if (g) { delete LB.data[g]; F.route(true); } }
+});
+addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
+
+F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'players', need, view: hubView });
+F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'players', need, view: gameView });
+(F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, and Scramble. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
+F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Eight daily NFL games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
+}

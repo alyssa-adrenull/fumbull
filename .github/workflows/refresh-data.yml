@@ -49,6 +49,7 @@ jobs:
           python3 scripts/build_rookies.py
           python3 scripts/build_weather.py
           python3 scripts/build_stadiums.py
+          python3 scripts/build_minigames.py
           python3 scripts/build_defense.py
           python3 scripts/build_needs.py
           python3 scripts/build_awards.py
