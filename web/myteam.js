@@ -4,7 +4,7 @@
 {
 const F = window.Fumbull;
 // Primary team colours, from nflverse's teams_colors_logos table (colour values only, no marks).
-const TCOL = { BUF: '#00338D', MIA: '#008E97', NE: '#002244', NYJ: '#003F2D', BAL: '#241773', CIN: '#FB4F14', CLE: '#FF3C00', PIT: '#101820', HOU: '#03202F', IND: '#002C5F', JAX: '#006778', TEN: '#4495D2', DEN: '#002244', KC: '#E31837', LV: '#101820', LAC: '#007BC7', DAL: '#002244', NYG: '#0B2265', PHI: '#004C54', WAS: '#5A1414', CHI: '#0B162A', DET: '#0076B6', GB: '#203731', MIN: '#4F2683', ATL: '#A71930', CAR: '#0085CA', NO: '#D3BC8D', TB: '#A71930', ARI: '#97233F', LA: '#003594', SF: '#AA0000', SEA: '#002244' };
+const TCOL = { BUF: '#00338D', MIA: '#008E97', NE: '#002244', NYJ: '#003F2D', BAL: '#241773', CIN: '#FB4F14', CLE: '#FF3C00', PIT: '#101820', HOU: '#03202F', IND: '#002C5F', JAX: '#006778', TEN: '#4495D2', DEN: '#002244', KC: '#E31837', LV: '#101820', LAC: '#007BC7', DAL: '#002244', NYG: '#0B2265', PHI: '#004C54', WAS: '#5A1414', CHI: '#0B162A', DET: '#0076B6', GB: '#203731', MIN: '#4F2683', ATL: '#A71930', CAR: '#0085CA', NO: '#D1B062', TB: '#A71930', ARI: '#97233F', LA: '#003594', SF: '#AA0000', SEA: '#002244' };
 // Text on the team colour: white unless the colour is light (Saints gold), then near-black.
 const ink = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.3 ? '#16181D' : '#fff'; };
 const mine = () => { const id = F.store.get('myteam', ''); return F.D?.T[id] ? id : ''; };
