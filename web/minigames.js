@@ -265,7 +265,7 @@ function page(g, n, inner, st) {
     <section class="sec"><div class="wrap stack" data-jnall="1"><div class="controls">${past}<a class="btn ghost" href="#minigames-${g}">All puzzles</a></div>${vsCard(g, st)}${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
 }
 const HOW = {
-  cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go.',
+  cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go. When the run ends, you see every pair you called and which player you picked.',
   lineup: 'The stat line is one regular season since 1999. You start with the position, the season, games played, and the first stat; each miss clears two more, and the team comes last. Six guesses.',
   rollout: 'Any player with a regular-season game for that team that season counts (from 1999 on, players are listed with the team they finished the season with). Wrong names don\'t cost anything. The clock keeps running if you leave the page.',
   journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft, then initials. Seasons since 1999 only. Six guesses.',
@@ -280,6 +280,15 @@ const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></d
 /* ---------- Higher or lower ---------- */
 const hlV = v => Number.isInteger(v) ? n0(v) : F.f1(v); // half sacks show as 8.5, so close pairs never look tied
 const hlRight = r => r[1][3] > r[2][3] ? 'A' : 'B';
+// after a run: every round you played, both numbers, and which one you picked
+function hiloRecap(R, st) {
+  const rows = st.a.map((a, j) => {
+    const r = R[j], right = hlRight(r), ok = a === right;
+    const side = (x, k) => `<div class="${k === right ? 'good' : a === k ? 'bad' : ''}"><b>${pLink(x[0])}</b><small>${x[1]} ${esc(tName(x[2]))}</small><em>${hlV(x[3])}</em>${a === k ? `<span class="mg-pk">${ok ? '✓' : '✗'} Your pick</span>` : ''}</div>`;
+    return `<li><p><span class="mute">Round ${j + 1}</span> Who had more ${esc(HL_STAT[r[0]])}?</p><div class="mg-rc2">${side(r[1], 'A')}${side(r[2], 'B')}</div></li>`;
+  }).join('');
+  return `<div class="card"><h2>Your picks</h2><p class="mute">Every pair you called, with the player who had more in green.</p><ol class="mg-recap">${rows}</ol></div>`;
+}
 function hiloView(n, d, st) {
   const R = d.hl, i = st.show ? st.a.length - 1 : st.a.length, r = R[Math.min(i, R.length - 1)];
   const side = (x, k) => { const [id, yr, team, v] = x, picked = st.show && st.a[i] === k, right = st.show && hlRight(r) === k;
@@ -287,7 +296,7 @@ function hiloView(n, d, st) {
   const score = st.a.filter((x, j) => x === hlRight(R[j])).length;
   if (st.done) {
     const last = R[st.a.length - 1], miss = st.a.at(-1) !== hlRight(last);
-    return doneCard('cointoss', n, st, `<p>${miss ? `The run ended on ${esc(HL_STAT[last[0]])}: ${pLink(last[1][0])} had ${hlV(last[1][3])} in ${last[1][1]}, ${pLink(last[2][0])} had ${hlV(last[2][3])} in ${last[2][1]}.` : 'A perfect day: all 40 right!'}</p>`);
+    return doneCard('cointoss', n, st, `<p>${miss ? `The run ended on ${esc(HL_STAT[last[0]])}: ${pLink(last[1][0])} had ${hlV(last[1][3])} in ${last[1][1]}, ${pLink(last[2][0])} had ${hlV(last[2][3])} in ${last[2][1]}.` : 'A perfect day: all 40 right!'}</p>`) + hiloRecap(R, st);
   }
   return `<div class="card"><div class="head"><h2>Round ${i + 1} of ${R.length}</h2><span class="mg-streak">🔥 ${score}</span></div><p class="mg-q">Who had more <b>${esc(HL_STAT[r[0]])}</b> that season?</p>
     <div class="mg-hl2">${side(r[1], 'A')}<span class="mg-or">or</span>${side(r[2], 'B')}</div>
