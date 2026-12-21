@@ -76,7 +76,9 @@ function view(h) {
   // mini games: streak and place on this week's and the all-time board, for each game they've played
   const GN = Object.fromEntries((F.mgGames || []).map(x => [x.id, x])), place = r => r ? `${F.ord ? F.ord(r.rank) : r.rank} of ${r.of}` : '–';
   const mg = d.games?.length ? `<div class="card flush scroll"><h2>Mini games</h2><table><thead><tr><th class="l">Game</th><th>Streak</th><th>Best streak</th><th>Days</th><th>This week</th><th>All time</th></tr></thead><tbody>${d.games.map(x => `<tr><td class="l"><a href="#minigames-${esc(x.game)}">${GN[x.game] ? `${GN[x.game].i} ${esc(GN[x.game].t)}` : esc(x.game)}</a></td><td>${x.cur ? `${x.cur} 🔥` : 0}</td><td>${x.best}</td><td>${x.days}</td><td>${place(x.week)}</td><td>${place(x.all)}</td></tr>`).join('')}</tbody></table><p class="note">Places are on each game's leaderboard. <a href="#minigames">Play the mini games</a></p></div>` : '';
-  const body = [own, `<div class="grid2">${trivia}${pick}</div>`, mg, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
+  const bx = d.games && F.mgBadges ? F.mgBadges({ games: Object.fromEntries(d.games.map(x => [x.game, x])), slate: d.slate }) : [];
+  const badges = bx.length ? `<div class="card"><h2>Badges</h2>${F.mgBadgeList(bx)}<p class="note">Earned in the <a href="#minigames">mini games</a>.</p></div>` : '';
+  const body = [own, `<div class="grid2">${trivia}${pick}</div>`, badges, mg, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
   return `${hero}<section class="sec"><div class="wrap stack">${body || '<p class="mute">Nothing shared yet.</p>'}</div></section>`;
 }
 
@@ -85,6 +87,8 @@ function bragCard(d) {
   const K = F.cardKit, f = d.sleeper && P.fan[`${d.sleeper.lid}|${d.sleeper.uid}`], T = d.nfl && F.D.T[d.nfl], C = d.cfb && cfbT?.[d.cfb];
   const lines = [];
   if (d.trivia) lines.push([`${d.trivia.cur}-day trivia streak`, `Best ${d.trivia.best} · ${d.trivia.wins} solved`]);
+  const nb = d.games && F.mgBadges ? F.mgBadges({ games: Object.fromEntries(d.games.map(x => [x.game, x])), slate: d.slate }).length : 0;
+  if (nb) lines.push([`${nb} mini game badge${nb === 1 ? '' : 's'}`, 'Earned on Fumbull']);
   const topMg = (d.games || []).filter(x => x.cur).sort((a, b) => b.cur - a.cur)[0];
   if (topMg) { const G = (F.mgGames || []).find(x => x.id === topMg.game); lines.push([`${topMg.cur}-day ${G ? G.t : 'mini game'} streak`, topMg.all ? `${F.ord ? F.ord(topMg.all.rank) : topMg.all.rank} of ${topMg.all.of} all time` : '']); }
   if (d.pickem && (d.pickem.w || d.pickem.l)) lines.push([`Pick'em ${d.pickem.w}-${d.pickem.l}${d.pickem.t ? `-${d.pickem.t}` : ''}`, d.pickem.rank ? `Ranked ${d.pickem.rank} of ${d.pickem.players}` : '']);

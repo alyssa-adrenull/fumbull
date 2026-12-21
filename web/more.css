@@ -753,3 +753,9 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .lg-bar{display:inline-block;width:90px;height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden;vertical-align:middle}
 .lg-bar i{display:block;height:100%;background:var(--accent)}
 .lg-tl td.l.small{min-width:160px}
+.mg-badges{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.mg-badges li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--amber) 10%,var(--card))}
+.mg-badges li span{grid-row:span 2;font-size:1.5rem;line-height:1}.mg-badges li b{font-size:.9375rem}.mg-badges li small{color:var(--mute);font-size:.75rem;line-height:1.3}
+.mg-badges li.locked{background:var(--card);opacity:.5;filter:grayscale(1)}
+.mg-vs{border-left:4px solid var(--accent)}.mg-vs2{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.mg-vs2 div{display:grid;padding:10px 16px;border:1px solid var(--line);border-radius:10px;min-width:120px}
+.mg-vs2 div small{color:var(--mute)}.mg-vs2 div b{font:800 1.375rem var(--display)}.mg-vs2 div.won{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--card))}.mg-vs2>span{font-weight:700;color:var(--mute)}

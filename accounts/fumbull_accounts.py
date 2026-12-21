@@ -1122,18 +1122,22 @@ def profile(h, c, q, b):
     if cfg["games"]:  # each mini game they've played: streak, best streak, and place on this week's and the all-time board
         today, gl = trivia_today(), []
         played = {g: [(n, w) for n, w in c.execute("SELECT n, won FROM games WHERE user_id=? AND game=?", (row[0], g))] for g in MG_GAMES}
+        top = dict(c.execute("SELECT game, MAX(score) FROM games WHERE user_id=? GROUP BY game", (row[0],)).fetchall())
         for g in MG_GAMES:
             if not played[g]:
                 continue
             ns = [n for n, w in played[g] if w]  # same rule as the game boards: won counts (every finished day, for played-streak games)
             cur, best = streaks(ns, today)
-            line = {"game": g, "cur": cur, "best": best, "days": len(played[g])}
+            line = {"game": g, "cur": cur, "best": best, "days": len(played[g]), "top": top.get(g) or 0}
             for period in ("week", "all"):
                 rk = mg_ranks(c, g, period)
                 me = next((r for r in rk if r["uid"] == row[0]), None)
                 line[period] = {"rank": me["rank"], "of": len(rk)} if me else None
             gl.append(line)
         out["games"] = gl
+        # days with all eight games played, for the "Full slate" badge (badges themselves are worked out in the browser)
+        out["slate"] = c.execute("SELECT COUNT(*) FROM (SELECT n FROM games WHERE user_id=? GROUP BY n HAVING COUNT(DISTINCT game)=?)",
+                                 (row[0], len(MG_GAMES))).fetchone()[0]
     return out
 
 
