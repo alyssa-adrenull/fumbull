@@ -89,5 +89,46 @@ document.addEventListener('click', e => {
     document.querySelector(`[data-bday] [data-bday-step="${b.dataset.bdayStep}"]`)?.focus();
   });
 });
+/* Team pages: zodiac pie charts for the whole team, offense, defense, and special teams, from data/zodiac-teams.json
+   (scripts/build_birthdays.py): everyone with a stat or a snap for the team this season. Slices are coloured by element:
+   fire reds, earth greens, air yellows and greys, water blues. Hover a slice or a legend sign for the players. */
+const SIGNS = [['♈', 'Aries', '#C9533A'], ['♉', 'Taurus', '#5E8C3A'], ['♊', 'Gemini', '#E0B83C'], ['♋', 'Cancer', '#2F6FA8'],
+  ['♌', 'Leo', '#E58A3C'], ['♍', 'Virgo', '#93A63F'], ['♎', 'Libra', '#98A3B0'], ['♏', 'Scorpio', '#1E6C7B'],
+  ['♐', 'Sagittarius', '#A8344A'], ['♑', 'Capricorn', '#7A6243'], ['♒', 'Aquarius', '#4FB3C8'], ['♓', 'Pisces', '#6E5BAA']];
+const SIX = Object.fromEntries(SIGNS.map((s, i) => [s[1], i]));
+const UNITS = [['', 'Whole team'], ['o', 'Offense'], ['d', 'Defense'], ['s', 'Special teams']];
+let ZT = null, ztLoad = null;
+const loadZT = () => ztLoad ||= F.getJSON('zodiac-teams.json').then(j => { ZT = j || {}; });
+const who = list => list.length > 8 ? `${list.slice(0, 8).join(', ')}, and ${list.length - 8} more` : list.length > 2 ? `${list.slice(0, -1).join(', ')}, and ${list.at(-1)}` : list.join(' and ');
+function pie(rows, title) {
+  const by = SIGNS.map(() => []);
+  for (const r of rows) by[SIX[F.zodiac(r[4]).name]].push(`${r[1]} (${r[2]})`);
+  const n = rows.length, top = Math.max(...by.map(b => b.length));
+  const best = SIGNS.filter((_, i) => by[i].length === top && top), used = by.filter(b => b.length).length;
+  const R = 56, C = 60, pt = a => `${(C + R * Math.sin(a)).toFixed(2)} ${(C - R * Math.cos(a)).toFixed(2)}`;
+  let a0 = 0;
+  const slices = by.map((b, i) => {
+    if (!b.length) return '';
+    const tip = `${SIGNS[i][0]} ${SIGNS[i][1]}: ${b.length} of ${n} (${Math.round(b.length / n * 100)}%). ${who(b)}`;
+    if (b.length === n) return `<circle cx="${C}" cy="${C}" r="${R}" fill="${SIGNS[i][2]}" data-tip="${esc(tip)}"/>`;
+    const a1 = a0 + b.length / n * 2 * Math.PI, d = `M${C} ${C}L${pt(a0)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1)}Z`;
+    a0 = a1;
+    return `<path d="${d}" fill="${SIGNS[i][2]}" data-tip="${esc(tip)}"/>`;
+  }).join('');
+  return `<figure class="zpie"><figcaption><b>${esc(title)}</b> <span class="mute small">${n} player${n === 1 ? '' : 's'}</span></figcaption>
+    ${n ? `<svg viewBox="0 0 120 120" role="img" aria-label="${esc(`${title} zodiac signs: ${by.map((b, i) => b.length ? `${SIGNS[i][1]} ${b.length}` : '').filter(Boolean).join(', ')}`)}">${slices}</svg>
+    <p class="small zpie-top">${best.length === used && used > 1 ? 'No sign leads' : `Most: ${best.map(s => `<span aria-hidden="true">${s[0]}</span> ${s[1]}`).join(', ')} (${top})`}</p>` : '<p class="mute small">No players yet.</p>'}</figure>`;
+}
+(F.slots.team ||= []).push(tm => {
+  if (!ZT) { loadZT().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  const rows = ZT[tm.id] || [];
+  if (!rows.length) return '';
+  const all = SIGNS.map(() => 0); for (const r of rows) all[SIX[F.zodiac(r[4]).name]]++;
+  return `<div class="card"><h2>Zodiac signs</h2>
+    <p class="mute small">Star signs of everyone who has played a snap or posted a stat for the ${esc(F.D.T[tm.id]?.name || tm.id)} this season, by birth date. Hover a slice for the players.</p>
+    <div class="zpies">${UNITS.map(([u, l]) => pie(u ? rows.filter(r => r[3] === u) : rows, l)).join('')}</div>
+    <ul class="zleg">${SIGNS.map((s, i) => `<li data-tip="${esc(`${s[1]}: ${all[i]} on the whole team`)}"><i data-s="background:${s[2]}"></i><span aria-hidden="true">${s[0]}</span> ${s[1]}</li>`).join('')}</ul>
+    <p class="note">Signs use the usual Western (tropical) dates. Offense counts quarterbacks, running backs, receivers, tight ends, and linemen; defense counts linemen, linebackers, and defensive backs; special teams counts kickers, punters, and long snappers.</p></div>`;
+});
 F.search.push(q => /birthday|born today|zodiac|star sign|horoscope/.test(q) ? [{ href: '#home', l: 'Birthdays today', s: 'Players born on today’s date, with their zodiac signs' }] : []);
 }
