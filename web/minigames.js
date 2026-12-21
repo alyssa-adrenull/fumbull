@@ -144,14 +144,26 @@ function statsCard(g) {
   return `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${r.played}</b></div>${solve ? `<div><span>Solved</span><b>${r.played ? Math.round(r.wins / r.played * 100) : 0}%</b></div>` : `<div><span>Best</span><b>${r.top}</b></div>`}<div><span>Streak</span><b>${streakNow(r)}</b></div><div><span>Best streak</span><b>${r.best}</b></div></div>
     <p class="note">Saved in this browser. The streak counts days in a row ${solve ? 'solved' : 'played'}.</p></div>`;
 }
+// each game's own page: today's puzzle up top, then every puzzle so far (newest first) with your result
+const dayDate = k => new Date(START + (k - 1) * 864e5).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+function archiveView(h) {
+  const g = h.slice(10), G = GBY[g], t = today(), r = rec(g), st = r.s[t];
+  const rows = Array.from({ length: t }, (_, i) => t - i).map(k => { const s2 = r.s[k];
+    return `<tr><td class="l"><a href="#play-${g}?n=${k}">#${k}</a>${k === t ? ' <span class="mg-new">Today</span>' : ''}</td><td class="l">${esc(dayDate(k))}</td><td class="l">${s2?.done ? `✓ ${esc(s2.lab)}` : s2 ? 'Started' : '<span class="mute">Not played</span>'}</td><td><a class="btn ghost small" href="#play-${g}?n=${k}">${s2?.done ? 'View' : 'Play'}</a></td></tr>`; }).join('');
+  const played = Array.from({ length: t }, (_, i) => i + 1).filter(k => r.s[k]?.done).length;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)}</h1><p>${esc(G.b)} A new puzzle every day at midnight, the same for everyone.</p>
+    <div class="controls"><a class="btn on" href="#play-${g}">${st?.done ? `Today's puzzle: ✓ ${esc(st.lab)}` : `Play today's puzzle (#${t})`}</a></div></div></section>
+    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="card flush scroll"><h2>All puzzles</h2><p class="mute mg-arch-sum">${t} puzzle${t === 1 ? '' : 's'} so far; you've finished ${played}. Earlier puzzles don't count toward your stats or streak.</p><table><thead><tr><th class="l">Puzzle</th><th class="l">Date</th><th class="l">Your result</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="grid2">${statsCard(g)}${howCard(g)}</div></div></section>`;
+}
 function doneCard(g, n, st, body) {
   return `<div class="card tv-done"><h2>${esc(st.lab)}</h2>${body}<div class="controls"><button class="btn on" data-mgshare="1"><span class="bi" aria-hidden="true">📣</span>Share result</button><a class="btn" href="#minigames">More games</a>${n !== today() ? `<a class="btn ghost" href="#play-${g}">Today's puzzle</a>` : ''}</div>${msgP()}</div>`;
 }
 function page(g, n, inner, st) {
   const G = GBY[g], arch = n !== today();
   const past = `<label class="small ac-inline">Puzzle <select id="mg-n">${Array.from({ length: today() }, (_, i) => today() - i).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k === today() ? `Today (#${k})` : `#${k}${rec(g).s[k]?.done ? ' ✓' : ''}`}</option>`).join('')}</select></label>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : 'A new puzzle every day at midnight, the same for everyone.'}</p></div></section>
-    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="controls">${past}</div>${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames-${g}">← All ${esc(G.t)} puzzles</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : 'A new puzzle every day at midnight, the same for everyone.'}</p></div></section>
+    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="controls">${past}<a class="btn ghost" href="#minigames-${g}">All puzzles</a></div>${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
 }
 const HOW = {
   cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go.',
@@ -495,6 +507,7 @@ document.addEventListener('change', e => {
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 
 F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'play', need, view: hubView });
+F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'play', view: archiveView });
 F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'play', need, view: gameView });
 (F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, and Scramble. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
 F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Eight daily NFL games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
