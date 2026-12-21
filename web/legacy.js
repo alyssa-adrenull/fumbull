@@ -52,7 +52,7 @@ function hofView() {
   const row = m => `<tr><td class="l stk">${hofName(m)}</td><td class="l">${hofRole(m)}</td><td class="l">${m[4].map(frLink).join(', ') || '<span class="mute">League-wide</span>'}</td>${H.by === 'class' ? '' : `<td>${m[0]}</td>`}</tr>`;
   const cards = [...groups.entries()].sort(order).map(([k, ms]) => {
     ms.sort((a, b) => H.by === 'class' ? (a[2] !== b[2] ? 'PCX'.indexOf(a[2]) - 'PCX'.indexOf(b[2]) : a[1].localeCompare(b[1])) : b[0] - a[0] || a[1].localeCompare(b[1]));
-    return `<div class="card flush scroll"><h2>${esc(title(k))} <span class="mute small">${ms.length}</span></h2><table><thead><tr><th class="l stk">Name</th><th class="l">Position or role</th><th class="l">Teams</th>${H.by === 'class' ? '' : '<th>Class</th>'}</tr></thead><tbody>${ms.map(row).join('')}</tbody></table></div>`;
+    return `<div class="card flush scroll"><h2>${esc(title(k))} <span class="mute small">– ${ms.length}</span></h2><table><thead><tr><th class="l stk">Name</th><th class="l">Position or role</th><th class="l">Teams</th>${H.by === 'class' ? '' : '<th>Class</th>'}</tr></thead><tbody>${ms.map(row).join('')}</tbody></table></div>`;
   }).join('');
   const nP = all.filter(m => m[2] === 'P').length, latest = all.filter(m => m[0] === newest);
   const byTeam = {}; for (const m of all) if (m[2] === 'P' && m[4][0] && !m[4][0].startsWith('x:')) byTeam[m[4][0]] = (byTeam[m[4][0]] || 0) + 1;
