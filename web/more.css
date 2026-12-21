@@ -709,10 +709,10 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .mg-gc.on{border-color:var(--amber-fill);background:color-mix(in srgb,var(--amber-fill) 12%,var(--card))}
 .mg-gc.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--card))}.mg-gc.bad{border-color:var(--bad)}.mg-gc.bad b{text-decoration:line-through;color:var(--mute)}
 @media (max-width:560px){.mg-hl2{grid-template-columns:1fr}.mg-or{text-align:center}.mg-hl{min-height:100px}}
-.mg-rt{--n:6;position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);width:min(100%,440px);aspect-ratio:1;margin:8px 0 12px;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;background:repeating-linear-gradient(90deg,#2E7D4F 0 calc(100%/var(--n)),#2A7349 0 calc(200%/var(--n)))}
-.mg-rc{display:grid;place-items:center;border:1px solid rgb(255 255 255/.28);cursor:pointer;position:relative;z-index:2}
+.mg-rt{--n:6;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));width:min(100%,440px);aspect-ratio:1;margin:8px 0 12px;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;background:repeating-linear-gradient(90deg,#2E7D4F 0 calc(100%/var(--n)),#2A7349 0 calc(200%/var(--n)))}
+.mg-rc{display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;border:1px solid rgb(255 255 255/.28);cursor:pointer;position:relative;z-index:2}
 .mg-rc.on{background:rgb(255 255 255/.14)}
-.mg-rc b{width:62%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;color:#16352B;font:800 clamp(.875rem,4vw,1.25rem) var(--display);box-shadow:0 0 0 3px var(--amber-fill)}
+.mg-rc b{width:62%;max-height:62%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;color:#16352B;font:800 clamp(.875rem,4vw,1.25rem) var(--display);box-shadow:0 0 0 3px var(--amber-fill)}
 .mg-rt svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .mg-rt polyline{fill:none;stroke:var(--amber-fill);stroke-width:.34;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .mg-sc{--w:6;display:grid;grid-template-columns:repeat(var(--w),1fr);gap:6px;width:min(100%,400px);margin:8px 0;touch-action:none;user-select:none}
