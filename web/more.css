@@ -638,3 +638,7 @@ a.drv-g .dr{text-align:right}
 @media(max-width:600px){a.drv-g{grid-template-columns:6.5em 1fr 4.5em}}
 /* history week cards that open a game page */
 a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-visible{border-color:var(--accent)}a.hgc[hidden]{display:none}
+.zpies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:18px 12px;margin:12px 0}
+.zpie{margin:0;text-align:center;min-width:0}.zpie figcaption{margin-bottom:6px}.zpie svg{width:100%;max-width:200px;height:auto;display:block;margin:0 auto}
+.zpie path,.zpie circle{stroke:var(--card);stroke-width:1.2}.zpie path:hover,.zpie circle:hover{opacity:.8}.zpie-top{margin:6px 0 0}
+.zleg{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem}.zleg li{display:flex;align-items:center;gap:5px}.zleg i{width:12px;height:12px;border-radius:3px;display:inline-block}

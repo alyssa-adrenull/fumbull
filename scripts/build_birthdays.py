@@ -5,6 +5,9 @@ and web/data/history/ (career pages since 1999, from build_history.py). Writes w
 one file a month: {"MM-DD": [[id, name, pos, team, born "YYYY-MM-DD", current 1 | 0, first season, last season], ...]}, best known first,
 at most 12 current and 8 former players a date. Current players link to /#p-<id>, former ones to /#c-<id>.
 Players with no stats since 1999 are left out, since Fumbull has no page for them. Run daily after build_data.py.
+
+Also writes web/data/zodiac-teams.json for the team page's zodiac pie charts: {"TEAM": [[id, name, pos, unit, born], ...]},
+every player with a stat or a snap for that team this season (stats.json), unit "o" offense, "d" defense or "s" special teams.
 """
 import csv
 import glob
@@ -19,7 +22,26 @@ OUT = os.path.join(DATA, "birthdays")
 CUR_MAX, OLD_MAX = 12, 8
 
 
+UNIT = {"QB": "o", "RB": "o", "WR": "o", "TE": "o", "OL": "o", "DL": "d", "LB": "d", "DB": "d", "K": "s", "P": "s", "LS": "s"}
+
+
+def team_signs():
+    with open(os.path.join(DATA, "stats.json")) as f:
+        cur = json.load(f)
+    teams = defaultdict(list)
+    for p in cur:
+        u = UNIT.get(p.get("grp"))
+        if u and p.get("team") and len(p.get("born") or "") >= 10:
+            teams[p["team"]].append([p["id"], p["name"], p["pos"], u, p["born"][:10]])
+    for v in teams.values():
+        v.sort(key=lambda r: (r[3], r[1]))
+    with open(os.path.join(DATA, "zodiac-teams.json"), "w") as f:
+        json.dump(dict(sorted(teams.items())), f, separators=(",", ":"))
+    print(f"zodiac-teams: {sum(len(v) for v in teams.values())} players on {len(teams)} teams")
+
+
 def main():
+    team_signs()
     with open(os.path.join(RAW, "players.csv"), newline="") as f:
         born = {r["gsis_id"]: r["birth_date"][:10] for r in csv.DictReader(f) if r["gsis_id"] and len(r["birth_date"]) >= 10}
     with open(os.path.join(DATA, "stats.json")) as f:
