@@ -519,6 +519,8 @@ table.ms td{white-space:normal}
 /* Pinned table header copy (web/stickyhead.js) */
 .sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
 .sth table{margin:0}.sth th{background:var(--card)}
+.sth-cp{position:fixed;z-index:10;padding:8px 14px 0}.sth-cp details.cp{position:relative;top:auto;right:auto}
+.sth.has-cp .sth-t{padding-right:150px;min-height:1.5em}
 /* Keep the name column in view when a wide table scrolls sideways (all screen sizes). Once the box is scrolled
    sideways (.scrolled, set by stickyhead.js), a ::before strip covers the card's left padding so scrolled columns don't peek out beside the name. */
 .scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
