@@ -321,7 +321,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.dataset?.hofq !== undefined) { const p = e.target.selectionStart; H.q = e.target.value; re(); refocus('data-hofq', p); } });
 // team pages: a link to the franchise's whole history
-(F.slots.teamActs ||= []).push((t, on) => on === 'now' ? '' : `<a class="btn" href="#franchise-${esc(t.id)}"><span class="bi" aria-hidden="true">📜</span>Franchise timeline</a>`);
+(F.slots.teamActs ||= []).push((t, on) => on !== 'all' ? '' : `<a class="btn" href="#franchise-${esc(t.id)}"><span class="bi" aria-hidden="true">📜</span>Franchise timeline</a>`);
 F.search.push(q => {
   const out = [];
   if (/hall|fame|canton|hof|enshrin/.test(q)) out.push({ href: '#hof', l: 'Pro Football Hall of Fame', s: 'Every member by class, position, and team' });

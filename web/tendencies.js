@@ -106,15 +106,19 @@ document.addEventListener('click', e => {
 
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!T) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
-  const t = T.teams[tm.id], L = T.lg; if (!t) return '';
-  return `<div class="card"><div class="head"><h2>Play-calling</h2><a class="more" href="#tendencies-${esc(tm.id)}">Full tendencies</a></div>
+  return card(T.teams[tm.id], T.lg, tm.id);
+}];
+F.slots.teamPast = [...(F.slots.teamPast || []), p => card(p.X.tend[p.id] && Object.fromEntries(Object.entries(p.X.tend[p.id]).map(([k, x]) => [k, [x]])), Object.fromEntries(Object.entries(p.X.tend.lg).map(([k, x]) => [k, [x]])))];
+function card(t, L, link) {
+  if (!t) return '';
+  return `<div class="card"><div class="head"><h2>Play-calling</h2>${link ? `<a class="more" href="#tendencies-${esc(link)}">Full tendencies</a>` : ''}</div>
     <div class="tdsplits">
       <div class="tdsplit"><span>Neutral pass rate</span><b>${P(v(t, 'neu'))}</b><small class="mute">${lean(v(t, 'neu'), v(L, 'neu'))}, lg ${P(v(L, 'neu'))}</small></div>
-      <div class="tdsplit"><span>Pass rate over expected</span><b>${PP(v(t, 'proe'))}</b><small class="mute">vs an average team</small></div>
+      ${v(t, 'proe') == null ? '' : `<div class="tdsplit"><span>Pass rate over expected</span><b>${PP(v(t, 'proe'))}</b><small class="mute">vs an average team</small></div>`}
       <div class="tdsplit"><span>3rd and short pass rate</span><b>${P(v(t, 'd3_1-3'))}</b><small class="mute">lg ${P(v(L, 'd3_1-3'))}</small></div>
       <div class="tdsplit"><span>4th and short go rate</span><b>${P(v(t, 'go4sm'))}</b><small class="mute">lg ${P(v(L, 'go4sm'))}</small></div>
     </div>${t.coach ? `<p class="note">Head coach: ${esc(t.coach)}.</p>` : ''}</div>`;
-}];
+}
 
 F.pages.push({ id: 'tendencies', match: h => h === 'tendencies' || h.startsWith('tendencies-'), nav: 'teams', need: () => T ? null : load(), view });
 F.search.push(q => /tendenc|play.?call|coach|fourth down|4th down|pass rate/.test(q) ? [{ href: '#tendencies', l: 'Play-calling tendencies', s: 'Pass rates, 4th-down aggressiveness, shotgun use' }] : []);

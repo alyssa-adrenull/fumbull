@@ -121,14 +121,17 @@ function pie(rows, title) {
 }
 (F.slots.team ||= []).push(tm => {
   if (!ZT) { loadZT().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
-  const rows = ZT[tm.id] || [];
+  return card(ZT[tm.id] || [], F.D.T[tm.id]?.name || tm.id);
+});
+(F.slots.teamPast ||= []).push(p => card(p.t.z.map(r => ['', ...r]), p.name, `in ${p.y}`));
+function card(rows, name, when = 'this season') {
   if (!rows.length) return '';
   const all = SIGNS.map(() => 0); for (const r of rows) all[SIX[F.zodiac(r[4]).name]]++;
   return `<div class="card"><h2>Zodiac signs</h2>
-    <p class="mute small">Star signs of everyone who has played a snap or posted a stat for the ${esc(F.D.T[tm.id]?.name || tm.id)} this season, by birth date. Hover a slice for the players.</p>
+    <p class="mute small">Star signs of everyone who has played a snap or posted a stat for the ${esc(name)} ${when}, by birth date. Hover a slice for the players.</p>
     <div class="zpies">${UNITS.map(([u, l]) => pie(u ? rows.filter(r => r[3] === u) : rows, l)).join('')}</div>
     <ul class="zleg">${SIGNS.map((s, i) => `<li data-tip="${esc(`${s[1]}: ${all[i]} on the whole team`)}"><i data-s="background:${s[2]}"></i><span aria-hidden="true">${s[0]}</span> ${s[1]}</li>`).join('')}</ul>
     <p class="note">Signs use the usual Western (tropical) dates. Offense counts quarterbacks, running backs, receivers, tight ends, and linemen; defense counts linemen, linebackers, and defensive backs; special teams counts kickers, punters, and long snappers.</p></div>`;
-});
+}
 F.search.push(q => /birthday|born today|zodiac|star sign|horoscope/.test(q) ? [{ href: '#home', l: 'Birthdays today', s: 'Players born on today’s date, with their zodiac signs' }] : []);
 }

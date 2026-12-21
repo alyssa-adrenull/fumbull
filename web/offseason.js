@@ -69,6 +69,9 @@ document.addEventListener('click', e => {
   const r = capRows().find(x => x.t.id === t.id); if (!r) return '';
   return `<div class="card"><div class="head"><h2>Offseason outlook</h2><a class="more" href="#offseason-${esc(t.id)}">Contracts and free agents</a></div><div class="kv"><div><span>${O.next} cap room${O.cap.est ? ', est.' : ''}</span><b class="${r.room < 0 ? 'bad' : ''}">${r.room < 0 ? '−' + m$(-r.room) : m$(r.room)}</b></div><div><span>Free agents to be</span><b>${r.fa.length}</b></div><div><span>Biggest</span><b>${r.fa[0] ? pl(r.fa[0][0], r.fa[0][1]) : '–'}</b><small>${r.fa[0] ? esc(r.fa[0][2]) : ''}</small></div></div></div>`;
 });
+// a finished season: cap numbers and contracts aren't kept for past years, so this is the draft that followed
+(F.slots.teamPast ||= []).push(p => p.t.draft.length ? `<div class="card"><h2>${p.y + 1} draft picks</h2><p class="mute small">Who the ${esc(p.name)} drafted after this season.</p>
+  <div class="scroll"><table><thead><tr><th>Round</th><th>Pick</th><th class="l">Player</th><th>Pos</th><th class="l">College</th></tr></thead><tbody>${p.t.draft.map(([r, n, id, name, pos, col, page]) => `<tr><td>${r}</td><td>${n}</td><td class="l">${F.D.P[id] ? F.pLink(F.D.P[id]) : page ? `<a href="#c-${esc(id)}">${F.nm(name)}</a>` : F.nm(name)}</td><td>${esc(pos)}</td><td class="l">${esc(col)}</td></tr>`).join('')}</tbody></table></div></div>` : '');
 F.pages.push({ id: 'offseason', match: h => h === 'offseason' || h.startsWith('offseason-'), nav: 'teams', view });
 F.search.push(q => /offseason|free agen|cap space|cap room|salary cap|contract/.test(q) ? [{ href: '#offseason', l: 'Offseason hub', s: 'Free agents, cap room, and contracts' }] : []);
 }

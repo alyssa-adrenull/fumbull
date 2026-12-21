@@ -1,7 +1,8 @@
 """Play-by-play extras: per-week files of games for the game centre, and play-level counts
 (success rate, red zone, third downs...) per player-week and team-week.
 
-build(path, out_dir) -> (player_week, team_week)
+build(path, out_dir) -> (player_week, team_week, game ids); path can also be a list of plays already read, and
+with no out_dir the per-week files are skipped (build_teamseasons.py)
   player_week[(gsis_id, week)] = {key: value}
   team_week[(team, week)] = {"own": {...}, "opp": {...}}
 """
@@ -30,16 +31,22 @@ def field_pos(s, team):
     return yd if side == team else 100 - yd
 
 
-def build(path, out_dir):
-    games = defaultdict(list)
+def plays_in(path):
+    """Every play in an nflverse play-by-play file, as dicts."""
     with gzip.open(path, "rt", newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["season_type"] == "REG":
-                games[r["game_id"]].append(r)
+        yield from csv.DictReader(fh)
+
+
+def build(path, out_dir=None):
+    games = defaultdict(list)
+    for r in plays_in(path) if isinstance(path, str) else path:
+        if r["season_type"] == "REG":
+            games[r["game_id"]].append(r)
 
     pw = defaultdict(lambda: defaultdict(float))
     tw = defaultdict(lambda: {"own": defaultdict(float), "opp": defaultdict(float)})
-    os.makedirs(out_dir, exist_ok=True)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     index, by_week = [], defaultdict(dict)
 
     for gid, rows in games.items():
@@ -134,7 +141,7 @@ def build(path, out_dir):
         by_week[week][gid] = game
         index.append(gid)
 
-    for wk, gs in by_week.items():  # one file per week keeps the number of files small
+    for wk, gs in by_week.items() if out_dir else ():  # one file per week keeps the number of files small
         with open(os.path.join(out_dir, f"week-{wk:02d}.json"), "w") as fh:
             json.dump(gs, fh, separators=(",", ":"))
 

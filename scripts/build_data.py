@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from catalog import CATALOG, HIDDEN  # noqa: E402
+from fantasy import FPOS, GROUP, SKILL, dst_week, kicker_week, num  # noqa: E402
 import pbp  # noqa: E402
 import predict  # noqa: E402
 
@@ -36,25 +37,11 @@ TEAMS = {
     "ARI": ("Arizona Cardinals", "NFC", "West"), "LA": ("Los Angeles Rams", "NFC", "West"),
     "SF": ("San Francisco 49ers", "NFC", "West"), "SEA": ("Seattle Seahawks", "NFC", "West"),
 }
-SKILL = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE", "K": "K"}
-FPOS = ("QB", "RB", "WR", "TE", "K", "DEF")  # fantasy positions
 
 
 def rows(name):
     with open(os.path.join(RAW, name), newline="") as f:
         return list(csv.DictReader(f))
-
-
-def num(v, nd=None):
-    try:
-        x = float(v)
-    except (TypeError, ValueError):
-        return 0
-    if x != x:
-        return 0
-    if nd is None:
-        return int(x) if x.is_integer() else x
-    return round(x, nd)
 
 
 def dump(name, obj):
@@ -108,15 +95,6 @@ for k, v in list(inj.items()):
 players = {}
 allowed = defaultdict(lambda: defaultdict(float))  # defense -> pos -> PPR allowed
 allowed_games = defaultdict(set)
-def kicker_week(r):
-    """Standard kicker scoring: FG 0-39 yds 3, 40-49 4, 50+ 5, PAT 1, missed FG or PAT -1."""
-    fg_short = num(r["fg_made_0_19"]) + num(r["fg_made_20_29"]) + num(r["fg_made_30_39"])
-    fg40, fg50 = num(r["fg_made_40_49"]), num(r["fg_made_50_59"]) + num(r["fg_made_60_"])
-    pts = round(3 * fg_short + 4 * fg40 + 5 * fg50 + num(r["pat_made"]) - num(r["fg_missed"]) - num(r["pat_missed"]), 1)
-    return {"ppr": pts, "half": pts, "std": pts, "fgm": num(r["fg_made"]), "fga": num(r["fg_att"]), "fg40": fg40, "fg50": fg50,
-            "fglng": num(r["fg_long"]), "xpm": num(r["pat_made"]), "xpa": num(r["pat_att"])}
-
-
 for r in rows("stats_player_week.csv"):
     pos = SKILL.get(r["position"])
     if not pos or r.get("season_type", "REG") != "REG":
@@ -179,13 +157,8 @@ for r in rows("stats_team_week.csv"):
         tstats[r["team"]][int(r["week"])] = r
 
 # ---------- team defenses (D/ST) as fantasy "players" ----------
-# Standard scoring: sack 1, interception 2, fumble recovery 2, safety 2, blocked punt or FG 2,
-# defensive or special teams TD 6, plus points allowed: 0 -> 10, 1-6 -> 7, 7-13 -> 4, 14-20 -> 1,
-# 21-27 -> 0, 28-34 -> -1, 35+ -> -4. Ids are "DEF-<team>"; Sleeper uses the team code (LAR for the Rams).
+# Scoring is in fantasy.py. Ids are "DEF-<team>"; Sleeper uses the team code (LAR for the Rams).
 SLEEPER_TEAM = {"LA": "LAR"}
-
-def pa_points(pa):
-    return 10 if pa == 0 else 7 if pa <= 6 else 4 if pa <= 13 else 1 if pa <= 20 else 0 if pa <= 27 else -1 if pa <= 34 else -4
 
 for t, (name, _, _) in TEAMS.items():
     wks = []
@@ -195,12 +168,8 @@ for t, (name, _, _) in TEAMS.items():
         home, wk = g["home_team"] == t, int(g["week"])
         opp, pa = (g["away_team"], num(g["away_score"])) if home else (g["home_team"], num(g["home_score"]))
         r = tstats[t].get(wk, {})
-        w = {"wk": wk, "opp": opp, "dsk": num(r.get("def_sacks")), "dint": num(r.get("def_interceptions")),
-             "fr": num(r.get("fumble_recovery_opp")), "sfty": num(r.get("def_safeties")),
-             "blk": num(r.get("def_punt_blocks")) + num(r.get("def_fg_blocks")),
-             "dtd": num(r.get("def_tds")) + num(r.get("special_teams_tds")), "pa": pa}
-        pts = round(w["dsk"] + 2 * (w["dint"] + w["fr"] + w["sfty"] + w["blk"]) + 6 * w["dtd"] + pa_points(pa), 1)
-        w.update(ppr=pts, half=pts, std=pts)
+        w = {"wk": wk, "opp": opp, **dst_week(r, pa)}
+        pts = w["ppr"]
         wks.append({k: v for k, v in w.items() if v not in (0, None) or k in ("wk", "opp", "ppr", "half", "std", "pa")})
         allowed[opp]["DEF"] += pts
     wks.sort(key=lambda x: x["wk"])
@@ -266,10 +235,6 @@ KEYS += [k for k in HIDDEN if k not in KEYS]
 PBP = os.path.join(RAW, "pbp.csv.gz")
 pw, tw, game_ids = pbp.build(PBP, os.path.join(OUT, "games")) if os.path.exists(PBP) else ({}, {}, [])
 TEXT = {st["k"] for c in CATALOG for st in c["stats"] if st.get("t") == "text"}
-GROUP = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE", "OT": "OL", "G": "OL", "C": "OL",
-         "DE": "DL", "DT": "DL", "DL": "DL", "NT": "DL", "LB": "LB", "OLB": "LB", "MLB": "LB", "ILB": "LB",
-         "CB": "DB", "SAF": "DB", "FS": "DB", "S": "DB", "DB": "DB", "K": "K", "P": "P", "LS": "LS"}
-
 def stat_vals(src, extra=None):
     out = {}
     for i, k in enumerate(KEYS):

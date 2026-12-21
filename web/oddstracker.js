@@ -109,6 +109,9 @@ F.pages.push({ id: 'oddstracker', match: h => h === 'oddstracker', nav: 'teams',
   R = r; key = buildKey();
   return `<div class="card"><h2>Playoff odds by week</h2>${F.lineChart({ aria: `${t.name} playoff odds by week`, xName: 'Week', x: labels(), tipX: i => i ? `After week ${i}` : 'Before week 1', yMin: 0, yMax: 100, fmt: v => Math.round(v) + '%', series: [{ name: t.name, vals: r.out[t.id].po.map(x => x / N * 100) }] })}<p class="note"><a href="#oddstracker?t=${esc(t.id)}">Compare with other teams</a></p></div>`;
 });
+// a finished season: worked out once by scripts/past_odds.py
+(F.slots.teamPast ||= []).push(p => `<div class="card"><h2>Playoff odds by week</h2>${F.lineChart({ aria: `${p.name} playoff odds by week, ${p.y}`, xName: 'Week', x: p.t.po.map((_, i) => i ? `Wk ${i}` : 'Start'), tipX: i => i ? `After week ${i}` : 'Before week 1', yMin: 0, yMax: 100, fmt: v => (v > 0 && v < 1 ? '<1' : v < 100 && v > 99 ? '>99' : Math.round(v)) + '%', series: [{ name: p.name, vals: p.t.po }] })}
+  <p class="note">Each point plays out the rest of the ${p.y} season 1,000 times with only what was known then, under that year's playoff format. The last point is what really happened.${p.y === 1999 ? ' 1999 is the first season of data, so every team starts it level.' : ''}</p></div>`);
 (F.slots.playoffsTop ||= []).push(() => `<section class="sec"><div class="wrap"><p><a class="btn" href="#oddstracker"><span class="bi" aria-hidden="true">📈</span>Playoff odds week by week</a></p></div></section>`);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-otshow],[data-otconf],[data-otadd]'); if (!b) return;

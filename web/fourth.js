@@ -124,11 +124,15 @@ function view(h) {
 // Team page card: this season's coach grade.
 (F.slots.team ||= []).push(t => {
   if (!IDX) { loadIdx(); return ''; }
-  const s = IDX.seasons[IDX.seasons.length - 1]; if (!SEA[s]) { loadSeason(s); return ''; }
-  const d = SEA[s], r = d.teams[t.id]; if (!r) return '';
-  const G = grades(d), cs = Object.entries(d.coaches).filter(([, c]) => c.teams.includes(t.id));
-  return `<div class="card"><h2>Fourth down decisions</h2><p>${cs.map(([c]) => `${G[c] ? badge(G[c]) : ''} <a href="#coach4-${slug(c)}">${esc(c)}</a>`).join(', ')}: ${pct(r.r + r.t, r.n)} of ${r.n} fourth downs were the right call or a toss-up, and they went for it ${r.goDid} of the ${r.goShould} times they should have. <a href="#fourth-${s}">Every coach's grade</a>.</p></div>`;
+  return card(t.id, IDX.seasons[IDX.seasons.length - 1]);
 });
+(F.slots.teamPast ||= []).push(p => card(p.id, p.y));
+function card(id, s) {
+  if (!SEA[s]) { loadSeason(s); return ''; }
+  const d = SEA[s], r = d.teams[id]; if (!r) return '';
+  const G = grades(d), cs = Object.entries(d.coaches).filter(([, c]) => c.teams.includes(id));
+  return `<div class="card"><h2>Fourth down decisions</h2><p>${cs.map(([c]) => `${G[c] ? badge(G[c]) : ''} <a href="#coach4-${slug(c)}">${esc(c)}</a>`).join(', ')}: ${pct(r.r + r.t, r.n)} of ${r.n} fourth downs were the right call or a toss-up, and they went for it ${r.goDid} of the ${r.goShould} times they should have. <a href="#fourth-${s}">Every coach's grade</a>.</p></div>`;
+}
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-fdsort],[data-fdshow],[data-fdcsb]'); if (!b) return;

@@ -18,13 +18,13 @@ const name = id => F.D.T[id]?.name || id;
 const ord = n => F.ord(n);
 const tone = r => r >= 25 ? 'bad' : r >= 21 ? 'warn' : r <= 8 ? 'good' : '';
 // Needs for one team: groups ranked 21st or worse, worst first, plus ageing starters in groups that are otherwise fine.
-function needsOf(id) {
-  const t = N.teams[id]; if (!t) return [];
-  const out = N.units.map(u => ({ u, r: t.u[u.id][0], s: t.u[u.id][1] })).filter(x => x.r >= 21).sort((a, b) => b.r - a.r).map(x => ({ ...x, why: 'rank' }));
+function needsOf(id, d = N) {
+  const t = d.teams[id]; if (!t) return [];
+  const out = d.units.map(u => ({ u, r: t.u[u.id][0], s: t.u[u.id][1] })).filter(x => x.r >= 21).sort((a, b) => b.r - a.r).map(x => ({ ...x, why: 'rank' }));
   for (const [uid, ps] of Object.entries(UPOS)) {
-    const l = t.lead?.[ps]; if (!l || l[2] == null || l[2] < OLD[ps]) continue;
+    const l = t.lead?.[ps]; if (!t.u[uid] || !l || l[2] == null || l[2] < OLD[ps]) continue;
     const hit = out.find(x => x.u.id === uid);
-    if (hit) hit.old = l; else out.push({ u: N.units.find(u => u.id === uid), r: t.u[uid][0], why: 'age', old: l });
+    if (hit) hit.old = l; else out.push({ u: d.units.find(u => u.id === uid), r: t.u[uid][0], why: 'age', old: l });
   }
   return out;
 }
@@ -63,11 +63,13 @@ function view(h) {
 }
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!N) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
-  if (!N.teams[tm.id]) return '';
-  const ns = needsOf(tm.id);
-  return `<div class="card"><div class="head"><h2>Offseason needs</h2><a class="more" href="#needs-${esc(tm.id)}">All position groups</a></div>
-    ${ns.length ? `<p>${ns.map(chip).join(' ')}</p><p class="small mute">${ns.map(x => x.why === 'age' ? `${esc(x.u.l)}: starter ${esc(x.old[1])} is ${x.old[2]}` : `${esc(x.u.l)}: ${ord(x.r)} of 32`).join(' · ')}</p>` : '<p class="mute">No group ranked 21st or worse this season.</p>'}</div>`;
+  return N.teams[tm.id] ? card(needsOf(tm.id), 32, tm.id) : '';
 }];
+F.slots.teamPast = [...(F.slots.teamPast || []), p => p.X.needs.teams[p.id] ? card(needsOf(p.id, p.X.needs), p.n, '', p.X.needs.units.some(u => u.id === 'wr') ? '' : 'Receivers and tight ends aren\'t ranked for 2003 to 2008, when the play by play didn\'t say who an incomplete pass was meant for.') : ''];
+function card(ns, n, link, note = '') {
+  return `<div class="card"><div class="head"><h2>Offseason needs</h2>${link ? `<a class="more" href="#needs-${esc(link)}">All position groups</a>` : ''}</div>
+    ${ns.length ? `<p>${ns.map(chip).join(' ')}</p><p class="small mute">${ns.map(x => x.why === 'age' ? `${esc(x.u.l)}: starter ${esc(x.old[1])} is ${x.old[2]}` : `${esc(x.u.l)}: ${ord(x.r)} of ${n}`).join(' · ')}</p>` : '<p class="mute">No group ranked 21st or worse this season.</p>'}${note ? `<p class="note">${note}</p>` : ''}</div>`;
+}
 F.pages.push({ id: 'needs', match: h => h === 'needs' || h.startsWith('needs-'), nav: 'teams', need: () => N ? null : load(), view });
 F.search.push(q => /need|offseason|hole|weakness|draft need/.test(q) ? [{ href: '#needs', l: 'Offseason team needs', s: 'Each team\'s weakest position groups' }] : []);
 }
