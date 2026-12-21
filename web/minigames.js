@@ -151,7 +151,7 @@ function page(g, n, inner, st) {
   const G = GBY[g], arch = n !== today();
   const past = `<label class="small ac-inline">Puzzle <select id="mg-n">${Array.from({ length: today() }, (_, i) => today() - i).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k === today() ? `Today (#${k})` : `#${k}${rec(g).s[k]?.done ? ' ✓' : ''}`}</option>`).join('')}</select></label>`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : 'A new puzzle every day at midnight, the same for everyone.'}</p></div></section>
-    <section class="sec"><div class="wrap stack"><div class="controls">${past}</div>${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
+    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="controls">${past}</div>${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
 }
 const HOW = {
   cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go.',
@@ -322,24 +322,25 @@ function scrambleView(n, d, st) {
     let k = 0; while (near.has(k) && k < SCC - 1) k++; col[i] = k; S2.words[i][1].forEach(c => { own[c] = k; }); }
   if (st.done) S2.words.forEach((w, i) => { if (!st.f.includes(i)) w[1].forEach(c => { own[c] ??= 'x'; }); });
   const cells = [...S2.letters].map((ch, c) => `<button type="button" class="mg-sl${own[c] != null ? ` f${own[c]}` : ''}" data-sl="${c}"${st.done || own[c] != null ? ' disabled' : ''}>${ch}</button>`).join('');
-  const found = `<ul class="mg-found">${S2.words.map((w, i) => st.f.includes(i) || st.done ? `<li class="${st.f.includes(i) ? `f${col[i]}` : 'mute'}"><b>${w[0]}</b> <span>${esc(w[2])}</span></li>` : '').join('')}</ul>`;
   // board on the left; found names and hints in a column beside it on wide screens (under it on phones)
   const body = `<div class="card">${clockHead(`${esc(S2.theme)}: ${st.f.length} of ${S2.words.length} found`, st)}<div class="mg-scw"><div><div class="mg-sc" id="mg-sc" data-s="--w:${S2.w}">${cells}</div><p class="mg-cur" id="mg-cur" aria-live="polite"></p>${msgP()}
-    ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}</div><div class="mg-scside">${st.f.length || st.done ? `<h3>Found</h3>${found}` : ''}${scrHints(S2, st)}</div></div></div>`;
+    ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}</div><div class="mg-scside">${scrHints(S2, st, col)}</div></div></div>`;
   const used = Object.keys(st.h || {}).length;
   return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}${used ? ` You used ${used} hint${used === 1 ? '' : 's'}.` : ''}</p>`) + body : body;
 }
 // hints for each name still hidden: tap once for position, years with the team, and stats there, again for the initials
-function scrHints(S2, st) {
+function scrHints(S2, st, col) {
   const H = M.sh?.[S2.team] || {}, lv = st.h || {};
   const rows = S2.words.map((w, i) => {
-    if (st.f.includes(i) && !st.done) return '';
-    const k = st.done ? 2 : lv[i] || 0, nick = w[2] === S2.theme, p = H[w[2]];
+    const got = st.f.includes(i), open = got || st.done, k = open ? 1 : lv[i] || 0, nick = w[2] === S2.theme, p = H[w[2]];
     const what = nick ? 'The team\'s nickname' : p ? `${esc(p[0])}, ${esc(p[1])}${p[2] ? `: ${esc(p[2])}` : ''}` : 'A player';
     const ini = nick ? `${w[0][0]}.` : w[2].split(/\s+/).map(x => x[0]).join('. ') + '.';
-    return `<li><b>${st.done ? esc(w[2]) : `${w[0].length} letters`}</b><span>${k >= 1 ? what : ''}${k >= 2 ? `${k >= 1 ? '. ' : ''}Initials ${esc(ini)}` : ''}${k < 2 ? `<button class="btn ghost small" type="button" data-mghint="${i}">${k ? 'Show initials' : 'Hint'}</button>` : ''}</span></li>`;
+    // a found name shows as its word in the board's colour, with who it is; hidden ones show their length and the hint buttons
+    const head = open ? `<b class="mg-chip ${got ? `f${col[i]}` : 'miss'}">${esc(w[0])}</b>` : `<b>${w[0].length} letters</b>`;
+    const info = open ? `${nick ? '' : `${esc(w[2])}. `}${what}` : `${k >= 1 ? what : ''}${k >= 2 ? `. Initials ${esc(ini)}` : ''}${k < 2 ? `<button class="btn ghost small" type="button" data-mghint="${i}">${k ? 'Show initials' : 'Hint'}</button>` : ''}`;
+    return `<li class="${got ? 'got' : ''}">${head}<span>${info}</span></li>`;
   }).join('');
-  return rows ? `<h3>${st.done ? 'Who they were' : 'Hints'}</h3><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Stats are with this team, regular seasons through last season. Hints don\'t change your time on the leaderboard, but the clock keeps running.</p>'}` : '';
+  return `<h3>Names</h3><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Tap Hint for a hidden name\'s position, years with this team, and stats there (regular seasons through last season), then its initials. Hints don\'t change your time, but the clock keeps running.</p>'}`;
 }
 let sel = [];
 function drawScr() {
