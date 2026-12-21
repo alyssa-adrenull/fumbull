@@ -107,7 +107,7 @@ function bragCard(d) {
   const nflOpts = [...(F.D?.teams || [])].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}"${(p.nfl || '') === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   const slOn = !!p.sleeper, slSame = sl && p.sleeper && p.sleeper.lid === sl.lid;
   const cfbName = id => cfbT?.[id]?.school || (id ? `College team ${id}` : '');
-  if (!cfbT && (p.cfb || myC)) cfbLoad().then(() => location.hash === '#account' && F.route(true));
+  if (!cfbT) cfbLoad().then(() => location.hash.startsWith('#account') && F.route(true)); // every college team for the dropdown
   return `<div class="card" id="pf-edit"><div class="head"><h2>Your profile</h2>${p.public ? `<a class="btn sm" href="${F.profileHref(me.user.name)}">View profile</a>` : `<a class="btn sm ghost" href="${F.profileHref(me.user.name)}">Preview</a>`}</div>
     <p>Share your streaks and records with a link and a brag card. Choose what shows, and nothing is public until you switch it on.</p>
     <form id="pf-form" class="pf-form">
@@ -115,14 +115,14 @@ function bragCard(d) {
       <label class="ac-check"><input type="checkbox" id="pf-trivia"${p.trivia ? ' checked' : ''}> Show my daily trivia streak</label>
       <label class="ac-check"><input type="checkbox" id="pf-pickem"${p.pickem ? ' checked' : ''}> Show my pick'em record and rank</label>
       <div class="grid2"><label class="small">NFL team <select id="pf-nfl"><option value="">None</option>${nflOpts}</select>${myN && myN !== p.nfl ? `<button class="link" type="button" data-pfuse="nfl" data-v="${myN}">Use My team (${esc(myN)})</button>` : ''}</label>
-      <label class="small">College team <select id="pf-cfb"><option value="0">None</option>${p.cfb ? `<option value="${p.cfb}" selected>${esc(cfbName(p.cfb))}</option>` : ''}${myC && myC !== p.cfb ? `<option value="${myC}">${esc(cfbName(myC))} (your college My team)</option>` : ''}</select></label></div>
+      <label class="small">College team <select id="pf-cfb"><option value="0">None</option>${cfbT ? Object.values(cfbT).sort((a, b) => a.school.localeCompare(b.school)).map(t => `<option value="${t.id}"${t.id === p.cfb ? ' selected' : ''}>${esc(t.school)}${t.mascot ? ` ${esc(t.mascot)}` : ''}</option>`).join('') : p.cfb ? `<option value="${p.cfb}" selected>${esc(cfbName(p.cfb))}</option>` : ''}</select>${myC && myC !== p.cfb && cfbT?.[myC] ? `<button class="link" type="button" data-pfuse="cfb" data-v="${myC}">Use my college team (${esc(cfbName(myC))})</button>` : ''}</label></div>
       <label class="ac-check"><input type="checkbox" id="pf-sl"${slOn ? ' checked' : ''}${!sl && !slOn ? ' disabled' : ''}> Show my Sleeper fantasy team, record, and roster
         <span class="mute small">${sl ? `(${esc(sl.lname)}${slOn && !slSame ? '; saving switches to this league' : ''})` : slOn ? '(the league you linked before)' : '(link a Sleeper league on <a href="#fantasy">Fantasy</a> first)'}</span></label>
       <label class="small">Bio <input id="pf-bio" maxlength="160" value="${esc(p.bio || '')}" placeholder="Optional, up to 160 characters"></label>
       <div class="controls"><button class="btn on" type="submit">Save profile</button>${p.public ? `<button class="btn" type="button" data-pfcopy="1">Copy profile link</button>` : ''}</div>
       <p class="mute small" id="pf-emsg" aria-live="polite"></p>
     </form>
-    <p class="note">College teams come from your college My team: set one on Fumbull College, then pick it here.</p></div>`;
+    </div>`;
 });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'pf-form') return;
@@ -137,7 +137,7 @@ document.addEventListener('submit', async e => {
 const copy = async (txt, el) => { const m = document.getElementById(el); try { await navigator.clipboard.writeText(txt); if (m) m.textContent = 'Link copied.'; } catch { if (m) m.textContent = txt; } };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pfcard],[data-pflink],[data-pfcopy],[data-pfuse]'); if (!b) return;
-  if (b.dataset.pfuse) { const s = document.getElementById('pf-nfl'); if (s) s.value = b.dataset.v; b.remove(); return; }
+  if (b.dataset.pfuse) { const s = document.getElementById(b.dataset.pfuse === 'cfb' ? 'pf-cfb' : 'pf-nfl'); if (s) s.value = b.dataset.v; b.remove(); return; }
   if (b.dataset.pfcopy) { copy(link(F.account.me.user.name), 'pf-emsg'); return; }
   const d = P.data; if (!d) return;
   if (b.dataset.pflink) { if (navigator.share) navigator.share({ title: `${d.name} on Fumbull`, url: link(d.name) }).catch(() => {}); else copy(link(d.name), 'pf-msg'); }

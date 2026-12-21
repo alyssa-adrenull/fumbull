@@ -24,6 +24,7 @@ page and the accounts server both read them). Each day:
   sc    Scramble: {"w": 6, "h": 8, "team": franchise, "theme": name, "letters": 48 letters row by row,
         "words": [[word, [cells in spelling order], full name], ...]}; the words fill the board exactly
 """
+import csv
 import datetime as dt
 import glob
 import json
@@ -51,6 +52,51 @@ def dump(p, v):
     with open(tmp, "w") as f:
         json.dump(v, f, separators=(",", ":"))
     os.replace(tmp, p)
+
+
+STATK = ("passing_yards", "rushing_yards", "receiving_yards", "rushing_tds", "receiving_tds", "def_sacks", "def_interceptions")
+
+
+def current_season(season):
+    """{gsis id: {name, pos, teams in the order played, st: regular-season totals, r1}} from ./raw."""
+    raw = os.path.join(ROOT, "raw")
+    cur, plays = {}, []
+
+    def rows(name):
+        try:
+            with open(os.path.join(raw, name), newline="") as f:
+                yield from csv.DictReader(f)
+        except OSError:
+            return
+
+    pfr, info = {}, {}
+    for r in rows("players.csv"):
+        if r.get("gsis_id"):
+            info[r["gsis_id"]] = r
+            if r.get("pfr_id"):
+                pfr[r["pfr_id"]] = r["gsis_id"]
+    for r in rows("snap_counts.csv"):
+        pid = pfr.get(r.get("pfr_player_id"))
+        snaps = sum(float(r.get(k) or 0) for k in ("offense_snaps", "defense_snaps", "st_snaps"))
+        if pid and r.get("season") == str(season) and r.get("game_type") == "REG" and snaps > 0:
+            plays.append((int(r["week"]), pid, r["team"], None))
+    for r in rows("stats_player_week.csv"):
+        if r.get("player_id") and r.get("season_type") == "REG" and r.get("team"):
+            plays.append((int(r["week"]), r["player_id"], r["team"], r))
+    for _wk, pid, team, r in sorted(plays, key=lambda x: x[0]):
+        i = info.get(pid, {})
+        c = cur.setdefault(pid, {"name": i.get("display_name"), "pos": i.get("position"), "teams": [], "st": {},
+                                 "r1": i.get("draft_year") == str(season) and i.get("draft_round") == "1"})
+        if team not in c["teams"]:
+            c["teams"].append(team)
+        if r:
+            c["stat"] = True
+            for k in STATK:
+                try:
+                    c["st"][k] = c["st"].get(k, 0) + float(r.get(k) or 0)
+                except ValueError:
+                    pass
+    return cur
 
 
 def main():
@@ -98,18 +144,44 @@ def main():
             seasons[pid] = [(r[0], r[1], {k: r[i] or 0 for k, i in ix.items()}) for r in rows]
             info[pid] = (c.get("college") or "", c.get("draft") or "", sum(r[ix["games"]] or 0 for r in rows))
 
-    # this season's team for players in the daily data (their stats join the history once the season ends)
+    # this season: everyone who has played a snap or put up a stat (nflverse snap counts and weekly stats in
+    # ./raw, downloaded by the daily refresh), plus players.json as a fallback. A player hurt in week 1 still
+    # counts for his new team, rookies join the list, and this season's big years count for the grid.
     try:
         season = load(os.path.join(DATA, "meta.json"))["season"]
-        for p in load(os.path.join(DATA, "players.json")):
-            if p["id"] in P and p.get("team") and p.get("wk") and season > last:
-                st = P[p["id"]][2]
-                if st[-1][0] == p["team"] and st[-1][2] == season - 1:
-                    st[-1][2] = season
-                else:
-                    st.append([p["team"], season, season])
     except (OSError, KeyError, ValueError):
-        pass
+        season = None
+    if season and season > last:
+        cur = current_season(season)
+        try:
+            for p in load(os.path.join(DATA, "players.json")):
+                if p.get("team") and p.get("wk"):
+                    c = cur.setdefault(p["id"], {"name": p.get("name"), "pos": p.get("pos"), "teams": [], "st": {}, "stat": True})
+                    if p["team"] not in c["teams"]:
+                        c["teams"].append(p["team"])
+        except (OSError, ValueError):
+            pass
+        for pid, c in cur.items():
+            if not c["teams"]:
+                continue
+            if pid not in P:  # new names need a stat line, like the history files (snaps alone don't add linemen)
+                if not c.get("name") or not c.get("stat"):
+                    continue
+                P[pid] = [c["name"], c.get("pos") or "", [], ["r1"] if c.get("r1") else []]
+            st, ach = P[pid][2], set(P[pid][3])
+            for t in c["teams"]:
+                if st and st[-1][0] == t and st[-1][2] >= season - 1:
+                    st[-1][2] = season
+                elif not (st and st[-1][0] == t and st[-1][2] == season):
+                    st.append([t, season, season])
+            g = c["st"].get
+            if g("passing_yards", 0) >= 4000: ach.add("p4k")
+            if g("rushing_yards", 0) >= 1000: ach.add("r1k")
+            if g("receiving_yards", 0) >= 1000: ach.add("c1k")
+            if g("rushing_tds", 0) + g("receiving_tds", 0) >= 10: ach.add("td10")
+            if g("def_sacks", 0) >= 10: ach.add("s10")
+            if g("def_interceptions", 0) >= 5: ach.add("i5")
+            P[pid][3] = sorted(ach)
     dump(os.path.join(OUT, "players.json"), {"first": first, "last": last, "P": P})
 
     # ---------- daily puzzles ----------
@@ -117,12 +189,10 @@ def main():
     while os.path.exists(os.path.join(OUT, "days", f"{have + 1}.json")):
         have += 1
     need = (dt.date.today() - START).days + 1 + AHEAD
-    if have >= need:
-        print(f"minigames: {len(P)} players, {have} days (none new)")
-        return
+    need = max(need, have)
 
-    # pools (built only when days are added)
-    games_of = {pid: info[pid][2] for pid in P}
+    # pools (also built when no days are added, for the Scramble hints file)
+    games_of = {pid: info.get(pid, ("", "", 0))[2] for pid in P}  # 2026 newcomers have no history yet
     skill = [pid for pid in P if P[pid][1] in ("QB", "RB", "WR", "TE")]
     famous = sorted(skill, key=lambda p: -ppr.get(p, 0))
     STAT = {"pyd": "passing_yards", "ptd": "passing_tds", "ryd": "rushing_yards", "rtd": "rushing_tds", "yd": "receiving_yards",
@@ -297,6 +367,48 @@ def main():
                 return out
             team = next(scd)
         raise SystemExit("couldn't make a scramble")
+
+    # Scramble hints: for each franchise, the players a puzzle can use (by full name) with their position, years there,
+    # and what they did there. A separate file, so puzzles already written get hints too.
+    def stat_line(pid, team):
+        t = {}
+        for _y, tm, v in seasons.get(pid, []):
+            if FR.get(tm, tm) == team:
+                for k, x in v.items():
+                    t[k] = t.get(k, 0) + (x or 0)
+        def f(x):
+            return f"{x:,.1f}".rstrip("0").rstrip(".") if x % 1 else f"{int(x):,}"
+        parts = []  # regular seasons through the last finished season
+        if t.get("passing_yards", 0) >= 500:
+            parts.append((t["passing_yards"], f"{f(t['passing_yards'])} passing yards and {f(t.get('passing_tds', 0))} TD passes"))
+        if t.get("rushing_yards", 0) >= 500:
+            parts.append((t["rushing_yards"] * 1.2, f"{f(t['rushing_yards'])} rushing yards and {f(t.get('rushing_tds', 0))} rushing TDs"))
+        if t.get("receiving_yards", 0) >= 500:
+            parts.append((t["receiving_yards"] * 1.2, f"{f(t.get('receptions', 0))} catches for {f(t['receiving_yards'])} yards and {f(t.get('receiving_tds', 0))} TDs"))
+        if t.get("def_sacks", 0) >= 5:
+            parts.append((t["def_sacks"] * 120, f"{f(t['def_sacks'])} sacks"))
+        if t.get("def_interceptions", 0) >= 3:
+            parts.append((t["def_interceptions"] * 150, f"{f(t['def_interceptions'])} interceptions"))
+        if t.get("fg_made", 0) >= 10:
+            parts.append((t["fg_made"] * 40, f"{f(t['fg_made'])} field goals"))
+        if not parts and t.get("games"):
+            parts.append((0, f"{f(t['games'])} games"))
+        return ", ".join(x[1] for x in sorted(parts, key=lambda x: -x[0])[:2])
+
+    hints = {}
+    for team in sorted(franchise_name):
+        h, n_ = {}, 0
+        for pid in sorted(P, key=lambda p: -ppr.get(p, 0)):
+            runs = [(st[1], st[2]) for st in P[pid][2] if FR.get(st[0], st[0]) == team]
+            if not runs or not ppr.get(pid):
+                continue
+            yrs = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
+            h[P[pid][0]] = [P[pid][1], yrs, stat_line(pid, team)]
+            n_ += 1
+            if n_ >= 60:
+                break
+        hints[team] = h
+    dump(os.path.join(OUT, "schints.json"), hints)
 
     for n in range(have + 1, need + 1):
         rnd = random.Random(1000003 * n + 7)
