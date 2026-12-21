@@ -12,8 +12,10 @@ the average of its metrics. Also lists each team's lead QB, RB, WR, and TE with 
 web/data/players.json), so ageing starters can be flagged. Used by web/needs.js (#needs, team pages).
 Positions come from raw/players.csv. Runs daily; needs raw/pbp.csv.gz.
 """
-import csv, gzip, json, math, os
+import csv, json, math, os, sys
 from collections import defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pbp import plays_in  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FR = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
@@ -52,6 +54,66 @@ class Acc:
         return self.s[k] / self.n[k] if self.n[k] else None
 
 
+def compute(plays, pos, skip=()):
+    """(league averages, {team: ranks and metrics}) from one season's plays. Metrics in skip, or that no team has, don't
+    count, and a group with none left isn't ranked. Also used by build_teamseasons.py."""
+    acc = defaultdict(Acc)
+    for r in plays:
+        if r["season_type"] not in ("REG", "POST") or r["two_point_attempt"] == "1" or r.get("aborted_play") == "1":
+            continue
+        o, d = FR.get(r["posteam"], r["posteam"]), FR.get(r["defteam"], r["defteam"])
+        if not o or not d:
+            continue
+        O, D = acc[o], acc[d]
+        epa = f(r["epa"])
+        if r["qb_dropback"] == "1" and r["qb_spike"] != "1":
+            sk = 1 if r["sack"] == "1" else 0
+            hit = 1 if r["qb_hit"] == "1" or sk else 0
+            O.add("epa_db", epa); O.add("sack", sk); O.add("hit", hit)
+            D.add("d_press", hit); D.add("d_sack", sk)
+        if r["pass_attempt"] == "1" and r["sack"] != "1" and (r["complete_pass"] == "1" or r["incomplete_pass"] == "1" or r["interception"] == "1"):
+            comp = r["complete_pass"] == "1"
+            yds = (f(r["passing_yards"]) or 0) if comp else 0
+            O.add("cpoe", f(r["cpoe"]))
+            D.add("d_epa_pass", epa); D.add("d_ypa", yds); D.add("d_exp", 1 if yds >= 20 else 0)
+            rp = pos.get(r["receiver_player_id"], "")
+            if rp in ("WR", "TE"):
+                k = rp.lower()
+                O.add(k + "_epa", epa); O.add(k + "_ypt", yds)
+        if r["rush_attempt"] == "1" and r["qb_scramble"] != "1" and r["qb_kneel"] != "1":
+            y = f(r["rushing_yards"]) or 0
+            D.add("d_epa_rush", epa); D.add("d_stuff", 1 if y <= 0 else 0)
+            if pos.get(r["rusher_player_id"], "") in ("RB", "FB"):
+                O.add("rb_epa", epa); O.add("stuff", 1 if y <= 0 else 0)
+                if r["success"] in ("0", "1"):
+                    O.add("rb_succ", int(r["success"]))
+    teams = sorted(t for t in acc if len(t) <= 3)
+    vals = {t: {k: None if k in skip else acc[t].mean(k) for _, _, _, ms in UNITS for k, *_ in ms} for t in teams}
+    lg = {}
+    z = {t: {} for t in teams}
+    for _, _, _, ms in UNITS:
+        for k, _, hi, _ in ms:
+            xs = [vals[t][k] for t in teams if vals[t][k] is not None]
+            if not xs:
+                continue
+            m = sum(xs) / len(xs)
+            sd = math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)) or 1
+            lg[k] = round(m, 4)
+            for t in teams:
+                v = vals[t][k]
+                z[t][k] = 0 if v is None else (v - m) / sd * (1 if hi else -1)
+    out_t = {t: {"u": {}, "m": {k: (None if v is None else round(v, 4)) for k, v in vals[t].items()}} for t in teams}
+    for uid, _, _, ms in UNITS:
+        ks = [k for k, *_ in ms if k in lg]
+        if not ks:
+            continue
+        sc = {t: sum(z[t][k] for k in ks) / len(ks) for t in teams}
+        order = sorted(teams, key=lambda t: -sc[t])
+        for i, t in enumerate(order):
+            out_t[t]["u"][uid] = [i + 1, round(sc[t], 2)]
+    return lg, out_t
+
+
 def main():
     path = os.path.join(ROOT, "raw", "pbp.csv.gz")
     if not os.path.exists(path):
@@ -61,56 +123,7 @@ def main():
     pp = os.path.join(ROOT, "raw", "players.csv")
     if os.path.exists(pp):
         pos = {r["gsis_id"]: r["position"] for r in csv.DictReader(open(pp, newline=""))}
-    acc = defaultdict(Acc)
-    with gzip.open(path, "rt", newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["season_type"] not in ("REG", "POST") or r["two_point_attempt"] == "1" or r.get("aborted_play") == "1":
-                continue
-            o, d = FR.get(r["posteam"], r["posteam"]), FR.get(r["defteam"], r["defteam"])
-            if not o or not d:
-                continue
-            O, D = acc[o], acc[d]
-            epa = f(r["epa"])
-            if r["qb_dropback"] == "1" and r["qb_spike"] != "1":
-                sk = 1 if r["sack"] == "1" else 0
-                hit = 1 if r["qb_hit"] == "1" or sk else 0
-                O.add("epa_db", epa); O.add("sack", sk); O.add("hit", hit)
-                D.add("d_press", hit); D.add("d_sack", sk)
-            if r["pass_attempt"] == "1" and r["sack"] != "1" and (r["complete_pass"] == "1" or r["incomplete_pass"] == "1" or r["interception"] == "1"):
-                comp = r["complete_pass"] == "1"
-                yds = (f(r["passing_yards"]) or 0) if comp else 0
-                O.add("cpoe", f(r["cpoe"]))
-                D.add("d_epa_pass", epa); D.add("d_ypa", yds); D.add("d_exp", 1 if yds >= 20 else 0)
-                rp = pos.get(r["receiver_player_id"], "")
-                if rp in ("WR", "TE"):
-                    k = rp.lower()
-                    O.add(k + "_epa", epa); O.add(k + "_ypt", yds)
-            if r["rush_attempt"] == "1" and r["qb_scramble"] != "1" and r["qb_kneel"] != "1":
-                y = f(r["rushing_yards"]) or 0
-                D.add("d_epa_rush", epa); D.add("d_stuff", 1 if y <= 0 else 0)
-                if pos.get(r["rusher_player_id"], "") in ("RB", "FB"):
-                    O.add("rb_epa", epa); O.add("stuff", 1 if y <= 0 else 0)
-                    if r["success"] in ("0", "1"):
-                        O.add("rb_succ", int(r["success"]))
-    teams = sorted(t for t in acc if len(t) <= 3)
-    vals = {t: {k: acc[t].mean(k) for _, _, _, ms in UNITS for k, *_ in ms} for t in teams}
-    lg = {}
-    z = {t: {} for t in teams}
-    for _, _, _, ms in UNITS:
-        for k, _, hi, _ in ms:
-            xs = [vals[t][k] for t in teams if vals[t][k] is not None]
-            m = sum(xs) / len(xs)
-            sd = math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)) or 1
-            lg[k] = round(m, 4)
-            for t in teams:
-                v = vals[t][k]
-                z[t][k] = 0 if v is None else (v - m) / sd * (1 if hi else -1)
-    out_t = {t: {"u": {}, "m": {k: (None if v is None else round(v, 4)) for k, v in vals[t].items()}} for t in teams}
-    for uid, _, _, ms in UNITS:
-        sc = {t: sum(z[t][k] for k, *_ in ms) / len(ms) for t in teams}
-        order = sorted(teams, key=lambda t: -sc[t])
-        for i, t in enumerate(order):
-            out_t[t]["u"][uid] = [i + 1, round(sc[t], 2)]
+    lg, out_t = compute(plays_in(path), pos)
     # lead skill players and their ages
     players = json.load(open(os.path.join(ROOT, "web", "data", "players.json")))
     best = {}
@@ -130,7 +143,7 @@ def main():
            "lg": lg, "teams": out_t}
     dst = os.path.join(ROOT, "web", "data", "needs.json")
     json.dump(out, open(dst, "w"), separators=(",", ":"))
-    print(f"needs: {len(teams)} teams, {os.path.getsize(dst) // 1024} KB")
+    print(f"needs: {len(out_t)} teams, {os.path.getsize(dst) // 1024} KB")
 
 
 if __name__ == "__main__":

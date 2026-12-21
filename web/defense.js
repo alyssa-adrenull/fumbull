@@ -97,10 +97,14 @@ document.addEventListener('click', e => {
 });
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!X) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
-  const t = X.teams[tm.id]; if (!t) return '';
-  const sp = k => { const c = col(k); return `<div class="tdsplit"><span>${esc(c[1])}</span><b>${c[2](v(t, k))}</b><small class="mute">${rk(rank(tm.id, k, c[3]))} of 32</small></div>`; };
-  return `<div class="card"><div class="head"><h2>Defense</h2><a class="more" href="#defense-${esc(tm.id)}">Defense deep dive</a></div><div class="tdsplits">${sp('epa_db')}${sp('epa_rush')}${sp('sack')}${sp('third')}</div></div>`;
+  return X.teams[tm.id] ? card(k => [v(X.teams[tm.id], k), rank(tm.id, k, col(k)[3]), 32], tm.id) : '';
 }];
+F.slots.teamPast = [...(F.slots.teamPast || []), p => { const me = p.X.def[p.id]; return me ? card(k => [me[k], 1 + Object.values(p.X.def).filter(o => col(k)[3] ? o[k] < me[k] : o[k] > me[k]).length, p.n]) : ''; }];
+// get(stat) gives [value, rank, teams ranked]
+function card(get, link) {
+  const sp = k => { const c = col(k), [x, r, n] = get(k); return `<div class="tdsplit"><span>${esc(c[1])}</span><b>${c[2](x)}</b><small class="mute">${rk(r)} of ${n}</small></div>`; };
+  return `<div class="card"><div class="head"><h2>Defense</h2>${link ? `<a class="more" href="#defense-${esc(link)}">Defense deep dive</a>` : ''}</div><div class="tdsplits">${sp('epa_db')}${sp('epa_rush')}${sp('sack')}${sp('third')}</div></div>`;
+}
 F.pages.push({ id: 'defense', match: h => h === 'defense' || h.startsWith('defense-'), nav: 'teams', need: () => X ? null : load(), view });
 F.search.push(q => /defen|pass rush|coverage|sack rate/.test(q) ? [{ href: '#defense', l: 'Defense deep dive', s: 'Pass rush, coverage, run defense, soft spots' }] : []);
 }

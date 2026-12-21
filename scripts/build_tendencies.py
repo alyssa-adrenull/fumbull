@@ -6,8 +6,10 @@ how deep and where the ball goes, run direction, and fourth-down decisions. The 
 whole league are under "lg", so every team can be read against average. Head coach from raw/games.csv.
 Used by web/tendencies.js (#tendencies, #tendencies-<team>, and a card on team pages).
 """
-import csv, gzip, json, os
+import csv, json, os, sys
 from collections import defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pbp import plays_in  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 FR = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
@@ -46,70 +48,75 @@ class Acc:
         return o
 
 
+def compute(plays):
+    """(season, {team: Acc}, with "lg" for the league) from one season's plays. Also used by build_teamseasons.py."""
+    acc = defaultdict(Acc)
+    season = None
+    for r in plays:
+        team = FR.get(r["posteam"], r["posteam"])
+        if not team or r["season_type"] not in ("REG", "POST"):
+            continue
+        season = season or r["game_id"][:4]
+        down = f(r["down"])
+        pt = r["play_type"]
+        # fourth-down decisions: go for it, punt, or kick (plays wiped out by penalties are skipped)
+        if down == 4 and pt in ("pass", "run", "punt", "field_goal") and r.get("aborted_play") != "1":
+            ytg, yl = f(r["ydstogo"]) or 0, f(r["yardline_100"]) or 0
+            go = pt in ("pass", "run")
+            for a in (acc[team], acc["lg"]):
+                a.rate("go4", go)
+                if ytg <= 2:
+                    a.rate("go4s", go)
+                if ytg <= 2 and yl <= 60 and yl > 2:  # 4th and short past their own 40
+                    a.rate("go4sm", go)
+                if go:
+                    a.rate("conv4", r["fourth_down_converted"] == "1")
+        if not (r["pass"] == "1" or r["rush"] == "1") or r["two_point_attempt"] == "1" or r["qb_kneel"] == "1" or r["qb_spike"] == "1" or down is None:
+            continue
+        p = r["pass"] == "1"
+        ytg, sd, wp, hs = f(r["ydstogo"]) or 0, f(r["score_differential"]) or 0, f(r["wp"]), f(r["half_seconds_remaining"]) or 0
+        neutral = wp is not None and 0.2 <= wp <= 0.8 and hs > 120 and down <= 3
+        for a in (acc[team], acc["lg"]):
+            a.rate("pass", p)
+            if neutral:
+                a.rate("neu", p)
+                if down <= 2:
+                    a.rate("neu12", p)
+            if f(r["xpass"]) is not None:
+                a.add("proe", (1 if p else 0) - f(r["xpass"]))
+            if down <= 3:
+                d = next(k for k, lo, hi in DIST if lo <= ytg <= hi)
+                a.rate(f"d{int(down)}_{d}", p)
+            if hs > 120:
+                s = next(k for k, lo, hi in SCORE if lo <= sd <= hi)
+                a.rate("s_" + s, p)
+            if (f(r["yardline_100"]) or 99) <= 20:
+                a.rate("rz", p)
+            if r["goal_to_go"] == "1":
+                a.rate("gl", p)
+            a.rate("gun", r["shotgun"] == "1")
+            a.rate("nohud", r["no_huddle"] == "1")
+            ay = f(r["air_yards"])
+            if p and ay is not None and r["play_type"] == "pass" and r["qb_scramble"] != "1":
+                a.add("air", ay)
+                a.rate("deep", ay >= 20)
+                a.rate("behind", ay <= 0)
+                for loc in ("left", "middle", "right"):
+                    if r["pass_location"]:
+                        a.rate("pl_" + loc, r["pass_location"] == loc)
+            if not p and r["run_location"] and r["qb_scramble"] != "1":
+                for loc in ("left", "middle", "right"):
+                    a.rate("rl_" + loc, r["run_location"] == loc)
+                a.rate("outside", r["run_gap"] == "end")
+    return season, acc
+
+
 def main():
     path = os.path.join(ROOT, "raw", "pbp.csv.gz")
     if not os.path.exists(path):
         print("tendencies: raw/pbp.csv.gz missing, skipped")
         return
-    acc = defaultdict(Acc)
-    season = None
-    with gzip.open(path, "rt", newline="") as fh:
-        for r in csv.DictReader(fh):
-            team = FR.get(r["posteam"], r["posteam"])
-            if not team or r["season_type"] not in ("REG", "POST"):
-                continue
-            season = season or r["game_id"][:4]
-            down = f(r["down"])
-            pt = r["play_type"]
-            # fourth-down decisions: go for it, punt, or kick (plays wiped out by penalties are skipped)
-            if down == 4 and pt in ("pass", "run", "punt", "field_goal") and r.get("aborted_play") != "1":
-                ytg, yl = f(r["ydstogo"]) or 0, f(r["yardline_100"]) or 0
-                go = pt in ("pass", "run")
-                for a in (acc[team], acc["lg"]):
-                    a.rate("go4", go)
-                    if ytg <= 2:
-                        a.rate("go4s", go)
-                    if ytg <= 2 and yl <= 60 and yl > 2:  # 4th and short past their own 40
-                        a.rate("go4sm", go)
-                    if go:
-                        a.rate("conv4", r["fourth_down_converted"] == "1")
-            if not (r["pass"] == "1" or r["rush"] == "1") or r["two_point_attempt"] == "1" or r["qb_kneel"] == "1" or r["qb_spike"] == "1" or down is None:
-                continue
-            p = r["pass"] == "1"
-            ytg, sd, wp, hs = f(r["ydstogo"]) or 0, f(r["score_differential"]) or 0, f(r["wp"]), f(r["half_seconds_remaining"]) or 0
-            neutral = wp is not None and 0.2 <= wp <= 0.8 and hs > 120 and down <= 3
-            for a in (acc[team], acc["lg"]):
-                a.rate("pass", p)
-                if neutral:
-                    a.rate("neu", p)
-                    if down <= 2:
-                        a.rate("neu12", p)
-                if f(r["xpass"]) is not None:
-                    a.add("proe", (1 if p else 0) - f(r["xpass"]))
-                if down <= 3:
-                    d = next(k for k, lo, hi in DIST if lo <= ytg <= hi)
-                    a.rate(f"d{int(down)}_{d}", p)
-                if hs > 120:
-                    s = next(k for k, lo, hi in SCORE if lo <= sd <= hi)
-                    a.rate("s_" + s, p)
-                if (f(r["yardline_100"]) or 99) <= 20:
-                    a.rate("rz", p)
-                if r["goal_to_go"] == "1":
-                    a.rate("gl", p)
-                a.rate("gun", r["shotgun"] == "1")
-                a.rate("nohud", r["no_huddle"] == "1")
-                ay = f(r["air_yards"])
-                if p and ay is not None and r["play_type"] == "pass" and r["qb_scramble"] != "1":
-                    a.add("air", ay)
-                    a.rate("deep", ay >= 20)
-                    a.rate("behind", ay <= 0)
-                    for loc in ("left", "middle", "right"):
-                        if r["pass_location"]:
-                            a.rate("pl_" + loc, r["pass_location"] == loc)
-                if not p and r["run_location"] and r["qb_scramble"] != "1":
-                    for loc in ("left", "middle", "right"):
-                        a.rate("rl_" + loc, r["run_location"] == loc)
-                    a.rate("outside", r["run_gap"] == "end")
+    season, acc = compute(plays_in(path))
     if not acc:
         print("tendencies: no plays")
         return
