@@ -470,8 +470,8 @@ document.addEventListener('change', e => {
 });
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 
-F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'players', need, view: hubView });
-F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'players', need, view: gameView });
+F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'play', need, view: hubView });
+F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble)$/.test(h), nav: 'play', need, view: gameView });
 (F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, and Scramble. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
 F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Eight daily NFL games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
 }

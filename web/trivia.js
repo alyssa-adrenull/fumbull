@@ -195,6 +195,6 @@ document.addEventListener('click', e => {
 (F.slots.home ||= []).push(() => S.day === today() && S.done ? '' : `<a class="card tv-home" href="#trivia"><b>Daily trivia</b><span>Can you name today's mystery player in ${MAX} guesses?</span><span class="tv-go">Play</span></a>`);
 // today's daily puzzle as it stands, for account.js (leaderboards)
 F.triviaDaily = () => { const n = today(); return S.day === n ? { n, g: S.g.slice(), done: S.done, won: S.won } : { n, g: [], done: false, won: false }; };
-F.pages.push({ id: 'trivia', match: h => h === 'trivia', nav: 'players', need, view });
+F.pages.push({ id: 'trivia', match: h => h === 'trivia', nav: 'play', need, view });
 F.search.push(q => /trivia|quiz|guess|game of the day|puzzle/.test(q) ? [{ href: '#trivia', l: 'Daily trivia', s: 'Guess the player from clues' }] : []);
 }
