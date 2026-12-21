@@ -1,0 +1,45 @@
+name: College recruiting
+
+# Recruiting classes and signing day for Fumbull College (web/data/cfb/recruiting/), from CollegeFootballData.com
+# (247Sports Composite rankings). Four API calls a run. Needs the CFBD_API_KEY secret.
+# Daily at 6:30 AM ET, plus every 3 hours from 8 AM to 11 PM ET in the first week of December and February; those
+# extra runs stop at once unless it's a signing day (the early period or National Signing Day), so they cost no calls
+# on other days. About 30 runs (120 calls) in a normal month, and about 50 more in a signing month.
+on:
+  schedule:
+    - cron: "30 11 * * *"            # daily 11:30 UTC
+    - cron: "0 1,4,13,16,19,22 1-7 2,12 *"  # signing weeks, every 3 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  recruiting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build web/data/cfb/recruiting
+        env:
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+          ONLY: ${{ github.event.schedule == '0 1,4,13,16,19,22 1-7 2,12 *' && '--signing-only' || '' }}
+        run: python3 scripts/build_cfb_recruiting.py $ONLY
+      - name: Commit if anything changed
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/cfb/recruiting 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update college recruiting ($(date -u +%Y-%m-%d))"
+            git pull --rebase --autostash
+            git push
+          fi
