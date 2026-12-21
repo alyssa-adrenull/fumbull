@@ -29,13 +29,14 @@
     <div class="tools" data-nosnippet>
       <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats, and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <form class="search" action="/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats, and pages" autocomplete="off"></form>
+      <a class="login-btn" id="loginbtn" href="/#account"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Log in</span></a>
       <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
       <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
     </div>
   </div>
 </header>
 <main id="view" class="view">
-<section class="hero"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no ads, no analytics, and no tracking cookies. Accounts are optional and only for pick'em and leaderboards. Your follows and settings stay in your own browser. Last updated 21 December 2026.</p></div></section>
+<section class="hero"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no ads, no analytics, and no tracking cookies. Accounts are optional and only for pick'em, leaderboards, and profiles you choose to share. Your follows and settings stay in your own browser. Last updated 21 December 2026.</p></div></section>
 <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page"><a href="#what-stays-in-your-browser">In your browser</a><a href="#accounts">Accounts</a><a href="#phone-alerts">Phone alerts</a><a href="#fumbull-cards-on-other-sites">Embeds</a><a href="#our-server">Our server</a><a href="#other-services-your-browser-talks-to">Other services</a><a href="#what-fumbull-doesnt-do">What we don't do</a><a href="#questions">Questions</a></nav><div class="stack prose">
 
 <div class="card" id="what-stays-in-your-browser">
@@ -66,6 +67,7 @@
   <ul>
     <li><b>What we store:</b> your email address, the display name you pick, when you joined, your pick'em picks, your daily trivia results (puzzle number, guesses, solved or not), and the private leagues you start or join.</li>
     <li><b>What others see:</b> only your display name and your results, on the leaderboards. Your email is never shown to anyone. A league's board is only visible to its members.</li>
+    <li><b>Your profile page (off until you turn it on):</b> if you make your profile public, anyone with its link can see your display name, when you joined, and only the parts you choose: a short bio, your trivia streak, your pick'em record and rank, your NFL and college teams, and your Sleeper fantasy team. Your name on leaderboards then links to it. For Sleeper, Fumbull saves only your Sleeper league ID and user ID. A visitor's browser then reads your team name, record, and roster from Sleeper's public API, so Sleeper sees that visitor's request. Switch any part off, or make the profile private again, on <a href="/#account">your account page</a> at any time.</li>
     <li><b>Sign-in emails:</b> we email you a one-time link instead of using a password. The email is sent by <a href="https://postmarkapp.com/eu-privacy">Postmark</a>, which receives your address and the message to deliver it. We use your email only to sign you in. No newsletters and no marketing.</li>
     <li><b>The sign-in cookie:</b> signing in sets one cookie on fumbull.com. It holds a random session ID, only your browser and the accounts service can read it, and it's used only to keep you signed in (for up to 180 days, or until you sign out). It's not a tracking cookie.</li>
     <li><b>Limits on abuse:</b> to stop spam, the server keeps a scrambled (hashed) form of your IP address and email for 2 days each time a sign-in email is sent, then deletes it. Sign-in links and session IDs are stored hashed, too.</li>

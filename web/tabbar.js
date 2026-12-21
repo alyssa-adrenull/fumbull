@@ -20,8 +20,9 @@
     cfb: [['college', 'Home', 'home'], ['college-scores', 'Games', 'games'], ['college-players', 'Players', 'players'], ['college-teams', 'Teams', 'shield']] };
   const HELP = ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['a11y', 'Display settings'], ['support', 'Support Fumbull']]];
   const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
-    ['Switch', [['home', 'Fumbull NFL']]], HELP];
+    ['Switch', [['home', 'Fumbull NFL']]], ['You', [['account', 'Log in or your account']]], HELP];
   const MORE = [
+    ['You', [['account', 'Log in or your account'], ['pickem', 'Pick\'em contest']]],
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'Fumbull College']]],
     ['Teams and games', [['redzone', 'Red Zone (live)'], ['playoffs', 'Playoff odds'], ['oddstracker', 'Odds by week'], ['whatif', 'What if? simulator'], ['clinch', 'Clinch tracker'], ['h2h', 'Head-to-head'], ['rivalries', 'Rivalries'], ['fourth', 'Fourth down grades'], ['refs', 'Referee crews'], ['tendencies', 'Play-calling'], ['defense', 'Defense deep dive'], ['needs', 'Offseason needs'], ['offseason', 'Offseason hub'], ['pickvalue', 'Draft pick values'], ['weather', 'Weather and venue'], ['stadiums', 'Stadium guide'], ['recap', 'Weekly recap']]],
     ['Players', [['news', 'Player news'], ['trends', 'Trends'], ['careers', 'Compare careers'], ['rookies', 'Rookie tracker'], ['awards', 'Awards race'], ['milestones', 'Records watch'], ['trivia', 'Daily trivia'], ['yir', 'Year in review']]],

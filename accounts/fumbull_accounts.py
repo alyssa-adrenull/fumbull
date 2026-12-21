@@ -21,6 +21,10 @@ Pick'em: one pick (the winner) per regular season game. Games come from web/data
 kickoff (teams.json "ko") or as soon as data/live.json says the game has started, whichever is first. Graded
 from final scores in teams.json, or live.json finals until nflverse catches up. A tie scores nothing.
 
+Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
+college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
+browser reads the roster and record from Sleeper's public API).
+
 Trivia: the browser sends the finished daily puzzle's guesses. The server works out the puzzle's answer the
 same way web/trivia.js does (from data/history/index.json) and checks the guesses, so only real finishes count.
 The first result for each puzzle is kept.
@@ -108,6 +112,8 @@ def db():
       CREATE TABLE IF NOT EXISTS trivia (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, n INTEGER NOT NULL,
                                          guesses INTEGER NOT NULL, won INTEGER NOT NULL, at INTEGER NOT NULL,
                                          PRIMARY KEY (user_id, n));
+      CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, cfg TEXT NOT NULL,
+                                           updated INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS picks_gid ON picks (gid);
       CREATE INDEX IF NOT EXISTS members_user ON members (user_id);
       CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
@@ -489,7 +495,7 @@ def me_payload(c, uid):
     e = row[2]
     at = e.index("@")
     masked = e[0] + "•" * max(1, min(6, at - 1)) + e[at:]  # shown to the account owner only
-    return {"user": {"id": row[0], "name": row[1], "email": masked, "since": row[3]},
+    return {"user": {"id": row[0], "name": row[1], "email": masked, "since": row[3]}, "profile": profile_cfg(c, uid),
             "leagues": [{"id": r[0], "name": r[1], "code": r[2], "owner": bool(r[3]), "size": r[4]} for r in leagues]}
 
 
@@ -673,41 +679,50 @@ def pickem_pick(h, c, q, b):
     return {"ok": True, "gid": gid, "mine": team or None}
 
 
-def pickem_board(h, c, q, b):
-    u, lid = league_scope(h, c, q)
-    S = schedule()
-    try:
-        wk = int(q.get("wk", 0))
-    except ValueError:
-        wk = 0
+def pickem_records(c, S, wk=0, lid=None, me_id=None):
+    """Every player's graded record, best first, with shared ranks for tied records."""
     sql = "SELECT p.user_id, u.name, p.gid, p.team FROM picks p JOIN users u ON u.id = p.user_id WHERE u.name IS NOT NULL"
     args = []
     if lid:
         sql += " AND p.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
         args.append(lid)
     rows = {}
+    new = lambda uid, name: {"uid": uid, "name": name, "w": 0, "l": 0, "t": 0, "wkw": 0, "wkl": 0, "me": uid == me_id}
     for uid, name, gid, team in c.execute(sql, args):
         g = S.get(gid)
         if not g:
             continue
-        r = rows.setdefault(uid, {"name": name, "w": 0, "l": 0, "t": 0, "ww": 0, "wl": 0, "made": 0, "me": bool(u and uid == u["id"])})
-        r["made"] += 1
+        r = rows.setdefault(uid, new(uid, name))
         w = winner(g)
         if w is None:
             continue
         k = "t" if w == "TIE" else "w" if w == team else "l"
         r[k] += 1
         if g["wk"] == wk and k != "t":
-            r["wk" + k] = r.get("wk" + k, 0) + 1
+            r["wk" + k] += 1
     if lid:  # league members who haven't picked yet still show
         for uid, name in c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)):
-            rows.setdefault(uid, {"name": name, "w": 0, "l": 0, "t": 0, "made": 0, "me": bool(u and uid == u["id"])})
-    out = []
-    for r in rows.values():
-        out.append({"name": r["name"], "w": r["w"], "l": r["l"], "t": r["t"], "wkw": r.get("wkw", 0), "wkl": r.get("wkl", 0), "me": r["me"]})
-    out.sort(key=lambda r: (-r["w"], r["l"], r["name"].lower()))
+            rows.setdefault(uid, new(uid, name))
+    out = sorted(rows.values(), key=lambda r: (-r["w"], r["l"], r["name"].lower()))
     for i, r in enumerate(out):
         r["rank"] = i + 1 if i == 0 or (r["w"], r["l"]) != (out[i - 1]["w"], out[i - 1]["l"]) else out[i - 1]["rank"]
+    return out
+
+
+def public_ids(c):
+    return {uid for uid, cfg in c.execute("SELECT user_id, cfg FROM profiles") if json.loads(cfg).get("public")}
+
+
+def pickem_board(h, c, q, b):
+    u, lid = league_scope(h, c, q)
+    try:
+        wk = int(q.get("wk", 0))
+    except ValueError:
+        wk = 0
+    recs = pickem_records(c, schedule(), wk, lid, u and u["id"])
+    pub = public_ids(c)
+    out = [{"name": r["name"], "w": r["w"], "l": r["l"], "t": r["t"], "wkw": r["wkw"], "wkl": r["wkl"], "me": r["me"], "rank": r["rank"],
+            "pub": r["uid"] in pub} for r in recs]
     mine = next((r for r in out if r["me"]), None)
     week = sorted([r for r in out if r["wkw"] or r["wkl"]], key=lambda r: (-r["wkw"], r["wkl"], r["name"].lower()))[:25]
     return {"players": len(out), "season": out[:100], "you": mine, "week": week, "wk": wk}
@@ -772,7 +787,7 @@ def trivia_board(h, c, q, b):
     st = []
     for uid, ns in allwins.items():
         cur, best = streaks(ns, today)
-        st.append({"name": names[uid], "cur": cur, "best": best, "wins": len(ns), "me": bool(u and uid == u["id"])})
+        st.append({"uid": uid, "name": names[uid], "cur": cur, "best": best, "wins": len(ns), "me": bool(u and uid == u["id"])})
     st.sort(key=lambda r: (-r["cur"], -r["best"], -r["wins"], r["name"].lower()))
     mine = None
     if u:
@@ -781,11 +796,77 @@ def trivia_board(h, c, q, b):
         cur, best = streaks(ns, today)
         played = c.execute("SELECT COUNT(*) FROM trivia WHERE user_id=?", (u["id"],)).fetchone()[0]
         mine = {"played": played, "wins": len(ns), "cur": cur, "best": best, "today": {"guesses": r[0], "won": bool(r[1])} if r else None}
-    return {"n": n, "today": [{"name": a, "guesses": g, "won": bool(w), "me": bool(u and uid == u["id"])} for a, g, w, _, uid in day[:50]],
+    pub = public_ids(c)
+    for r in st:
+        r["pub"] = r.pop("uid") in pub
+    return {"n": n, "today": [{"name": a, "guesses": g, "won": bool(w), "me": bool(u and uid == u["id"]), "pub": uid in pub} for a, g, w, _, uid in day[:50]],
             "solvers": sum(1 for x in day if x[2]), "played": len(day), "streaks": [r for r in st if r["cur"] or r["best"]][:25], "you": mine}
 
 
+# --- profiles ---
+PROFILE_DEFAULT = {"public": False, "trivia": True, "pickem": True, "nfl": "", "cfb": 0, "sleeper": None, "bio": ""}
+
+
+def profile_cfg(c, uid):
+    row = c.execute("SELECT cfg FROM profiles WHERE user_id=?", (uid,)).fetchone()
+    return {**PROFILE_DEFAULT, **(json.loads(row[0]) if row else {})}
+
+
+def set_profile(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    nfl = str(b.get("nfl") or "")
+    teams = {t["id"] for t in data("teams.json") or []}
+    if nfl and nfl not in teams:
+        raise Bad(400, "Unknown NFL team.")
+    cfb = b.get("cfb") or 0
+    if not isinstance(cfb, int) or not 0 <= cfb < 10 ** 7:
+        raise Bad(400, "Unknown college team.")
+    sl = b.get("sleeper")
+    if sl is not None:
+        if not isinstance(sl, dict) or not all(re.fullmatch(r"\d{1,25}", str(sl.get(k, ""))) for k in ("lid", "uid")):
+            raise Bad(400, "Link your Sleeper league again, then try.")
+        sl = {"lid": str(sl["lid"]), "uid": str(sl["uid"])}
+    bio = re.sub(r"\s+", " ", str(b.get("bio") or "")).strip()
+    if len(bio) > 160:
+        raise Bad(400, "Keep the bio to 160 characters.")
+    cfg = {"public": b.get("public") is True, "trivia": b.get("trivia") is not False, "pickem": b.get("pickem") is not False,
+           "nfl": nfl, "cfb": cfb, "sleeper": sl, "bio": bio}
+    c.execute("INSERT INTO profiles (user_id, cfg, updated) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET cfg=excluded.cfg, updated=excluded.updated",
+              (u["id"], json.dumps(cfg), now()))
+    c.commit()
+    return me_payload(c, u["id"])
+
+
+def profile(h, c, q, b):
+    """A public profile by display name. Only what its owner chose to show."""
+    name = re.sub(r"\s+", " ", q.get("name", "")).strip()
+    row = c.execute("SELECT id, name, created FROM users WHERE name=?", (name,)).fetchone() if NAME.match(name) else None
+    cfg = profile_cfg(c, row[0]) if row else None
+    viewer = h.user(c)
+    own = bool(viewer and row and viewer["id"] == row[0])
+    if not row or not (cfg["public"] or own):
+        raise Bad(404, "No public profile with that name.")
+    out = {"name": row[1], "since": row[2], "bio": cfg["bio"], "nfl": cfg["nfl"], "cfb": cfg["cfb"], "sleeper": cfg["sleeper"],
+           "public": cfg["public"], "own": own}
+    if cfg["trivia"]:
+        today = trivia_today()
+        res = c.execute("SELECT n, guesses, won FROM trivia WHERE user_id=? ORDER BY n", (row[0],)).fetchall()
+        cur, best = streaks([n for n, _, w in res if w], today)
+        solved = [g for _, g, w in res if w]
+        out["trivia"] = {"cur": cur, "best": best, "played": len(res), "wins": len(solved),
+                         "avg": round(sum(solved) / len(solved), 1) if solved else None,
+                         "recent": [{"n": n, "g": g, "won": bool(w)} for n, g, w in res if n > today - 7]}
+    if cfg["pickem"]:
+        recs = pickem_records(c, schedule(), 0, None, row[0])
+        me = next((r for r in recs if r["uid"] == row[0]), None)
+        out["pickem"] = {"w": me["w"], "l": me["l"], "t": me["t"], "rank": me["rank"], "players": len(recs)} if me else {"w": 0, "l": 0, "t": 0, "rank": None, "players": len(recs)}
+    return out
+
+
 ROUTES = {
+    ("POST", "me/profile"): set_profile, ("GET", "profile"): profile,
     ("POST", "auth/start"): auth_start, ("POST", "auth/verify"): auth_verify, ("POST", "auth/signout"): auth_signout,
     ("GET", "me"): me, ("POST", "me/name"): set_name, ("POST", "me/delete"): delete_me,
     ("POST", "leagues/create"): league_create, ("POST", "leagues/join"): league_join,
