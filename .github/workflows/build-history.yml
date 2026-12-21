@@ -56,6 +56,8 @@ jobs:
         run: |
           curl -sSfL -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           python3 scripts/build_fourth.py --all
+      - name: Season drive charts and biggest moments for Year in review (every season's play by play)
+        run: python3 scripts/build_drives_season.py --all
       - name: On this day (best games and performances for every date, from the week files)
         run: python3 scripts/build_onthisday.py
       - name: Check it
@@ -78,6 +80,6 @@ jobs:
             echo "No changes."
           else
             git commit -m "Rebuild history ($(date -u +%Y-%m-%d))"
-            git pull --rebase
+            git pull --rebase --autostash
             git push
           fi

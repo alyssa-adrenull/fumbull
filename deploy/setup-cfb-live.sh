@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Turns on live college football scores: a systemd timer that checks every 30 seconds; scripts/cfb_live.py only calls the API every 2 minutes while games are on.
-# The script only calls CollegeFootballData's /scoreboard while an FBS game is on, and spaces the calls
-# so the month stays under CFB_LIVE_CAP (default 3,800), leaving room for the weekly data build.
-# It writes web/data/cfb/live.json, which the College pages re-read every 30 seconds during games.
+# Turns on live college football: a systemd timer that runs scripts/cfb_live.py every 15 seconds. It does nothing
+# unless an FBS game is on. While one is, it reads ESPN's public college scoreboard every run (score, clock, ball
+# spot, down and distance, red zone, timeouts, latest play, TV) and CollegeFootballData's /scoreboard every 2 minutes
+# as the backup, spaced so the month stays under CFB_LIVE_CAP (default 3,800), leaving room for the weekly data build.
+# It writes web/data/cfb/live.json, which the College pages re-read every 15 seconds during games.
+# Already set up? Run it again to move the timer from 30 to 15 seconds; it keeps the saved key.
 # The live scoreboard needs CFBD's Tier 1 plan or higher.
 #
 # Run once on the droplet:
@@ -32,7 +34,7 @@ chmod 600 "$ENVF"; chown root:root "$ENVF"
 
 cat > /etc/systemd/system/fumbull-cfb-live.service <<UNIT
 [Unit]
-Description=Fetch live college football scores for Fumbull
+Description=Fetch live college football for Fumbull
 After=network-online.target
 Wants=network-online.target
 
@@ -44,11 +46,11 @@ ExecStart=/usr/bin/python3 $DIR/scripts/cfb_live.py
 UNIT
 cat > /etc/systemd/system/fumbull-cfb-live.timer <<UNIT
 [Unit]
-Description=Check for live college scores (API called every 2 minutes during games)
+Description=Live college football every 15 seconds during games
 
 [Timer]
 OnBootSec=1min
-OnUnitActiveSec=30s
+OnUnitActiveSec=15s
 AccuracySec=5s
 
 [Install]
@@ -60,7 +62,7 @@ systemctl enable --now fumbull-cfb-live.timer
 echo "Testing the key with one request now..."
 set -a; . "$ENVF"; set +a
 if sudo -u fumbull --preserve-env=CFBD_API_KEY python3 "$DIR/scripts/cfb_live.py" --force; then
-  echo "Live college scores are on. https://fumbull.com/data/cfb/live.json updates while FBS games are on."
+  echo "Live college scores are on. https://fumbull.com/data/cfb/live.json updates every 15 seconds while FBS games are on."
 else
   echo "The test request failed (see above). Check the key, then run: sudo NEW_KEY=1 bash $DIR/deploy/setup-cfb-live.sh"
 fi

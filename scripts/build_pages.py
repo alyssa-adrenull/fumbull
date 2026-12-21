@@ -112,7 +112,7 @@ POS_WORD = {"QB": "quarterback", "RB": "running back", "WR": "wide receiver", "T
 
 
 NAV = [("/#home", "Home", ""), ("/#games", "Games", ""), ("/players/", "Players", "players"), ("/teams/", "Teams", "teams"),
-       ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", ""), ("/#college", "College", "")]
+       ("/#stats", "Stats", ""), ("/#compare", "Compare", ""), ("/#fantasy", "Fantasy", ""), ("/#picks", "Picks", ""), ("/#history", "History", ""), ("/#minigames", "Play", "")]
 
 
 
@@ -129,6 +129,7 @@ def header_html(section=""):
     <div class="tools" data-nosnippet>
       <button class="sbtn" id="sbtn" type="button" aria-label="Search players, teams, stats, and pages" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <form class="search" action="/" method="get" role="search"><input id="search" name="q" type="search" placeholder="Search players, teams, stats" aria-label="Search players, teams, stats, and pages" autocomplete="off"></form>
+      <a class="login-btn" id="loginbtn" href="/#account"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Log in</span></a>
       <a class="support-badge" href="https://ko-fi.com/fumbull" target="_blank" rel="noopener" aria-label="Support Fumbull"><span aria-hidden="true">♥</span><span class="lbl">Support</span></a>
       <button class="theme" id="theme" type="button" aria-label="Colour theme: match system"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
     </div>
@@ -145,7 +146,7 @@ FOOTER = """<footer class="foot">
       <a class="mark" href="/#home"><img class="logo" src="/logo.webp" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics, and fantasy tools. <span id="built"></span></p>
       </div>
-      <nav class="foot-nav" aria-label="Footer"><div><p class="foot-h">Stats and scores</p><ul><li><a href="/players/">All players</a></li><li><a href="/teams/">All teams</a></li><li><a href="/stats/">Stat leaders</a></li><li><a href="/standings/">Standings</a></li><li><a href="/scores/">Scores</a></li><li><a href="/history/">Past seasons</a></li><li><a href="/recap/">Weekly recaps</a></li><li><a href="/#rivalries">Rivalries</a></li><li><a href="/#coaches">Head coaches</a></li><li><a href="/#draftgrades">Draft report cards</a></li><li><a href="/#ask">Ask Fumbull</a></li></ul></div><div><p class="foot-h">Fantasy and picks</p><ul><li><a href="/fantasy/rankings/">Fantasy rankings</a></li><li><a href="/start-sit/">Start or sit</a></li><li><a href="/#mockdraft">Mock draft</a></li><li><a href="/#snaps">Snap count trends</a></li><li><a href="/#contracts">Contract value</a></li><li><a href="/compare/">Player comparisons</a></li><li><a href="/picks/">Game picks</a></li></ul></div><div><p class="foot-h">Guides</p><ul><li><a href="/features/">All features</a></li><li><a href="/how-it-works/">How the charts work</a></li><li><a href="/glossary/">Stat glossary</a></li><li><a href="/#install">Install the app</a></li><li><a href="/#embed">Embed a card</a></li><li><button class="link" type="button" data-kbhelp>Keyboard shortcuts</button></li></ul></div><div><p class="foot-h">About</p><ul><li><a href="/credits/">Credits</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="https://github.com/alyssa-adrenull/fumbull/issues">Report a problem</a></li></ul></div></nav>
+      <nav class="foot-nav" aria-label="Footer"><details open><summary class="foot-h">Stats and scores</summary><ul><li><a href="/players/">All players</a></li><li><a href="/teams/">All teams</a></li><li><a href="/stats/">Stat leaders</a></li><li><a href="/standings/">Standings</a></li><li><a href="/#oddstracker">Playoff odds tracker</a></li><li><a href="/#stadiums">Stadium guide</a></li><li><a href="/scores/">Scores</a></li><li><a href="/#redzone">Red Zone (live)</a></li><li><a href="/#college-redzone">College Red Zone (live)</a></li><li><a href="/schedule/">NFL schedule</a></li><li><a href="/#college">College football</a></li><li><a href="/#college-recruiting">College recruiting</a></li><li><a href="/#college-awards">College awards</a></li><li><a href="/recap/">Weekly recaps</a></li></ul></details><details open><summary class="foot-h">Fantasy and picks</summary><ul><li><a href="/fantasy/rankings/">Fantasy rankings</a></li><li><a href="/start-sit/">Start or sit</a></li><li><a href="/#mockdraft">Mock draft</a></li><li><a href="/#snaps">Snap count trends</a></li><li><a href="/#contracts">Contract value</a></li><li><a href="/#leaguehistory">Sleeper league history</a></li><li><a href="/compare/">Player comparisons</a></li><li><a href="/#careers">Compare careers</a></li><li><a href="/picks/">Game picks</a></li><li><a href="/#pickem">Pick'em contest</a></li><li><a href="/#trivia">Daily trivia</a></li><li><a href="/#minigames">Mini games</a></li></ul></details><details open><summary class="foot-h">History</summary><ul><li><a href="/history/">Past seasons</a></li><li><a href="/#hof">Hall of Fame</a></li><li><a href="/#superbowls">Super Bowl history</a></li><li><a href="/#franchises">Franchise timelines</a></li><li><a href="/#rivalries">Rivalries</a></li><li><a href="/#coaches">Head coaches</a></li><li><a href="/#draftgrades">Draft report cards</a></li></ul></details><details open><summary class="foot-h">Guides</summary><ul><li><a href="/#ask">Ask Fumbull</a></li><li><a href="/features/">All features</a></li><li><a href="/how-it-works/">How the charts work</a></li><li><a href="/glossary/">Stat glossary</a></li><li><a href="/#install">Install the app</a></li><li><a href="/#embed">Embed a card</a></li><li><button class="link" type="button" data-kbhelp>Keyboard shortcuts</button></li></ul></details><details open><summary class="foot-h">About</summary><ul><li><a href="/#account">Your account</a></li><li><a href="/credits/">Credits</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="https://github.com/alyssa-adrenull/fumbull/issues">Report a problem</a></li></ul></details></nav>
     </div>
     <div class="foot-base">
       <div>
@@ -271,30 +272,38 @@ def figs(items):
 
 
 CREDITS = [
-    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, and combine result on the site comes from the nflverse project and its open data releases.",
+    ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, combine result, and birth date on the site comes from the nflverse project and its open data releases.",
      ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks, and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
-      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach, for the coach pages and their records against the spread.",
+      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach, for the coach pages and their records against the spread, and stadiums, roofs, surfaces, and game-day temperature and wind since 1999 for the stadium guide.",
       "Officials for every game since 2015, for referee crew stats, and play-by-play expected points since 1999 for the fourth down decision grades.",
       "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with Approximate Value for the draft pick trade value chart and the draft class report cards.",
-      "History back to 1999, career pages, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
-    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores and box scores while games are on, so the game centre, live win probability, the home page ticker, embedded score cards, and alerts update during the game instead of the next morning.",
+      "Player birth dates from nflverse's player list, for birthdays, ages, and zodiac signs.",
+      "Bios for about 10,000 players whose careers began before 1999 (position, years, college, height, weight, and draft spot) from nflverse's player list, and career totals, Pro Bowls, All-Pro teams, and Hall of Fame status for players drafted 1980 to 1998 from nflverse's draft picks.",
+      "History back to 1999, career pages, career comparisons, the playoff odds tracker, trends, records, rookies, rookie classes, age curves, draft pick hit rates, head-to-head, weather splits, defense, team needs, the clinch tracker, year in review, the weekly digest, matchup, start or sit, and player comparison pages, and the game centre are all built from it."]),
+    ("BALLDONTLIE", "https://www.balldontlie.io", "Live NFL scores, box scores, and team stats while games are on, so the game centre, live win probability, the home page ticker, the Red Zone page, embedded score cards, and alerts update during the game instead of the next morning.",
      ["Fetched on Fumbull's server every few seconds on game days; the API key never reaches your browser.",
       "Live numbers are unofficial and get replaced by nflverse's final data after each game."]),
-    ("ESPN", "https://www.espn.com/nfl/scoreboard", "Whether a team is in the red zone during live games, for the red border on game cards and the home page ticker.",
-     ["Read from ESPN's public scoreboard by Fumbull's server only; your browser never contacts ESPN.",
-      "Used for nothing else: scores, stats, and everything live come from BALLDONTLIE and nflverse."]),
+    ("ESPN", "https://www.espn.com/nfl/scoreboard", "Game-day details BALLDONTLIE's plan doesn't include: who has the ball, the down and distance, the red zone (the red border on game cards), timeouts, and the latest play in the home page ticker, the Red Zone page, and the live field on game pages, plus each game's TV channel, live and on the schedule and game pages, the officiating crew and live drive chart on NFL game pages, and game-time weather for outdoor games (AccuWeather, as listed by ESPN). For college games, also the live score, clock, ball, down and distance, red zone, timeouts, latest play, game leaders, and TV channel, plus each college game's box score, drives, play by play, and win probability.",
+     ["Read from ESPN's public scoreboard by Fumbull's server and the daily data build only; your browser never contacts ESPN.",
+      "Year-by-year regular season and playoff stats for players whose careers began before 1999 (mostly the 1980s and 1990s) come from ESPN's public player stats, read once by Fumbull's data build. These are unofficial.",
+      "Live NFL scores and stats, and every stat from 1999 on, never come from ESPN: those are BALLDONTLIE and nflverse."]),
     ("OverTheCap.com", "https://overthecap.com", "Contracts, cap numbers, and free agents in the offseason hub, the offseason card on team pages, and contract value (who outplays or underplays their salary), through nflverse's copy of OverTheCap's contract data.",
      ["Fetched once a day by Fumbull's data build. Cap room is Fumbull's own rough estimate, not OverTheCap's figure."]),
-    ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in the College section (scores, live games, standings, rankings, team and player pages), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
+    ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in Fumbull College (scores, live games, teams, standings, rankings, team and player pages, and recruiting classes with 247Sports Composite rankings), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
-      "Live college scores are checked every two minutes during games, from Fumbull's server."]),
+      "Recruiting stars, ratings, and rankings are the 247Sports Composite, as provided by CollegeFootballData.com. Fumbull isn't affiliated with 247Sports.",
+      "During games, live college scores come from ESPN's public scoreboard every 15 seconds, with CollegeFootballData checked every two minutes as the backup and for the live win chance."]),
     ("Sleeper", "https://docs.sleeper.com/", "League sync, the live league scoreboard, the fantasy playoff helper, the waiver wire assistant, league power rankings, the Season Playbook, and custom scoring copy in the fantasy hub use Sleeper's free public API.",
      ["Your browser talks to Sleeper directly; Fumbull doesn't store your league on a server."]),
     ("Dynasty Dealer", "https://www.dynastydealer.com", "Market values in the dynasty trade value chart, young players risers and fallers, both trade calculators, the waiver value tracker, value vs production, value history charts, and team value over time.",
      ["Values by Dynasty Dealer, built from real fantasy trades. Fetched once a day by Fumbull's data build."]),
-    ("FiveThirtyEight", "https://github.com/fivethirtyeight/nfl-elo-game", "Historical NFL scores from 1920 to 1998, with pregame Elo win chances, for the all-time series on the rivalry pages.",
+    ("Wikipedia", "https://en.wikipedia.org/", "Year-by-year stats for 37 legends from before the 1980s, like Jim Brown, Johnny Unitas, and Walter Payton, on their career pages.",
+     ["Entered by hand from each player's Wikipedia article, under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>, and checked against the career totals on the same page. The list of source articles is in the repository's data/legends.csv history and pull request 224."]),
+    ("FiveThirtyEight", "https://github.com/fivethirtyeight/nfl-elo-game", "Historical NFL scores from 1920 to 1998, with pregame Elo win chances, for the all-time series on the rivalry pages, every season on the franchise timelines, and the scores of Super Bowls I to XXXIII.",
      ["From FiveThirtyEight's open nfl-elo-game data. Downloaded once by Fumbull's data build; 1999 on comes from nfldata."]),
+    ("Public records, compiled by Fumbull", "https://github.com/alyssa-adrenull/fumbull/tree/main/scripts/facts", "Facts typed in by hand from public records: Pro Football Hall of Fame classes, Super Bowl MVPs, stadiums, and cities, NFL, AFL, and AAFC champions before the Super Bowl, franchise names over the years, and the winners of 15 college awards (the Heisman Trophy, Maxwell, Walter Camp, Davey O'Brien, Doak Walker, Biletnikoff, Mackey, Outland, Rimington, Bednarik, Nagurski, Butkus, Thorpe, Groza, and Ray Guy awards).",
+     ["Checked against the Hall of Fame's and each award's published lists. Kept as plain text files in the code, so anyone can spot and fix a mistake."]),
     ("DynastyProcess", "https://github.com/dynastyprocess/data", "Weekly dynasty values back to 2019, converted to Dynasty Dealer's scale, for the estimated part of the value history charts (player pages, compare value history, and team value over time).",
      ["Open data from DynastyProcess.com under the GPL-3.0 license, based on FantasyPros expert rankings.", "Used only for history before Fumbull started saving Dynasty Dealer values in December 2026."]),
 ]
@@ -305,6 +314,7 @@ BUILT_WITH = [
     ("Phone alerts", "Sent with <a href=\"https://github.com/web-push-libs/pywebpush\">pywebpush</a>."),
     ("Hosting", "Runs on a <a href=\"https://www.digitalocean.com/\">DigitalOcean</a> droplet."),
     ("Web server", "<a href=\"https://caddyserver.com/\">Caddy</a>, which also handles HTTPS."),
+    ("Sign-in emails", "<a href=\"https://postmarkapp.com/\">Postmark</a> delivers the one-time sign-in links for optional accounts."),
     ("Code", "On <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
 ]
 
@@ -332,7 +342,7 @@ def credits_page():
     body = f"""<section class="hero ink"><div class="wrap"><h1>Acknowledgements</h1><p>Fumbull is free because of people who share their work openly. Thank you to everyone behind these projects.</p></div></section>
 <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page">{toc}</nav><div class="stack">{cards}
 <div class="card toc-sec" id="built-with"><h2>Built with</h2><div class="cr-built">{built}</div></div>
-<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, or FiveThirtyEight. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
+<p class="note">Fumbull is a fan project. It is not affiliated with or endorsed by the NFL, the NCAA, any team, ESPN, nflverse, OverTheCap.com, BALLDONTLIE, CollegeFootballData.com, Sleeper, Dynasty Dealer, DynastyProcess, FiveThirtyEight, Wikipedia, the Pro Football Hall of Fame, or any college award. Spotted a missing credit? <a href="https://github.com/alyssa-adrenull/fumbull/issues">Open an issue on GitHub</a>.</p></div></div></section>"""
     d = WEB / "credits"
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))
@@ -465,7 +475,8 @@ def main():
         sched = "".join(
             f'<tr><td class="l">{g["wk"]}</td><td class="l">{g["date"]}</td><td class="l">{"vs" if g["home"] else "@"} '
             f'<a href="/team/{e(g["opp"].lower())}/">{e(T[g["opp"]]["name"] if g["opp"] in T else g["opp"])}</a></td>'
-            f'<td>{(g["res"] + " " + str(g["pf"]) + "-" + str(g["pa"])) if g.get("res") else "–"}</td></tr>'
+            f'<td><a href="/matchup/{season}-week-{g["wk"]}-{(g["opp"] if g["home"] else t["id"]).lower()}-at-{(t["id"] if g["home"] else g["opp"]).lower()}/">'
+            f'{(g["res"] + " " + str(g["pf"]) + "-" + str(g["pa"])) if g.get("res") else "Preview"}</a></td></tr>'
             for g in t["games"])
         groups = defaultdict(list)
         for p in roster.get(t["id"], []):
@@ -494,7 +505,7 @@ def main():
 </div></section>
 <section class="sec"><div class="wrap stack">
   <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups, and a head-to-head compare, <a href="/#t-{e(t['id'])}">open the {e(t['name'])} in the Fumbull app</a>.</p>
-  <div class="card"><h2>{season} schedule and results</h2><div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th>Result</th></tr></thead><tbody>{sched}</tbody></table></div></div>
+  <div class="card"><h2>{season} schedule and results</h2><p class="mt"><a href="/team/{tid}/schedule/">Full {e(t['name'])} schedule with kickoff times and TV</a></p><div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th>Result</th></tr></thead><tbody>{sched}</tbody></table></div></div>
   {''.join(blocks)}
   <div class="card"><h2>Players with a stat this season</h2><div class="roster">{ros}</div></div>
 </div></section>"""
@@ -544,7 +555,7 @@ def main():
         f"NFL Player Stats {season}: Every Player by Team | Fumbull",
         f"Stats for all {len(players):,} NFL players who have recorded a stat in {season}, by team: passing, rushing, receiving, defense, kicking, and fantasy points.",
         "/players/",
-        f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p><p class="mt"><a class="btn" href="/#trivia">🏈 Daily trivia: guess the player</a></p></div></section>'
+        f'<section class="hero"><div class="wrap"><h1>NFL players</h1><p>Every player with a stat in {season}, by team. Through week {last}.</p><p class="mt"><a class="btn" href="/#minigames">🎮 Mini games</a> <a class="btn" href="/#trivia">🏈 Daily trivia: guess the player</a></p></div></section>'
         f'<section class="sec"><div class="wrap">{tf_bar("players", [g for g in order if any(p["grp"] == g for ps in roster.values() for p in ps)])}<div class="grid-dir">{plist}</div></div></section>', section="players"))
 
     # ---------- leaderboards, rankings, standings, scores, picks, past seasons ----------
@@ -552,6 +563,8 @@ def main():
     urls += build_seo(players, teams, meta, stat_by_key, T)
     from build_matchups import build as build_matchups
     urls += build_matchups(players, teams, meta, T)[0]
+    from build_schedule import build as build_schedule
+    urls += build_schedule(teams, meta, T, load("predictions.json")["games"] if (DATA / "predictions.json").exists() else [])
     import build_shell
     build_shell.main()  # the home page's pre-drawn banner, with today's numbers
 

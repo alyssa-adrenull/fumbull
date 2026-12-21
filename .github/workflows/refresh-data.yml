@@ -45,8 +45,11 @@ jobs:
           python3 scripts/build_milestones.py
           python3 scripts/build_series.py
           python3 scripts/build_tendencies.py
+          python3 scripts/build_drives_season.py
           python3 scripts/build_rookies.py
           python3 scripts/build_weather.py
+          python3 scripts/build_stadiums.py
+          python3 scripts/build_minigames.py
           python3 scripts/build_defense.py
           python3 scripts/build_needs.py
           python3 scripts/build_awards.py
@@ -63,7 +66,9 @@ jobs:
           python3 scripts/build_rivalries.py
           python3 scripts/build_sotd.py
           python3 scripts/build_coaches.py
+          python3 scripts/build_legacy.py
           python3 scripts/build_draftgrades.py
+          python3 scripts/build_birthdays.py
       - name: Check the new data (fails the run, so nothing broken is committed)
         run: python3 scripts/check_data.py --prev /tmp/prev-data
       - name: Weekly recaps and their share images (a new week appears the morning after Monday night)
@@ -71,6 +76,8 @@ jobs:
           pip install --quiet pillow
           python3 scripts/build_recaps.py
           python3 scripts/build_glossary.py
+      - name: TV channels for the schedule pages (ESPN's public scoreboard; keeps the old list if it fails)
+        run: python3 scripts/fetch_tv.py "${{ inputs.season || '2026' }}" || true
       - name: Pre-render player and team pages and the sitemap
         run: python3 scripts/build_pages.py
       - name: Check the security policy still allows the pages' inline script
@@ -79,12 +86,14 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/index.html web/data web/player web/team web/players web/teams web/recap web/glossary web/sitemap.xml web/stats web/fantasy web/standings web/scores web/picks web/history
+          # everything the build writes under web/ (new page types like start-sit, matchup, and compare were missed before,
+          # and the leftover changes made "git pull --rebase" fail on 2026-12-19); web/data/live.json and friends are gitignored
+          git add -A web
           if git diff --cached --quiet; then
             echo "No data changes."
           else
             git commit -q -m "Refresh NFL data ($(date -u +%Y-%m-%d))"
             # a PR may have merged while the build ran; take it in first, like the other data workflows
-            git pull --rebase
+            git pull --rebase --autostash
             git push
           fi

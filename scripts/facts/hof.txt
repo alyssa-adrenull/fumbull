@@ -1,0 +1,390 @@
+# Pro Football Hall of Fame members: "class|name|kind|position|teams".
+# kind: P player, C coach, X contributor. teams: today's franchise codes, main team first; "x:Name" for a club that
+# no longer exists. Public facts compiled by Fumbull from the Hall's published class lists. Edit by hand.
+1963|Sammy Baugh|P|QB|WAS
+1963|Bert Bell|X||PHI PIT
+1963|Joe Carr|X||
+1963|Dutch Clark|P|QB|DET
+1963|Red Grange|P|HB|CHI
+1963|George Halas|C||CHI
+1963|Mel Hein|P|C|NYG
+1963|Pete Henry|P|T|x:Canton Bulldogs
+1963|Cal Hubbard|P|T|NYG GB
+1963|Don Hutson|P|E|GB
+1963|Curly Lambeau|C||GB
+1963|Tim Mara|X||NYG
+1963|George Preston Marshall|X||WAS
+1963|Johnny Blood McNally|P|HB|GB
+1963|Bronko Nagurski|P|FB|CHI
+1963|Ernie Nevers|P|FB|ARI
+1963|Jim Thorpe|P|HB|x:Canton Bulldogs
+1964|Jimmy Conzelman|C||ARI
+1964|Ed Healey|P|T|CHI
+1964|Clarke Hinkle|P|FB|GB
+1964|Link Lyman|P|T|CHI
+1964|Mike Michalske|P|G|GB
+1964|Art Rooney|X||PIT
+1964|George Trafton|P|C|CHI
+1965|Guy Chamberlin|P|E|x:Canton Bulldogs
+1965|Paddy Driscoll|P|QB|ARI CHI
+1965|Dan Fortmann|P|G|CHI
+1965|Otto Graham|P|QB|CLE
+1965|Sid Luckman|P|QB|CHI
+1965|Steve Van Buren|P|HB|PHI
+1965|Bob Waterfield|P|QB|LA
+1966|Bill Dudley|P|HB|PIT DET WAS
+1966|Joe Guyon|P|HB|x:Canton Bulldogs
+1966|Arnie Herber|P|QB|GB
+1966|Walt Kiesling|P|G|ARI GB PIT
+1966|George McAfee|P|HB|CHI
+1966|Steve Owen|C||NYG
+1966|Shorty Ray|X||
+1966|Bulldog Turner|P|C|CHI
+1967|Chuck Bednarik|P|C|PHI
+1967|Charles Bidwill|X||ARI
+1967|Paul Brown|C||CLE CIN
+1967|Bobby Layne|P|QB|DET PIT
+1967|Dan Reeves|X||LA
+1967|Ken Strong|P|HB|NYG
+1967|Joe Stydahar|P|T|CHI
+1967|Emlen Tunnell|P|S|NYG GB
+1968|Cliff Battles|P|HB|WAS
+1968|Art Donovan|P|DT|IND
+1968|Elroy Hirsch|P|WR|LA
+1968|Wayne Millner|P|E|WAS
+1968|Marion Motley|P|FB|CLE
+1968|Charley Trippi|P|HB|ARI
+1968|Alex Wojciechowicz|P|C|DET PHI
+1969|Turk Edwards|P|T|WAS
+1969|Greasy Neale|C||PHI
+1969|Leo Nomellini|P|DT|SF
+1969|Joe Perry|P|FB|SF
+1969|Ernie Stautner|P|DT|PIT
+1970|Jack Christiansen|P|S|DET
+1970|Tom Fears|P|E|LA
+1970|Hugh McElhenny|P|HB|SF
+1970|Pete Pihos|P|E|PHI
+1971|Jim Brown|P|FB|CLE
+1971|Bill Hewitt|P|E|CHI PHI
+1971|Bruiser Kinard|P|T|x:Brooklyn Dodgers
+1971|Vince Lombardi|C||GB WAS
+1971|Andy Robustelli|P|DE|NYG LA
+1971|Y. A. Tittle|P|QB|SF NYG
+1971|Norm Van Brocklin|P|QB|LA PHI
+1972|Lamar Hunt|X||KC
+1972|Gino Marchetti|P|DE|IND
+1972|Ollie Matson|P|HB|ARI LA
+1972|Ace Parker|P|QB|x:Brooklyn Dodgers
+1973|Raymond Berry|P|WR|IND
+1973|Jim Parker|P|G|IND
+1973|Joe Schmidt|P|LB|DET
+1974|Tony Canadeo|P|HB|GB
+1974|Bill George|P|LB|CHI
+1974|Lou Groza|P|K|CLE
+1974|Night Train Lane|P|CB|DET ARI LA
+1975|Roosevelt Brown|P|OT|NYG
+1975|George Connor|P|LB|CHI
+1975|Dante Lavelli|P|E|CLE
+1975|Lenny Moore|P|HB|IND
+1976|Ray Flaherty|C||WAS
+1976|Len Ford|P|DE|CLE
+1976|Jim Taylor|P|FB|GB
+1977|Frank Gifford|P|HB|NYG
+1977|Forrest Gregg|P|OT|GB
+1977|Gale Sayers|P|HB|CHI
+1977|Bart Starr|P|QB|GB
+1977|Bill Willis|P|G|CLE
+1978|Lance Alworth|P|WR|LAC
+1978|Weeb Ewbank|C||IND NYJ
+1978|Tuffy Leemans|P|HB|NYG
+1978|Ray Nitschke|P|LB|GB
+1978|Larry Wilson|P|S|ARI
+1979|Dick Butkus|P|LB|CHI
+1979|Yale Lary|P|S|DET
+1979|Ron Mix|P|OT|LAC
+1979|Johnny Unitas|P|QB|IND
+1980|Herb Adderley|P|CB|GB DAL
+1980|Deacon Jones|P|DE|LA
+1980|Bob Lilly|P|DT|DAL
+1980|Jim Otto|P|C|LV
+1981|Red Badgro|P|E|NYG
+1981|George Blanda|P|QB|TEN LV CHI
+1981|Willie Davis|P|DE|GB
+1981|Jim Ringo|P|C|GB PHI
+1982|Doug Atkins|P|DE|CHI
+1982|Sam Huff|P|LB|NYG
+1982|George Musso|P|G|CHI
+1982|Merlin Olsen|P|DT|LA
+1983|Bobby Bell|P|LB|KC
+1983|Sid Gillman|C||LAC LA
+1983|Sonny Jurgensen|P|QB|WAS PHI
+1983|Bobby Mitchell|P|WR|WAS CLE
+1983|Paul Warfield|P|WR|CLE MIA
+1984|Willie Brown|P|CB|LV DEN
+1984|Mike McCormack|P|OT|CLE
+1984|Charley Taylor|P|WR|WAS
+1984|Arnie Weinmeister|P|DT|NYG
+1985|Frank Gatski|P|C|CLE
+1985|Joe Namath|P|QB|NYJ
+1985|Pete Rozelle|X||
+1985|O. J. Simpson|P|RB|BUF
+1985|Roger Staubach|P|QB|DAL
+1986|Paul Hornung|P|HB|GB
+1986|Ken Houston|P|S|TEN WAS
+1986|Willie Lanier|P|LB|KC
+1986|Fran Tarkenton|P|QB|MIN NYG
+1986|Doak Walker|P|HB|DET
+1987|Larry Csonka|P|FB|MIA
+1987|Len Dawson|P|QB|KC
+1987|Joe Greene|P|DT|PIT
+1987|John Henry Johnson|P|FB|SF PIT
+1987|Jim Langer|P|C|MIA
+1987|Don Maynard|P|WR|NYJ
+1987|Gene Upshaw|P|G|LV
+1988|Fred Biletnikoff|P|WR|LV
+1988|Mike Ditka|P|TE|CHI
+1988|Jack Ham|P|LB|PIT
+1988|Alan Page|P|DT|MIN
+1989|Mel Blount|P|CB|PIT
+1989|Terry Bradshaw|P|QB|PIT
+1989|Art Shell|P|OT|LV
+1989|Willie Wood|P|S|GB
+1990|Buck Buchanan|P|DT|KC
+1990|Bob Griese|P|QB|MIA
+1990|Franco Harris|P|RB|PIT
+1990|Ted Hendricks|P|LB|LV IND
+1990|Jack Lambert|P|LB|PIT
+1990|Tom Landry|C||DAL
+1990|Bob St. Clair|P|OT|SF
+1991|Earl Campbell|P|RB|TEN
+1991|John Hannah|P|G|NE
+1991|Stan Jones|P|G|CHI
+1991|Tex Schramm|X||DAL
+1991|Jan Stenerud|P|K|KC
+1992|Lem Barney|P|CB|DET
+1992|Al Davis|X||LV
+1992|John Mackey|P|TE|IND
+1992|John Riggins|P|RB|WAS NYJ
+1993|Dan Fouts|P|QB|LAC
+1993|Larry Little|P|G|MIA
+1993|Chuck Noll|C||PIT
+1993|Walter Payton|P|RB|CHI
+1993|Bill Walsh|C||SF
+1994|Tony Dorsett|P|RB|DAL
+1994|Bud Grant|C||MIN
+1994|Jimmy Johnson|P|CB|SF
+1994|Leroy Kelly|P|RB|CLE
+1994|Jackie Smith|P|TE|ARI
+1994|Randy White|P|DT|DAL
+1995|Jim Finks|X||MIN CHI NO
+1995|Henry Jordan|P|DT|GB
+1995|Steve Largent|P|WR|SEA
+1995|Lee Roy Selmon|P|DE|TB
+1995|Kellen Winslow|P|TE|LAC
+1996|Lou Creekmur|P|OT|DET
+1996|Dan Dierdorf|P|OT|ARI
+1996|Joe Gibbs|C||WAS
+1996|Charlie Joiner|P|WR|LAC TEN CIN
+1996|Mel Renfro|P|CB|DAL
+1997|Mike Haynes|P|CB|NE LV
+1997|Wellington Mara|X||NYG
+1997|Don Shula|C||MIA IND
+1997|Mike Webster|P|C|PIT
+1998|Paul Krause|P|S|MIN WAS
+1998|Tommy McDonald|P|WR|PHI
+1998|Anthony Muñoz|P|OT|CIN
+1998|Mike Singletary|P|LB|CHI
+1998|Dwight Stephenson|P|C|MIA
+1999|Eric Dickerson|P|RB|LA IND
+1999|Tom Mack|P|G|LA
+1999|Ozzie Newsome|P|TE|CLE
+1999|Billy Shaw|P|G|BUF
+1999|Lawrence Taylor|P|LB|NYG
+2000|Howie Long|P|DE|LV
+2000|Ronnie Lott|P|S|SF
+2000|Joe Montana|P|QB|SF KC
+2000|Dan Rooney|X||PIT
+2000|Dave Wilcox|P|LB|SF
+2001|Nick Buoniconti|P|LB|MIA NE
+2001|Marv Levy|C||BUF
+2001|Mike Munchak|P|G|TEN
+2001|Jackie Slater|P|OT|LA
+2001|Lynn Swann|P|WR|PIT
+2001|Ron Yary|P|OT|MIN
+2001|Jack Youngblood|P|DE|LA
+2002|George Allen|C||LA WAS
+2002|Dave Casper|P|TE|LV
+2002|Dan Hampton|P|DT|CHI
+2002|Jim Kelly|P|QB|BUF
+2002|John Stallworth|P|WR|PIT
+2003|Marcus Allen|P|RB|LV KC
+2003|Elvin Bethea|P|DE|TEN
+2003|Joe DeLamielleure|P|G|BUF
+2003|James Lofton|P|WR|GB
+2003|Hank Stram|C||KC
+2004|Bob Brown|P|OT|PHI
+2004|Carl Eller|P|DE|MIN
+2004|John Elway|P|QB|DEN
+2004|Barry Sanders|P|RB|DET
+2005|Benny Friedman|P|QB|NYG
+2005|Dan Marino|P|QB|MIA
+2005|Fritz Pollard|P|HB|x:Akron Pros
+2005|Steve Young|P|QB|SF TB
+2006|Troy Aikman|P|QB|DAL
+2006|Harry Carson|P|LB|NYG
+2006|John Madden|C||LV
+2006|Warren Moon|P|QB|TEN
+2006|Reggie White|P|DE|PHI GB
+2006|Rayfield Wright|P|OT|DAL
+2007|Gene Hickerson|P|G|CLE
+2007|Michael Irvin|P|WR|DAL
+2007|Bruce Matthews|P|G|TEN
+2007|Charlie Sanders|P|TE|DET
+2007|Thurman Thomas|P|RB|BUF
+2007|Roger Wehrli|P|CB|ARI
+2008|Fred Dean|P|DE|LAC SF
+2008|Darrell Green|P|CB|WAS
+2008|Art Monk|P|WR|WAS
+2008|Emmitt Thomas|P|CB|KC
+2008|Andre Tippett|P|LB|NE
+2008|Gary Zimmerman|P|OT|MIN DEN
+2009|Bob Hayes|P|WR|DAL
+2009|Randall McDaniel|P|G|MIN
+2009|Bruce Smith|P|DE|BUF
+2009|Derrick Thomas|P|LB|KC
+2009|Ralph Wilson|X||BUF
+2009|Rod Woodson|P|CB|PIT
+2010|Russ Grimm|P|G|WAS
+2010|Rickey Jackson|P|LB|NO
+2010|Dick LeBeau|P|CB|DET
+2010|Floyd Little|P|RB|DEN
+2010|John Randle|P|DT|MIN
+2010|Jerry Rice|P|WR|SF
+2010|Emmitt Smith|P|RB|DAL
+2011|Richard Dent|P|DE|CHI
+2011|Marshall Faulk|P|RB|IND LA
+2011|Chris Hanburger|P|LB|WAS
+2011|Les Richter|P|LB|LA
+2011|Ed Sabol|X||
+2011|Deion Sanders|P|CB|ATL SF DAL
+2011|Shannon Sharpe|P|TE|DEN
+2012|Jack Butler|P|CB|PIT
+2012|Dermontti Dawson|P|C|PIT
+2012|Chris Doleman|P|DE|MIN
+2012|Cortez Kennedy|P|DT|SEA
+2012|Curtis Martin|P|RB|NYJ NE
+2012|Willie Roaf|P|OT|NO KC
+2013|Larry Allen|P|G|DAL
+2013|Cris Carter|P|WR|MIN
+2013|Curley Culp|P|DT|KC TEN
+2013|Jonathan Ogden|P|OT|BAL
+2013|Bill Parcells|C||NYG NE
+2013|Dave Robinson|P|LB|GB
+2013|Warren Sapp|P|DT|TB
+2014|Derrick Brooks|P|LB|TB
+2014|Ray Guy|P|P|LV
+2014|Claude Humphrey|P|DE|ATL
+2014|Walter Jones|P|OT|SEA
+2014|Andre Reed|P|WR|BUF
+2014|Michael Strahan|P|DE|NYG
+2014|Aeneas Williams|P|CB|ARI
+2015|Jerome Bettis|P|RB|PIT LA
+2015|Tim Brown|P|WR|LV
+2015|Charles Haley|P|DE|SF DAL
+2015|Bill Polian|X||BUF IND
+2015|Junior Seau|P|LB|LAC
+2015|Will Shields|P|G|KC
+2015|Mick Tingelhoff|P|C|MIN
+2015|Ron Wolf|X||GB
+2016|Edward DeBartolo Jr.|X||SF
+2016|Tony Dungy|C||TB IND
+2016|Brett Favre|P|QB|GB
+2016|Kevin Greene|P|LB|LA PIT
+2016|Marvin Harrison|P|WR|IND
+2016|Orlando Pace|P|OT|LA
+2016|Ken Stabler|P|QB|LV
+2016|Dick Stanfel|P|G|DET WAS
+2017|Morten Andersen|P|K|NO ATL
+2017|Terrell Davis|P|RB|DEN
+2017|Kenny Easley|P|S|SEA
+2017|Jerry Jones|X||DAL
+2017|Jason Taylor|P|DE|MIA
+2017|LaDainian Tomlinson|P|RB|LAC
+2017|Kurt Warner|P|QB|LA ARI
+2018|Bobby Beathard|X||
+2018|Robert Brazile|P|LB|TEN
+2018|Brian Dawkins|P|S|PHI
+2018|Jerry Kramer|P|G|GB
+2018|Ray Lewis|P|LB|BAL
+2018|Randy Moss|P|WR|MIN NE
+2018|Terrell Owens|P|WR|SF PHI DAL
+2018|Brian Urlacher|P|LB|CHI
+2019|Champ Bailey|P|CB|WAS DEN
+2019|Pat Bowlen|X||DEN
+2019|Gil Brandt|X||DAL
+2019|Tony Gonzalez|P|TE|KC ATL
+2019|Ty Law|P|CB|NE
+2019|Kevin Mawae|P|C|SEA NYJ TEN
+2019|Ed Reed|P|S|BAL
+2019|Johnny Robinson|P|S|KC
+2020|Steve Atwater|P|S|DEN
+2020|Isaac Bruce|P|WR|LA
+2020|Harold Carmichael|P|WR|PHI
+2020|Jim Covert|P|OT|CHI
+2020|Bill Cowher|C||PIT
+2020|Bobby Dillon|P|S|GB
+2020|Cliff Harris|P|S|DAL
+2020|Winston Hill|P|OT|NYJ
+2020|Steve Hutchinson|P|G|SEA MIN
+2020|Edgerrin James|P|RB|IND
+2020|Jimmy Johnson|C||DAL
+2020|Alex Karras|P|DT|DET
+2020|Troy Polamalu|P|S|PIT
+2020|Steve Sabol|X||
+2020|Donnie Shell|P|S|PIT
+2020|Duke Slater|P|T|ARI
+2020|Mac Speedie|P|E|CLE
+2020|Ed Sprinkle|P|DE|CHI
+2020|Paul Tagliabue|X||
+2020|George Young|X||NYG
+2021|Alan Faneca|P|G|PIT
+2021|Tom Flores|C||LV
+2021|Calvin Johnson|P|WR|DET
+2021|John Lynch|P|S|TB DEN
+2021|Peyton Manning|P|QB|IND DEN
+2021|Bill Nunn|X||PIT
+2021|Drew Pearson|P|WR|DAL
+2021|Charles Woodson|P|CB|LV GB
+2022|Tony Boselli|P|OT|JAX
+2022|Cliff Branch|P|WR|LV
+2022|LeRoy Butler|P|S|GB
+2022|Art McNally|X||
+2022|Sam Mills|P|LB|NO CAR
+2022|Richard Seymour|P|DE|NE LV
+2022|Dick Vermeil|C||PHI LA KC
+2022|Bryant Young|P|DT|SF
+2023|Ronde Barber|P|CB|TB
+2023|Don Coryell|C||LAC ARI
+2023|Chuck Howley|P|LB|DAL
+2023|Joe Klecko|P|DT|NYJ
+2023|Darrelle Revis|P|CB|NYJ
+2023|Ken Riley|P|CB|CIN
+2023|Joe Thomas|P|OT|CLE
+2023|Zach Thomas|P|LB|MIA
+2023|DeMarcus Ware|P|LB|DAL DEN
+2024|Dwight Freeney|P|DE|IND
+2024|Randy Gradishar|P|LB|DEN
+2024|Devin Hester|P|KR|CHI
+2024|Andre Johnson|P|WR|HOU
+2024|Steve McMichael|P|DT|CHI
+2024|Julius Peppers|P|DE|CAR CHI
+2024|Patrick Willis|P|LB|SF
+2025|Eric Allen|P|CB|PHI
+2025|Jared Allen|P|DE|MIN KC
+2025|Antonio Gates|P|TE|LAC
+2025|Sterling Sharpe|P|WR|GB
+2026|Drew Brees|P|QB|NO LAC
+2026|Roger Craig|P|RB|SF
+2026|Larry Fitzgerald|P|WR|ARI
+2026|Luke Kuechly|P|LB|CAR
+2026|Adam Vinatieri|P|K|NE IND

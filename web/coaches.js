@@ -5,10 +5,12 @@
 {
 const F = window.Fumbull, { esc } = F;
 let C = null, busy = null;
-const S = { sort: 'w', dir: -1, show: 'cur' };
+const S = { sort: 'w', dir: -1, show: 'cur', q: '', team: 'ALL', conf: 'ALL' };
+const nowT = t => F.FR[t] || t; // today's code for an old one (OAK -> LV)
+const lastTeam = o => nowT(o.s.reduce((a, x) => x[0] >= a[0] ? x : a, o.s[0])[1]);
 const re = () => F.route(true);
 const load = () => busy ||= F.getJSON('coaches.json').then(d => { C = d || { c: {}, cur: 0, from: 1999 }; re(); });
-const slug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = F.slug;
 const wl = r => r ? `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}` : '–';
 const pct = r => r && r[0] + r[1] + r[2] ? (r[0] + r[2] / 2) / (r[0] + r[1] + r[2]) : null;
 const pc = r => { const p = pct(r); return p == null ? '–' : p.toFixed(3).replace(/^0/, ''); };
@@ -19,20 +21,27 @@ const has4 = new Set();
 F.getJSON('fourth/index.json').then(d => { for (const n of Object.keys(d?.coaches || {})) has4.add(n); });
 
 function listView() {
-  const rows = Object.entries(C.c).map(([n, o]) => ({ n, o, t: tot(o) })).filter(r => S.show === 'all' || r.o.cur);
+  const q = S.q.trim().toLowerCase(), confOf = t => F.D?.T[nowT(t)]?.conf;
+  const rows = Object.entries(C.c).map(([n, o]) => ({ n, o, t: tot(o) })).filter(r => (S.show === 'all' || r.o.cur) && (!q || r.n.toLowerCase().includes(q))
+    && (S.team === 'ALL' || [...r.t.tm].some(t => nowT(t) === S.team)) && (S.conf === 'ALL' || (r.o.cur ? [r.o.cur] : [...r.t.tm]).some(t => confOf(t) === S.conf)));
   rows.forEach(r => { r.w = r.t.w; r.g = r.t.w + r.t.l + r.t.t; r.p = pct([r.t.w, r.t.l, r.t.t]) || 0; r.y = r.t.yrs.size; r.pr = r.t.pw; r.ats = r.o.s.reduce((a, s) => [a[0] + s[7], a[1] + s[8]], [0, 0]); r.atp = r.ats[0] + r.ats[1] ? r.ats[0] / (r.ats[0] + r.ats[1]) : 0; r.one = pct(r.o.sp.one) || 0; });
   const k = S.sort;
-  rows.sort((a, b) => k === 'n' ? a.n.localeCompare(b.n) * -S.dir : ((a[k] ?? 0) - (b[k] ?? 0)) * S.dir);
-  const th = (key, l, tip = '') => `<th${key === 'n' ? ' class="l stk"' : ''}><button class="tdsort${S.sort === key ? ' on' + (S.dir > 0 ? ' up' : '') : ''}" data-chsort="${key}"${tip ? ` title="${esc(tip)}"` : ''}>${l}</button></th>`;
+  rows.forEach(r => { r.tmN = F.D?.T[r.o.cur || lastTeam(r.o)]?.name || lastTeam(r.o); });
+  rows.sort((a, b) => k === 'n' ? a.n.localeCompare(b.n) * S.dir : k === 'tm' ? a.tmN.localeCompare(b.tmN) * S.dir || a.n.localeCompare(b.n) : ((a[k] ?? 0) - (b[k] ?? 0)) * S.dir);
+  const th = (key, l, tip = '') => `<th${key === 'n' ? ' class="l stk"' : key === 'tm' ? ' class="l"' : ''}><button class="tdsort${S.sort === key ? ' on' + (S.dir > 0 ? ' up' : '') : ''}" data-chsort="${key}"${tip ? ` title="${esc(tip)}"` : ''}>${l}</button></th>`;
   const cur = Object.values(C.c).filter(o => o.cur).map(tot);
   const best = rows.filter(r => r.g >= 32).sort((a, b) => b.p - a.p)[0];
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#teams">← Teams</a><h1>Head coaches</h1><p>Every head coach's record since ${C.from}: regular season, playoffs, against the spread, and in one-score games. Click a coach for each season, the situations that define them, how they do against other coaches, and their fourth down grades.</p>
     <div class="figs"><div class="fig"><b>${cur.length}</b><span>Head coaches this season</span></div><div class="fig"><b>${cur.reduce((a, t) => a + t.sb, 0)}</b><span>Super Bowl wins among them since ${C.from}</span></div>${best ? `<div class="fig"><b>${pc([best.t.w, best.t.l, best.t.t])}</b><span>Best win rate, 2+ seasons</span><small>${esc(best.n)}</small></div>` : ''}<div class="fig"><b>${Object.keys(C.c).length}</b><span>Head coaches since ${C.from}</span></div></div></div></section>
   <section class="sec"><div class="wrap">
-    <div class="controls">${F.seg('chshow', [['cur', 'This season'], ['all', `Everyone since ${C.from}`]], S.show, 'Which coaches')}</div>
-    <div class="card flush scroll"><h2>${S.show === 'cur' ? `Head coaches, ${C.cur}` : `Every head coach since ${C.from}`}</h2><table><thead><tr>${th('n', 'Coach')}<th class="l">Teams</th>${th('y', 'Seasons')}${th('w', 'Record')}${th('p', 'Win %')}${th('pr', 'Playoff wins')}<th>Playoff record</th><th>Super Bowls</th>${th('atp', 'Against the spread', 'Regular-season games covered, pushes left out')}${th('one', 'One-score games', 'Win rate in games decided by 8 points or fewer')}</tr></thead>
-      <tbody>${rows.map(r => `<tr><td class="l stk"><a href="#coach-${slug(r.n)}">${esc(r.n)}</a></td><td class="l">${[...r.t.tm].map(t => F.tLink(t)).join(', ')}</td><td>${r.y}</td><td><b>${wl([r.t.w, r.t.l, r.t.t])}</b></td><td>${pc([r.t.w, r.t.l, r.t.t])}</td><td>${r.t.pw}</td><td>${r.t.pw + r.t.pl ? wl([r.t.pw, r.t.pl, 0]) : '–'}</td><td>${r.t.sb || ''}</td><td>${wl([...r.ats, 0])}</td><td>${wl(r.o.sp.one)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="note">Regular-season records unless it says playoffs. Results from nfldata, which starts in ${C.from}, so careers that began earlier are counted from ${C.from}. Interim coaches get their own games. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p>
+    <div class="controls"><label class="small">Search <input type="search" data-chq placeholder="Coach's name" value="${esc(S.q)}" autocomplete="off"></label>
+      ${F.seg('chshow', [['cur', 'This season'], ['all', `Everyone since ${C.from}`]], S.show, 'Which coaches')}
+      <label class="small">Team <select data-chsel="team"><option value="ALL">Any team</option>${Object.keys(F.D?.T || {}).sort((a, b) => F.D.T[a].name.localeCompare(F.D.T[b].name)).map(t => `<option value="${esc(t)}"${S.team === t ? ' selected' : ''}>${esc(F.D.T[t].name)}</option>`).join('')}</select></label>
+      <label class="small">Conference <select data-chsel="conf">${[['ALL', 'Both conferences'], ['AFC', 'AFC'], ['NFC', 'NFC']].map(([v, l]) => `<option value="${v}"${S.conf === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="small">Sort by <select data-chsel="sort">${[['w', 'Most wins'], ['p', 'Win %'], ['y', 'Most seasons'], ['pr', 'Playoff wins'], ['tm', 'Team'], ['n', 'Name'], ['atp', 'Against the spread'], ['one', 'One-score games']].map(([v, l]) => `<option value="${v}"${S.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="card flush scroll"><h2>${S.show === 'cur' ? `Head coaches, ${C.cur}` : `Every head coach since ${C.from}`}</h2><table><thead><tr>${th('n', 'Coach')}${th('tm', 'Teams', 'By current or most recent team')}${th('y', 'Seasons')}${th('w', 'Record')}${th('p', 'Win %')}${th('pr', 'Playoff wins')}<th>Playoff record</th><th>Super Bowls</th>${th('atp', 'Against the spread', 'Regular-season games covered, pushes left out')}${th('one', 'One-score games', 'Win rate in games decided by 8 points or fewer')}</tr></thead>
+      <tbody>${rows.length ? '' : `<tr><td colspan="10" class="empty">No coach matches. Try another name, team, or conference${S.show === 'cur' ? `, or show everyone since ${C.from}` : ''}.</td></tr>`}${rows.map(r => `<tr><td class="l stk"><a href="#coach-${slug(r.n)}">${esc(r.n)}</a></td><td class="l">${[...r.t.tm].map(t => F.tLink(t)).join(', ')}</td><td>${r.y}</td><td><b>${wl([r.t.w, r.t.l, r.t.t])}</b></td><td>${pc([r.t.w, r.t.l, r.t.t])}</td><td>${r.t.pw}</td><td>${r.t.pw + r.t.pl ? wl([r.t.pw, r.t.pl, 0]) : '–'}</td><td>${r.t.sb || ''}</td><td>${wl([...r.ats, 0])}</td><td>${wl(r.o.sp.one)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">The team filter finds every coach who led that franchise; the conference filter uses each coach's current team (or, for past coaches, any team they led). Regular-season records unless it says playoffs. Results from nfldata, which starts in ${C.from}, so careers that began earlier are counted from ${C.from}. Interim coaches get their own games. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p>
   </div></section>`;
 }
 
@@ -76,6 +85,8 @@ document.addEventListener('click', e => {
   else { const k = b.dataset.chsort; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === 'n' ? 1 : -1; } }
   re();
 });
+document.addEventListener('change', e => { const k = e.target.dataset?.chsel; if (!k) return; S[k] = e.target.value; if (k === 'sort') S.dir = e.target.value === 'n' || e.target.value === 'tm' ? 1 : -1; if (k === 'team' && e.target.value !== 'ALL') S.show = 'all'; re(); });
+document.addEventListener('input', e => { if (e.target.dataset?.chq === undefined) return; const p = e.target.selectionStart; S.q = e.target.value; re(); const el = document.querySelector('[data-chq]'); if (el) { el.focus(); try { el.setSelectionRange(p, p); } catch {} } });
 F.pages.push({ id: 'coaches', match: h => h === 'coaches' || h.startsWith('coach-'), nav: 'teams', view });
 F.search.push(q => {
   const out = /\bcoach/.test(q) ? [{ href: '#coaches', l: 'Head coaches', s: 'Career records, playoffs, and situations for every coach since 1999' }] : [];

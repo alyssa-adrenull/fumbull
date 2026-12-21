@@ -1,0 +1,66 @@
+# Franchise names over the years: "team|first season|name". Public facts compiled by Fumbull.
+ARI|1920|Racine Cardinals
+ARI|1922|Chicago Cardinals
+ARI|1944|Card-Pitt (merged with Pittsburgh)
+ARI|1945|Chicago Cardinals
+ARI|1960|St. Louis Cardinals
+ARI|1988|Phoenix Cardinals
+ARI|1994|Arizona Cardinals
+ATL|1966|Atlanta Falcons
+BAL|1996|Baltimore Ravens
+BUF|1960|Buffalo Bills
+CAR|1995|Carolina Panthers
+CHI|1920|Decatur Staleys
+CHI|1921|Chicago Staleys
+CHI|1922|Chicago Bears
+CIN|1968|Cincinnati Bengals
+CLE|1946|Cleveland Browns
+DAL|1960|Dallas Cowboys
+DEN|1960|Denver Broncos
+DET|1930|Portsmouth Spartans
+DET|1934|Detroit Lions
+GB|1921|Green Bay Packers
+HOU|2002|Houston Texans
+IND|1953|Baltimore Colts
+IND|1984|Indianapolis Colts
+JAX|1995|Jacksonville Jaguars
+KC|1960|Dallas Texans
+KC|1963|Kansas City Chiefs
+LA|1937|Cleveland Rams
+LA|1946|Los Angeles Rams
+LA|1995|St. Louis Rams
+LA|2016|Los Angeles Rams
+LAC|1960|Los Angeles Chargers
+LAC|1961|San Diego Chargers
+LAC|2017|Los Angeles Chargers
+LV|1960|Oakland Raiders
+LV|1982|Los Angeles Raiders
+LV|1995|Oakland Raiders
+LV|2020|Las Vegas Raiders
+MIA|1966|Miami Dolphins
+MIN|1961|Minnesota Vikings
+NE|1960|Boston Patriots
+NE|1971|New England Patriots
+NO|1967|New Orleans Saints
+NYG|1925|New York Giants
+NYJ|1960|New York Titans
+NYJ|1963|New York Jets
+PHI|1933|Philadelphia Eagles
+PHI|1943|Phil-Pitt "Steagles" (merged with Pittsburgh)
+PHI|1944|Philadelphia Eagles
+PIT|1933|Pittsburgh Pirates
+PIT|1940|Pittsburgh Steelers
+PIT|1943|Phil-Pitt "Steagles" (merged with Philadelphia)
+PIT|1944|Card-Pitt (merged with Chicago)
+PIT|1945|Pittsburgh Steelers
+SEA|1976|Seattle Seahawks
+SF|1946|San Francisco 49ers
+TB|1976|Tampa Bay Buccaneers
+TEN|1960|Houston Oilers
+TEN|1997|Tennessee Oilers
+TEN|1999|Tennessee Titans
+WAS|1932|Boston Braves
+WAS|1933|Boston Redskins
+WAS|1937|Washington Redskins
+WAS|2020|Washington Football Team
+WAS|2022|Washington Commanders

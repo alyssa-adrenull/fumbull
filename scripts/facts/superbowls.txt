@@ -1,0 +1,63 @@
+# Super Bowls: "number|season|stadium|city|MVP|MVP position|MVP team". Teams and scores come from the game data.
+# Public facts compiled by Fumbull. Two MVPs are split with " & ". Add each new Super Bowl after it's played.
+I|1966|Los Angeles Memorial Coliseum|Los Angeles, CA|Bart Starr|QB|GB
+II|1967|Orange Bowl|Miami, FL|Bart Starr|QB|GB
+III|1968|Orange Bowl|Miami, FL|Joe Namath|QB|NYJ
+IV|1969|Tulane Stadium|New Orleans, LA|Len Dawson|QB|KC
+V|1970|Orange Bowl|Miami, FL|Chuck Howley|LB|DAL
+VI|1971|Tulane Stadium|New Orleans, LA|Roger Staubach|QB|DAL
+VII|1972|Los Angeles Memorial Coliseum|Los Angeles, CA|Jake Scott|S|MIA
+VIII|1973|Rice Stadium|Houston, TX|Larry Csonka|FB|MIA
+IX|1974|Tulane Stadium|New Orleans, LA|Franco Harris|RB|PIT
+X|1975|Orange Bowl|Miami, FL|Lynn Swann|WR|PIT
+XI|1976|Rose Bowl|Pasadena, CA|Fred Biletnikoff|WR|LV
+XII|1977|Louisiana Superdome|New Orleans, LA|Randy White & Harvey Martin|DT & DE|DAL
+XIII|1978|Orange Bowl|Miami, FL|Terry Bradshaw|QB|PIT
+XIV|1979|Rose Bowl|Pasadena, CA|Terry Bradshaw|QB|PIT
+XV|1980|Louisiana Superdome|New Orleans, LA|Jim Plunkett|QB|LV
+XVI|1981|Pontiac Silverdome|Pontiac, MI|Joe Montana|QB|SF
+XVII|1982|Rose Bowl|Pasadena, CA|John Riggins|RB|WAS
+XVIII|1983|Tampa Stadium|Tampa, FL|Marcus Allen|RB|LV
+XIX|1984|Stanford Stadium|Stanford, CA|Joe Montana|QB|SF
+XX|1985|Louisiana Superdome|New Orleans, LA|Richard Dent|DE|CHI
+XXI|1986|Rose Bowl|Pasadena, CA|Phil Simms|QB|NYG
+XXII|1987|Jack Murphy Stadium|San Diego, CA|Doug Williams|QB|WAS
+XXIII|1988|Joe Robbie Stadium|Miami, FL|Jerry Rice|WR|SF
+XXIV|1989|Louisiana Superdome|New Orleans, LA|Joe Montana|QB|SF
+XXV|1990|Tampa Stadium|Tampa, FL|Ottis Anderson|RB|NYG
+XXVI|1991|Hubert H. Humphrey Metrodome|Minneapolis, MN|Mark Rypien|QB|WAS
+XXVII|1992|Rose Bowl|Pasadena, CA|Troy Aikman|QB|DAL
+XXVIII|1993|Georgia Dome|Atlanta, GA|Emmitt Smith|RB|DAL
+XXIX|1994|Joe Robbie Stadium|Miami, FL|Steve Young|QB|SF
+XXX|1995|Sun Devil Stadium|Tempe, AZ|Larry Brown|CB|DAL
+XXXI|1996|Louisiana Superdome|New Orleans, LA|Desmond Howard|KR|GB
+XXXII|1997|Qualcomm Stadium|San Diego, CA|Terrell Davis|RB|DEN
+XXXIII|1998|Pro Player Stadium|Miami, FL|John Elway|QB|DEN
+XXXIV|1999|Georgia Dome|Atlanta, GA|Kurt Warner|QB|LA
+XXXV|2000|Raymond James Stadium|Tampa, FL|Ray Lewis|LB|BAL
+XXXVI|2001|Louisiana Superdome|New Orleans, LA|Tom Brady|QB|NE
+XXXVII|2002|Qualcomm Stadium|San Diego, CA|Dexter Jackson|S|TB
+XXXVIII|2003|Reliant Stadium|Houston, TX|Tom Brady|QB|NE
+XXXIX|2004|Alltel Stadium|Jacksonville, FL|Deion Branch|WR|NE
+XL|2005|Ford Field|Detroit, MI|Hines Ward|WR|PIT
+XLI|2006|Dolphin Stadium|Miami Gardens, FL|Peyton Manning|QB|IND
+XLII|2007|University of Phoenix Stadium|Glendale, AZ|Eli Manning|QB|NYG
+XLIII|2008|Raymond James Stadium|Tampa, FL|Santonio Holmes|WR|PIT
+XLIV|2009|Sun Life Stadium|Miami Gardens, FL|Drew Brees|QB|NO
+XLV|2010|Cowboys Stadium|Arlington, TX|Aaron Rodgers|QB|GB
+XLVI|2011|Lucas Oil Stadium|Indianapolis, IN|Eli Manning|QB|NYG
+XLVII|2012|Mercedes-Benz Superdome|New Orleans, LA|Joe Flacco|QB|BAL
+XLVIII|2013|MetLife Stadium|East Rutherford, NJ|Malcolm Smith|LB|SEA
+XLIX|2014|University of Phoenix Stadium|Glendale, AZ|Tom Brady|QB|NE
+50|2015|Levi's Stadium|Santa Clara, CA|Von Miller|LB|DEN
+LI|2016|NRG Stadium|Houston, TX|Tom Brady|QB|NE
+LII|2017|U.S. Bank Stadium|Minneapolis, MN|Nick Foles|QB|PHI
+LIII|2018|Mercedes-Benz Stadium|Atlanta, GA|Julian Edelman|WR|NE
+LIV|2019|Hard Rock Stadium|Miami Gardens, FL|Patrick Mahomes|QB|KC
+LV|2020|Raymond James Stadium|Tampa, FL|Tom Brady|QB|TB
+LVI|2021|SoFi Stadium|Inglewood, CA|Cooper Kupp|WR|LA
+LVII|2022|State Farm Stadium|Glendale, AZ|Patrick Mahomes|QB|KC
+LVIII|2023|Allegiant Stadium|Las Vegas, NV|Patrick Mahomes|QB|KC
+LIX|2024|Caesars Superdome|New Orleans, LA|Jalen Hurts|QB|PHI
+LX|2025|Levi's Stadium|Santa Clara, CA|Kenneth Walker III|RB|SEA
+LXI|2026|SoFi Stadium|Inglewood, CA|||

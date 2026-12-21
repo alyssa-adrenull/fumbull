@@ -1,0 +1,61 @@
+name: Build players before 1999
+
+# Bios, career totals, and pre-1999 year-by-year lines (web/data/history/legacy, scripts/build_pre1999.py).
+# Runs when the hand-entered legends file or the ESPN lines change, or by hand from the Actions tab.
+# "fetch" re-reads ESPN's player stats first (slow, about 20 minutes); old careers don't change, so it's rarely needed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/legends.csv"
+      - "data/legacy/**"
+      - "scripts/build_pre1999.py"
+  workflow_dispatch:
+    inputs:
+      fetch:
+        description: "Re-read ESPN's player stats first"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Re-read ESPN's player stats
+        if: ${{ inputs.fetch }}
+        run: python3 scripts/build_pre1999.py --fetch
+      - name: Build web/data/history/legacy
+        run: python3 scripts/build_pre1999.py
+      - name: Legends still missing year-by-year lines
+        run: python3 scripts/build_pre1999.py --todo
+      - name: Check it
+        run: |
+          python3 - <<'PY'
+          import json
+          i = json.load(open("web/data/history/legacy/index.json"))
+          assert len(i["players"]) > 5000, "too few players"
+          print("ok:", len(i["players"]), "players before 1999")
+          PY
+      - name: Commit if anything changed
+        run: |
+          git config user.name "fumbull-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/history/legacy data/legacy
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Rebuild players before 1999 ($(date -u +%Y-%m-%d))"
+            git pull --rebase --autostash
+            git push
+          fi

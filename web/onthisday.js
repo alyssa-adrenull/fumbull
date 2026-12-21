@@ -4,19 +4,20 @@
 {
 const F = window.Fumbull, esc = (...a) => F.esc(...a);
 let O = null, loading = null, shift = 0;
-const load = () => loading ||= F.getJSON('onthisday.json').then(j => { O = j; }).catch(() => { O = {}; });
+const load = () => loading ||= F.getJSON('onthisday.json').then(j => { O = j || {}; if (!location.hash || location.hash === '#home') F.reroute(); });
+if (!location.hash || location.hash === '#home') F.homeWait.push(load());
 const day = () => { const d = new Date(); d.setDate(d.getDate() + shift); return d; };
-const md = d => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(5);
-const label = d => d.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' });
+const md = d => F.dtf('en-CA', { timeZone: 'America/New_York' }).format(d).slice(5);
+const label = d => F.dtf('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }).format(d);
 const ago = y => { const n = new Date().getFullYear() - y; return n === 1 ? '1 year ago' : `${n} years ago`; };
 
 (F.slots.home ||= []).push(() => {
-  if (!O) { load().then(() => { if (!location.hash || location.hash === '#home') F.route(true); }); return ''; }
+  if (!O) { load(); return ''; }
   const d = day(), items = O[md(d)] || [];
   if (!items.length && !shift) return '';
   const [top, ...rest] = items;
   const ico = i => i.k === 'game' ? '🏈' : '⭐';
-  return `<div class="card otd" data-otd><div class="otd-h"><h2>On this day</h2>
+  return `<div class="card otd" data-otd><div class="otd-h"><h2 data-jnh>On this day</h2>
       <span class="otd-nav"><button class="btn sm" data-otd-step="-1" aria-label="Day before">‹</button><b>${esc(label(d))}</b><button class="btn sm" data-otd-step="1" aria-label="Day after">›</button></span></div>
     ${top ? `<a class="otd-top" href="#${esc(top.h)}"><span class="otd-y">${top.y} · ${ago(top.y)}</span><b>${esc(top.t)}</b><span class="mute">${esc(top.s)}</span></a>
     ${rest.length ? `<ul class="otd-list">${rest.map(i => `<li><span aria-hidden="true">${ico(i)}</span><div><a href="#${esc(i.h)}"><b>${i.y}</b> ${esc(i.t)}</a> <span class="mute small">${esc(i.s)}</span></div></li>`).join('')}</ul>` : ''}`

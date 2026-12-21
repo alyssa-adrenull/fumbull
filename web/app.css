@@ -77,6 +77,8 @@ button,select,input{font:inherit;color:inherit}
 .sbtn:hover{background:var(--ink3)}
 .support-badge{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:99px;background:var(--amber-fill);color:#fff;font-weight:700;font-size:0.875rem;text-decoration:none;white-space:nowrap;flex:none}
 .support-badge:hover{filter:brightness(1.08)}
+.login-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:5px 14px 5px 10px;border-radius:99px;border:2px solid var(--onink,#fff);color:var(--onink,#fff);font-weight:700;font-size:0.875rem;text-decoration:none;white-space:nowrap;flex:none}
+.login-btn:hover,.login-btn.on{background:rgba(255,255,255,.12)}.login-btn svg{flex:none}
 .fmt{display:flex;align-items:center;gap:8px;font-size:0.875rem;color:var(--onink);flex:none}
 .fmt select{background:var(--ink2);color:var(--cream);border:1px solid var(--edge);border-radius:10px;padding:6px 10px;font-size:0.9375rem;min-height:40px;cursor:pointer}
 .nbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--amber-fill);color:#fff;font-size:0.75rem;font-weight:800;margin-left:5px}
@@ -90,22 +92,29 @@ button,select,input{font:inherit;color:inherit}
     mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 24px),transparent)}
   .nav::-webkit-scrollbar{display:none}
 }
-/* Phones: search hides behind an icon to keep the sticky header short. */
+/* Phones: search sits on its own row at the bottom of the header (never beside the logo), and the whole
+   header slides away while scrolling down and comes back on scroll up (web/tabbar.js sets .hdr-up). */
 @media(max-width:700px){
   .bar{padding-top:6px}
   .mark .name{font-size:1.5rem}
   .mark .logo{width:34px;height:34px}
   .mark .slogan{display:none}
   .mark{gap:8px}
-  .sbtn{width:40px;height:40px}
   .fmt select{max-width:76px}
   .tools{gap:6px}
-  .sbtn{display:grid}
+  .sbtn{display:none}
   .top .support-badge .lbl{display:none}
+  .top .login-btn .lbl{display:none}
+  .top .login-btn{width:40px;height:40px;padding:0;justify-content:center}
   .top .support-badge{width:40px;height:40px;padding:0;justify-content:center;font-size:1rem}
   .fmt select{padding:6px 8px}
-  .search{display:none;order:4;flex:1 1 100%;position:absolute;left:0;right:0;top:100%;background:var(--deep);padding:0 clamp(16px,3vw,28px) 12px}
-  .sres{left:clamp(16px,3vw,28px);right:clamp(16px,3vw,28px);top:calc(100% - 6px);min-width:0}
+  .top{padding-bottom:50px}
+  .search{display:block;position:absolute;left:0;right:0;bottom:0;min-width:0;background:var(--deep);padding:0 clamp(16px,3vw,28px) 10px}
+  .sres{left:clamp(16px,3vw,28px);right:clamp(16px,3vw,28px);top:calc(100% - 4px);min-width:0}
+  .top{transition:transform .25s ease,box-shadow .25s}
+  .hdr-up .top{transform:translateY(-100%);box-shadow:none}
+  .gl-toc,.jn-sec{transition:top .25s ease}
+  .hdr-up .gl-toc,.hdr-up .jn-sec{top:0}
   .nav a{padding:8px 10px;font-size:0.9375rem}
 }
 
@@ -287,6 +296,7 @@ a.glink:hover{border-color:var(--accent)}
 .score div:last-child{text-align:right;align-items:flex-end}
 .score a{color:#C3D6D9;text-decoration:none;font-weight:600}
 .score a:hover{color:#fff}
+.score .qs{display:flex;flex-direction:row;gap:10px;font-size:0.8125rem;color:#C3D6D9;font-variant-numeric:tabular-nums}.score .qs span{display:flex;flex-direction:column;align-items:center;gap:1px}.score .qs small{font-size:0.6875rem;opacity:.75}
 .score b{font:800 clamp(3rem,8vw,4.75rem)/1 var(--display);color:var(--cream);font-variant-numeric:tabular-nums}
 .score b.lose{color:#7D7A73}
 .score>span{color:var(--amber-hero);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:0.8125rem;padding-bottom:12px}
@@ -314,8 +324,18 @@ table.h2h td.win{font-weight:800;color:var(--accent)}
 .foot .mark{margin-bottom:12px;color:var(--cream)}
 .foot .mark .name{font-size:1.375rem}
 .foot-top{display:grid;grid-template-columns:minmax(180px,1fr) 3.4fr;gap:32px;align-items:start;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,.14)}
-.foot-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.foot > .wrap{max-width:1600px} /* wider than the page content when the screen allows, so the five link groups never wrap */
+.foot-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px}
+@media(max-width:1180px){.foot-top{grid-template-columns:1fr;gap:22px}}
 .foot-h{font-family:var(--display);font-weight:700;font-size:0.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--cream);margin:0 0 10px}
+/* each link group is a <details>: tap its header to fold it (prefs.js remembers which are shut) */
+summary.foot-h{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;width:max-content;max-width:100%}
+summary.foot-h::-webkit-details-marker{display:none}
+summary.foot-h::after{content:"\25BE";font-size:0.875rem;line-height:1;transition:transform .15s}
+.foot-nav details:not([open]) > summary.foot-h::after{transform:rotate(-90deg)}
+.foot-nav details:not([open]) > summary.foot-h{margin-bottom:0}
+summary.foot-h:hover{text-decoration:underline}
+summary.foot-h:focus-visible{outline:2px solid var(--cream);outline-offset:2px;border-radius:2px}
 .foot-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .foot-nav a,.foot .foot-nav button.link{text-decoration:none;font-size:0.875rem;color:var(--onink)}
 .foot-nav a:hover,.foot-nav button.link:hover,.foot-nav a:focus-visible{text-decoration:underline}
@@ -376,9 +396,21 @@ label.grow input{width:100%}
   .mark{gap:7px}
   .mark .logo{width:32px;height:32px;border-radius:9px}
   .mark .name{font-size:1.375rem}
-  .sbtn,.theme{width:38px;height:38px;flex:none}
-  .top .support-badge{width:38px;height:38px}
+  .theme{width:38px;height:38px;flex:none}
+  .top .support-badge,.top .login-btn{width:38px;height:38px}
   .fmt select{max-width:70px;padding:6px 4px 6px 8px;min-height:38px}
+}
+/* most phones: the Log in button joins the header row, so the buttons get a little smaller */
+@media (max-width:420px){.tools{gap:5px}.theme,.top .support-badge,.top .login-btn{width:35px;height:35px;min-height:35px}}
+/* the smallest phones: shrink the header buttons a little so none of them runs into the wordmark */
+@media (max-width:359px){
+  .bar{gap:0 8px}
+  .tools{gap:4px}
+  .theme,.top .support-badge,.top .login-btn{width:34px;height:34px;min-height:34px}
+  .fmt select{max-width:62px;min-height:34px;padding:4px 2px 4px 6px;font-size:0.875rem}
+  .mark{gap:6px}
+  .mark .logo{width:28px;height:28px;border-radius:8px}
+  .mark .name{font-size:1.1875rem}
 }
 
 /* trends page (#trends) */
@@ -487,6 +519,8 @@ table.ms td{white-space:normal}
 /* Pinned table header copy (web/stickyhead.js) */
 .sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
 .sth table{margin:0}.sth th{background:var(--card)}
+.sth-cp{position:fixed;z-index:10;padding:8px 14px 0}.sth-cp details.cp{position:relative;top:auto;right:auto}
+.sth.has-cp .sth-t{padding-right:150px;min-height:1.5em}
 /* Keep the name column in view when a wide table scrolls sideways (all screen sizes). Once the box is scrolled
    sideways (.scrolled, set by stickyhead.js), a ::before strip covers the card's left padding so scrolled columns don't peek out beside the name. */
 .scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
@@ -545,7 +579,7 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sidef .tabs{flex-direction:column;gap:4px}.sidef .tabs button{text-align:left;border-radius:10px;min-height:38px;white-space:normal}
 .sidef .sv{gap:6px}.sidef label.small,.sidef .controls label{justify-content:space-between}
 .sidem{min-width:0}
-@media (orientation:landscape) and (max-height:500px){.top{position:relative}}
+@media (orientation:landscape) and (max-height:500px){.top{position:relative;transform:none!important}}
 .sidesel{display:flex;flex-direction:column;gap:4px;font-size:0.8125rem;font-weight:700;color:var(--mute)}
 .sidesel select{min-height:44px;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font:600 1rem Inter,sans-serif}
 .sidef [hidden]{display:none!important}
@@ -564,7 +598,14 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .sv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .sidef .sv{position:relative}
 .sidef .controls .sidesel{align-items:stretch}
-.sidef label.small{justify-content:space-between;font-size:0.8125rem;font-weight:700;color:var(--mute)}.sidef .controls label.small select{width:auto;flex:none;font-weight:600;color:var(--ink)}
+.sidef label.small{justify-content:space-between;font-size:0.8125rem;font-weight:700;color:var(--mute)}.sidef .controls label.small select{width:100%;flex:none;font-weight:600;color:var(--ink)}
+/* Every labelled control in a side panel stacks its label above a full-width control, so a long option (a team name,
+   "2025 (early)") can never push past the panel's edge. Checkbox and radio labels stay on one line. */
+.sidef label.small{flex-direction:column;align-items:stretch;gap:4px}
+.sidef label.small:has(>input[type=checkbox]),.sidef label.small:has(>input[type=radio]){flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;color:var(--ink);font-weight:600}
+.sidef label.small>input:not([type=checkbox]):not([type=radio]){width:100%;max-width:none;flex:none}
+.sidef label.small>input[type=checkbox],.sidef label.small>input[type=radio]{width:auto;flex:none;margin:0}
+.sidef>*,.sidef .controls>*,.sidef select{max-width:100%;min-width:0}
 .stack>.sidelay>.sidem{display:flex;flex-direction:column;gap:var(--gap)}
 .sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 1.0625rem var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
@@ -590,6 +631,9 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .tk-dd{font-size:0.75rem;font-weight:700;margin-top:2px}
 .tk-field{display:flex;align-items:center;gap:4px;font-size:0.625rem;font-weight:700;color:var(--mute)}.tk-turf{position:relative;flex:1;height:10px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--soft) 0 9%,var(--line) 9% 10%)}
 .tk-turf i{position:absolute;top:-2px;width:8px;height:14px;margin-left:-4px;border-radius:4px;background:var(--amber)}
+.tk-to{display:inline-flex;gap:2px;margin-left:2px}.tk-to i{width:5px;height:5px;border-radius:50%;background:var(--amber)}.tk-to i.u{background:var(--line)}
+.game .when .tv{font-weight:600}
+.game .when a{color:inherit;text-decoration:none}.game .when a:hover{text-decoration:underline}.game>.tk-dd{margin-top:6px}.game>.tk-field{margin-top:4px}
 .tk-plays,.tk-lead{margin:4px 0 0;padding:0;list-style:none;font-size:0.75rem;line-height:1.35;display:grid;gap:3px}.tk-plays li.sc{font-weight:700}
 .tk-lead li{color:var(--mute)}
 /* Injury history (injhist.js) */
@@ -617,10 +661,13 @@ tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk
 .jn button{flex:none;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);white-space:nowrap;font:600 0.875rem/1.3 inherit;font-family:inherit;cursor:pointer;min-height:34px}
 .jn button.on{background:var(--teal);border-color:var(--teal);color:#fff}.jn button:hover{border-color:var(--accent)}
 
-.jn-h{display:none}
+.jn-h{display:none}.jn .jn-subs{display:none}
 @media(min-width:1100px){
 #view{position:relative}
 body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap{max-width:calc(1240px + 236px);padding-right:calc(clamp(16px,3vw,28px) + 236px)}
+/* a page with both the side panel and this list (Red Zone, Player news) keeps the side panel exactly where other side panel pages put it; the list takes room on the right instead of pushing everything in */
+body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap:has(.sidelay){--jl:max(0px,calc((100% - 1506px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1742px)}
+body.jn-rail:has(#view .sidelay) .jn-sec{right:calc(100% - max(0px,calc((100% - 1506px) / 2)) - min(calc(100% - max(0px,calc((100% - 1506px) / 2))),1742px))}
 .jn-sec{position:absolute;right:max(0px,calc((100% - 1240px - 236px) / 2));bottom:0;width:236px;padding:18px clamp(16px,3vw,28px) 0 0;background:none;z-index:4}
 .jn-sec .wrap{padding:0;max-width:none;height:100%}
 .jn-sec .jn{position:sticky;top:calc(var(--toph,64px) + 18px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0 0 0 2px;border:0;background:none;max-height:calc(100vh - var(--toph,64px) - 36px);overflow-y:auto}
@@ -628,6 +675,7 @@ body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap{max-width:calc(1240
 .jn-sec .jn button{min-height:0;padding:6px 10px;border:0;border-left:3px solid var(--line);border-radius:0;background:none;white-space:normal;text-align:left;font-weight:500;color:var(--accent)}
 .jn-sec .jn button:hover{border-left-color:var(--accent);background:none}
 .jn-sec .jn button.on{border-left-color:var(--teal);background:none;color:var(--ink);font-weight:700}
+.jn-subs{display:none}.jn-sec .jn-subs.open{display:flex;flex-direction:column}.jn-sec .jn .jn-subs button{padding:3px 10px 3px 24px;font-size:0.8125rem}.jn-sec .jn .jn-subs button.on{font-weight:700}
 }
 /* value charts (valcharts.js) */
 /* history charts (histcharts.js) */
@@ -648,7 +696,7 @@ body.has-tabbar .offline{bottom:84px}
 .dg-kv{margin-bottom:12px}
 .dg-res{font-size:1.0625rem}
 .cp-host{position:relative}
-.cp-host>h2,.cp-host>.head{padding-right:110px}
+.cp-host>h2,.cp-host .head{padding-right:110px}
 details.cp{position:absolute;top:12px;right:14px;z-index:5}
 .card.flush details.cp{right:8px}
 details.cp>summary{list-style:none;cursor:pointer;font-size:0.8125rem;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);white-space:nowrap}
@@ -675,6 +723,36 @@ h2.sh{margin:0}
 .a11y-dlg fieldset{border:0;padding:0;margin:14px 0 0}
 .a11y-dlg legend{font-weight:600;margin-bottom:6px}
 .a11y-dlg>p{margin:14px 0 0}
+/* pinned pages (web/pins.js): header button and popover, home page strip, phone More menu group */
+.pin-btn .pin-head{fill:none}
+.pin-btn.on .pin-head{fill:currentColor}
+.pin-btn.on{color:#fff;background:var(--teal);border-color:var(--teal)}
+.pin-btn.flash{animation:pinflash .7s}
+@keyframes pinflash{50%{transform:scale(1.15)}}
+.pin-pop{position:fixed;z-index:60;width:min(360px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;box-sizing:border-box;
+  border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.pin-pop[hidden]{display:none}
+.pin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.pin-top h2{margin:0;font:700 1.125rem var(--display)}
+.pin-list{list-style:none;margin:12px 0 0;padding:0;counter-reset:pin}
+.pin-list li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line);counter-increment:pin}
+.pin-list li::before{content:counter(pin);min-width:16px;color:var(--mute);font-size:0.8125rem;font-variant-numeric:tabular-nums}
+.pin-list a{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pin-list a[aria-current]{text-decoration-thickness:2px}
+.pin-list .linkbtn{min-width:32px;min-height:32px;flex:none}
+.pin-list .linkbtn:disabled{opacity:.3;cursor:default}
+.pin-tag{font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;white-space:nowrap}
+.pin-foot{margin:12px 0 0}
+.pin-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pin-strip-h{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--mute);font-size:0.875rem}
+.pin-strip-h svg{width:16px;height:16px}
+.pin-strip-h .pin-head{fill:currentColor}
+.pin-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:0.9375rem}
+.pin-chip:hover{border-color:var(--teal)}
+.pin-edit{font-size:0.875rem}
+.tb-pins .tb-grid a{gap:6px;flex-wrap:wrap}
+.tb-pin{margin-top:8px;width:100%}
+@media(max-width:700px){.pin-btn{display:none}}
 :root[data-contrast=high]{
   --bg:light-dark(#FFFFFF,#000000);--card:light-dark(#FFFFFF,#0B1113);--soft:light-dark(#F1EFE9,#121B1E);
   --ink:light-dark(#000000,#FFFFFF);--mute:light-dark(#2F2D29,#DCE6E8);--line:light-dark(#77726A,#8AA2A8);
@@ -687,3 +765,92 @@ h2.sh{margin:0}
 :root[data-contrast=high] :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 /* stat of the day (sotd.js) */
 .sotd-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;text-decoration:none;color:var(--ink);margin:4px 0 2px}.sotd-big{font:800 3rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}.sotd-unit{font-weight:700;font-size:1rem}.sotd-t{margin:6px 0 2px}.sotd .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* birthdays today (birthdays.js) and the birthday pill on player pages */
+.bd-sign{margin:0 0 6px}.bd-h{font-size:0.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:10px 0 4px}
+.bd-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:0.875rem}.bd-list li{border-bottom:1px solid var(--line);padding:3px 0}.bd-list li:last-child{border-bottom:0}
+.pill.bday{background:var(--accent);color:#fff;margin-left:0}
+.bd-cols{display:grid;gap:4px 28px}@media(min-width:900px){.bd-cols{grid-template-columns:1fr 1fr}}
+.bd-share{font-size:0.9rem;margin-left:4px;padding:0 2px;text-decoration:none}
+
+/* ---------- NFL / College switch (web/league.js) ---------- */
+.league{display:inline-flex;flex:none;padding:3px;gap:2px;border-radius:99px;background:var(--ink2);border:1px solid var(--edge)}
+.league a{display:inline-flex;align-items:center;min-height:32px;padding:0 13px;border-radius:99px;font-weight:700;font-size:0.875rem;color:var(--onink);text-decoration:none;white-space:nowrap}
+.league a:hover{color:#fff;background:var(--ink3)}
+.league a.on{background:var(--amber-fill);color:#fff}
+:root[data-league=cfb] .fmt{display:none}
+@media(max-width:700px){
+  .league{order:3;flex:1 1 100%;margin:6px 0 2px}
+  .league a{flex:1;justify-content:center;min-height:32px}
+}
+/* College teams directory (#college-teams) */
+.cf-teams{list-style:none;margin:0;padding:0}
+.cf-team{display:flex;align-items:center;gap:10px;padding:6px 0;text-decoration:none;color:inherit;border-top:1px solid var(--line)}
+.cf-teams li:first-child .cf-team{border-top:0}
+.cf-team:hover b{text-decoration:underline}
+.cf-badge{width:38px;height:28px;border-radius:7px;display:grid;place-items:center;font:800 0.6875rem/1 var(--display);flex:none}
+.cf-nm{display:flex;flex-direction:column;min-width:0;flex:1}
+.cf-nm small{color:var(--mute);font-size:0.8125rem}
+.cf-rec{font-variant-numeric:tabular-nums;font-weight:600}
+.cf-conf>summary{list-style:none;display:flex;align-items:baseline;gap:8px;min-height:0;margin:0}
+.cf-conf>summary::-webkit-details-marker{display:none}
+.cf-conf>summary h2{margin:0}
+.cf-conf>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
+.cf-conf:not([open])>summary::after{transform:rotate(-90deg)}
+.cf-conf[open]>summary{margin-bottom:8px}
+.cf-top{list-style:none;margin:0;padding:0}
+.cf-top li{display:flex;align-items:baseline;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.cf-top li:first-child{border-top:0}
+.cf-top li>b{margin-left:auto;font-variant-numeric:tabular-nums}
+.cf-top .w{font-weight:800}
+.cf-top .rk{min-width:1.6em;color:var(--mute);font-weight:700}
+.cf-ldrs h3{margin:0 0 4px}
+a.cf-go{text-decoration:none;color:inherit}
+a.cf-go:hover h2{text-decoration:underline}
+.cf-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+.cf-pick input{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;font-size:0.9375rem;width:100%}
+.cf-cmp tr.sub th{background:var(--soft,transparent);font-size:0.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding-top:14px}
+.cf-cmp td.b{font-weight:800}
+.controls .cf-pick{flex:1 1 220px;align-items:stretch;flex-direction:column;margin:0}
+.controls .cf-pick input{flex:none;max-width:none;min-height:44px}
+.sidef .controls .cf-pick{flex:none}
+.pill.bad{background:color-mix(in srgb,#B3261E 16%,transparent);color:inherit}
+/* College History season page: folding sections (details.cf-hf) with folding parts inside (details.cf-hsub) */
+.cf-hf>summary,.cf-hsub>summary{list-style:none;display:flex;align-items:baseline;gap:10px;cursor:pointer;min-height:0}
+.cf-hf>summary::-webkit-details-marker,.cf-hsub>summary::-webkit-details-marker{display:none}
+.cf-hf>summary h2,.cf-hsub>summary h3{margin:0}
+.cf-hf>summary::after,.cf-hsub>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}
+.cf-hf:not([open])>summary::after,.cf-hsub:not([open])>summary::after{transform:rotate(-90deg)}
+.cf-hf[open]>summary{margin-bottom:10px}
+.cf-hsub{border-top:1px solid var(--line);padding:12px 0}
+.cf-hsub:first-of-type{border-top:0}
+.cf-hsub[open]>summary{margin-bottom:8px}
+table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
+.cp-host.cf-hf>summary h2{margin-right:120px}
+.cp-host.cf-hf>details.cp,.card.flush.cp-host.cf-hf>details.cp{right:46px}
+.card.flush.cf-hf:not([open]){padding-bottom:20px}
+@media(max-width:600px){.card.flush.cf-hf>summary{padding:0 6px}.card.flush.cf-hf:not([open]){padding-bottom:16px}}
+/* College Games: week arrows beside the heading, ★ on My team's games */
+.cf-wkhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cf-wkarrows{display:flex;gap:8px;flex-wrap:wrap}
+.cf-mine{color:var(--amber)}
+/* Team page: full-width cards fold shut from their heading (foldWide in app.js) */
+.foldable>.fold-h,.foldable>.fold-h>h2{cursor:pointer}
+.fold-b{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:1.4em;height:1.4em;margin:0 6px 0 -4px;border-radius:6px;color:var(--mute);font-size:0.8em;vertical-align:.08em;cursor:pointer}
+.fold-b::before{content:"▾";transition:transform .15s}
+.shut .fold-b::before{transform:rotate(-90deg)}
+.fold-b:hover{background:var(--line)}
+.fold-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.foldable.shut>:not(.fold-h),.foldable.shut>div.fold-h>:not(h2){display:none}
+.foldable.shut>.fold-h,.foldable.shut>h2.fold-h{margin-bottom:0}
+.card.flush.foldable.shut{padding-bottom:20px}
+@media(prefers-reduced-motion:reduce){.fold-b::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.top,.gl-toc,.jn-sec{transition:none!important}}
+/* college recruiting (cfbrecruit.js) */
+.rc-stars{color:var(--amber);letter-spacing:-1px;white-space:nowrap}
+.fig.rc-nm b{font-size:1.25rem;line-height:1.25}
+.rc-bars{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rc-bars li{display:grid;grid-template-columns:5.5em 1fr auto;align-items:center;gap:10px}
+.rc-bar{height:10px;border-radius:99px;background:var(--bar2);overflow:hidden}
+.rc-bar i{display:block;height:100%;width:var(--w);background:var(--amber);border-radius:inherit}
+.rc-sum{margin:0 0 10px}
+@media(max-width:600px){.rc-sum{padding:0 6px}}
+.rc-caltbl{width:100%;table-layout:fixed}.rc-caltbl td,.rc-caltbl th{white-space:normal;overflow-wrap:anywhere}.rc-caltbl th:first-child{width:8em}

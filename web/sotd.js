@@ -5,9 +5,10 @@
 {
 const F = window.Fumbull, { esc } = F;
 let D = null, busy = null, shift = 0;
-const load = () => busy ||= F.getJSON('sotd.json').then(d => { D = d || { facts: [] }; if (!location.hash || location.hash === '#home') F.route(true); });
+const load = () => busy ||= F.getJSON('sotd.json').then(d => { D = d || { facts: [] }; if (!location.hash || location.hash === '#home') F.reroute(); });
+if (!location.hash || location.hash === '#home') F.homeWait.push(load());
 // Days since 1970 in US Eastern time, so the stat changes at midnight ET like the rest of the site.
-const dayNo = () => { const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); };
+const dayNo = () => { const [y, m, d] = F.etDay().split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); };
 const ix = () => { const n = D.facts.length; return (((dayNo() + shift) % n) + n) % n; };
 const cur = () => D.facts[ix()];
 
@@ -15,7 +16,7 @@ const cur = () => D.facts[ix()];
   if (!D) { load(); return ''; }
   if (!D.facts.length) return '';
   const f = cur();
-  return `<div class="card sotd" data-sotd><div class="otd-h"><h2>Stat of the day</h2>
+  return `<div class="card sotd" data-sotd><div class="otd-h"><h2 data-jnh>Stat of the day</h2>
     <span class="otd-nav"><button class="btn sm" data-sotd-step="-1" aria-label="Previous stat">‹</button><b>${shift ? `${ix() + 1} of ${D.facts.length}` : 'Today'}</b><button class="btn sm" data-sotd-step="1" aria-label="Next stat">›</button></span></div>
     <a class="sotd-main" href="#${esc(f.h)}"><span class="sotd-big">${esc(String(f.big))}</span> <span class="sotd-unit">${esc(f.unit)}</span></a>
     <p class="sotd-t"><b>${esc(f.t)}</b></p><p class="mute small">${esc(f.s)}</p>

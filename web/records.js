@@ -6,6 +6,7 @@
 const F = window.Fumbull, { esc, n0 } = F;
 let M = null, busy = null;
 const load = () => busy ||= F.getJSON('milestones.json').then(d => d || ({ items: [] })).then(d => { M = d; });
+if (!location.hash || location.hash === '#home') F.homeWait.push(load());
 const S = { pos: 'ALL' };
 const ETA = { week: 'Could happen this week', season: 'On pace this season', close: 'Just out of reach on pace' };
 const games = i => Math.max(1, Math.ceil(i.need / i.rate));
@@ -34,12 +35,12 @@ document.addEventListener('click', e => {
   S.pos = b.dataset.mspos; F.route(true);
 });
 (F.slots.player ||= []).push(p => {
-  if (!M) { load().then(() => { if (location.hash === '#p-' + p.id) F.route(true); }); return ''; }
+  if (!M) { load().then(() => { if (location.hash === '#p-' + p.id) F.reroute(); }); return ''; }
   const r = M.items.filter(i => i.id === p.id);
   return r.length ? `<div class="card flush scroll"><h2>Milestone watch</h2>${table(r, false)}<p class="note"><a href="#milestones">Everyone chasing a milestone</a></p></div>` : '';
 });
 (F.slots.home ||= []).push(() => {
-  if (!M) { load().then(() => { if (!location.hash || location.hash === '#home') F.route(true); }); return ''; }
+  if (!M) { load().then(() => { if (!location.hash || location.hash === '#home') F.reroute(); }); return ''; }
   const wk = M.items.filter(i => i.eta === 'week' && i.kind !== 'record');
   if (!wk.length) return '';
   const top = wk.slice(0, 3).map(i => `${esc(i.name)} (${n0(i.target)} ${i.kind === 'career' ? 'career ' : ''}${i.label})`).join(', ');

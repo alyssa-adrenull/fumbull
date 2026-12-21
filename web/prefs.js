@@ -1,7 +1,8 @@
 /* Display settings: text size (standard, large, larger) and a high-contrast theme, saved in this browser
    (localStorage fumbull.a11y). Loaded in each page's <head>, so the settings apply before the page draws;
    it also adds the "Aa" button beside the colour theme button, which opens the settings. Also opened by any
-   element with data-a11y. CSS: :root[data-text] and :root[data-contrast] in app.css. */
+   element with data-a11y. CSS: :root[data-text] and :root[data-contrast] in app.css. Also remembers which footer
+   link groups are folded shut. */
 (function () {
   if (window.FumbullPrefs) return;
   var d = document.documentElement, KEY = 'fumbull.a11y';
@@ -56,5 +57,24 @@
   }
   document.addEventListener('click', function (e) { if (e.target.closest('#a11y,[data-a11y]')) { e.preventDefault(); open(); } });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton); else addButton();
+  // Footer link groups are <details>; remember the ones a visitor folds shut (localStorage fumbull.footshut,
+  // a list of header names) so they stay shut on every page.
+  var FK = 'fumbull.footshut';
+  var shut = function () { try { return JSON.parse(localStorage.getItem(FK)) || []; } catch { return []; } };
+  function foldFoot() {
+    var s = shut();
+    document.querySelectorAll('.foot-nav details').forEach(function (x) { if (s.indexOf(x.querySelector('summary').textContent) >= 0) x.open = false; });
+  }
+  // Save on the visitor's own click (Enter and Space on a summary click too), not on 'toggle', which also fires
+  // as the page parses each <details open>.
+  document.addEventListener('click', function (e) {
+    var sm = e.target.closest && e.target.closest('.foot-nav summary'); if (!sm) return;
+    setTimeout(function () {
+      var h = sm.textContent, s = shut().filter(function (n) { return n !== h; });
+      if (!sm.parentNode.open) s.push(h);
+      try { localStorage.setItem(FK, JSON.stringify(s)); } catch { /* private mode: folds for this page only */ }
+    });
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foldFoot); else foldFoot();
   window.FumbullPrefs = { open: open, set: set, get: get };
 })();

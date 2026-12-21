@@ -17,11 +17,20 @@ Writes web/data/live.json (not tracked in git):
    "drive": {pos, ytg, dd, spot, wp, plays: [latest first]} (GOAT plan only, live games),
    "q": quarter (5 = overtime), "left": seconds left in it, "el": seconds of game played,
    "tr": [[el, away score, home score], ...] (the score through the game, for the live win probability chart),
-   "sit": {pos, rz, dd, spot} (red zone only, from ESPN's public scoreboard; live games)}}}
+   "sit": {pos, rz, dd, spot, ytg, to, plays} (live games, from ESPN's public scoreboard), "tv": "CBS" (ESPN),
+   "brk": {k: "half" | "end1".."end4", since: "...Z"} (during halftime or a break between quarters),
+   "ts": {team: {pen, peny, d3, d4, rzs, rza, top, yds, tov, fd, sk}} (live team stats, ALL-STAR),
+   "off": [[position, name], ...] (officiating crew, from ESPN's game summary, fetched once per game),
+   "wx": {t (F), c (conditions), g (wind gusts, mph)} (outdoor games before and during the game, ESPN/AccuWeather)}}}
 
-Red zone: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
-ESPN's public scoreboard each run fills "sit", used only to mark a team inside the opponent's 20. That feed is
-unofficial and undocumented, so any error or change in it just leaves "sit" out; scores and stats never use it.
+Also writes web/data/drives/<game id>.json (not tracked in git) for the live game page's drive chart, from ESPN's
+public game summary every 45 seconds per live game and once at the final (scripts/espn_common.py drives()). The
+game page uses nflverse's drive chart instead once the full play-by-play data is published.
+
+Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
+ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
+and "tv". That feed is unofficial and undocumented, so any error or change in it just leaves those out; scores and
+stats never use it.
 
 The API key comes from the BDL_API_KEY environment variable and never reaches the browser.
 Standard library only.
@@ -38,15 +47,21 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+from espn_common import drives, weather
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
 OUT = os.path.join(DATA, "live.json")
 STATE = os.path.join(DATA, ".live-state.json")
+DRIVES = os.path.join(DATA, "drives")  # web/data/drives/<game id>.json (not tracked in git)
+DRIVE_GAP = 45       # seconds between drive chart refreshes of one live game (ESPN's game summary)
 API = "https://api.balldontlie.io/nfl/v1"
 FREE_GAP = 28        # seconds between calls on the free plan (timer fires every 15)
 PLAN_RECHECK = 600   # seconds before asking the stats endpoint again after a 401
 PLAYS_RECHECK = 1800 # seconds before asking the plays endpoint (GOAT plan) again after a 401
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+# site.api.espn.com answers 403 to the droplet (12-20); site.web.api.espn.com serves the same JSON and works.
+ESPN = ["https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+        "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"]
 # Stat fields kept from /stats, renamed short for the browser.
 FIELDS = {
     "passing_completions": "cmp", "passing_attempts": "att", "passing_yards": "pyd", "passing_touchdowns": "ptd",
@@ -154,6 +169,67 @@ def fetch_box(key, bdl_ids, gid_of, team_fix):
             return box
 
 
+TS = {"penalties": "pen", "penalty_yards": "peny", "third_down_efficiency": "d3", "fourth_down_efficiency": "d4",
+      "red_zone_scores": "rzs", "red_zone_attempts": "rza", "possession_time": "top", "total_yards": "yds",
+      "turnovers": "tov", "first_downs": "fd", "sacks": "sk"}
+
+
+def fetch_team_stats(key, bdl_ids, gid_of, team_fix):
+    """Live team stats (ALL-STAR plan) for the given BALLDONTLIE game ids: {gid: {team: {short field: value}}}."""
+    body = get("team_stats", [("game_ids[]", i) for i in bdl_ids] + [("per_page", 100)], key)
+    out = {}
+    for r in body.get("data", []):
+        gid = gid_of.get((r.get("game") or {}).get("id"))
+        team = team_fix(((r.get("team") or {}).get("abbreviation")) or "")
+        if gid and team:
+            out.setdefault(gid, {})[team] = {v: r[k] for k, v in TS.items() if r.get(k) is not None}
+    return out
+
+
+def fetch_summary(eid):
+    """ESPN's public game summary for one game (drives, officials, weather), or None on any error."""
+    for base in ESPN:
+        try:
+            url = base.replace("/scoreboard", "/summary") + "?event=" + urllib.parse.quote(str(eid))
+            req = urllib.request.Request(url, headers={"User-Agent": "fumbull-live/1"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                return json.load(r)
+        except Exception as e:
+            log(f"ESPN summary request failed ({urllib.parse.urlparse(base).netloc}): {e}")
+    return None
+
+
+def officials_of(summary):
+    """The officiating crew from a game summary: [[position, name], ...], referee first."""
+    offs = ((summary or {}).get("gameInfo") or {}).get("officials") or []
+    return [[((o.get("position") or {}).get("name") or "")[:20], (o.get("displayName") or o.get("fullName") or "")[:40]]
+            for o in sorted(offs, key=lambda o: o.get("order") or 9) if o.get("displayName") or o.get("fullName")]
+
+
+def save_drives(gid, summary, st):
+    """web/data/drives/<game id>.json for the live game page's drive chart: {"v", "upd", "st", "dr", "cur"}."""
+    rows, cur = drives(summary)
+    if not rows:
+        return False
+    os.makedirs(DRIVES, exist_ok=True)
+    path = os.path.join(DRIVES, f"{gid}.json")
+    with tempfile.NamedTemporaryFile("w", dir=DRIVES, delete=False, suffix=".tmp") as f:
+        json.dump({"v": 1, "upd": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "st": st, "dr": rows, "cur": cur}, f, separators=(",", ":"))
+    os.chmod(f.name, 0o644)
+    os.replace(f.name, path)
+    return True
+
+
+def prune_drives(keep):
+    """Drop drive files from earlier weeks (nflverse's full drive chart has taken over by then)."""
+    try:
+        for n in os.listdir(DRIVES):
+            if n.endswith(".json") and n[:-5] not in keep:
+                os.remove(os.path.join(DRIVES, n))
+    except OSError:
+        pass
+
+
 def fetch_plays(key, bdl_id, team_fix):
     """Ball position, down and distance and the latest plays for one live game (GOAT plan only).
     Plays come oldest first, so page to the end (a full game is about 2 pages of 100)."""
@@ -177,35 +253,71 @@ def fetch_plays(key, bdl_id, team_fix):
             "spot": last.get("end_possession_text") or "", "wp": last.get("home_win_probability"), "plays": recent}
 
 
-def fetch_espn_sits(team_fix):
-    """Red zone status for live games from ESPN's public scoreboard: {frozenset({away, home}): {pos, rz, dd, spot}}.
-    Unofficial feed: returns {} on any error or missing field instead of guessing."""
-    try:
-        req = urllib.request.Request(ESPN, headers={"User-Agent": "fumbull-live/1"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            body = json.load(r)
-    except Exception as e:
-        log(f"ESPN scoreboard request failed: {e}")
+def espn_ytg(pos, spot, team_fix=lambda a: a):
+    """Yards to the opponent's end zone from ESPN's "BUF 42" spot text and the team with the ball.
+    The spot uses ESPN's own abbreviations ("WSH 30", "LAR 25"), so they go through the same fix as pos."""
+    m = re.match(r"^\s*([A-Z]{2,3})?\s*(\d{1,2})\s*$", spot or "")
+    if not m:
+        return None
+    n = int(m.group(2))
+    if n == 50 or not m.group(1):
+        return n if n == 50 else None
+    return 100 - n if team_fix(m.group(1)) == pos else n
+
+
+def fetch_espn(team_fix):
+    """Extras from ESPN's public scoreboard that BALLDONTLIE's ALL-STAR plan lacks, by frozenset({away, home}):
+    "tv" (national TV channel) for every game, and for live games "sit": {pos, rz, dd, spot, ytg, to: [away, home]
+    timeouts left, plays: [latest play]}. Unofficial feed: returns {} on any error, and leaves out a field it can't read."""
+    body = None
+    for url in ESPN:  # first address that answers
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "fumbull-live/1"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                body = json.load(r)
+            break
+        except Exception as e:
+            log(f"ESPN scoreboard request failed ({urllib.parse.urlparse(url).netloc}): {e}")
+    if body is None:
         return {}
     out = {}
     for ev in body.get("events") or []:
         try:
             comp = (ev.get("competitions") or [{}])[0]
-            if ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") != "in":
-                continue
-            sit = comp.get("situation") or {}
             side, ids = {}, {}
             for c in comp.get("competitors") or []:
                 t = c.get("team") or {}
                 ab = team_fix(t.get("abbreviation") or "")
                 side[c.get("homeAway")] = ab
                 ids[str(t.get("id") or c.get("id") or "")] = ab
-            pos = ids.get(str(sit.get("possession") or ""))
-            if "home" not in side or "away" not in side or not pos or "isRedZone" not in sit:
+            if "home" not in side or "away" not in side:
                 continue
-            out[frozenset((side["away"], side["home"]))] = {"pos": pos, "rz": bool(sit.get("isRedZone")),
-                                                 "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
-                                                 "spot": sit.get("possessionText") or ""}
+            info = {"eid": ev.get("id")}
+            stype = (comp.get("status") or ev.get("status") or {}).get("type") or {}
+            if stype.get("name") == "STATUS_HALFTIME":
+                info["brk"] = "half"
+            elif stype.get("name") == "STATUS_END_PERIOD":
+                info["brk"] = f"end{(comp.get('status') or ev.get('status') or {}).get('period') or ''}"
+            tv = [n for b in comp.get("broadcasts") or [] if b.get("market") == "national" for n in b.get("names") or []]
+            if tv:
+                info["tv"] = ", ".join(dict.fromkeys(tv))[:40]
+            wx = weather(ev.get("weather"), (comp.get("venue") or {}).get("indoor"))
+            if wx and ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") != "post":
+                info["wx"] = wx
+            sit = comp.get("situation") or {}
+            pos = ids.get(str(sit.get("possession") or ""))
+            live = ((comp.get("status") or ev.get("status") or {}).get("type") or {}).get("state") == "in"
+            if live and pos and "isRedZone" in sit:
+                spot = sit.get("possessionText") or ""
+                x = {"pos": pos, "rz": bool(sit.get("isRedZone")), "dd": sit.get("downDistanceText") or sit.get("shortDownDistanceText") or "",
+                     "spot": spot, "ytg": espn_ytg(pos, spot, team_fix)}
+                if isinstance(sit.get("awayTimeouts"), int) and isinstance(sit.get("homeTimeouts"), int):
+                    x["to"] = [sit["awayTimeouts"], sit["homeTimeouts"]]
+                lp = sit.get("lastPlay") or {}
+                if (lp.get("text") or "").strip():
+                    x["plays"] = [{"t": lp["text"].strip()[:220], "sc": bool(lp.get("scoreValue"))}]
+                info["sit"] = x
+            out[frozenset((side["away"], side["home"]))] = info
         except Exception as e:  # one odd event shouldn't drop the rest
             log(f"ESPN scoreboard event skipped: {e}")
     return out
@@ -306,6 +418,17 @@ def main():
                 for gid in out:
                     if prev.get(gid, {}).get("box"):
                         out[gid]["box"] = prev[gid]["box"]
+    # Live team stats (penalties, third and fourth downs, time of possession) for the game page's "Game calls" card.
+    if plan == "allstar" and gid_of:
+        try:
+            for gid, ts in fetch_team_stats(key, list(gid_of), gid_of, team_fix).items():
+                out[gid]["ts"] = ts
+        except Exception as e:
+            log(f"BALLDONTLIE team stats request failed: {e}")
+            prev = load_prev()
+            for gid in out:
+                if prev.get(gid, {}).get("ts"):
+                    out[gid]["ts"] = prev[gid]["ts"]
     # Field position and play by play need the GOAT plan; on a 401 the ticker just shows scores and stats.
     live_ids = [b for b, gid in gid_of.items() if out[gid]["st"] == "in_progress"]
     if live_ids and (state.get("plays") != "no" or t0 - state.get("plays_checked", 0) > PLAYS_RECHECK):
@@ -324,15 +447,78 @@ def main():
                 prev = load_prev().get(gid, {})
                 if prev.get("drive"):
                     out[gid]["drive"] = prev["drive"]
-    # Red zone from ESPN for live games that have no play by play from BALLDONTLIE.
-    need = {gid for gid, g in out.items() if g["st"] == "in_progress" and "drive" not in g}
-    if need:
-        sits = fetch_espn_sits(team_fix)
-        for gid in need:
+    # ESPN extras: TV channel for every game, and for live games without BALLDONTLIE play by play the ball, down and
+    # distance, red zone, timeouts, and latest play. Skipped once every game is final.
+    # ESPN extras: TV channel and weather for every game, and for live games without BALLDONTLIE play by play the
+    # ball, down and distance, red zone, timeouts, and latest play. Skipped once every game is final and has its
+    # last drive chart.
+    dr_t, dr_done = state.setdefault("dr_t", {}), set(state.get("dr_done", []))
+    if any(g["st"] != "final" or gid not in dr_done for gid, g in out.items()):
+        espn = fetch_espn(team_fix)
+        offs, tried, gusts = state.setdefault("off", {}), state.setdefault("off_try", {}), state.setdefault("gust", {})
+        for gid, g in out.items():
             parts = gid.split("_")  # nflverse ids: season_week_AWAY_HOME (either order matches, for neutral sites)
-            sit = sits.get(frozenset(parts[2:4])) if len(parts) == 4 else None
-            if sit:
-                out[gid]["sit"] = sit
+            x = espn.get(frozenset(parts[2:4])) if len(parts) == 4 else None
+            if not x:
+                continue
+            if x.get("tv"):
+                g["tv"] = x["tv"]
+            if x.get("wx") and g["st"] != "final":
+                g["wx"] = dict(x["wx"], **({"g": gusts[gid]} if gusts.get(gid) else {}))
+            if x.get("sit") and g["st"] == "in_progress" and "drive" not in g:
+                g["sit"] = x["sit"]
+            if x.get("brk") and g["st"] == "in_progress":
+                g["brk"] = {"k": x["brk"]}
+            # ESPN's game summary, every 45 s per live game and once more at the final: the drive chart, wind gusts,
+            # and the officiating crew (kept once found; ESPN can list no crew right at kickoff)
+            due = (g["st"] == "in_progress" and t0 - dr_t.get(gid, 0) >= DRIVE_GAP) or (g["st"] == "final" and gid not in dr_done and t0 - dr_t.get(gid, 0) >= 60)
+            if x.get("eid") and due:
+                dr_t[gid] = t0
+                summ = fetch_summary(x["eid"])
+                if summ:
+                    save_drives(gid, summ, g["st"])
+                    if g["st"] == "final":
+                        dr_done.add(gid)
+                    wx = weather((summ.get("gameInfo") or {}).get("weather"))
+                    if wx and wx.get("g"):
+                        gusts[gid] = wx["g"]
+                    if not offs.get(gid) and t0 - tried.get(gid, 0) > 300:
+                        tried[gid] = t0
+                        crew = officials_of(summ)
+                        if crew:
+                            offs[gid] = crew
+            if offs.get(gid):
+                g["off"] = offs[gid]
+    # Breaks (halftime, end of a quarter): BALLDONTLIE's status text is the fallback. Remember when each began, so
+    # the live field can count down to the next period. Between plays, ESPN sometimes drops who has the ball: keep
+    # the last known spot for up to 3 minutes so the field doesn't flicker away.
+    brk, last_sit = state.setdefault("brk", {}), state.setdefault("sit", {})
+    for gid, g in out.items():
+        if g["st"] != "in_progress":
+            brk.pop(gid, None)
+            last_sit.pop(gid, None)
+            continue
+        if "brk" not in g and re.search(r"\bhalftime\b", g["status"], re.I):
+            g["brk"] = {"k": "half"}
+        if "brk" in g:
+            if (brk.get(gid) or {}).get("k") != g["brk"]["k"]:
+                brk[gid] = {"k": g["brk"]["k"], "t": t0}
+            g["brk"]["since"] = dt.datetime.fromtimestamp(brk[gid]["t"], dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            last_sit.pop(gid, None)
+            continue
+        brk.pop(gid, None)
+        if g.get("sit"):
+            last_sit[gid] = {"t": t0, "v": g["sit"]}
+        elif "drive" not in g and gid in last_sit and t0 - last_sit[gid]["t"] < 180:
+            g["sit"] = last_sit[gid]["v"]
+    state["brk"] = {k: v for k, v in state.get("brk", {}).items() if k in out}
+    state["off"] = {k: v for k, v in state.get("off", {}).items() if k in out}
+    state["off_try"] = {k: v for k, v in state.get("off_try", {}).items() if k in out}
+    state["gust"] = {k: v for k, v in state.get("gust", {}).items() if k in out}
+    state["dr_t"] = {k: v for k, v in state.get("dr_t", {}).items() if k in out}
+    state["dr_done"] = sorted(k for k in dr_done if k in out)
+    prune_drives(set(out))
+    state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
