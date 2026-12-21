@@ -38,7 +38,7 @@ const NF0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const n0 = v => NF0.format(Math.round(v));
 // which of the 64 history/careers/NN.json files holds a player (FNV-1a hash; same as scripts/build_history.py)
 const shardOf = id => { let h = 2166136261; for (const c of id) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h % 64; };
-const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV' }; // old team ids -> today's team
+const FR = { STL: 'LA', SD: 'LAC', OAK: 'LV', RAI: 'LV', RAM: 'LA', OIL: 'TEN', BLC: 'IND', SLC: 'ARI', PHO: 'ARI' }; // old team ids -> today's team (pre-1999 ones from build_legacy.py)
 const initials = name => name.split(' ').map(x => x[0]).slice(0, 2).join('');
 const pLabel = p => `${p.name} (${p.pos}, ${p.team})`;
 const FANT_KEY = { ppr: 'fantasy_points_ppr', half: 'half', std: 'fantasy_points', custom: 'fantasy_points_ppr' };
