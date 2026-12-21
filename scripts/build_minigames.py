@@ -11,7 +11,8 @@ for anyone in players.json. {"first", "last", "P": {id: [name, pos, stints, ach]
            interceptions), sb (on a Super Bowl winner), r1 (first-round pick).
 
 days/<n>.json: one file per puzzle number (#1 is 17 Dec 2026, like daily trivia), always reaching 400 days
-past today. Files already written are kept as they are, so a puzzle never changes once it exists (the web
+past today. Files already written are kept as they are, so a puzzle never changes once it exists (a file from
+before a game was added only gets that game's puzzle added; the web
 page and the accounts server both read them). Each day:
   hl    Higher or lower: 40 rounds [stat, [id, year, team, value], [id, year, team, value]]
   gp    Guess the player: [id, year, team, pos, [[label, value], ...]] one season's stat line
@@ -23,6 +24,7 @@ page and the accounts server both read them). Each day:
         through every square exists (made by walking one first), but any route that works counts
   sc    Scramble: {"w": 6, "h": 8, "team": franchise, "theme": name, "letters": 48 letters row by row,
         "words": [[word, [cells in spelling order], full name], ...]}; the words fill the board exactly
+  cg    Laundry: five team badges to name, [["nfl", team id] or ["cfb", college team id as text], ...]
 """
 import csv
 import datetime as dt
@@ -432,6 +434,20 @@ def main():
         rs = [t, y, names.get((t, y), t), len(roster[(t, y)])]
         dump(os.path.join(OUT, "days", f"{n}.json"), {"n": n, "hl": hl, "gp": gp, "cp": cp, "rs": rs, "fs": next(fsd), "grid": make_grid(rnd),
                                                               "rt": routes(rnd), "sc": scr(next(scd), rnd)})
+
+    # Laundry: three NFL and two college badges a day, no team twice in a day. Added to files from before the game existed.
+    power = {"SEC", "Big Ten", "Big 12", "ACC"}
+    colleges = sorted(str(t["id"]) for t in load(os.path.join(DATA, "cfb", "teams.json")) if t["conf"] in power or t["school"] == "Notre Dame")
+    nfl_d, cfb_d = deck(sorted(set(franchise_name) & set(franchises)), 16), deck(colleges, 17)
+    for n in range(1, need + 1):
+        teams = []
+        for lg, dk in (("nfl", nfl_d), ("cfb", cfb_d), ("nfl", nfl_d), ("cfb", cfb_d), ("nfl", nfl_d)):
+            t = next(x for x in dk if [lg, x] not in teams)
+            teams.append([lg, t])
+        path = os.path.join(OUT, "days", f"{n}.json")
+        day = load(path)
+        if "cg" not in day:
+            dump(path, {**day, "cg": teams})
     print(f"minigames: {len(P)} players, {need - have} new days, {need} in all")
 
 

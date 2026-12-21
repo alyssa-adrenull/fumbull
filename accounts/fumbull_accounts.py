@@ -30,7 +30,7 @@ same way web/trivia.js does (from data/history/index.json) and checks the guesse
 The first result for each puzzle is kept.
 
 Mini games (web/minigames.js): Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron,
-Routes, and Scramble. Each day's puzzles are in web/data/minigames/days/<n>.json (scripts/build_minigames.py), and the
+Routes, Scramble, and Laundry. Each day's puzzles are in web/data/minigames/days/<n>.json (scripts/build_minigames.py), and the
 server scores what the browser sends against that file and minigames/players.json, so only real results count.
 Roster rollout has a two-minute clock: the browser calls games/start when the clock starts, and a result
 more than two minutes (plus a little for slow networks) after that doesn't count. Routes and Scramble are timed from the same games/start call. The first result for each
@@ -817,7 +817,8 @@ def trivia_board(h, c, q, b):
 
 
 # --- mini games ---
-MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble")
+MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble", "laundry")
+MG_FIRST = {"laundry": 6}  # a game added later: its first puzzle that counts toward a full slate
 MG_SOLVE = ("lineup", "journeyman", "scramble")  # streaks count days solved; for the rest, days played
 ROSTER_SECS, ROSTER_GRACE = 120, 20
 
@@ -906,6 +907,21 @@ def mg_score(game, n, a, start):
         if not isinstance(a, list) or sorted(map(str, a)) != sorted(words):
             raise Bad(400, "Not every name is found yet.")
         return mg_timed(start)
+    if game == "laundry":  # one list of guesses per badge, "" for a step skipped: 3 points on the color alone, 2, then 1
+        cg = day.get("cg")
+        if not cg:
+            raise Bad(503, "Game data isn't ready yet.")
+        if not isinstance(a, list) or len(a) != len(cg):
+            raise Bad(400, "bad guesses")
+        score = 0
+        for g, (_lg, ans) in zip(a, cg, strict=True):
+            if not isinstance(g, list) or not 1 <= len(g) <= 3 or any(not isinstance(x, str) or len(x) > 12 for x in g) or ans in g[:-1]:
+                raise Bad(400, "bad guesses")
+            if g[-1] == ans:
+                score += 4 - len(g)
+            elif len(g) < 3:
+                raise Bad(400, "That badge isn't finished.")
+        return score, 1, f"{score}/{3 * len(cg)}"
     raise Bad(404, "Unknown game.")
 
 
@@ -1135,9 +1151,12 @@ def profile(h, c, q, b):
                 line[period] = {"rank": me["rank"], "of": len(rk)} if me else None
             gl.append(line)
         out["games"] = gl
-        # days with all eight games played, for the "Full slate" badge (badges themselves are worked out in the browser)
-        out["slate"] = c.execute("SELECT COUNT(*) FROM (SELECT n FROM games WHERE user_id=? GROUP BY n HAVING COUNT(DISTINCT game)=?)",
-                                 (row[0], len(MG_GAMES))).fetchone()[0]
+        # days with every game played, for the "Full slate" badge (badges themselves are worked out in the browser)
+        days = {}
+        for g, res in played.items():
+            for n, _w in res:
+                days.setdefault(n, set()).add(g)
+        out["slate"] = sum(1 for n, gs in days.items() if all(g in gs or n < MG_FIRST.get(g, 1) for g in MG_GAMES))
     return out
 
 
