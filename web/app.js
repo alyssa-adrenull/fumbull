@@ -451,7 +451,7 @@ function teamView(id) {
       <div class="fig"><b>${t.tot.pbp_plays ? pct(t.tot.pbp_succ / t.tot.pbp_plays) : '–'}</b><span>Success rate</span><small>Pass rate ${pct(t.passRate)}</small></div>
       <div class="fig"><b>${f1(t.ypg)}</b><span>Yards per game</span><small>Passing plus rushing</small></div>
     </div></div></section>
-  <section class="sec"><div class="wrap stack"><div class="grid2">
+  <section class="sec"><div class="wrap stack">${slot('teamTop', t)}<div class="grid2">
     <div class="card"><h2>Results</h2><div class="strip">${played.map(g => `<a class="${g.res}" href="${gHash(g.gid)}" data-tip="Week ${g.wk}: ${g.home ? 'vs' : 'at'} ${esc(g.opp)}, ${g.pf}-${g.pa}"><span>${g.home ? 'vs' : '@'} ${esc(g.opp)}</span><b>${g.pf}-${g.pa}</b></a>`).join('')}</div>
       <h3 class="mt">Margin by game</h3>
       <div class="div">${played.map(g => { const m = g.pf - g.pa, h = Math.abs(m) / mx * 100, bar = `<i data-s="height:${h}%;background:${m >= 0 ? 'var(--good)' : 'var(--bad)'}"></i>`; return `<div class="c" data-tip="Week ${g.wk} ${g.home ? 'vs' : 'at'} ${esc(g.opp)}: ${m > 0 ? '+' : ''}${m}"><span class="up">${m >= 0 ? bar : ''}</span><span class="dn">${m < 0 ? bar : ''}</span></div>`; }).join('')}</div>
