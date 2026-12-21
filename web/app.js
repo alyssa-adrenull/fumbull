@@ -931,7 +931,7 @@ function gamesView() {
   const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
   const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
   return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p>${FB.pages.some(x => x.id === 'redzone') ? `<p><a class="btn" href="#redzone">${Object.values(LIVE).some(L => L.st === 'in_progress') ? '<span class="live">●</span> ' : ''}Red Zone: watch every live game</a></p>` : ''}</div></section>
-  <section class="sec"><div class="wrap">
+  <section class="sec"><div class="wrap">${slot('gamesTop', wk)}
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
     ${tfPicker()}${slot('games', wk)}
     ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? 'That team has a bye this week, or pick another week above.' : 'Pick another week above.')}

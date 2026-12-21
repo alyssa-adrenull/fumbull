@@ -24,6 +24,7 @@ page and the accounts server both read them). Each day:
   sc    Scramble: {"w": 6, "h": 8, "team": franchise, "theme": name, "letters": 48 letters row by row,
         "words": [[word, [cells in spelling order], full name], ...]}; the words fill the board exactly
 """
+import csv
 import datetime as dt
 import glob
 import json
@@ -51,6 +52,51 @@ def dump(p, v):
     with open(tmp, "w") as f:
         json.dump(v, f, separators=(",", ":"))
     os.replace(tmp, p)
+
+
+STATK = ("passing_yards", "rushing_yards", "receiving_yards", "rushing_tds", "receiving_tds", "def_sacks", "def_interceptions")
+
+
+def current_season(season):
+    """{gsis id: {name, pos, teams in the order played, st: regular-season totals, r1}} from ./raw."""
+    raw = os.path.join(ROOT, "raw")
+    cur, plays = {}, []
+
+    def rows(name):
+        try:
+            with open(os.path.join(raw, name), newline="") as f:
+                yield from csv.DictReader(f)
+        except OSError:
+            return
+
+    pfr, info = {}, {}
+    for r in rows("players.csv"):
+        if r.get("gsis_id"):
+            info[r["gsis_id"]] = r
+            if r.get("pfr_id"):
+                pfr[r["pfr_id"]] = r["gsis_id"]
+    for r in rows("snap_counts.csv"):
+        pid = pfr.get(r.get("pfr_player_id"))
+        snaps = sum(float(r.get(k) or 0) for k in ("offense_snaps", "defense_snaps", "st_snaps"))
+        if pid and r.get("season") == str(season) and r.get("game_type") == "REG" and snaps > 0:
+            plays.append((int(r["week"]), pid, r["team"], None))
+    for r in rows("stats_player_week.csv"):
+        if r.get("player_id") and r.get("season_type") == "REG" and r.get("team"):
+            plays.append((int(r["week"]), r["player_id"], r["team"], r))
+    for _wk, pid, team, r in sorted(plays, key=lambda x: x[0]):
+        i = info.get(pid, {})
+        c = cur.setdefault(pid, {"name": i.get("display_name"), "pos": i.get("position"), "teams": [], "st": {},
+                                 "r1": i.get("draft_year") == str(season) and i.get("draft_round") == "1"})
+        if team not in c["teams"]:
+            c["teams"].append(team)
+        if r:
+            c["stat"] = True
+            for k in STATK:
+                try:
+                    c["st"][k] = c["st"].get(k, 0) + float(r.get(k) or 0)
+                except ValueError:
+                    pass
+    return cur
 
 
 def main():
@@ -98,18 +144,44 @@ def main():
             seasons[pid] = [(r[0], r[1], {k: r[i] or 0 for k, i in ix.items()}) for r in rows]
             info[pid] = (c.get("college") or "", c.get("draft") or "", sum(r[ix["games"]] or 0 for r in rows))
 
-    # this season's team for players in the daily data (their stats join the history once the season ends)
+    # this season: everyone who has played a snap or put up a stat (nflverse snap counts and weekly stats in
+    # ./raw, downloaded by the daily refresh), plus players.json as a fallback. A player hurt in week 1 still
+    # counts for his new team, rookies join the list, and this season's big years count for the grid.
     try:
         season = load(os.path.join(DATA, "meta.json"))["season"]
-        for p in load(os.path.join(DATA, "players.json")):
-            if p["id"] in P and p.get("team") and p.get("wk") and season > last:
-                st = P[p["id"]][2]
-                if st[-1][0] == p["team"] and st[-1][2] == season - 1:
-                    st[-1][2] = season
-                else:
-                    st.append([p["team"], season, season])
     except (OSError, KeyError, ValueError):
-        pass
+        season = None
+    if season and season > last:
+        cur = current_season(season)
+        try:
+            for p in load(os.path.join(DATA, "players.json")):
+                if p.get("team") and p.get("wk"):
+                    c = cur.setdefault(p["id"], {"name": p.get("name"), "pos": p.get("pos"), "teams": [], "st": {}, "stat": True})
+                    if p["team"] not in c["teams"]:
+                        c["teams"].append(p["team"])
+        except (OSError, ValueError):
+            pass
+        for pid, c in cur.items():
+            if not c["teams"]:
+                continue
+            if pid not in P:  # new names need a stat line, like the history files (snaps alone don't add linemen)
+                if not c.get("name") or not c.get("stat"):
+                    continue
+                P[pid] = [c["name"], c.get("pos") or "", [], ["r1"] if c.get("r1") else []]
+            st, ach = P[pid][2], set(P[pid][3])
+            for t in c["teams"]:
+                if st and st[-1][0] == t and st[-1][2] >= season - 1:
+                    st[-1][2] = season
+                elif not (st and st[-1][0] == t and st[-1][2] == season):
+                    st.append([t, season, season])
+            g = c["st"].get
+            if g("passing_yards", 0) >= 4000: ach.add("p4k")
+            if g("rushing_yards", 0) >= 1000: ach.add("r1k")
+            if g("receiving_yards", 0) >= 1000: ach.add("c1k")
+            if g("rushing_tds", 0) + g("receiving_tds", 0) >= 10: ach.add("td10")
+            if g("def_sacks", 0) >= 10: ach.add("s10")
+            if g("def_interceptions", 0) >= 5: ach.add("i5")
+            P[pid][3] = sorted(ach)
     dump(os.path.join(OUT, "players.json"), {"first": first, "last": last, "P": P})
 
     # ---------- daily puzzles ----------

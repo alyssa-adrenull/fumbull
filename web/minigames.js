@@ -158,10 +158,10 @@ const HOW = {
   rollout: 'Any player with a regular-season game for that team that season counts (from 1999 on, players are listed with the team they finished the season with). Wrong names don\'t cost anything. The clock keeps running if you leave the page.',
   journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft, then initials. Seasons since 1999 only. Six guesses.',
   boxscore: 'Passing, rushing, and receiving for both teams, without the kicking. 100 points for the exact score, minus 2 for every point you miss by on either side, and halved if you pick the wrong winner.',
-  gridiron: 'Pick a square, then name a player who fits its row and its column. One try per square, and each player once. Teams count any season since 1999 (moved teams count as today\'s team); stat seasons are regular season since 1999.'
+  gridiron: 'Pick a square, then name a player who fits its row and its column. One try per square, and each player once. Teams count any season since 1999, this season included (one game counts), and moved teams count as today\'s team. Stat seasons are regular seasons since 1999, this one too.'
 };
 HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
-HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one in any direction, diagonals too. Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Fastest time wins.';
+HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Fastest time wins.';
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
@@ -205,7 +205,7 @@ function pathView(n, d, st) {
   const clues = [['Position', p[1]], ['Years', 'Shown on each team'], ['College', college || 'Unknown'], ['Draft', draft || 'Undrafted'], ['Initials', ini]];
   const cl = `<ol class="tv-clues">${clues.map(([h, v], j) => `<li class="${misses > j ? '' : 'locked'}"><b>${h}</b><span>${misses > j ? esc(v) : `Unlocks after ${j + 1} miss${j ? 'es' : ''}`}</span></li>`).join('')}</ol>`;
   const top = `<div class="card"><h2>The career path</h2><ol class="mg-path">${chips}</ol></div>`;
-  if (st.done) return top + doneCard('journeyman', n, st, `<p>It was ${pLink(id)} (${esc(p[1])}, ${span(p)}).</p>${guessList(st, id)}`);
+  if (st.done) return top + `<div class="grid2">${doneCard('journeyman', n, st, `<p>It was ${pLink(id)} (${esc(p[1])}, ${span(p)}).</p>${guessList(st, id)}`)}<div class="card"><h2>Clues</h2>${cl}</div></div>`;
   return top + `<div class="grid2"><div class="card">${guessForm(st, 'Pick a name from the list.')}${guessList(st, id)}</div><div class="card"><h2>Clues</h2>${cl}</div></div>`;
 }
 
@@ -248,7 +248,7 @@ function scoreView(n, d, st) {
   const when = day ? new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
   const vOf = r => { const v = {}; for (let i = 0; i < r[4].length; i += 2) v[B.cols[r[4][i]]] = r[4][i + 1]; return v; };
   const ps = rows.map(r => ({ r, v: vOf(r) }));
-  const part = (title, has, cols, sort) => { const L = ps.filter(x => has(x.v)).sort((x, y) => (y.v[sort] || 0) - (x.v[sort] || 0)); return L.length ? `<h3 class="bx">${title}</h3><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map(({ r, v }) => `<tr><td class="l">${esc(F.nm ? F.nm(r[1]) : r[1])}</td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]] || 0))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; };
+  const part = (title, has, cols, sort) => { const L = ps.filter(x => has(x.v)).sort((x, y) => (y.v[sort] || 0) - (x.v[sort] || 0)); return L.length ? `<h3 class="bx">${title}</h3><table><thead><tr><th class="l">Player</th><th class="l">Team</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map(({ r, v }) => `<tr><td class="l">${F.nm ? F.nm(r[1]) : esc(r[1])}</td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]] || 0))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; };
   const box = ps.length ? part('Passing', v => v.attempts, [['C/Att', v => `${v.completions || 0}/${v.attempts}`], ['Yds', 'passing_yards'], ['TD', 'passing_tds'], ['INT', 'passing_interceptions'], ['Sacked', 'sacks_suffered']], 'passing_yards')
     + part('Rushing', v => v.carries, [['Car', 'carries'], ['Yds', 'rushing_yards'], ['TD', 'rushing_tds']], 'rushing_yards')
     + part('Receiving', v => v.receptions || v.targets, [['Rec', 'receptions'], ['Yds', 'receiving_yards'], ['TD', 'receiving_tds']], 'receiving_yards') : '<p class="mute">No box score for this game.</p>';
@@ -281,8 +281,10 @@ function routesView(n, d, st) {
   const { n: N, cp } = d.rt;
   if (!st.t0) return startCard('routes', `Draw one route through all ${N * N} squares, starting at 1 and hitting every number in order, ending on ${cp.length}.`);
   const num = Object.fromEntries(cp.map((c, i) => [c, i + 1]));
-  const cells = Array.from({ length: N * N }, (_, c) => `<div class="mg-rc" data-rc="${c}">${num[c] ? `<b>${num[c]}</b>` : ''}</div>`).join('');
-  const board = `<div class="mg-rt" id="mg-rt" data-s="--n:${N}">${cells}<svg viewBox="0 0 ${N} ${N}" aria-hidden="true"><polyline id="mg-rl" points=""/></svg></div>`;
+  // the route drawn so far is part of the HTML, so a finished field keeps showing the winning route
+  const on = new Set(st.p || []), pts = (st.p || []).map(c => `${c % N + 0.5},${Math.floor(c / N) + 0.5}`).join(' ');
+  const cells = Array.from({ length: N * N }, (_, c) => `<div class="mg-rc${on.has(c) ? ' on' : ''}" data-rc="${c}">${num[c] ? `<b>${num[c]}</b>` : ''}</div>`).join('');
+  const board = `<div class="mg-rt" id="mg-rt" data-s="--n:${N}">${cells}<svg viewBox="0 0 ${N} ${N}" aria-hidden="true"><polyline id="mg-rl" points="${pts}"/></svg></div>`;
   const body = `<div class="card">${clockHead('Today\'s field', st)}${board}${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mgundo="1">Undo</button><button class="btn ghost" data-mgclear="1">Clear</button></div>'}${msgP()}</div>`;
   return st.done ? doneCard('routes', n, st, `<p>Every square covered in ${clock(st.secs || 0)}.</p>`) + body : body;
 }
@@ -293,7 +295,6 @@ function drawRoutes() {
   b.querySelector('#mg-rl').setAttribute('points', st.p.map(c => `${c % N + 0.5},${Math.floor(c / N) + 0.5}`).join(' '));
 }
 const adj4 = (a, b, N) => Math.abs(a % N - b % N) + Math.abs(Math.floor(a / N) - Math.floor(b / N)) === 1;
-const adj8 = (a, b, W) => a !== b && Math.abs(a % W - b % W) <= 1 && Math.abs(Math.floor(a / W) - Math.floor(b / W)) <= 1;
 function routeStep(c, press) {
   const n = pageN(), st = rec('routes').s[n], d = M.days[n]; if (!st || st.done) return;
   const { n: N, cp } = d.rt, p = st.p, k = cp.indexOf(c);
@@ -330,7 +331,7 @@ function drawScr() {
 }
 function scrStep(c) {
   const st = rec('scramble').s[pageN()], W = M.days[pageN()].sc.w; if (!st || st.done) return;
-  if (c === sel.at(-2)) sel.pop(); else if (!sel.includes(c) && (!sel.length || adj8(c, sel.at(-1), W))) sel.push(c); else return;
+  if (c === sel.at(-2)) sel.pop(); else if (!sel.includes(c) && (!sel.length || adj4(c, sel.at(-1), W))) sel.push(c); else return;
   drawScr();
 }
 function scrSubmit() {
@@ -351,7 +352,7 @@ document.addEventListener('pointerdown', e => {
   else {
     const c = +el.dataset.sl, W = M.days[pageN()].sc.w;
     if (c === sel.at(-1) && sel.length > 1) { scrSubmit(); return; } // tap the last letter again to send it
-    if (sel.length && !adj8(c, sel.at(-1), W) && !sel.includes(c)) sel = [];
+    if (sel.length && !adj4(c, sel.at(-1), W) && !sel.includes(c)) sel = [];
     drag = { k: 'sl', moved: false }; scrStep(c);
   }
 });
@@ -379,9 +380,10 @@ function hubView() {
   const card = (href, i, t, b, st, extra) => `<a class="card mg-card" href="${href}"><span class="mg-i" aria-hidden="true">${i}</span><b>${esc(t)}</b><span>${esc(b)}</span><span class="mg-st">${st}</span>${extra || ''}</a>`;
   const cards = GAMES.map(G => { const s = rec(G.id).s[n], r = rec(G.id), sk = streakNow(r);
     return card(`#play-${G.id}`, G.i, G.t, G.b, s?.done ? `✓ ${esc(s.lab)}` : 'Play', sk ? `<span class="mg-sk">🔥 ${sk}</span>` : ''); }).join('')
-    + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play');
+    + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play')
+    + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play');
   const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
-  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Eight quick NFL games, plus daily trivia, with new puzzles every day at midnight, the same for everyone. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Eight quick NFL games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
     <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>
     <p class="note">Every game uses regular-season stats since 1999 from nflverse. Earlier puzzles are on each game's page.</p></div></section>`;
 }
