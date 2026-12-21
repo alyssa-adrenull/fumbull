@@ -34,8 +34,9 @@ const tName = id => OLD[id] || F.D?.T?.[id]?.name || id;
 const ROSTER_SECS = 120, MAXG = 6;
 
 /* ---------- data ---------- */
-const M = { P: null, last: 0, days: {}, box: {}, list: null };
+const M = { P: null, last: 0, days: {}, box: {}, list: null, sh: undefined };
 const loadP = () => M.P ? null : F.getJSON('minigames/players.json').then(d => { M.P = d?.P || {}; M.last = d?.last || 0; });
+const loadSh = () => M.sh !== undefined ? null : F.getJSON('minigames/schints.json').then(h => { M.sh = h || null; }); // Scramble hints
 const loadDay = n => n in M.days ? null : F.getJSON(`minigames/days/${n}.json`).then(d => { M.days[n] = d || null; });
 const boxKey = f => `${f[0].slice(0, 4)}-${String(f[1]).padStart(2, '0')}`;
 const loadBox = f => M.box[boxKey(f)] !== undefined ? null : F.getJSON(`history/box/${boxKey(f)}.json`).then(d => { M.box[boxKey(f)] = d || null; });
@@ -161,7 +162,7 @@ const HOW = {
   gridiron: 'Pick a square, then name a player who fits its row and its column. One try per square, and each player once. Teams count any season since 1999, this season included (one game counts), and moved teams count as today\'s team. Stat seasons are regular seasons since 1999, this one too.'
 };
 HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
-HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Fastest time wins.';
+HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, and stats there), then its initials. Fastest time wins.';
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
@@ -321,7 +322,20 @@ function scrambleView(n, d, st) {
   const found = `<ul class="mg-found">${S2.words.map((w, i) => st.f.includes(i) || st.done ? `<li class="${st.f.includes(i) ? `f${st.f.indexOf(i) % SCC}` : 'mute'}"><b>${w[0]}</b> <span>${esc(w[2])}</span></li>` : '').join('')}</ul>`;
   const body = `<div class="card">${clockHead(`${esc(S2.theme)}: ${st.f.length} of ${S2.words.length} found`, st)}<div class="mg-sc" id="mg-sc" data-s="--w:${S2.w}">${cells}</div><p class="mg-cur" id="mg-cur" aria-live="polite"></p>${msgP()}
     ${st.done ? '' : '<div class="controls"><button class="btn ghost" data-mggive="1">Reveal the rest</button></div>'}${found}</div>`;
-  return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}</p>`) + body : body;
+  const used = Object.keys(st.h || {}).length, hints = scrHints(S2, st);
+  return st.done ? doneCard('scramble', n, st, `<p>${st.gave ? `You found ${st.f.length} of ${S2.words.length}.` : `All ${S2.words.length} names in ${clock(st.secs || 0)}.`}${used ? ` You used ${used} hint${used === 1 ? '' : 's'}.` : ''}</p>`) + body + hints : body + hints;
+}
+// hints for each name still hidden: tap once for position, years with the team, and stats there, again for the initials
+function scrHints(S2, st) {
+  const H = M.sh?.[S2.team] || {}, lv = st.h || {};
+  const rows = S2.words.map((w, i) => {
+    if (st.f.includes(i) && !st.done) return '';
+    const k = st.done ? 2 : lv[i] || 0, nick = w[2] === S2.theme, p = H[w[2]];
+    const what = nick ? 'The team\'s nickname' : p ? `${esc(p[0])}, ${esc(p[1])}${p[2] ? `: ${esc(p[2])}` : ''}` : 'A player';
+    const ini = nick ? `${w[0][0]}.` : w[2].split(/\s+/).map(x => x[0]).join('. ') + '.';
+    return `<li><b>${st.done ? esc(w[2]) : `${w[0].length} letters`}</b><span>${k >= 1 ? what : ''}${k >= 2 ? `${k >= 1 ? '. ' : ''}Initials ${esc(ini)}` : ''}${k < 2 ? `<button class="btn ghost small" type="button" data-mghint="${i}">${k ? 'Show initials' : 'Hint'}</button>` : ''}</span></li>`;
+  }).join('');
+  return rows ? `<div class="card"><h2>${st.done ? 'Who they were' : 'Hints'}</h2><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Stats are with this team, regular seasons through last season. Hints don\'t change your time on the leaderboard, but the clock keeps running.</p>'}</div>` : '';
 }
 let sel = [];
 function drawScr() {
@@ -390,6 +404,7 @@ function hubView() {
 function need(h) {
   const g = h.startsWith('play-') ? h.slice(5) : null, n = pageN(), w = [loadP()];
   if (g) w.push(loadDay(n));
+  if (g === 'scramble') w.push(loadSh());
   const ws = w.filter(Boolean);
   if (g === 'boxscore' && M.days[n]?.fs) { const b = loadBox(M.days[n].fs); if (b) ws.push(b); }
   return ws.length ? Promise.all(ws).then(() => g === 'boxscore' && M.days[n]?.fs ? loadBox(M.days[n].fs) : null) : null;
@@ -438,7 +453,7 @@ const clearIn = () => { const i = document.getElementById('mg-in'); if (i) i.val
 
 document.addEventListener('click', e => {
   const g = pageGame(); if (!g) return;
-  const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear]'); if (!b) return;
+  const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear],[data-mghint]'); if (!b) return;
   const d = b.dataset, n = pageN(), st = stateOf(g, n), day = M.days[n];
   if (d.mgpick) return pick(d.mgpick);
   if (d.mgshare) {
@@ -451,6 +466,7 @@ document.addEventListener('click', e => {
   else if (d.mgnext) { st.show = false; save(); }
   else if (d.mggive && !st.done) { if (g === 'scramble') st.gave = 1; finish(g, n, st); }
   else if (d.mgstart && !st.t0) { st.t0 = Date.now(); save(); if (n === today() && A()?.named()) A().api('games/start', { game: g, n }).catch(() => {}); }
+  else if (d.mghint != null && !st.done) { st.h ||= {}; st.h[d.mghint] = Math.min(2, (st.h[d.mghint] || 0) + 1); save(); }
   else if (d.mgundo && st.p?.length) { st.p.pop(); save(); drawRoutes(); return; }
   else if (d.mgclear) { st.p = []; save(); drawRoutes(); return; }
   else if (d.mgstop && !st.done) finish(g, n, st);

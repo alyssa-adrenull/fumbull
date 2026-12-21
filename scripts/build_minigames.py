@@ -189,12 +189,10 @@ def main():
     while os.path.exists(os.path.join(OUT, "days", f"{have + 1}.json")):
         have += 1
     need = (dt.date.today() - START).days + 1 + AHEAD
-    if have >= need:
-        print(f"minigames: {len(P)} players, {have} days (none new)")
-        return
+    need = max(need, have)
 
-    # pools (built only when days are added)
-    games_of = {pid: info[pid][2] for pid in P}
+    # pools (also built when no days are added, for the Scramble hints file)
+    games_of = {pid: info.get(pid, ("", "", 0))[2] for pid in P}  # 2026 newcomers have no history yet
     skill = [pid for pid in P if P[pid][1] in ("QB", "RB", "WR", "TE")]
     famous = sorted(skill, key=lambda p: -ppr.get(p, 0))
     STAT = {"pyd": "passing_yards", "ptd": "passing_tds", "ryd": "rushing_yards", "rtd": "rushing_tds", "yd": "receiving_yards",
@@ -369,6 +367,48 @@ def main():
                 return out
             team = next(scd)
         raise SystemExit("couldn't make a scramble")
+
+    # Scramble hints: for each franchise, the players a puzzle can use (by full name) with their position, years there,
+    # and what they did there. A separate file, so puzzles already written get hints too.
+    def stat_line(pid, team):
+        t = {}
+        for _y, tm, v in seasons.get(pid, []):
+            if FR.get(tm, tm) == team:
+                for k, x in v.items():
+                    t[k] = t.get(k, 0) + (x or 0)
+        def f(x):
+            return f"{x:,.1f}".rstrip("0").rstrip(".") if x % 1 else f"{int(x):,}"
+        parts = []  # regular seasons through the last finished season
+        if t.get("passing_yards", 0) >= 500:
+            parts.append((t["passing_yards"], f"{f(t['passing_yards'])} passing yards and {f(t.get('passing_tds', 0))} TD passes"))
+        if t.get("rushing_yards", 0) >= 500:
+            parts.append((t["rushing_yards"] * 1.2, f"{f(t['rushing_yards'])} rushing yards and {f(t.get('rushing_tds', 0))} rushing TDs"))
+        if t.get("receiving_yards", 0) >= 500:
+            parts.append((t["receiving_yards"] * 1.2, f"{f(t.get('receptions', 0))} catches for {f(t['receiving_yards'])} yards and {f(t.get('receiving_tds', 0))} TDs"))
+        if t.get("def_sacks", 0) >= 5:
+            parts.append((t["def_sacks"] * 120, f"{f(t['def_sacks'])} sacks"))
+        if t.get("def_interceptions", 0) >= 3:
+            parts.append((t["def_interceptions"] * 150, f"{f(t['def_interceptions'])} interceptions"))
+        if t.get("fg_made", 0) >= 10:
+            parts.append((t["fg_made"] * 40, f"{f(t['fg_made'])} field goals"))
+        if not parts and t.get("games"):
+            parts.append((0, f"{f(t['games'])} games"))
+        return ", ".join(x[1] for x in sorted(parts, key=lambda x: -x[0])[:2])
+
+    hints = {}
+    for team in sorted(franchise_name):
+        h, n_ = {}, 0
+        for pid in sorted(P, key=lambda p: -ppr.get(p, 0)):
+            runs = [(st[1], st[2]) for st in P[pid][2] if FR.get(st[0], st[0]) == team]
+            if not runs or not ppr.get(pid):
+                continue
+            yrs = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
+            h[P[pid][0]] = [P[pid][1], yrs, stat_line(pid, team)]
+            n_ += 1
+            if n_ >= 60:
+                break
+        hints[team] = h
+    dump(os.path.join(OUT, "schints.json"), hints)
 
     for n in range(have + 1, need + 1):
         rnd = random.Random(1000003 * n + 7)
