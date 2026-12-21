@@ -8,10 +8,6 @@
 .sres a.on,.sres a:hover{background:color-mix(in srgb,var(--amber) 20%,transparent)}
 
 /* The nav gets its own row under the logo and tools. */
-/* Phones: search hides behind an icon to keep the sticky header short. */
-@media(max-width:700px){
-  .sopen .search{display:block}
-}
 
 /* ---------- page heads ---------- */
 

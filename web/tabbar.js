@@ -67,5 +67,28 @@
   }
   mark();
   addEventListener('hashchange', () => { close(); setTimeout(mark, 0); });
+
+  // Phones: the site header slides up out of the way while scrolling down and comes back on any scroll up
+  // (CSS in app.css under .hdr-up). It stays put near the top of the page, while the search box is in use,
+  // and when the header isn't sticky (phones held sideways).
+  const hdr = document.querySelector('.top'), PH = matchMedia('(max-width:700px)'), root = document.documentElement;
+  if (hdr) {
+    let lastY = scrollY, raf = 0;
+    const show = () => root.classList.remove('hdr-up');
+    const busy = () => hdr.contains(document.activeElement) || !document.getElementById('sresults')?.hidden && document.getElementById('sresults');
+    const tick = () => {
+      raf = 0;
+      const y = Math.max(0, scrollY), d = y - lastY;
+      if (!PH.matches || y < hdr.offsetHeight || busy() || getComputedStyle(hdr).position !== 'sticky') { show(); lastY = y; return; }
+      if (d > 6) root.classList.add('hdr-up'); else if (d < -6) show(); else return; // ignore tiny jitters
+      lastY = y;
+    };
+    addEventListener('scroll', () => { raf ||= requestAnimationFrame(tick); }, { passive: true });
+    hdr.addEventListener('focusin', show);
+    addEventListener('hashchange', show);
+    PH.addEventListener?.('change', show);
+    // pinned table header copies (stickyhead.js) sit under the header: let them follow it once the slide ends
+    hdr.addEventListener('transitionend', e => { if (e.target === hdr && e.propertyName === 'transform') dispatchEvent(new Event('scroll')); });
+  }
   if (inApp) new MutationObserver(() => mark()).observe(document.querySelector('.nav'), { subtree: true, attributeFilter: ['class'] });
 })();
