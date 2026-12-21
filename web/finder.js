@@ -172,7 +172,7 @@ function view() {
     const pl = p => F.D.P[p[0]] ? `<a href="#p-${esc(p[0])}">${F.nm(p[1])}</a>` : `<a href="#c-${esc(p[0])}">${F.nm(p[1])}</a>`;
     const game = x => { const g = x.g, home = x.row[2], ts = home ? g[4] : g[3], os = home ? g[3] : g[4], res = ts > os ? 'W' : ts < os ? 'L' : 'T';
       const href = x.y === last && F.gHash ? F.gHash(g[11]) : `#s-${x.y}`;
-      return `<a href="${href}">${esc(x.team)} ${home ? 'vs' : '@'} ${esc(x.opp)}</a> <span class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'mute'}">${res} ${ts}-${os}</span>`; };
+      return `<a href="${href}">${esc(x.team)} ${home ? 'vs' : '@'} ${esc(x.opp)}</a> <span class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res} ${ts}-${os}</span>`; };
     body = `<div class="card flush scroll"><h2>${hits.length.toLocaleString()} game${hits.length === 1 ? '' : 's'}${hits.length > 200 ? ', top 200' : ''}</h2>
       ${hits.length ? `<table class="fd-t"><thead><tr><th>#</th><th class="l stk">Player</th>${th('Date', 'date')}<th class="l">Game</th><th class="l">Conditions</th>${cols.map(c => th(c[0], c[2])).join('')}${th('PPR', 'ppr')}</tr></thead>
       <tbody>${hits.slice(0, 200).map((x, i) => `<tr><td>${i + 1}</td><td class="l stk">${pl(x.p)} <span class="mute small">${esc(x.p[2])}</span></td><td class="l">${esc(x.g[0])}<br><span class="mute small">${x.g[6] ? RD[x.g[6]] : 'Wk ' + x.g[5]}</span></td><td class="l">${game(x)}</td><td class="l small">${esc(wxTxt(x.g))}</td>${cols.map(c => `<td>${c[1](x)}</td>`).join('')}<td><b>${F.f1(val(x.c, x.row, 'ppr'))}</b></td></tr>`).join('')}</tbody></table>`

@@ -18,7 +18,7 @@ function teamBox(id, wk) {
   const t = F.D.T[id]; if (!t) return '';
   const g = t.games.find(x => x.wk === wk), nx = t.games.find(x => x.wk > wk && x.res == null);
   const res = !g ? `<p>Bye in week ${wk}.</p>` : g.res == null ? `<p>Week ${wk}: ${F.matchTxt(g)} hasn't been played yet.</p>`
-    : `<p class="dg-res"><b class="${g.res === 'W' ? 'good' : g.res === 'L' ? 'bad' : ''}">${g.res === 'W' ? 'Won' : g.res === 'L' ? 'Lost' : 'Tied'} ${g.pf}-${g.pa}</b> ${F.matchTxt(g)} · <a href="${F.gHash ? F.gHash(g.gid) : '#g-' + g.gid.replace(/_/g, '-')}">Game centre</a></p>`;
+    : `<p class="dg-res"><b class="${g.res === 'W' ? 'good' : g.res === 'L' ? 'bad' : 'tie'}">${g.res === 'W' ? 'Won' : g.res === 'L' ? 'Lost' : 'Tied'} ${g.pf}-${g.pa}</b> ${F.matchTxt(g)} · <a href="${F.gHash ? F.gHash(g.gid) : '#g-' + g.gid.replace(/_/g, '-')}">Game centre</a></p>`;
   const div = F.D.teams.filter(x => x.conf === t.conf && x.div === t.div).sort((a, b) => b.w - a.w || a.l - b.l), rk = div.indexOf(t) + 1;
   return `<div class="card"><h2>${esc(t.name)}</h2>${res}<p>${F.rec(t)}, ${F.ord(rk)} in the ${esc(t.conf)} ${esc(t.div)}.</p>${nx ? `<p class="mute">Next: week ${nx.wk} ${F.matchTxt(nx)}, ${F.dateTxt(nx.date)}.</p>` : ''}
     <p class="mt"><a class="btn sm" href="#t-${esc(id)}">Team page</a> <a class="btn sm" href="#clinch">Playoff scenarios</a></p></div>`;

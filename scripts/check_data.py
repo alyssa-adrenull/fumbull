@@ -52,6 +52,13 @@ for t in teams:
     check(t["w"] + t["l"] + t["t"] == len(played), f"teams.json: {t['id']} record doesn't match games played")
     check(finite(t.get("offEpa")) and finite(t.get("defEpa")), f"teams.json: {t['id']} EPA is not a number")
 
+for t in teams:  # the all-seasons team pages end on the same record as the season page
+    th = load(os.path.join(DATA, "teamhist", f"{t.get('id')}.json"))
+    if th is not None:
+        s = th["s"][-1]
+        check(len(th["s"]) >= 20 and all("oe" in x for x in th["s"][:-1]), f"teamhist/{t['id']}.json: a season is missing")
+        check(s["y"] != meta.get("season") or (s["w"], s["l"], s["t"]) == (t["w"], t["l"], t["t"]), f"teamhist/{t['id']}.json: record doesn't match teams.json")
+
 check(len(players) >= 300, f"players.json: only {len(players)} players")
 bad = [p["name"] for p in players if not p.get("wk") or not all(finite(w.get("ppr")) for w in p["wk"])]
 check(not bad, f"players.json: bad weekly data for {bad[:5]}")

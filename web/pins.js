@@ -25,6 +25,7 @@
     }
     const h1 = document.querySelector('#view h1, main h1');
     let t = (h1 ? h1.textContent : document.title.replace(/\s*[·|]\s*Fumbull.*$/, '')).replace(/\s+/g, ' ').trim();
+    const yr = route().match(/^ts-\w+-(\d{4})$/); if (yr && t) t = `${yr[1]} ${t}`; // a team's season pages share its name
     if (!t || /^loading/i.test(t)) t = route().split('?')[0].replace(/-/g, ' ');
     return t.length > 70 ? t.slice(0, 68) + '…' : t;
   }

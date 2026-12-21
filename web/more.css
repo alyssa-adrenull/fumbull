@@ -279,7 +279,7 @@ a.chip:hover{border-color:var(--accent)}
 .pv-vs{display:flex;align-items:center;gap:12px}.pv-vs>div{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pv-vs b{display:block;font-size:1.5rem}.pv-vs span{display:block;font-weight:600}.pv-vs small{color:var(--mute)}.pv-vs i{font-style:normal;color:var(--mute);font-weight:700}
 .pv-form{display:flex;gap:6px;margin:0 0 8px}.pv-r{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;font-weight:800;background:var(--line)}
-.pv-r.w{background:#1E6C7B;color:#fff}.pv-r.l{background:#B4412B;color:#fff}
+.pv-r.w{background:#1E6C7B;color:#fff}.pv-r.l{background:#B4412B;color:#fff}.pv-r.t{background:var(--tie);color:#16181D}
 .pv-angles{margin:0;padding-left:20px}.pv-angles li{margin:6px 0}
 .pv-k{margin:6px 0 4px;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.pv-recs{margin:4px 0;font-weight:600;opacity:.85}
 /* draft kit (draftkit.js) */
@@ -629,7 +629,7 @@ a.drv-g .dr{text-align:right}
 .yx-mom{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:0.875rem}
 .yx-strip{display:flex;flex-wrap:wrap;gap:3px;margin:0 0 10px}
 .yx-r{width:26px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;font-size:0.6875rem;font-weight:700;text-decoration:none;color:#fff;background:#6B747A}
-.yx-r.W{background:#2E7D4F}.yx-r.L{background:#B4412B}
+.yx-r.W{background:#2E7D4F}.yx-r.L{background:#B4412B}.yx-r.T{background:var(--tie);color:#16181D}
 .yx-bw h3{margin-top:0}
 @media(max-width:600px){a.drv-g{grid-template-columns:6.5em 1fr 4.5em}}
 /* history week cards that open a game page */
@@ -766,3 +766,5 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .dow td.dow-c small{display:block;font-size:0.75rem;color:var(--mute);font-weight:500}
 .dow td.dow-c.good b{color:var(--good,#2E7D4F)}
 .dow td.dow-c.bad b{color:var(--bad,#B4412B)}
+/* main team page (teamhist.js): leaders with a second line for the years or the game */
+.th-leads{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.th-leads small{display:block}

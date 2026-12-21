@@ -94,7 +94,7 @@ function view(h) {
   if ((m = h.match(/^draftgrades-([a-z]{2,3})$/))) return teamView(m[1].toUpperCase());
   return homeView();
 }
-(F.slots.teamActs ||= []).push(t => `<a class="btn" href="#draftgrades-${esc(t.id.toLowerCase())}">Draft report cards</a>`);
+(F.slots.teamActs ||= []).push((t, on) => on === 'now' ? '' : `<a class="btn" href="#draftgrades-${esc(t.id.toLowerCase())}">Draft report cards</a>`);
 
 document.addEventListener('change', e => {
   const el = e.target; if (!el.matches('[data-dgyear],[data-dgteam]')) return;

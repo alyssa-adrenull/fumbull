@@ -25,6 +25,7 @@
   --bar2:light-dark(#D6D0C2,#3A4D54);
   --good:light-dark(#2E7D4F,#5CC28A);
   --bad:light-dark(#B4412B,#F07A62);
+  --tie:light-dark(#F0C02E,#F2C84B);--tie-ink:light-dark(#7A5A00,#F2C84B); /* tied games: tiles and bars, and text */
   --rz:light-dark(#D21F1F,#FF5C52);
   --warn:light-dark(#9A6100,#E39B2D);
   --r:14px;--gap:20px;
@@ -156,7 +157,7 @@ button,select,input{font:inherit;color:inherit}
 .pill{display:inline-block;font-size:0.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bar2);color:var(--ink);white-space:nowrap;vertical-align:1px;margin-left:4px}
 .pill.out{background:var(--bad);color:light-dark(#fff,#16181D)}
 .pill.q{background:var(--amber-fill);color:#fff}
-.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.good{color:var(--good)}.bad{color:var(--bad)}.tie{color:var(--tie-ink)}.warn{color:var(--warn)}
 @media(max-width:600px){.card{padding:16px}.sec{padding:20px 0}.sec+.sec{padding-top:0}:root{--gap:16px}}
 
 /* empty and loading states */
@@ -289,6 +290,7 @@ a.glink:hover{border-color:var(--accent)}
 .strip a b{font-size:0.875rem}
 .strip a.W{background:var(--good);color:light-dark(#fff,#16181D);border-color:transparent}
 .strip a.L{background:var(--bad);color:light-dark(#fff,#16181D);border-color:transparent}
+.strip a.T{background:var(--tie);color:#16181D;border-color:transparent}
 
 /* game centre */
 .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px;margin-top:4px}
@@ -768,7 +770,7 @@ h2.sh{margin:0}
   --bg:light-dark(#FFFFFF,#000000);--card:light-dark(#FFFFFF,#0B1113);--soft:light-dark(#F1EFE9,#121B1E);
   --ink:light-dark(#000000,#FFFFFF);--mute:light-dark(#2F2D29,#DCE6E8);--line:light-dark(#77726A,#8AA2A8);
   --accent:light-dark(#0B4652,#9BE0EB);--bar:light-dark(#0B4652,#9BE0EB);--bar2:light-dark(#A8A294,#5C727A);
-  --good:light-dark(#145230,#8CEBB4);--bad:light-dark(#8A2614,#FFA693);--warn:light-dark(#5E3B00,#FFC46B);
+  --good:light-dark(#145230,#8CEBB4);--bad:light-dark(#8A2614,#FFA693);--warn:light-dark(#5E3B00,#FFC46B);--tie-ink:light-dark(#4F3A00,#FFDC70);
   --onink:#FFFFFF;--onink2:#E4EEF0;--edge:#7FA7AF;--shadow:none
 }
 :root[data-contrast=high] .sec a:not(.btn),:root[data-contrast=high] .note a,:root[data-contrast=high] footer p a{text-decoration:underline;text-underline-offset:2px}

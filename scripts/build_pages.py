@@ -5,7 +5,8 @@ Reads web/data/*.json (built by build_data.py) and writes plain HTML that search
 engines can read without running JavaScript:
 
   web/player/<slug>/index.html   one per player with a stat this season
-  web/team/<abbr>/index.html     one per team
+  web/team/<abbr>/index.html     one per team: every season since 1999 (data/teamhist)
+  web/team/<abbr>/season/        the same team's current season
   web/players/index.html         every player, by team
   web/teams/index.html           every team, by division
   web/sitemap.xml                all of the above plus the app home
@@ -265,6 +266,51 @@ def player_slugs():
                          if p.get("id") and p.get("name") and p.get("wk")])
 
 
+ROUND = {"SB": "Won the Super Bowl", "SBL": "Lost the Super Bowl", "CON": "Lost the conference title game", "DIV": "Lost in the divisional round",
+         "WC": "Lost in the wild card round", "IN": "In the playoffs"}
+LEAD = [("passing_yards", "Passing yards"), ("rushing_yards", "Rushing yards"), ("receiving_yards", "Receiving yards"), ("td", "Rushing and receiving TDs"),
+        ("tackles", "Tackles"), ("def_sacks", "Sacks"), ("def_interceptions", "Interceptions"), ("fg_made", "Field goals made")]
+
+
+def team_page(t, d, ld, season, slugs):
+    """/team/<abbr>/: every season since 1999, from web/data/teamhist (build_teamhist.py). d is the page's folder."""
+    from ogcard import card
+    h = json.loads((WEB / "data" / "teamhist" / f"{t['id']}.json").read_text())
+    tid, name, s = t["id"].lower(), t["name"], h["s"]
+    wlt = lambda w, l, ti: f"{w}-{l}{f'-{ti}' if ti else ''}"
+    pct = lambda w, l, ti: f"{(w + ti / 2) / max(1, w + l + ti):.0%}"
+    span = lambda a, b: str(a) if a == b else f"{a}–{b}"
+    who = lambda pid, n: f'<a href="/player/{slugs[pid]}/">{e(n)}</a>' if pid in slugs else e(n)
+    w, l, ti, pw, pl = (sum(r[k] for r in s) for k in ("w", "l", "t", "pw", "pl"))
+    trips, titles = sum(1 for r in s if r["pw"] + r["pl"]), [r["y"] for r in s if r["po"] == "SB"]
+    now = next((r for r in s if r["y"] == season), None)
+    ended = lambda r: ROUND.get(r["po"]) or ("In progress" if r["y"] == season and not h["done"] else "Missed")
+    epa = lambda r, k, rk: f"{r[k]:+.2f}" + f' <span class="mute small">#{r[rk]}</span>' if k in r else "–"
+    seasons = "".join(f'<tr><td class="l">{r["y"]}</td><td><b>{wlt(r["w"], r["l"], r["t"])}</b></td><td>{r["pf"]}</td><td>{r["pa"]}</td><td>{epa(r, "oe", "or")}</td><td>{epa(r, "de", "dr")}</td>'
+                      f'<td class="l">{e(", ".join(r["hc"]))}</td><td class="l">{who(*r["qb"]) if r["qb"] else "–"}</td><td class="l">{ended(r)}</td></tr>' for r in reversed(s))
+    lead = "".join(f'<div><h3>{e(label)}</h3><ol class="plist">' + "".join(f'<li>{who(r[0], r[1])} <span class="mute">{r[3]:,} · {span(r[5], r[6])}</span></li>' for r in h["lead"][k]) + "</ol></div>" for k, label in LEAD if h["lead"][k])
+    qbs = "".join(f'<tr><td class="l">{who(q[0], q[1])}</td><td class="l">{span(q[5], q[6])}</td><td>{sum(q[2:5])}</td><td>{wlt(*q[2:5])}</td><td>{pct(*q[2:5])}</td></tr>' for q in h["qb"][:10])
+    hcs = "".join(f'<tr><td class="l">{e(c[0])}</td><td class="l">{span(c[6], c[7])}</td><td>{wlt(*c[1:4])}</td><td>{f"{c[4]}-{c[5]}" if c[4] + c[5] else "–"}</td></tr>' for c in h["hc"])
+    body = f"""<section class="hero ink"><div class="wrap">
+  <a class="crumb" href="/teams/">← All teams</a>
+  <div class="ph"><div class="avatar tm" aria-hidden="true">{e(t['id'])}</div>
+    <div class="who-t"><h1>{e(name)}</h1><div class="facts"><span>{e(t['conf'])} {e(t['div'])}</span><span>Every season, {s[0]['y']} to {s[-1]['y']}</span></div></div>
+    <div class="acts"><a class="btn" href="/team/{tid}/season/">{season} season</a><a class="btn" href="/#t-{e(t['id'])}">Open in Fumbull</a></div></div>
+  {figs([(f"Record since {s[0]['y']}", wlt(w, l, ti), f"{pct(w, l, ti)} of games won"), ("Playoff trips", str(trips), f"{pw}-{pl} in playoff games" if trips else ""), ("Super Bowl wins", str(len(titles)), ", ".join(map(str, titles))), (f"{season} record", wlt(now["w"], now["l"], now["t"]) if now else "–", "")])}
+</div></section>
+<section class="sec"><div class="wrap stack">
+  <p class="lead">The {e(name)} are {wlt(w, l, ti)} since {s[0]['y']}, with {trips} playoff trip{'' if trips == 1 else 's'} and {len(titles)} Super Bowl win{'' if len(titles) == 1 else 's'}. This year's schedule, roster, and stats are on the <a href="/team/{tid}/season/">{season} season page</a>. For charts of every season, <a href="/#t-{e(t['id'])}">open the {e(name)} in the Fumbull app</a>.</p>
+  <div class="card"><h2>Every season</h2><div class="scroll"><table><thead><tr><th class="l">Season</th><th>W-L</th><th>Points for</th><th>Points against</th><th>Off EPA</th><th>Def EPA</th><th class="l">Head coach</th><th class="l">Main QB</th><th class="l">Playoffs</th></tr></thead><tbody>{seasons}</tbody></table></div><p class="note">Regular season. EPA is expected points added per play, with the rank that season.</p></div>
+  <div class="card"><h2>Team leaders since {h['first']}</h2><div class="roster">{lead}</div></div>
+  <div class="card"><h2>Starting quarterbacks</h2><div class="scroll"><table><thead><tr><th class="l">Quarterback</th><th class="l">Seasons</th><th>Starts</th><th>W-L</th><th>Win %</th></tr></thead><tbody>{qbs}</tbody></table></div></div>
+  <div class="card"><h2>Head coaches</h2><div class="scroll"><table><thead><tr><th class="l">Coach</th><th class="l">Seasons</th><th>W-L</th><th>Playoffs</th></tr></thead><tbody>{hcs}</tbody></table></div></div>
+</div></section>"""
+    has = card(d / "card.png", f"Every season, {s[0]['y']} to {s[-1]['y']}", name, f"{t['conf']} {t['div']}", [(wlt(w, l, ti), "Record"), (str(trips), "Playoff trips"), (str(len(titles)), "Super Bowl wins")])
+    desc = (f"{name} stats for every season since {s[0]['y']}: {wlt(w, l, ti)} record, {trips} playoff trip{'' if trips == 1 else 's'}, efficiency by year, team leaders, "
+            "starting quarterbacks, and head coaches, free on Fumbull.")
+    (d / "index.html").write_text(page(f"{name} Stats by Season, {s[0]['y']} to {s[-1]['y']} | Fumbull", desc, f"/team/{tid}/", body, ld, section="teams", image=f"/team/{tid}/card.png" if has else None))
+
+
 def figs(items):
     return '<div class="figs">' + "".join(
         f'<div class="fig"><b>{e(v)}</b><span>{e(l)}</span>{f"<small>{e(sm)}</small>" if sm else ""}</div>' for l, v, sm in items) + "</div>"
@@ -275,7 +321,7 @@ CREDITS = [
     ("nflverse", "https://github.com/nflverse", "The backbone of Fumbull. Every NFL stat, play-by-play row, roster, injury report, schedule, draft pick, combine result, and birth date on the site comes from the nflverse project and its open data releases.",
      ["<a href=\"https://github.com/nflverse/nflverse-data\">nflverse-data</a>: play-by-play, weekly player and team stats, snap counts, rosters, injury reports, draft picks, and combine results, shared under <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC-BY 4.0</a>.",
       "<a href=\"https://github.com/nflverse/nflfastR\">nflfastR</a>: the models behind EPA, win probability, CPOE, and the other play-level numbers.",
-      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach, for the coach pages and their records against the spread, and stadiums, roofs, surfaces, and game-day temperature and wind since 1999 for the stadium guide, and game days and neutral sites for wins by day of the week.",
+      "<a href=\"https://github.com/nflverse/nfldata\">nfldata</a> by Lee Sharpe: schedules, results, betting lines, and each team's head coach and starting quarterback, for the coach and team pages and their records against the spread, and stadiums, roofs, surfaces, and game-day temperature and wind since 1999 for the stadium guide, and game days and neutral sites for wins by day of the week.",
       "Officials for every game since 2015, for referee crew stats, and play-by-play expected points since 1999 for the fourth down decision grades.",
       "Depth charts, injury reports, and weekly rosters for the player news feed, weekly snap counts for snap count trends, and draft picks with Approximate Value for the draft pick trade value chart and the draft class report cards.",
       "Player birth dates from nflverse's player list, for birthdays, ages, and zodiac signs.",
@@ -288,7 +334,7 @@ CREDITS = [
      ["Read from ESPN's public scoreboard by Fumbull's server and the daily data build only; your browser never contacts ESPN.",
       "Year-by-year regular season and playoff stats for players whose careers began before 1999 (mostly the 1980s and 1990s) come from ESPN's public player stats, read once by Fumbull's data build. These are unofficial.",
       "Live NFL scores and stats, and every stat from 1999 on, never come from ESPN: those are BALLDONTLIE and nflverse."]),
-    ("OverTheCap.com", "https://overthecap.com", "Contracts, cap numbers, and free agents in the offseason hub, the offseason card on team pages, and contract value (who outplays or underplays their salary), through nflverse's copy of OverTheCap's contract data.",
+    ("OverTheCap.com", "https://overthecap.com", "Contracts, cap numbers, and free agents in the offseason hub, the offseason card on team season pages, and contract value (who outplays or underplays their salary), through nflverse's copy of OverTheCap's contract data.",
      ["Fetched once a day by Fumbull's data build. Cap room is Fumbull's own rough estimate, not OverTheCap's figure."]),
     ("CollegeFootballData.com", "https://collegefootballdata.com", "Everything in Fumbull College (scores, live games, teams, standings, rankings, team and player pages, and recruiting classes with 247Sports Composite rankings), the college stat lines on NFL player pages, and the incoming rookies big board and prospect pages.",
      ["Data provided by CollegeFootballData.com. It is not official NCAA data.",
@@ -500,23 +546,26 @@ def main():
   <a class="crumb" href="/teams/">← All teams</a>
   <div class="ph"><div class="avatar tm" aria-hidden="true">{e(t['id'])}</div>
     <div class="who-t"><h1>{e(t['name'])} stats</h1><div class="facts"><span>{e(t['conf'])} {e(t['div'])}</span><span>{season} season, through week {last}</span></div></div>
-    <div class="acts"><a class="btn" href="/#t-{e(t['id'])}">Open in Fumbull</a></div></div>
+    <div class="acts"><a class="btn" href="/#ts-{e(t['id'])}-{season}">Open in Fumbull</a></div></div>
   {figs([("Record", rec, ""), ("Points scored", str(t['pf']), f"{t['pf'] / max(1, t['gp']):.1f} per game"), ("Points allowed", str(t['pa']), f"{t['pa'] / max(1, t['gp']):.1f} per game"), ("Point differential", f"{diff:+d}", "")])}
 </div></section>
 <section class="sec"><div class="wrap stack">
-  <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups, and a head-to-head compare, <a href="/#t-{e(t['id'])}">open the {e(t['name'])} in the Fumbull app</a>.</p>
+  <p class="lead">The {e(t['name'])} are {e(rec)} in {season}. For charts, power ratings, fantasy matchups, and a head-to-head compare, <a href="/#ts-{e(t['id'])}-{season}">open the {e(t['name'])} in the Fumbull app</a>.</p>
   <div class="card"><h2>{season} schedule and results</h2><p class="mt"><a href="/team/{tid}/schedule/">Full {e(t['name'])} schedule with kickoff times and TV</a></p><div class="scroll"><table><thead><tr><th class="l">Week</th><th class="l">Date</th><th class="l">Opponent</th><th>Result</th></tr></thead><tbody>{sched}</tbody></table></div></div>
   {''.join(blocks)}
   <div class="card"><h2>Players with a stat this season</h2><div class="roster">{ros}</div></div>
 </div></section>"""
+        body = body.replace('<a class="crumb" href="/teams/">← All teams</a>', f'<a class="crumb" href="/team/{tid}/">← {e(t["name"])}, all seasons</a>', 1)
         ld = [{"@context": "https://schema.org", "@type": "SportsTeam", "name": t["name"], "sport": "American football",
                "memberOf": {"@type": "SportsOrganization", "name": "NFL"}, "url": f"{SITE}/team/{tid}/"}]
-        d = out_t / tid
-        d.mkdir()
+        d = out_t / tid / "season"
+        d.mkdir(parents=True)
         from ogcard import card
         has = card(d / "card.png", f"{season} season · through week {last}", t["name"], f"{t['conf']} {t['div']}",
                    [(rec, "Record"), (f"{t['pf'] / max(1, t['gp']):.1f}", "Points per game"), (f"{t['pa'] / max(1, t['gp']):.1f}", "Allowed per game")])
-        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/", body, ld, section="teams", image=f"/team/{tid}/card.png" if has else None))
+        (d / "index.html").write_text(page(title, desc, f"/team/{tid}/season/", body, ld, section="teams", image=f"/team/{tid}/season/card.png" if has else None))
+        urls.append((f"/team/{tid}/season/", "daily"))
+        team_page(t, out_t / tid, ld, season, {p["id"]: p["slug"] for p in players})
         urls.append((f"/team/{tid}/", "daily"))
 
     # ---------- directories ----------

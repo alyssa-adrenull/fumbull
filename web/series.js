@@ -77,7 +77,7 @@ function pairView(A, B) {
   const st = s.streak, rng = r => r.from[0] === r.to[0] ? `${r.from[0]}` : `${r.from[0]}-${r.to[0]}`;
   const fig = (b, l, sm = '') => `<div class="fig"><b>${b}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
   const bigRow = t => { const b = s.big[t]; if (!b) return ''; const m = b[1]; return `<li><b>${esc(name(t))}</b> by ${b[0]}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]} <span class="mute small">(${m[0]}, ${gameTxt(m)})</span></li>`; };
-  const strip = gs.slice(-20).map(m => { const w = winner(m), r = !w ? 'T' : w === A ? 'W' : 'L'; return `<span class="pv-r ${r === 'W' ? 'w' : r === 'L' ? 'l' : ''}" title="${m[0]} ${gameTxt(m)}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]}">${r}</span>`; }).join('');
+  const strip = gs.slice(-20).map(m => { const w = winner(m), r = !w ? 'T' : w === A ? 'W' : 'L'; return `<span class="pv-r ${r === 'W' ? 'w' : r === 'L' ? 'l' : 't'}" title="${m[0]} ${gameTxt(m)}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]}">${r}</span>`; }).join('');
   const bp = best(gs, S.kind);
   const shown = S.all ? gs.slice().reverse() : gs.slice().reverse().slice(0, 12);
   const top = m => { const l = (m[10] || []).slice().sort((x, y) => y[8] - x[8])[0]; return l ? `${pl(l[1], l[2])} <span class="mute small">${esc(l[3])}, ${line(l)}</span>` : '<span class="mute">–</span>'; };
@@ -124,8 +124,8 @@ document.addEventListener('click', e => {
 });
 
 // team pages: the record against every opponent
-F.slots.team = [...(F.slots.team || []), t => {
-  if (!IDX) { loadIdx().then(() => { if (location.hash === '#t-' + t.id) F.route(true); }); return ''; }
+F.slots.teamAll = [...(F.slots.teamAll || []), t => {
+  if (!IDX) { loadIdx().then(() => { if (F.onTeam(t.id)) F.route(true); }); return ''; }
   const rows = Object.entries(IDX.pairs).filter(([k]) => k.split('-').includes(t.id)).map(([k, r]) => {
     const [a, b] = k.split('-'), me = a === t.id, opp = me ? b : a;
     return { opp, w: me ? r[0] : r[1], l: me ? r[1] : r[0], t: r[2], n: r[3], last: r[4] };

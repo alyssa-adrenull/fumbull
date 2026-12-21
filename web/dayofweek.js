@@ -65,8 +65,8 @@ function card(bySeason, title, allLabel, more) {
 }
 
 const ready = () => X.teams && (X.last ||= X.teams.last);
-(F.slots.team ||= []).push(tm => {
-  if (!X.teams) { loadTeams().then(() => { if (location.hash === '#t-' + tm.id) F.reroute(); }); return ''; }
+(F.slots.teamAll ||= []).push(tm => {
+  if (!X.teams) { loadTeams().then(() => { if (F.onTeam(tm.id)) F.reroute(); }); return ''; }
   ready();
   return card(X.teams.t[tm.id], 'Wins by day of the week', `Since ${X.teams.first}`, `Every ${esc(tm.name)} game since ${X.teams.first}, at home, away, and at neutral sites like London or the Super Bowl.`);
 });

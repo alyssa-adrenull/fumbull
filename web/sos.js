@@ -54,7 +54,7 @@ document.addEventListener('click', e => {
   const k = b.dataset.sossort; S.dir = S.sort === k ? -S.dir : 1; S.sort = k; F.route(true);
 });
 F.slots.team = [...(F.slots.team || []), tm => {
-  if (!X) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  if (!X) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
   const r = X.teams?.find(t => t.id === tm.id); if (!r) return '';
   return `<div class="card"><div class="head"><h2>${X.season} schedule strength</h2><a class="more" href="#sos-${esc(tm.id)}">Every opponent</a></div><div class="tdsplits">
     <div class="tdsplit"><span>Overall</span><b>${F.ord(r.rk.pct)} easiest</b><small class="mute">Opponents ${rec(r)}</small></div>

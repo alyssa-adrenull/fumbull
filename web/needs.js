@@ -62,7 +62,7 @@ function view(h) {
   return h.startsWith('needs-') ? teamView(h.slice(6).toUpperCase()) : leagueView();
 }
 F.slots.team = [...(F.slots.team || []), tm => {
-  if (!N) { load().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  if (!N) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
   if (!N.teams[tm.id]) return '';
   const ns = needsOf(tm.id);
   return `<div class="card"><div class="head"><h2>Offseason needs</h2><a class="more" href="#needs-${esc(tm.id)}">All position groups</a></div>

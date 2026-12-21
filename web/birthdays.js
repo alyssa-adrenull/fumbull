@@ -120,7 +120,7 @@ function pie(rows, title) {
     <p class="small zpie-top">${best.length === used && used > 1 ? 'No sign leads' : `Most: ${best.map(s => `<span aria-hidden="true">${s[0]}</span> ${s[1]}`).join(', ')} (${top})`}</p>` : '<p class="mute small">No players yet.</p>'}</figure>`;
 }
 (F.slots.team ||= []).push(tm => {
-  if (!ZT) { loadZT().then(() => { if (location.hash === '#t-' + tm.id) F.route(true); }); return ''; }
+  if (!ZT) { loadZT().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
   const rows = ZT[tm.id] || [];
   if (!rows.length) return '';
   const all = SIGNS.map(() => 0); for (const r of rows) all[SIX[F.zodiac(r[4]).name]]++;

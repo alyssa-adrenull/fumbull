@@ -228,7 +228,7 @@ def build(teams, meta, T, preds=None):
                    + (f" on {tv[nx['gid']]}" if nx["gid"] in tv else "") + ". " if nx else "") + f"Record: {rec(t)}.")
         title = f"{t['name']} Schedule {season}: Dates, Kickoff Times, TV, and Results | Fumbull"
         body = (hero(f"{e(t['name'])} schedule, {season}", f"{e(t['conf'])} {e(t['div'])} · {rec(t)}. Kickoff times are Eastern unless your browser shows your own timezone.",
-                     (f"{t['name']} stats", f"/team/{slug}/"), ink=True,
+                     (f"{t['name']} stats", f"/team/{slug}/season/"), ink=True,
                      acts=f'<a class="btn" href="/#t-{e(tid)}">Open the {e(nick(tid))} in Fumbull</a> <a class="btn ghost" href="/schedule/">Every team\'s schedule</a> <a class="btn ghost" href="/#redzone">Red Zone (live)</a>')
                 + f'<section class="sec"><div class="wrap stack"><p class="lead">{lead}</p>'
                 + f'<div class="card"><h2>{season} schedule and results</h2>{table(["Week", "Date", "Kickoff", "Opponent", "TV", "Result"], rows)}</div>'
