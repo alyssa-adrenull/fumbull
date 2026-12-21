@@ -5,7 +5,7 @@
 /* Fumbull embed cards (web/embed/): small, self-contained cards other sites put in an iframe. */
 :root{color-scheme:light dark;--teal:#1E6C7B;--deep:#0E2F36;--amber:#C9533A;
   --bg:light-dark(#FFFFFF,#18242A);--soft:light-dark(#F4F2EC,#1D2B31);--ink:light-dark(#16181D,#F4F2EC);--mute:light-dark(#5E5A52,#9FB3B8);
-  --line:light-dark(#E2DDD2,#2A3B42);--accent:light-dark(#1E6C7B,#5FB8C6);--good:light-dark(#2E7D4F,#5CC28A);--bad:light-dark(#B4412B,#F07A62)}
+  --line:light-dark(#E2DDD2,#2A3B42);--accent:light-dark(#1E6C7B,#5FB8C6);--good:light-dark(#2E7D4F,#5CC28A);--bad:light-dark(#B4412B,#F07A62);--tie-ink:light-dark(#7A5A00,#F2C84B)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent}
@@ -39,7 +39,7 @@ body{font:14px/1.4 Inter,system-ui,sans-serif;color:var(--ink);-webkit-font-smoo
 .ec-st .live{color:var(--bad);font-weight:700}
 .ec-strip{display:flex;gap:4px;padding:0 16px 12px;flex-wrap:wrap}
 .ec-strip span{font-size:12px;padding:3px 7px;border-radius:7px;background:var(--soft)}
-.ec-strip .W{color:var(--good);font-weight:700}.ec-strip .L{color:var(--bad)}
+.ec-strip .W{color:var(--good);font-weight:700}.ec-strip .L{color:var(--bad)}.ec-strip .T{color:var(--tie-ink);font-weight:700}
 .ec-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
 .ec-foot a{color:var(--accent);font-weight:700;text-decoration:none}
 .ec-brand{display:flex;align-items:center;gap:6px;font:800 14px Rubik,Inter,sans-serif;color:var(--ink);text-decoration:none}

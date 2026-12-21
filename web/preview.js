@@ -45,7 +45,7 @@ function clash(A, H) {
 
 function form(id) {
   const t = F.D.T[id], last = t.games.filter(g => g.res).slice(-5);
-  return `<div><h3>${F.esc(t.name)}</h3><div class="pv-form">${last.map(g => `<span class="pv-r ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : ''}" title="Week ${g.wk}: ${g.res} ${g.pf}-${g.pa} ${g.home ? 'vs' : 'at'} ${F.esc(g.opp)}">${g.res}</span>`).join('')}</div>
+  return `<div><h3>${F.esc(t.name)}</h3><div class="pv-form">${last.map(g => `<span class="pv-r ${g.res === 'W' ? 'w' : g.res === 'L' ? 'l' : 't'}" title="Week ${g.wk}: ${g.res} ${g.pf}-${g.pa} ${g.home ? 'vs' : 'at'} ${F.esc(g.opp)}">${g.res}</span>`).join('')}</div>
     <ul class="mt-list">${last.slice().reverse().map(g => `<li><span class="mute small">Wk ${g.wk}</span> ${g.res === 'W' ? 'Beat' : g.res === 'L' ? 'Lost to' : 'Tied'} ${g.home ? '' : '@ '}${F.tLink(g.opp)} ${g.pf}-${g.pa}</li>`).join('')}</ul></div>`;
 }
 

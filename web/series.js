@@ -77,7 +77,7 @@ function pairView(A, B) {
   const st = s.streak, rng = r => r.from[0] === r.to[0] ? `${r.from[0]}` : `${r.from[0]}-${r.to[0]}`;
   const fig = (b, l, sm = '') => `<div class="fig"><b>${b}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
   const bigRow = t => { const b = s.big[t]; if (!b) return ''; const m = b[1]; return `<li><b>${esc(name(t))}</b> by ${b[0]}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]} <span class="mute small">(${m[0]}, ${gameTxt(m)})</span></li>`; };
-  const strip = gs.slice(-20).map(m => { const w = winner(m), r = !w ? 'T' : w === A ? 'W' : 'L'; return `<span class="pv-r ${r === 'W' ? 'w' : r === 'L' ? 'l' : ''}" title="${m[0]} ${gameTxt(m)}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]}">${r}</span>`; }).join('');
+  const strip = gs.slice(-20).map(m => { const w = winner(m), r = !w ? 'T' : w === A ? 'W' : 'L'; return `<span class="pv-r ${r === 'W' ? 'w' : r === 'L' ? 'l' : 't'}" title="${m[0]} ${gameTxt(m)}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]}">${r}</span>`; }).join('');
   const bp = best(gs, S.kind);
   const shown = S.all ? gs.slice().reverse() : gs.slice().reverse().slice(0, 12);
   const top = m => { const l = (m[10] || []).slice().sort((x, y) => y[8] - x[8])[0]; return l ? `${pl(l[1], l[2])} <span class="mute small">${esc(l[3])}, ${line(l)}</span>` : '<span class="mute">–</span>'; };

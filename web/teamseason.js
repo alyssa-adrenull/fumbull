@@ -45,7 +45,7 @@ function view(h) {
   const place = div.indexOf(t) + 1;
   const games = wk.flatMap(w => w.games.filter(g => g.a === id || g.h === id).map(g => ({ w, g })));
   const row = ({ w, g }) => { const home = g.h === id, us = home ? g.hs : g.as, them = home ? g.as : g.hs, opp = home ? g.a : g.h, res = us > them ? 'W' : us < them ? 'L' : 'T';
-    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${esc(g.day || '')}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${esc(opp)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : ''}">${res}</b> ${us}-${them}${g.ot ? ' (OT)' : ''}</td></tr>`; };
+    return `<tr><td class="l">${w.kind === 'REG' ? w.wk : RD[w.kind] || w.kind}</td><td class="l nw">${esc(g.day || '')}</td><td class="l">${home ? 'vs' : '@'} <a href="#ts-${esc(opp)}-${y}">${esc(opp)}</a></td><td class="l"><b class="${res === 'W' ? 'good' : res === 'L' ? 'bad' : 'tie'}">${res}</b> ${us}-${them}${g.ot ? ' (OT)' : ''}</td></tr>`; };
   const pl = r => `<a href="#c-${esc(r[0])}">${F.nm(r[1])}</a>`;
   const lead = (label, k, fmt = n0, min = 1) => { const top = roster.filter(r => v(r, k) >= min).sort((a, b) => v(b, k) - v(a, k)).slice(0, 3);
     return top.length ? `<div class="ts-lead"><h3>${esc(label)}</h3><ol>${top.map(r => `<li>${pl(r)} <span class="mute small">${esc(r[2])}</span><b>${fmt(v(r, k))}</b></li>`).join('')}</ol></div>` : ''; };
