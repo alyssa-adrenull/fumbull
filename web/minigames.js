@@ -171,14 +171,43 @@ function topCard(g) {
 }
 // each game's own page: today's puzzle up top, then every puzzle so far (newest first) with your result
 const dayDate = k => new Date(START + (k - 1) * 864e5).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-function archiveView(h) {
-  const g = h.slice(10), G = GBY[g], t = today(), r = rec(g), st = r.s[t];
-  const rows = Array.from({ length: t }, (_, i) => t - i).map(k => { const s2 = r.s[k];
-    return `<tr><td class="l"><a href="#play-${g}?n=${k}">#${k}</a>${k === t ? ' <span class="mg-new">Today</span>' : ''}</td><td class="l">${esc(dayDate(k))}</td><td class="l">${s2?.done ? `✓ ${esc(s2.lab)}` : s2 ? 'Started' : '<span class="mute">Not played</span>'}</td><td><a class="btn ghost small" href="#play-${g}?n=${k}">${s2?.done ? 'View' : 'Play'}</a></td></tr>`; }).join('');
+// the puzzle calendar: one month at a time, a square per day with your result; pick a day to see all eight games' puzzles from it
+const nDate = k => new Date(START + (k - 1) * 864e5); // puzzle number -> its UTC day
+const dateN = (y, m, d) => Math.round((Date.UTC(y, m, d) - START) / 864e5) + 1;
+const resTxt = s2 => s2?.done ? `✓ ${esc(s2.lab)}` : s2 && (s2.t0 || s2.g?.length || s2.a?.length || s2.named?.length || s2.f?.length || s2.p?.length) ? 'Started' : '';
+function calCard(g, t) {
+  const Q = q(), sel = Math.min(t, Math.max(1, +Q.get('d') || t)), r = rec(g);
+  const mq = /^(\d{4})-(\d{2})$/.exec(Q.get('m') || ''), sd = nDate(sel);
+  let y = mq ? +mq[1] : sd.getUTCFullYear(), m = mq ? +mq[2] - 1 : sd.getUTCMonth();
+  const first = nDate(1), last = nDate(t);
+  if (Date.UTC(y, m) < Date.UTC(first.getUTCFullYear(), first.getUTCMonth())) { y = first.getUTCFullYear(); m = first.getUTCMonth(); }
+  if (Date.UTC(y, m) > Date.UTC(last.getUTCFullYear(), last.getUTCMonth())) { y = last.getUTCFullYear(); m = last.getUTCMonth(); }
+  const mk = (yy, mm) => { const d = new Date(Date.UTC(yy, mm)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
+  const link = (d, mm) => `#minigames-${g}?d=${d}${mm ? `&m=${mm}` : ''}`;
+  const prevOk = Date.UTC(y, m) > Date.UTC(first.getUTCFullYear(), first.getUTCMonth()), nextOk = Date.UTC(y, m) < Date.UTC(last.getUTCFullYear(), last.getUTCMonth());
+  const title = new Date(Date.UTC(y, m)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const lead = new Date(Date.UTC(y, m, 1)).getUTCDay(), days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const wd = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 10, 1 + i)).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })); // Nov 1 2026 is a Sunday
+  const cells = Array.from({ length: lead }, () => '<span class="mg-cd blank"></span>').join('') + Array.from({ length: days }, (_, i) => {
+    const k = dateN(y, m, i + 1), s2 = r.s[k];
+    if (k < 1 || k > t) return `<span class="mg-cd off"><b>${i + 1}</b></span>`;
+    const res = resTxt(s2);
+    return `<a class="mg-cd${k === sel ? ' on' : ''}${s2?.done ? ' done' : ''}${k === t ? ' today' : ''}" href="${link(k, mk(y, m))}" aria-label="${esc(dayDate(k))}, puzzle ${k}${res ? `, ${res.replace('✓ ', 'done: ')}` : ''}"${k === sel ? ' aria-current="date"' : ''}><b>${i + 1}</b><small>#${k}</small>${s2?.done ? '<i aria-hidden="true">✓</i>' : res ? '<i class="mute" aria-hidden="true">…</i>' : ''}</a>`;
+  }).join('');
+  const nav = `<div class="mg-calnav">${prevOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m - 1))}" aria-label="Previous month">‹</a>` : '<span></span>'}<b>${esc(title)}</b>${nextOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m + 1))}" aria-label="Next month">›</a>` : '<span></span>'}</div>`;
+  // the picked day: this game first, then the other seven
+  const row = G2 => { const s2 = rec(G2.id).s[sel], res = resTxt(s2);
+    return `<li class="${G2.id === g ? 'me' : ''}"><a href="#play-${G2.id}?n=${sel}"><span aria-hidden="true">${G2.i}</span> <b>${esc(G2.t)}</b></a><span class="${res ? '' : 'mute'}">${res || 'Not played'}</span><a class="btn ghost small" href="#play-${G2.id}?n=${sel}">${s2?.done ? 'View' : 'Play'}</a></li>`; };
+  const dayList = `<div class="mg-day"><h3>${esc(dayDate(sel))}: puzzle #${sel}${sel === t ? ' (today)' : ''}</h3><ul>${[GBY[g], ...GAMES.filter(x => x.id !== g)].map(row).join('')}</ul>${sel === t ? '' : '<p class="note">Earlier puzzles don\'t count toward your stats, streaks, or leaderboards.</p>'}</div>`;
   const played = Array.from({ length: t }, (_, i) => i + 1).filter(k => r.s[k]?.done).length;
+  return `<div class="card"><h2>All puzzles</h2><p class="mute">${t} puzzle${t === 1 ? '' : 's'} so far; you've finished ${played}. Pick a day to play it or see every game from that day.</p>
+    <div class="mg-calw"><div class="mg-cal">${nav}<div class="mg-cgrid">${wd.map(x => `<span class="mg-wd">${esc(x)}</span>`).join('')}${cells}</div></div>${dayList}</div></div>`;
+}
+function archiveView(h) {
+  const g = h.slice(10), G = GBY[g], t = today(), st = rec(g).s[t];
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)}</h1><p>${esc(G.b)} A new puzzle every day at midnight, the same for everyone.</p>
     <div class="controls"><a class="btn on" href="#play-${g}">${st?.done ? `Today's puzzle: ✓ ${esc(st.lab)}` : `Play today's puzzle (#${t})`}</a></div></div></section>
-    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="card flush scroll"><h2>All puzzles</h2><p class="mute mg-arch-sum">${t} puzzle${t === 1 ? '' : 's'} so far; you've finished ${played}. Earlier puzzles don't count toward your stats or streak.</p><table><thead><tr><th class="l">Puzzle</th><th class="l">Date</th><th class="l">Your result</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <section class="sec"><div class="wrap stack" data-jnall="1">${calCard(g, t)}
     ${topCard(g)}<div class="grid2">${statsCard(g)}${howCard(g)}</div></div></section>`;
 }
 function doneCard(g, n, st, body) {
@@ -495,6 +524,7 @@ const clearIn = () => { const i = document.getElementById('mg-in'); if (i) i.val
 
 document.addEventListener('click', e => {
   const t = e.target.closest?.('[data-mgtop]'); if (t && archGame()) { TOP.p = t.dataset.mgtop; F.route(true); return; }
+  const cl = e.target.closest?.('.mg-cal a'); if (cl && archGame() && !e.ctrlKey && !e.metaKey) { e.preventDefault(); history.replaceState(null, '', cl.getAttribute('href')); F.route(true); return; } // stay in place while browsing days
   const g = pageGame(); if (!g) return;
   const b = e.target.closest('[data-mgpick],[data-mghl],[data-mgnext],[data-mggive],[data-mgstart],[data-mgstop],[data-mgcell],[data-mgshare],[data-mgundo],[data-mgclear],[data-mghint]'); if (!b) return;
   const d = b.dataset, n = pageN(), st = stateOf(g, n), day = M.days[n];

@@ -740,3 +740,12 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .mg-hints .f0{background:#1E6C7B}.mg-hints .f1{background:#C9533A}.mg-hints .f2{background:#5B6ABF}.mg-hints .f3{background:#2E7D4F}.mg-hints .f4{background:#9A5BA8}.mg-hints .f5{background:#8A6D1F}
 .mg-hints li{grid-template-columns:8.5rem minmax(0,1fr)}
 .mg-new{font-size:.75rem;font-weight:700;color:var(--accent);margin-left:6px}.mg-arch-sum{margin:0 0 8px}
+.mg-calw{display:grid;gap:20px 28px}@media (min-width:900px){.mg-calw{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.mg-calnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.mg-calnav b{font:800 1.0625rem var(--display)}.mg-calnav span{width:34px}
+.mg-cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.mg-wd{text-align:center;font-size:.75rem;font-weight:700;color:var(--mute);text-transform:uppercase;padding:2px 0}
+.mg-cd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;min-width:0;line-height:1.1}
+.mg-cd b{font-size:.9375rem}.mg-cd small{font-size:.6875rem;color:var(--mute)}.mg-cd i{position:absolute;top:2px;right:5px;font-style:normal;font-size:.75rem;font-weight:800;color:var(--teal)}
+.mg-cd.blank{border:0;background:none}.mg-cd.off{opacity:.35;border-style:dashed}.mg-cd.done{background:color-mix(in srgb,var(--teal) 14%,var(--card))}
+.mg-cd.today{border-color:var(--accent);border-width:2px}a.mg-cd:hover{border-color:var(--teal)}.mg-cd.on{background:var(--teal);border-color:var(--teal);color:#fff}.mg-cd.on small,.mg-cd.on i{color:#fff}
+.mg-day h3{margin:0 0 8px;font-size:1rem}.mg-day ul{list-style:none;margin:0;padding:0;display:grid}.mg-day li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.mg-day li:first-child{border-top:0}.mg-day li.me b{color:var(--accent)}.mg-day li a:first-child{color:var(--ink);text-decoration:none}.mg-day .btn{padding:2px 10px;font-size:.8125rem;min-height:0}
