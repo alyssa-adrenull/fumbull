@@ -25,7 +25,8 @@ document.addEventListener('change', e => { const s = e.target.closest('[data-yir
 function paint(ctx, logo, o) {
   const K = F.cardKit, SC = K.SC;
   K.frame(ctx, logo, o.kick);
-  K.fit(ctx, o.name, 800, 72, K.RUB, 1080, 40); ctx.fillStyle = SC.cream; ctx.fillText(o.name, 60, 196);
+  const bw = K.badge(ctx, o.team, 1140, 138, 64, true);
+  K.fit(ctx, o.name, 800, 72, K.RUB, 1080 - (bw && bw + 28), 40); ctx.fillStyle = SC.cream; ctx.fillText(o.name, 60, 196);
   ctx.font = `500 26px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(o.sub, 60, 238);
   o.tiles.forEach(([v, l], i) => { const x = 60 + i * 360; ctx.fillStyle = SC.card; ctx.beginPath(); ctx.roundRect(x, 270, 340, 130, 18); ctx.fill();
     K.fit(ctx, String(v), 800, 56, K.RUB, 300, 30); ctx.fillStyle = i ? SC.cream : SC.amber; ctx.fillText(v, x + 24, 345); ctx.font = `600 21px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(l, x + 24, 380); });
@@ -312,13 +313,13 @@ function pastCard(y, h) {
   const kind = h[0], id = h.slice(2);
   if (kind === 'p') {
     const d = pastPlayerData(y, id), { me } = d;
-    return { file: `fumbull-${slug(me.name)}-${y}-review.png`, title: `${me.name}: ${pastKick(y)}`, draw: (ctx, logo) => paint(ctx, logo, { kick: pastKick(y), name: me.name,
+    return { file: `fumbull-${slug(me.name)}-${y}-review.png`, title: `${me.name}: ${pastKick(y)}`, draw: (ctx, logo) => paint(ctx, logo, { kick: pastKick(y), name: me.name, team: me.team,
       sub: `${me.pos} · ${d.team?.name || me.team} · ${me.games} games`,
       tiles: d.fant ? [[F.f1(d.tot), `${F.FMT[F.fmt]} points`], [`${d.g}${d.frank}`, 'Fantasy finish'], [F.f1(d.ppg), 'Points a game']] : [...otherTiles(d), [me.games, 'Games']].slice(0, 3),
       lines: [...d.ranks.filter(x => x.r <= 12).slice(0, 2).map(x => `${F.ord(x.r)} among ${d.label} in ${x.l}`), d.best && d.fant ? `Best game: ${F.f1(F.pts(d.best))} pts ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : ''] }) };
   }
   const d = pastTeamData(y, id), { t } = d;
-  return { file: `fumbull-${t.fr.toLowerCase()}-${y}-review.png`, title: `${t.name}: ${pastKick(y)}`, draw: (ctx, logo) => paint(ctx, logo, { kick: pastKick(y), name: t.name,
+  return { file: `fumbull-${t.fr.toLowerCase()}-${y}-review.png`, title: `${t.name}: ${pastKick(y)}`, draw: (ctx, logo) => paint(ctx, logo, { kick: pastKick(y), name: t.name, team: t.id,
     sub: `${F.ord(d.rank)} in the ${t.div}`,
     tiles: [[`${t.w}-${t.l}${t.t ? '-' + t.t : ''}`, 'Record'], [(t.pf - t.pa > 0 ? '+' : '') + (t.pf - t.pa), 'Point difference'], poTile(t)],
     lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${nT(d.leaders[0].v)}` : '', F.yirTeamLine?.(y, t.id) || ''] }) };
@@ -330,13 +331,13 @@ function card(h) {
   if (past) return pastCard(+past[1], past[2]);
   if (h.startsWith('p-')) {
     const p = D.P[h.slice(2)], d = playerData(p);
-    return { file: `fumbull-${slug(p.name)}-${D.meta.season}-review.png`, title: `${p.name}: ${kick()}`, draw: (ctx, logo) => paint(ctx, logo, { kick: kick(), name: p.name,
+    return { file: `fumbull-${slug(p.name)}-${D.meta.season}-review.png`, title: `${p.name}: ${kick()}`, draw: (ctx, logo) => paint(ctx, logo, { kick: kick(), name: p.name, team: p.team,
       sub: `${p.pos} · ${D.T[p.team]?.name || p.team} · ${d.g} games`,
       tiles: [[F.f1(d.tot), `${F.FMT[F.fmt]} points`], [`${p.pos}${d.frank}`, 'Fantasy finish'], [F.f1(d.ppg), 'Points a game']],
       lines: [...d.ranks.filter(x => x.r <= 12).slice(0, 2).map(x => `${F.ord(x.r)} among ${p.pos}s in ${x.l}`), d.best ? `Best game: ${F.f1(F.pts(d.best))} pts vs ${d.best.opp} (week ${d.best.wk})` : ''] }) };
   }
   const t = D.T[h.slice(2)], d = teamData(t);
-  return { file: `fumbull-${t.id.toLowerCase()}-${D.meta.season}-review.png`, title: `${t.name}: ${kick()}`, draw: (ctx, logo) => paint(ctx, logo, { kick: kick(), name: t.name,
+  return { file: `fumbull-${t.id.toLowerCase()}-${D.meta.season}-review.png`, title: `${t.name}: ${kick()}`, draw: (ctx, logo) => paint(ctx, logo, { kick: kick(), name: t.name, team: t.id,
     sub: `${F.ord(d.rank)} in the ${t.conf} ${t.div}`,
     tiles: [[F.rec(t), 'Record'], [(t.pf - t.pa > 0 ? '+' : '') + (t.pf - t.pa), 'Point difference'], [done() ? (d.po?.seed ? `No. ${d.po.seed}` : 'Out') : (d.po?.odds || '–'), done() ? 'Playoff seed' : 'Playoff odds']],
     lines: [d.best ? `Best win: ${d.best.pf}-${d.best.pa} ${d.best.home ? 'vs' : 'at'} ${d.best.opp} (week ${d.best.wk})` : '', d.leaders[0] ? `${d.leaders[0].l}: ${d.leaders[0].p.name}, ${d.leaders[0].v.toLocaleString()}` : '', F.yirTeamLine?.(D.meta.season, t.id) || ''] }) };

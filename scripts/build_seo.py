@@ -21,9 +21,9 @@ from build_pages import DATA, SITE, WEB, agg, e, load, page, show, slugify, tmb
 from ogcard import card
 
 
-def img(path, kicker, title, sub="", tiles=()):
+def img(path, kicker, title, sub="", tiles=(), teams=()):
     """Draw the page's share card at <path>card.png; returns its site path, or None without Pillow."""
-    return path + "card.png" if card(WEB / (path.strip("/") + "/card.png"), kicker, title, sub, tiles) else None
+    return path + "card.png" if card(WEB / (path.strip("/") + "/card.png"), kicker, title, sub, tiles, teams=teams) else None
 
 # The leaderboards worth a page of their own, in hub order. Rate stats need a minimum
 # denominator (40% of the leader's volume) so a one-catch player doesn't top yards per catch.

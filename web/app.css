@@ -872,7 +872,7 @@ table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparen
    right. --c main colour, --d second colour, --i text. College colours are set on the badge (tmb in cfb.js).
    Main colours match TCOL in myteam.js; second colours are nflverse's team_color2. */
 .tmb{--h:22px;--i:#fff;display:inline-block;flex:none;box-sizing:border-box;height:var(--h);width:calc(var(--h)*2.3);padding-right:calc(var(--h)*.1);border-radius:calc(var(--h)*.24);overflow:hidden;font:800 calc(var(--h)*.47)/var(--h) var(--display);letter-spacing:0;text-align:center;text-transform:none;white-space:nowrap;vertical-align:middle;color:var(--i);box-shadow:0 0 0 1px rgba(140,150,155,.55);
-  background:linear-gradient(108deg,var(--d) 19%,transparent 19%,transparent 76.5%,var(--d) 76.5%,var(--d) 80.5%,transparent 80.5%,transparent 84.5%,var(--d) 84.5%,var(--d) 88.5%,transparent 88.5%),var(--c)}
+  background:linear-gradient(108deg,var(--d) calc(19% - .5px),transparent calc(19% + .5px),transparent calc(76.5% - .5px),var(--d) calc(76.5% + .5px),var(--d) calc(80.5% - .5px),transparent calc(80.5% + .5px),transparent calc(84.5% - .5px),var(--d) calc(84.5% + .5px),var(--d) calc(88.5% - .5px),transparent calc(88.5% + .5px)),var(--c)}
 .tmb::before{content:attr(data-t)}
 .tmb[aria-hidden]{margin-right:calc(var(--h)*.34)}
 .tmb.n4{font-size:calc(var(--h)*.41)}

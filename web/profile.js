@@ -97,7 +97,8 @@ function bragCard(d) {
   return { title: `${d.name} on Fumbull`, file: `fumbull-${F.slug(d.name)}.png`, draw(ctx, logo) {
     K.frame(ctx, logo, 'Fan profile');
     ctx.textAlign = 'left';
-    K.fit(ctx, d.name, 800, 64, K.RUB, 1080); ctx.fillStyle = K.SC.cream; ctx.fillText(d.name, 60, 200);
+    let bx = 1140; for (const t of [C, T?.id]) { const w = K.badge(ctx, t, bx, 146, 60, true); if (w) bx -= w + 16; }
+    K.fit(ctx, d.name, 800, 64, K.RUB, bx - 60 - (bx < 1140 ? 12 : 0)); ctx.fillStyle = K.SC.cream; ctx.fillText(d.name, 60, 200);
     lines.slice(0, 4).forEach(([a, b], i) => {
       const y = 270 + i * 72;
       ctx.fillStyle = K.SC.amber; ctx.fillRect(60, y - 30, 6, 40);
