@@ -23,14 +23,26 @@ async function api(path, body) {
   A.up = true;
   return j;
 }
-const setMe = j => { A.me = j.user ? j : null; F.store.set('acct', !!j.user); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
+const setMe = j => { A.me = j.user ? j : null; F.store.set('acct', !!j.user); hdr(); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
 const redraw = () => F.route(true);
+// The header's Log in button (static in every page's header) shows your name once you're signed in.
+function hdr() {
+  const b = document.getElementById('loginbtn'); if (!b) return;
+  const u = A.me?.user, l = b.querySelector('.lbl'), t = u ? (u.name || 'Account') : 'Log in';
+  if (l) l.textContent = t.length > 14 ? t.slice(0, 13) + '…' : t;
+  b.setAttribute('aria-label', u ? `Your account (${u.name || 'signed in'})` : 'Log in or create an account');
+  b.classList.toggle('on', !!u);
+}
+
 const page = () => location.hash.slice(1).split('?')[0];
 const hashQ = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }) // no answer, or Caddy has no /api/ yet: accounts are off.finally(() => { A.busy = null; });
+// no answer, or Caddy has no /api/ yet: accounts are off
+const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;
 const named = () => !!A.me?.user?.name;
-F.account = { get me() { return A.me; }, signedIn, named };
+F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j) };
+// a leaderboard name links to its profile when that profile is public
+const who = r => r.pub && F.profileHref ? `<a href="${F.profileHref(r.name)}"><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`;
 
 /* ---------- small pieces ---------- */
 const offCard = () => `<div class="card"><h2>Accounts are almost here</h2><p>Sign-in, pick'em, and trivia leaderboards switch on as soon as the server side is set up. Everything else on Fumbull works without an account, as always.</p></div>`;
@@ -60,11 +72,12 @@ function accountView() {
     <div class="grid2 ac-lg"><form id="ac-create" class="ac-form" autocomplete="off"><label class="grow">Start a league <input id="ac-lgname" maxlength="40" minlength="3" required placeholder="League name"></label><button class="btn on" type="submit">Create</button></form>
     <form id="ac-join" class="ac-form" autocomplete="off"><label class="grow">Join with a code <input id="ac-code" maxlength="12" required placeholder="8 letters and numbers" autocapitalize="characters"></label><button class="btn" type="submit">Join</button></form></div>
     <p class="note">A league is a private leaderboard for pick'em and trivia. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
-  const prof = `<div class="card"><h2>Profile</h2><div class="kv"><div><span>Display name</span><b>${esc(u.name)}</b></div><div><span>Email</span><b>${esc(u.email)}</b></div><div><span>Member since</span><b>${new Date(u.since * 1000).toLocaleDateString()}</b></div></div>${nameForm(false)}
+  const prof = `<div class="card"><h2>Profile</h2><div class="kv ac-kv"><div><span>Display name</span><b>${esc(u.name)}</b></div><div><span>Email</span><b>${esc(u.email)}</b></div><div><span>Member since</span><b>${new Date(u.since * 1000).toLocaleDateString()}</b></div></div>${nameForm(false)}
     <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#trivia">Daily trivia</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
   const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your trivia results, and your league memberships right away. Leagues you run pass to their longest-standing member.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
-  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${leagues}${del}</div></section>`;
+  const extra = (F.slots.account || []).map(f => { try { return f(A.me) || ''; } catch (e) { console.error(e); return ''; } }).join('');
+  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${extra}${leagues}${del}</div></section>`;
 }
 
 /* ---------- #signin?t=... ---------- */
@@ -130,7 +143,7 @@ function boardTable(rows, week) {
   if (!rows.length) return `<p class="mute">${week ? 'No finished games yet this week.' : 'Nobody has a graded pick yet. Results show once games are final.'}</p>`;
   return `<div class="card flush scroll"><table><thead><tr>${week ? '' : '<th>Rank</th>'}<th class="l">Player</th><th>${week ? 'Week' : 'Season'}</th><th>Win %</th></tr></thead><tbody>${rows.map(r => {
     const w = week ? r.wkw : r.w, l = week ? r.wkl : r.l;
-    return `<tr class="${r.me ? 'me' : ''}">${week ? '' : `<td>${r.rank}</td>`}<td class="l"><b>${esc(r.name)}</b>${r.me ? ' <span class="mute small">(you)</span>' : ''}</td><td>${w}-${l}${!week && r.t ? `-${r.t}` : ''}</td><td>${pct(w, l)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<tr class="${r.me ? 'me' : ''}">${week ? '' : `<td>${r.rank}</td>`}<td class="l">${who(r)}${r.me ? ' <span class="mute small">(you)</span>' : ''}</td><td>${w}-${l}${!week && r.t ? `-${r.t}` : ''}</td><td>${pct(w, l)}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function pickemView() {
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#picks">← Fumbull picks</a><h1>Pick'em</h1><p>Pick the winner of every game. Picks lock at kickoff, one point for each right pick, and the leaderboard keeps score all season. Can you beat Fumbull's model?</p></div></section>`;
@@ -189,9 +202,9 @@ addEventListener('fumbull:trivia', async e => {
   const T = A.tv, d = F.triviaDaily();
   if (!T) return `<div class="card"><h2>Leaderboards</h2><p class="mute">${A.tvBusy ? 'Loading…' : 'Couldn\'t load the leaderboard just now.'}</p></div>`;
   const sel = A.me.leagues.length ? `<label class="small ac-inline">Board <select id="tv-lg">${leagueOpts(ui.tvlg)}</select></label>` : '';
-  const today = d.done ? (T.today.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">Player</th><th>Guesses</th></tr></thead><tbody>${T.today.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="l"><b>${esc(r.name)}</b></td><td>${r.won ? r.guesses : 'X'}/6</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Nobody yet.</p>')
+  const today = d.done ? (T.today.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">Player</th><th>Guesses</th></tr></thead><tbody>${T.today.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="l">${who(r)}</td><td>${r.won ? r.guesses : 'X'}/6</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">Nobody yet.</p>')
     : `<p class="mute">Finish today's puzzle to see how everyone did. ${T.solvers} of ${T.played} solved it so far.</p>`;
-  const st = T.streaks.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">Player</th><th>Streak</th><th>Best</th><th>Wins</th></tr></thead><tbody>${T.streaks.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="l"><b>${esc(r.name)}</b></td><td>${r.cur}</td><td>${r.best}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">No streaks yet.</p>';
+  const st = T.streaks.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">Player</th><th>Streak</th><th>Best</th><th>Wins</th></tr></thead><tbody>${T.streaks.map(r => `<tr class="${r.me ? 'me' : ''}"><td class="l">${who(r)}</td><td>${r.cur}</td><td>${r.best}</td><td>${r.wins}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">No streaks yet.</p>';
   const you = T.you ? `<p class="small">You: ${T.you.cur} in a row (best ${T.you.best}), ${T.you.wins} of ${T.you.played} solved since you signed in.</p>` : '';
   return `<div class="card"><div class="head"><h2>Leaderboards, puzzle #${T.n}</h2>${sel}</div>${you}<div class="grid2"><div><h3>Today</h3>${today}</div><div><h3>Streaks</h3>${st}</div></div>
     <p class="note">Ranked by fewest guesses, then who finished first. Streaks count days in a row solved, from results saved while signed in.</p></div>`;
@@ -244,6 +257,7 @@ document.addEventListener('change', e => {
   else if (e.target.id === 'tv-lg') { ui.tvlg = e.target.value; const w = tvLoad(); w ? w.then(redraw) : redraw(); }
 });
 
+if (F.store.get('acct', false)) loadMe(); // signed in before: put your name on the header button
 F.pages.push({ id: 'account', match: h => h === 'account', nav: '', need: () => A.me === undefined ? loadMe() : null, view: accountView });
 F.pages.push({ id: 'signin', match: h => h === 'signin', nav: '', need: signinNeed, view: signinView });
 F.pages.push({ id: 'pickem', match: h => h === 'pickem', nav: 'games', need: pickemNeed, view: pickemView });
