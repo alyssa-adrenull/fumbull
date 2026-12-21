@@ -72,7 +72,8 @@ function view(h) {
   return listView();
 }
 // Team page: the head coach's line, linking to their page.
-(F.slots.teamActs ||= []).push(t => {
+(F.slots.teamActs ||= []).push((t, on) => {
+  if (on === 'past') return ''; // teamseason.js names that season's coaches
   if (!C) { load(); return ''; }
   const n = Object.keys(C.c).find(k => C.c[k].cur === t.id); if (!n) return '';
   return `<a class="btn" href="#coach-${slug(n)}" title="${esc(n)}'s career record">Coach: ${esc(n)}</a>`;

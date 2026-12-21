@@ -55,11 +55,17 @@ document.addEventListener('click', e => {
 });
 F.slots.team = [...(F.slots.team || []), tm => {
   if (!X) { load().then(() => { if (F.onTeam(tm.id, 1)) F.route(true); }); return ''; }
-  const r = X.teams?.find(t => t.id === tm.id); if (!r) return '';
-  return `<div class="card"><div class="head"><h2>${X.season} schedule strength</h2><a class="more" href="#sos-${esc(tm.id)}">Every opponent</a></div><div class="tdsplits">
-    <div class="tdsplit"><span>Overall</span><b>${F.ord(r.rk.pct)} easiest</b><small class="mute">Opponents ${rec(r)}</small></div>
-    ${POS.slice(0, 4).map(([p, l]) => `<div class="tdsplit"><span>For ${l}s</span><b>${F.ord(r.rk[p])}</b><small class="mute">${F.f1(r.fp[p])} pts allowed</small></div>`).join('')}</div></div>`;
+  const r = X.teams?.find(t => t.id === tm.id);
+  return r ? card(r, `${X.season} schedule strength`, `<a class="more" href="#sos-${esc(tm.id)}">Every opponent</a>`) : '';
 }];
+// a finished season: the opponents they had that year, by their final records
+F.slots.teamPast = [...(F.slots.teamPast || []), p => { const [w, l, t, rk, by] = p.t.sos, at = i => Object.fromEntries(Object.entries(by).map(([k, x]) => [k, x[i]]));
+  return card({ w, l, t, rk: { pct: rk, ...at(1) }, fp: at(0) }, 'Schedule strength', '', `Where the ${p.y} schedule ranked, 1st being the easiest: opponents' final records, and the fantasy points (PPR) they allowed a game to each position.`); }];
+function card(r, title, more, note = '') {
+  return `<div class="card"><div class="head"><h2>${title}</h2>${more}</div><div class="tdsplits">
+    <div class="tdsplit"><span>Overall</span><b>${F.ord(r.rk.pct)} easiest</b><small class="mute">Opponents ${rec(r)}</small></div>
+    ${POS.slice(0, 4).map(([p, l]) => `<div class="tdsplit"><span>For ${l}s</span><b>${F.ord(r.rk[p])}</b><small class="mute">${F.f1(r.fp[p])} pts allowed</small></div>`).join('')}</div>${note ? `<p class="note">${note}</p>` : ''}</div>`;
+}
 F.pages.push({ id: 'sos', match: h => h === 'sos' || h.startsWith('sos-'), nav: 'teams', need: () => X ? null : load(), view });
 F.search.push(q => /schedule|sos|strength|2027|next season/.test(q) ? [{ href: '#sos', l: 'Next season’s strength of schedule', s: 'Easiest and hardest schedules, by fantasy position too' }] : []);
 }

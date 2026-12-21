@@ -59,6 +59,13 @@ for t in teams:  # the all-seasons team pages end on the same record as the seas
         check(len(th["s"]) >= 20 and all("oe" in x for x in th["s"][:-1]), f"teamhist/{t['id']}.json: a season is missing")
         check(s["y"] != meta.get("season") or (s["w"], s["l"], s["t"]) == (t["w"], t["l"], t["t"]), f"teamhist/{t['id']}.json: record doesn't match teams.json")
 
+done = load(os.path.join(DATA, "history", "seasons.json")) or {"seasons": []}
+for x in done["seasons"]:  # past season team pages
+    ts = load(os.path.join(DATA, "teamseasons", f"{x['season']}.json"))
+    if ts is not None:
+        check(len(ts["t"]) == len(x["teams"]), f"teamseasons/{x['season']}.json: {len(ts['t'])} teams, expected {len(x['teams'])}")
+        check(all(finite(t["oe"]) and len(t["own"]) == len(t["opp"]) == len(ts["keys"]) and t["sk"] and t["po"] for t in ts["t"].values()), f"teamseasons/{x['season']}.json: a team is missing numbers")
+
 check(len(players) >= 300, f"players.json: only {len(players)} players")
 bad = [p["name"] for p in players if not p.get("wk") or not all(finite(w.get("ppr")) for w in p["wk"])]
 check(not bad, f"players.json: bad weekly data for {bad[:5]}")

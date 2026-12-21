@@ -60,6 +60,10 @@ jobs:
         run: python3 scripts/build_drives_season.py --all
       - name: On this day (best games and performances for every date, from the week files)
         run: python3 scripts/build_onthisday.py
+      - name: Past team season pages (every season's play by play, team and player stats, and snap counts)
+        run: |
+          curl -sSfL -o raw/draft_picks.csv https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv
+          python3 scripts/build_teamseasons.py --all
       - name: Check it
         run: |
           python3 - <<'PY'
@@ -75,7 +79,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth web/data/teamseasons
           if git diff --cached --quiet; then
             echo "No changes."
           else
