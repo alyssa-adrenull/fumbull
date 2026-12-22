@@ -809,6 +809,7 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .np-shirts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:18px 22px;--jw:clamp(96px,24vw,132px)}
 .np-shirts li{display:grid;justify-items:center;gap:3px;text-align:center;max-width:150px}.np-shirts li span{color:var(--mute);font-size:.8125rem}.np-shirts li b{font-size:.875rem}
 .np-shirts.sm{--jw:78px;gap:14px 18px}.np-shirts a{display:grid;justify-items:center;gap:3px}
+.mg-week{margin:10px 0 14px;max-width:560px}.mg-week .mg-cd b{align-self:center;margin-left:0;font-size:.8125rem;text-align:center}
 .nm-hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
 .nm-card{--jw:64px;display:flex;gap:12px;align-items:center;padding:12px 14px;color:var(--ink);text-decoration:none}.nm-card span{min-width:0}.nm-card b,.nm-card small{display:block}
 .nm-best{margin-bottom:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}

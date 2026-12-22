@@ -9,6 +9,7 @@
    - #play-scramble    Scramble: player and team names wind through a letter grid; find them all.
    - #play-laundry  Laundry: name five teams (NFL and college) from their Fumbull badges, drawn one part at a time.
    - #play-nameplate  Nameplate: name the player from every number they wore, one jersey per number and team.
+   - #minigames-week   Your week, Monday to Sunday: gold days, best results, and streaks, with a share card.
    Puzzles come from data/minigames/days/<n>.json (scripts/build_minigames.py; #1 is 17 Dec 2026, like daily
    trivia) and player facts from data/minigames/players.json (history 1999 on). Progress and stats are saved in this
    browser (fumbull.mg). Signed-in players (account.js, optional) send each finished daily game to the accounts
@@ -294,6 +295,79 @@ function archiveView(h) {
     <section class="sec"><div class="wrap stack" data-jnall="1">${calCard(g, t)}
     ${topCard(g)}<div class="grid2">${statsCard(g)}${howCard(g)}</div></div></section>`;
 }
+/* ---------- weekly recap (#minigames-week?w=<puzzle number of its Monday>): a new one every Monday, with a share card.
+   Weeks run Monday to Sunday. Days follow the calendar's gold rule; best results and streaks only count puzzles played on
+   their own day, like everywhere else. Only scores show, never an answer. ---------- */
+const weekMon = n => n - (nDate(n).getUTCDay() + 6) % 7;
+const lastMon = () => weekMon(today()) - 7;
+const firstMon = () => Math.max(weekMon(1), weekMon(today()) - 21); // finished puzzles are kept for about a month
+const weekTxt = mon => { const o = { month: 'short', day: 'numeric', timeZone: 'UTC' }; return `${nDate(mon).toLocaleDateString(undefined, o)} to ${nDate(mon + 6).toLocaleDateString(undefined, o)}`; };
+const onDay = (g, k) => { const s = rec(g).s[k]; return s?.done && s.d === k ? s : null; };
+const labScore = (g, s) => GBY[g].timed ? (s.gave ? 0 : Math.max(1, 3600 - (s.secs || 0))) : GUESS[g] ? (s.lab[0] === 'X' ? 0 : 7 - parseInt(s.lab, 10)) : parseInt(s.lab, 10) || 0; // result()'s score, from what's saved
+// the streak a game stood at on day k: from the running streak if k is part of it, else counted from the saved results
+function streakAt(g, k) {
+  const r = rec(g), won = j => { const s = onDay(g, j); return s && (!GBY[g].solve || labScore(g, s) > 0); };
+  if (k <= r.last && k > r.last - r.streak) return r.streak - (r.last - k);
+  let c = 0; while (won(k - c)) c++; return c;
+}
+function weekStats(mon) {
+  const t = today(), days = Array.from({ length: 7 }, (_, i) => mon + i).map(k => k < 1 || k > t ? { k, off: true, done: 0 } : { k, ...dayCount(k) });
+  const games = GAMES.map(G => {
+    const own = days.filter(d => !d.off).map(d => [d.k, onDay(G.id, d.k)]).filter(x => x[1]);
+    const best = own.map(([, s]) => ({ lab: s.lab, sc: labScore(G.id, s) })).sort((a, b) => b.sc - a.sc)[0];
+    return { G, played: own.length, best: best?.sc > 0 ? best : null, top: best?.sc > 0 && best.sc >= rec(G.id).top, streak: Math.max(0, ...own.map(([k]) => streakAt(G.id, k))) };
+  }).filter(x => x.played);
+  const full = days.filter(d => d.full);
+  return { mon, days, games, done: days.reduce((a, d) => a + d.done, 0), gold: full.length, late: full.filter(d => d.late).length, streak: [...games].sort((a, b) => b.streak - a.streak)[0] };
+}
+const goldTxt = w => !w.late ? '' : w.late === w.gold ? 'finished on a later day' : `${w.gold - w.late} solid, ${w.late} finished later`;
+function weekCard(w) {
+  return { title: 'My mini game week on Fumbull', file: `fumbull-mini-games-${nDate(w.mon).toISOString().slice(0, 10)}.png`, draw(ctx, logo) {
+    const K = F.cardKit, SC = K.SC, box = (x, y, bw, h, fill, line) => { ctx.beginPath(); ctx.roundRect(x, y, bw, h, 14); ctx.fillStyle = fill; ctx.fill(); if (line) { ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.stroke(); } };
+    K.frame(ctx, logo, 'Mini games recap');
+    ctx.textAlign = 'left'; ctx.font = `800 52px ${K.RUB}`; ctx.fillStyle = SC.cream; ctx.fillText('My mini game week', 60, 184);
+    ctx.font = `600 24px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(weekTxt(w.mon), 60, 220);
+    w.days.forEach((d, i) => {
+      const x = 60 + i * 98, y = 250;
+      box(x, y, 86, 86, d.full ? (d.late ? 'rgba(240,192,46,.2)' : '#F0C02E') : SC.card, d.full ? '#F0C02E' : d.done ? SC.teal2 : SC.line);
+      ctx.textAlign = 'center'; ctx.font = `800 ${d.done ? 26 : 30}px ${K.RUB}`; ctx.fillStyle = d.full && !d.late ? '#16181D' : d.done ? SC.cream : SC.mute;
+      ctx.fillText(d.done ? `${d.done}/${d.of}` : '–', x + 43, y + 53);
+      ctx.font = `600 18px ${K.INT}`; ctx.fillStyle = SC.mute; ctx.fillText(nDate(d.k).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' }), x + 43, y + 112);
+    });
+    [[w.gold, w.late ? `Gold day${w.gold === 1 ? '' : 's'} (${w.late} late)` : `Gold day${w.gold === 1 ? '' : 's'}`], [w.done, `Game${w.done === 1 ? '' : 's'} finished`], [w.streak?.streak || 0, 'Best streak, in days']].forEach(([v, l], i) => {
+      const x = 60 + i * 228; box(x, 392, 218, 118, SC.card); ctx.textAlign = 'left';
+      ctx.font = `800 50px ${K.RUB}`; ctx.fillStyle = i ? SC.cream : '#F0C02E'; ctx.fillText(String(v), x + 20, 454);
+      K.fit(ctx, l, 600, 19, K.INT, 180, 13); ctx.fillStyle = SC.mute; ctx.fillText(l, x + 20, 488);
+    });
+    ctx.font = `700 20px ${K.INT}`; ctx.fillStyle = SC.amberT; ctx.fillText('Best results', 800, 220);
+    w.games.forEach((x, i) => { // up to all ten games
+      const y = 258 + i * 27.5;
+      ctx.textAlign = 'left'; ctx.font = `600 19px ${K.INT}`; ctx.fillStyle = SC.cream; ctx.fillText(`${x.G.i} ${x.G.t}`, 800, y);
+      ctx.textAlign = 'right'; ctx.font = `800 19px ${K.RUB}`; ctx.fillStyle = x.best ? SC.cream : SC.mute; ctx.fillText(x.best ? x.best.lab : 'Played', 1140, y);
+    });
+    ctx.textAlign = 'left';
+  } };
+}
+const weekShare = mon => `<button class="btn on" data-mgweek="${mon}"><span class="bi" aria-hidden="true">📣</span>Share card</button>`;
+const weekStrip = w => `<div class="mg-cgrid mg-week">${w.days.map(d => { const wd = nDate(d.k).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' });
+  if (d.off) return `<span class="mg-cd off"><small>${wd}</small><b>–</b></span>`;
+  const say2 = `${dayDate(d.k)}: ${d.full ? `full slate, all ${d.of} games finished${d.late ? ', some on a later day' : ' that day'}` : `${d.done} of ${d.of} games finished`}`;
+  return `<span class="mg-cd${d.full ? ' full' : d.done ? ' done' : ''}${d.late ? ' late' : ''}" role="img" aria-label="${esc(say2)}"><small>${wd}</small><b>${d.done}/${d.of}</b></span>`; }).join('')}</div>`;
+function weekView() {
+  const cur = weekMon(today()), last = lastMon(), ask = q().get('w'), mon = Math.min(cur, Math.max(firstMon(), weekMon(ask && Number.isInteger(+ask) ? +ask : last))), w = weekStats(mon), now = mon === cur;
+  if (mon === last) F.store.set('mgWeekSeen', last);
+  const link = (m, l, ok) => ok ? `<a class="btn" href="#minigames-week?w=${m}">${l}</a> ` : '';
+  const nav = `${link(mon - 7, '‹ Week before', mon - 7 >= firstMon())}${link(mon + 7, mon + 7 === cur ? 'This week so far ›' : 'Week after ›', mon < cur)}`;
+  const body = !w.done ? F.empty('Nothing finished', now ? 'Finish a game this week and it shows up here.' : 'You didn\'t finish any mini games that week in this browser.')
+    : `<div class="card"><h2>Your days</h2>${weekStrip(w)}<div class="kv"><div><span>Gold days</span><b>${w.gold}</b>${w.late ? `<small class="mute">${goldTxt(w)}</small>` : ''}</div><div><span>Games finished</span><b>${w.done}</b></div>${w.streak?.streak ? `<div><span>Best streak</span><b>${w.streak.streak} 🔥</b><small class="mute">${esc(w.streak.G.t)}</small></div>` : ''}</div>
+      <p class="note">Gold days are the ones with every game finished: solid if you did it that day, see-through if you came back later, the same as on the puzzle calendars.</p></div>
+      ${w.games.length ? `<div class="card flush scroll"><h2>Game by game</h2><table><thead><tr><th class="l stk">Game</th><th>Days</th><th>Best result</th><th>Best streak</th></tr></thead><tbody>${w.games.map(x => `<tr><td class="l stk"><a href="#minigames-${x.G.id}"><span aria-hidden="true">${x.G.i}</span> ${esc(x.G.t)}</a></td><td>${x.played}</td><td>${x.best ? `${esc(x.best.lab)}${x.top ? ' <span class="pill">Your best ever</span>' : ''}` : '<span class="mute">–</span>'}</td><td>${x.streak ? `${x.streak} 🔥` : 0}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${now ? 'Your week so far' : 'Your mini game week'}</h1><p>${esc(weekTxt(mon))}. A new recap is ready every Monday.</p><div class="acts mt">${w.done ? weekShare(mon) : ''}${nav}</div></div></section>
+    <section class="sec"><div class="wrap stack">${body}<p class="note">From the games saved in this browser. Best results and streaks count puzzles played on their own day. The recap and its card show scores only, so they never give away an answer.</p></div></section>`;
+}
+// on the hub all week, and on the home page from Monday until you've opened it
+const weekTeaser = () => { const w = weekStats(lastMon()); return !w.done ? '' : `<div class="card"><h2>Last week's recap</h2><p class="mute">${esc(weekTxt(w.mon))}: ${w.done} game${w.done === 1 ? '' : 's'} finished${w.gold ? `, ${w.gold} gold day${w.gold === 1 ? '' : 's'}` : ''}${w.streak?.streak > 1 ? `, and a ${w.streak.streak}-day streak in ${esc(w.streak.G.t)}` : ''}.</p>${weekStrip(w)}<div class="controls"><a class="btn" href="#minigames-week">See the recap</a>${weekShare(w.mon)}</div></div>`; };
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-mgweek]'); if (b) F.share(weekCard(weekStats(+b.dataset.mgweek))); });
 function doneCard(g, n, st, body) {
   return `<div class="card tv-done"><h2>${esc(st.lab)}</h2>${body}<div class="controls"><button class="btn on" data-mgshare="1"><span class="bi" aria-hidden="true">📣</span>Share result</button><button class="btn" data-mgchal="1"><span class="bi" aria-hidden="true">⚔️</span>Challenge a friend</button><a class="btn" href="#minigames">More games</a>${n !== today() ? `<a class="btn ghost" href="#play-${g}">Today's puzzle</a>` : ''}</div>${msgP()}</div>`;
 }
@@ -635,7 +709,7 @@ function hubView() {
     + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play');
   const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
   return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Ten quick football games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
-    <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>
+    <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>${weekTeaser()}
     <p class="note">The stats games use regular seasons since 1999 from nflverse. Laundry uses Fumbull's own team badges. Earlier puzzles are on each game's page.</p>
     ${(() => { const mine = badgesOf(localStats()); return `<div class="card"><h2>Badges</h2><p class="mute">${mine.length} of ${BADGES.length} earned in this browser. Streaks and best scores count puzzles played on their own day. Badges show on your <a href="#account">profile</a> if you make one.</p>${badgeList(mine, true)}</div>`; })()}</div></section>`;
 }
@@ -755,8 +829,11 @@ document.addEventListener('change', e => {
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 
 F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'play', need, view: hubView });
+F.pages.push({ id: 'mgweek', match: h => h === 'minigames-week', nav: 'play', view: weekView });
 F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate)$/.test(h), nav: 'play', view: archiveView });
 F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate)$/.test(h), nav: 'play', need, view: gameView });
+(F.slots.home ||= []).push(() => F.store.get('mgWeekSeen') === lastMon() || !weekStats(lastMon()).done ? '' : `<a class="card tv-home" href="#minigames-week"><b>Your mini game week</b><span>Last week's recap is ready: your streaks, best scores, and gold days, with a card to share.</span><span class="tv-go">Open</span></a>`);
 (F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, Scramble, Laundry, and Nameplate. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
+F.search.push(q => /recap|my week|game week/.test(q) ? [{ href: '#minigames-week', l: 'Mini games weekly recap', s: 'Your streaks, best scores, and gold days' }] : []);
 F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|laundry|nameplate|jersey|number|color|colour|badge|logo|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Ten daily football games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
 }

@@ -19,7 +19,7 @@
   const TABS = { nfl: [['home', 'Home'], ['games', 'Games'], ['players', 'Players'], ['fantasy', 'Fantasy']],
     cfb: [['college', 'Home', 'home'], ['college-scores', 'Games', 'games'], ['college-players', 'Players', 'players'], ['college-teams', 'Teams', 'shield']] };
   const HELP = ['Help', [['digest', 'Weekly digest'], ['install', 'Install the app'], ['embed', 'Embed a card'], ['glossary', 'Stat glossary'], ['a11y', 'Display settings'], ['support', 'Support Fumbull']]];
-  const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-awards', 'Awards'], ['college-recruiting', 'Recruiting'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
+  const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-awards', 'Awards'], ['college-numbers', 'Jersey numbers'], ['college-recruiting', 'Recruiting'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
     ['Switch', [['home', 'Fumbull NFL']]], ['You', [['account', 'Log in or your account']]], HELP];
   const MORE = [
     ['Play', [['minigames', 'Mini games'], ['trivia', 'Daily trivia'], ['pickem', 'Pick\'em contest']]],
