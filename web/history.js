@@ -219,7 +219,7 @@ function careerView(id) {
     ${figs}
   </div></section>
   <section class="sec"><div class="wrap stack">
-    ${seasons.length > 1 ? `<div class="card"><h2>${esc(chartLabel)} by season</h2>${F.bars(chartVals.map(x => typeof x === 'string' ? +x || 0 : x), seasons.map(s => "'" + String(s.season).slice(2)), { aria: `${chartLabel} by season` })}</div>` : ''}
+    ${seasons.length > 1 ? `<div class="card" data-fold="Season chart"><h2>${esc(chartLabel)} by season</h2>${F.bars(chartVals.map(x => typeof x === 'string' ? +x || 0 : x), seasons.map(s => "'" + String(s.season).slice(2)), { aria: `${chartLabel} by season` })}</div>` : ''}
     ${noLines ? legacyTotals(L, pos) : `<div class="card flush"><h2>Career stats</h2>
       ${cats.length > 1 ? `<div class="tabs">${cats.map(c => `<button data-hccat="${c[0]}" class="${c === cat ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>` : ''}
       <h3>Regular season</h3>${seasons.length ? tbl(seasons, tot, 'Career') : '<p class="mute">No regular season stats.</p>'}
