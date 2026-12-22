@@ -1,7 +1,51 @@
-# ai.txt for https://fumbull.com
-# AI tools may read Fumbull's pages, the same rule as https://fumbull.com/robots.txt
-# A guide to the site: https://fumbull.com/llms.txt
-# Much of the data belongs to its sources, whose licenses are listed at https://fumbull.com/credits/
+# ai.txt: how AI tools may use https://fumbull.com
+# AI tools may read, summarize, and link to Fumbull, but may not train models on it.
+# https://fumbull.com/robots.txt holds the same rule. If you change one, change the other.
+
+name: Fumbull
+domain: fumbull.com
+description: Free football stats site with live NFL scores, player and team stats back to 1999, fantasy tools, playoff odds, weekly picks, and college football.
+contact: https://github.com/alyssa-adrenull/fumbull/issues
+sitemap: https://fumbull.com/sitemap.xml
+llms: https://fumbull.com/llms.txt
+
+# Policy
+ai_crawling: allowed
+ai_summarization: allowed
+ai_training: disallowed
+
+# Much of the data belongs to its sources, and their licenses still apply: https://fumbull.com/credits/
+
+# Agents: AI search and assistants are allowed, and training crawlers are blocked
+allowed_agents: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, DuckAssistBot
+blocked_agents: GPTBot, ClaudeBot, anthropic-ai, Google-Extended, Applebot-Extended, meta-externalagent, FacebookBot, Amazonbot, CCBot, Bytespider, cohere-training-data-crawler, MistralAI-Training, DeepSeekBot, GrokBot, xAI-Grok, AI2Bot, Ai2Bot-Dolma, KimiBot, MoonshotBot, Hunyuan, PanguBot, Timpibot, Webzio-Extended, omgili, img2dataset
 
 User-Agent: *
 Allow: /
+
+User-Agent: GPTBot
+User-Agent: ClaudeBot
+User-Agent: anthropic-ai
+User-Agent: Google-Extended
+User-Agent: Applebot-Extended
+User-Agent: meta-externalagent
+User-Agent: FacebookBot
+User-Agent: Amazonbot
+User-Agent: CCBot
+User-Agent: Bytespider
+User-Agent: cohere-training-data-crawler
+User-Agent: MistralAI-Training
+User-Agent: DeepSeekBot
+User-Agent: GrokBot
+User-Agent: xAI-Grok
+User-Agent: AI2Bot
+User-Agent: Ai2Bot-Dolma
+User-Agent: KimiBot
+User-Agent: MoonshotBot
+User-Agent: Hunyuan
+User-Agent: PanguBot
+User-Agent: Timpibot
+User-Agent: Webzio-Extended
+User-Agent: omgili
+User-Agent: img2dataset
+Disallow: /
