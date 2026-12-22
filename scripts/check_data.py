@@ -68,6 +68,10 @@ for x in done["seasons"]:  # past season team pages
 
 allt = load(os.path.join(DATA, "alltime", "index.json")) or {"teams": {}}
 check(len(allt["teams"]) == 32 and all(v[0] >= 70 and v[1] >= 150 for v in allt["teams"].values()), "alltime/index.json: a franchise is missing players")
+special = load(os.path.join(DATA, "special", "index.json")) or {"seasons": [], "t": {}}
+check(len(special["seasons"]) >= len(done["seasons"]) and len(special["t"]) == 32 and all(finite(r[1]) for v in special["t"].values() for r in v), "special/index.json: seasons or teams are missing")
+twins = load(os.path.join(DATA, "twins.json")) or {"t": [], "f": []}
+check(len(twins["t"]) >= 31 * len(done["seasons"]) and all(len(r[-1]) == len(twins["f"]) and all(v is None or finite(v) for v in r[-1]) for r in twins["t"]), "twins.json: team seasons are missing or broken")
 drama = [load(os.path.join(DATA, "greatest", f"{x}.json")) or {"g": []} for x in ("past", "now")]
 check(len(drama[0]["g"]) >= 7000 and all(len(g) == 14 and finite(g[11]) for d in drama for g in d["g"]), "greatest/: games are missing or broken")
 clutch = load(os.path.join(DATA, "clutch", "career.json")) or {"a": {}}
