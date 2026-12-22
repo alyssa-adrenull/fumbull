@@ -13,7 +13,7 @@ const n = (o, k) => o?.[k]?.[1] || 0;
 const P = x => x == null ? '–' : Math.round(x * 100) + '%';
 const PP = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(Math.round(x * 100)) + '%';
 const DOWN = ['1st', '2nd', '3rd'];
-const name = id => F.D.T[id]?.name || id;
+const name = F.teamName;
 // Tint a cell by how far a pass rate sits from the league's: orange = throws more, teal = runs more.
 const tint = (x, lg, k = 0.2) => { if (x == null || lg == null) return ''; const d = x - lg, a = Math.min(1, Math.abs(d) / k) * 42;
   return a < 4 ? '' : ` data-s="background:color-mix(in srgb, var(${d > 0 ? '--c1' : '--c0'}) ${a.toFixed(0)}%, transparent)"`; };

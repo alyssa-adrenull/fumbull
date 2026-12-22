@@ -105,7 +105,7 @@ button,select,input{font:inherit;color:inherit}
   .tools{gap:6px}
   .sbtn{display:none}
   .top .support-badge .lbl{display:none}
-  .top .login-btn .lbl{display:none}
+  .top .login-btn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .top .login-btn{width:40px;height:40px;padding:0;justify-content:center}
   .top .support-badge{width:40px;height:40px;padding:0;justify-content:center;font-size:1rem}
   .fmt select{padding:6px 8px}
@@ -475,7 +475,7 @@ button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;te
 /* matchup previews (preview.js) */
 .pill.good{background:color-mix(in srgb,#2E7D4F 18%,transparent);color:inherit}
 /* draft kit (draftkit.js) */
-@media print{header,footer,.hero,.tabs,.controls,.site-foot,nav{display:none!important}}
+@media print{header,footer,.hero,.tabs,.controls,nav{display:none!important}}
 /* stat glossary (scripts/build_glossary.py, web/gq.js) */
 .gq{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;border-radius:50%;border:1px solid currentColor;font:700 0.625rem/1 Inter,system-ui,sans-serif;text-decoration:none!important;color:var(--mute);opacity:.75;vertical-align:1px;text-transform:none;letter-spacing:0;position:relative;cursor:help}
 .gq::after{content:"";position:absolute;inset:-8px}
@@ -830,13 +830,6 @@ h2.sh{margin:0}
 .cf-ldrs h3{margin:0 0 4px}
 a.cf-go{text-decoration:none;color:inherit}
 a.cf-go:hover h2{text-decoration:underline}
-.cf-pick{display:flex;flex-direction:column;gap:4px;margin-top:10px}
-.cf-pick input{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;font-size:0.9375rem;width:100%}
-.cf-cmp tr.sub th{background:var(--soft,transparent);font-size:0.8125rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding-top:14px}
-.cf-cmp td.b{font-weight:800}
-.controls .cf-pick{flex:1 1 220px;align-items:stretch;flex-direction:column;margin:0}
-.controls .cf-pick input{flex:none;max-width:none;min-height:44px}
-.sidef .controls .cf-pick{flex:none}
 .pill.bad{background:color-mix(in srgb,#B3261E 16%,transparent);color:inherit}
 /* College History season page: folding sections (details.cf-hf) with folding parts inside (details.cf-hsub) */
 .cf-hf>summary,.cf-hsub>summary{list-style:none;display:flex;align-items:baseline;gap:10px;cursor:pointer;min-height:0}

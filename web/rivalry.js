@@ -13,8 +13,7 @@ const S = { show: 'all', dec: '' };
 const re = () => F.route(true);
 const loadIdx = () => ib ||= F.getJSON('rivalry/index.json').then(d => { IDX = d || { pairs: {} }; re(); });
 const loadTeam = t => tb[t] ||= F.getJSON(`rivalry/${t}.json`).then(d => { TM[t] = d || []; re(); });
-const name = id => F.D.T[id]?.name || id;
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { teamName: name, nick } = F;
 // The famous ones, grouped for the index page. Pairs only; records come from the data.
 const FAMOUS = [
   ['Division rivals', ['CHI-GB', 'DAL-WAS', 'DAL-PHI', 'DAL-NYG', 'NYG-PHI', 'PHI-WAS', 'CLE-PIT', 'BAL-PIT', 'CIN-CLE', 'CIN-PIT', 'KC-LV', 'DEN-LV', 'DEN-KC', 'KC-LAC', 'LAC-LV', 'NE-NYJ', 'BUF-MIA', 'MIA-NYJ', 'BUF-NE', 'GB-MIN', 'CHI-MIN', 'DET-GB', 'CHI-DET', 'SEA-SF', 'LA-SF', 'ATL-NO', 'CAR-NO', 'IND-TEN', 'HOU-TEN']],
@@ -128,7 +127,7 @@ function pairView(A, B) {
   const all = TM[A].filter(g => (g[2] === A && g[3] === B) || (g[2] === B && g[3] === A));
   if (!all.length) return F.empty('No meetings yet', `${esc(name(A))} and ${esc(name(B))} haven't played each other.`);
   const s = sum(A, B, all);
-  const rec = (w, l, t) => `${w}-${l}${t ? `-${t}` : ''}`;
+  const rec = F.wlt;
   const lead = s.w > s.l ? A : s.l > s.w ? B : null;
   const decs = Object.keys(s.dec).map(Number).sort();
   const mx = Math.max(...decs.map(d => s.dec[d][0] + s.dec[d][1] + s.dec[d][2]));

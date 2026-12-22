@@ -218,7 +218,6 @@ def do_fetch():
     print(f"ESPN lines for {len(res)} players -> {os.path.relpath(ESPN_FILE, ROOT)}")
 
 
-LEGEND_KEYS = ["id", "name", "pos", "season", "type", "team"] + COLS
 
 
 def read_legends():

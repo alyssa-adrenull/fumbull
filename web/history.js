@@ -78,7 +78,7 @@ function seasonView(y) {
   const prev = years[i + 1], next = years[i - 1];
   const divs = [...new Set(S.teams.map(t => t.div))];
   const pct = t => (t.w + t.t / 2) / Math.max(1, t.w + t.l + t.t);
-  const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
+  const { rec } = F;
   const RD = { WC: 'Wild card', DIV: 'Divisional round', CON: 'Conference title games', SB: 'Super Bowl' };
   const po = Object.keys(RD).map(rd => [rd, S.playoffs.filter(g => g.rd === rd)]).filter(x => x[1].length);
   const gidOf = g => { for (const w of H.weeks[y]?.weeks || []) { const x = w.games.find(z => z.a === g.a && z.h === g.h && w.kind !== 'REG'); if (x) return x.gid; } return null; };
@@ -223,7 +223,7 @@ function careerView(id) {
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${seasons.length > 1 ? `<div class="card" data-fold="Season chart"><h2>${esc(chartLabel)} by season</h2>${F.bars(chartVals.map(x => typeof x === 'string' ? +x || 0 : x), seasons.map(s => "'" + String(s.season).slice(2)), { aria: `${chartLabel} by season` })}</div>` : ''}
-    ${noLines ? legacyTotals(L, pos) : `<div class="card flush"><h2>Career stats</h2>
+    ${noLines ? legacyTotals(L) : `<div class="card flush"><h2>Career stats</h2>
       ${cats.length > 1 ? `<div class="tabs">${cats.map(c => `<button data-hccat="${c[0]}" class="${c === cat ? 'on' : ''}">${esc(c[1])}</button>`).join('')}</div>` : ''}
       <h3>Regular season</h3>${seasons.length ? tbl(seasons, tot, 'Career') : '<p class="mute">No regular season stats.</p>'}
       ${post.length ? `<h3 class="mt">Playoffs</h3>${tbl(post, ptot, 'Playoffs')}` : ''}
@@ -239,7 +239,7 @@ function legacyNote(L, seasons, post, first) {
   return first < y ? `Stats start in ${y}, so earlier seasons aren't counted. ` : '';
 }
 // a pre-1999 player with no year-by-year lines: career totals and honors, when nflverse has them
-function legacyTotals(L, pos) {
+function legacyTotals(L) {
   const t = L.tot;
   if (!t) return `<div class="card"><h2>Career stats</h2><p class="mute">No stats for this player yet. Free sources only go back so far: Fumbull has year-by-year lines from ${H.seasons.first} on, and for many players from the 1980s and 1990s.</p></div>`;
   const rows = [['Games', t.games], ['Passing', t.attempts ? `${t.completions.toLocaleString()} of ${t.attempts.toLocaleString()}, ${t.passing_yards.toLocaleString()} yds, ${t.passing_tds} TD, ${t.passing_interceptions} INT` : ''],

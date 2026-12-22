@@ -6,11 +6,11 @@
 {
 const F = window.Fumbull, { esc } = F, A = F.account;
 const S = { bank: null, d: null, p: {}, tb: null, save: '', msg: '', err: '', board: null, view: null, loaded: false, who: null, busy: null, savP: null, dirty: false, lg: F.store.get('acctLg', '') };
-const here = () => location.hash.slice(1).split('?')[0] === 'props';
+const here = () => F.page() === 'props';
 const redraw = () => { if (here()) F.route(true); };
 const sb = () => S.d?.sb || { set: false, res: {}, q: [] };
 const open = () => sb().set && !sb().locked;
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 const label = t => { const s = sb(); return t.replace(/\{(AFC|NFC)\}/g, (m, c) => { const id = s[c.toLowerCase()]; return id ? nick(id) : t === m ? `${c} champion` : c; }); };
 const total = () => S.bank?.props.length || 0;
 const settled = () => Object.keys(sb().res).length;

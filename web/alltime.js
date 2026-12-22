@@ -15,7 +15,7 @@ const price = r => Math.max(1, Math.round((1 + 44 * ((r.rating - 50) / 49) ** 2.
 const X = { index: null, teams: {}, best: {} };
 const S = { team: null, mode: 'open', pos: 'QB', q: '', era: 'ALL', shared: null, from: '', msg: '' };
 const ERAS = [['ALL', 'Any era'], ['1920', 'Before 1950'], ['1950', '1950 to 1969'], ['1970', '1970 to 1989'], ['1990', '1990 to 2009'], ['2010', '2010 to now']];
-const nick = t => F.D.T[t].name.split(' ').pop();
+const { nick } = F;
 
 const loadIndex = () => X.index ? null : F.getJSON('alltime/index.json').then(d => { X.index = d || { teams: {} }; });
 const loadTeam = t => X.teams[t] ? null : F.getJSON(`alltime/${t}.json`).then(d => {
@@ -140,7 +140,7 @@ function picker(rows, cap) {
 }
 
 function view(h) {
-  const t = h.split('?')[0].slice(8), p = new URLSearchParams(location.hash.split('?')[1] || '');
+  const t = h.split('?')[0].slice(8), p = F.hashQ();
   if (S.team !== t) Object.assign(S, { team: t, pos: 'QB', q: '', era: 'ALL', shared: null, from: '', msg: '' });
   const r = p.get('r') || '';
   if (S.from !== r) { S.from = r; S.shared = r ? r.split(',') : null; }

@@ -7,7 +7,7 @@
 const F = window.Fumbull, { esc, sgn, ord, n0, f1 } = F;
 const H = {}, S = { lead: 'lead' };
 const idOf = h => { const id = h.slice(2).toUpperCase(); return F.FR[id] || id; };
-const wlt = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`;
+const { wlt } = F;
 const winPct = (w, l, t) => (w + t / 2) / Math.max(1, w + l + t);
 const pc = x => Math.round(x * 100) + '%';
 const span = (a, b) => a === b ? a : `${a}–${b}`;

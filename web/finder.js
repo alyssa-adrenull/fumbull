@@ -23,7 +23,7 @@ const blank = () => ({ q: '', pos: 'ALL', rules: [['pyd', 300]], wx: 'snow', kin
 
 // ---- state <-> hash ----
 function readHash() {
-  const u = new URLSearchParams(location.hash.split('?')[1] || '');
+  const u = F.hashQ();
   if (![...u.keys()].length) return blank();
   const f = { ...blank(), rules: [] };
   f.q = u.get('q') || ''; f.pos = u.get('pos') || 'ALL'; f.wx = u.get('wx') || ''; f.kind = u.get('kind') || ''; f.team = (u.get('team') || '').toUpperCase();

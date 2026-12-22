@@ -10,11 +10,11 @@ const F = window.Fumbull, { esc } = F, A = F.account;
 const RDS = ['WC', 'DIV', 'CON', 'SB'], PTS = { WC: 1, DIV: 2, CON: 4, SB: 8 }, TOTAL = 13;
 const NAME = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference title', SB: 'Super Bowl' };
 const S = { f: null, api: false, err: '', p: null, tb: null, key: '', msg: '', save: '', savP: null, loaded: false, entered: false, dirty: false, board: null, boardKey: '', view: null, busy: null, lg: F.store.get('acctLg', '') };
-const here = () => location.hash.slice(1).split('?')[0] === 'bracket';
+const here = () => F.page() === 'bracket';
 const redraw = () => { if (here()) F.route(true); };
 const none = () => ({ WC: [], DIV: [], CON: [], SB: [] });
 const count = p => RDS.reduce((n, r) => n + p[r].length, 0);
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 
 /* ---------- bracket rules ---------- */
 // Each round's games for the picks so far: { WC: [{ c, t: [team, team] }], ... }, with null for a team not known yet.
@@ -93,7 +93,7 @@ async function send() {
 }
 const status = t => { S.save = t; const el = document.getElementById('bc-save'); if (el) el.textContent = t; };
 function need() {
-  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const q = F.hashQ();
   if (q.get('join')) F.store.set('acctJoin', q.get('join'));
   const waits = [];
   if (!F.PR) waits.push(F.prLoad()); // ratings, for the projected seeds

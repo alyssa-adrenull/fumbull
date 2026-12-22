@@ -165,7 +165,8 @@ const star = p => `<button class="btn ${follow.has(p.id) ? 'on' : ''}" data-foll
 const seg = (key, vals, cur, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${vals.map(x => { const [v, l] = Array.isArray(x) ? x : [x, x === 'ALL' ? 'All' : x]; return `<button data-${key}="${esc(v)}" class="${String(cur) === String(v) ? 'on' : ''}" aria-pressed="${String(cur) === String(v)}">${esc(l)}</button>`; }).join('')}</div>`;
 // Team nickname for tight tables: "New York Giants" -> "Giants".
 const nick = name => /Football Team$/.test(name) ? 'Football Team' : name.split(' ').pop();
-const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
+const wlt = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`; // a win-loss record as text, with ties only when there are any
+const rec = t => wlt(t.w, t.l, t.t);
 const matchTxt = g => g ? `<span class="mt-at">${g.home ? 'vs' : '@'}</span> ${tmb(g.opp, 1)}` : 'Bye';
 const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(y, m - 1, dd)); };
 // Kickoff as a date and time in the viewer's own timezone (g.ko is UTC); falls back to the ET game day when there's no time yet.
@@ -913,7 +914,7 @@ document.addEventListener('toggle', e => {
   const t = e.target; if (!t.matches?.('details[data-bx]')) return;
   const s = new Set(bxShut()); t.open ? s.delete(t.dataset.bx) : s.add(t.dataset.bx); store.set('bxshut', [...s]);
 }, true);
-function liveBox(L, A, H) {
+function liveBox(L) {
   if (!L.box?.length) return '';
   const nm = r => r.id && D.P[r.id] ? pLink(D.P[r.id]) : r.id ? `<a href="#p-${esc(r.id)}">${pName(r.n)}</a>` : esc(r.n);
   const sec = (title, has, cols, sort) => {
@@ -1020,7 +1021,7 @@ function gameView(gid) {
       ${liveScore}<h1>${tmb(A)}${esc(D.T[A].name)} ${meta.wk === 22 ? 'vs.' : 'at'} ${tmb(H)}${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>${wkName(meta.wk, 1)}, ${dateTxt(meta.date)}. ${!L && LIVE[gid]?.wx ? `Forecast at kickoff: ${esc(wxLong(LIVE[gid].wx))}. ` : ''}${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
-    ${L ? slot('gameLive', gid, L, A, H) + liveBox(L, A, H) : ''}
+    ${L ? slot('gameLive', gid, L, A, H) + liveBox(L) : ''}
     <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Tale of the tape</h2><table><thead><tr><th class="l">Stat</th><th>${tLink(A)}</th><th>${tLink(H)}</th></tr></thead><tbody>${cmp.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
     <p class="note">The full game centre (drive chart, win probability, play by play) fills in once the game's play-by-play data is published, usually the morning after.</p></div></div></section>`;
   }
@@ -1571,6 +1572,31 @@ const notFound = () => `<section class="sec"><div class="wrap">${empty('Page not
 // slots: named places in a page that add-ons can fill, e.g. slots.alerts = [() => html]
 const JSONC = {};
 let rrT = 0;
+const hashQ = () => new URLSearchParams(location.hash.split('?')[1] || '');
+// Suggestions for a "Type a name" box with a <datalist>: every player with stats since 1999 plus this season's, 25 at a
+// time. is(el) says if an input is one of the page's boxes, list is the datalist's id, idx/load the career index (history.js),
+// ok(pos, last season) which players the page can use, and pick(id, input) runs when one is chosen.
+function playerPicker({ is, list, idx, load, ok = () => true, pick }) {
+  const LAB = new Map(); // every suggestion shown so far: label -> player id
+  const label = r => `${r[1]} (${r[2]}, ${r[3] === r[4] ? r[3] : r[3] + '–' + r[4]})`;
+  const fill = inp => {
+    const v = inp.value.trim().toLowerCase(), dl = document.getElementById(list); if (!dl || v.length < 2 || LAB.has(inp.value.trim())) return;
+    if (!idx()) { load().then(() => { if (document.contains(inp)) fill(inp); }); return; }
+    const y = D.meta.season, seen = new Set(), out = [];
+    for (const r of idx()) if (r[1].toLowerCase().includes(v) && ok(r[2], r[4])) { seen.add(r[0]); out.push(D.P[r[0]] ? [r[0], r[1], r[2], r[3], y, r[5], r[6] + 1e6] : r); }
+    for (const p of D.players) if (!seen.has(p.id) && p.pos !== 'DEF' && ok(p.pos, y) && p.name.toLowerCase().includes(v)) out.push([p.id, p.name, p.pos, y, y, p.team, 0]);
+    out.sort((a, b) => (b[1].toLowerCase().startsWith(v) - a[1].toLowerCase().startsWith(v)) || b[6] - a[6]);
+    const top = out.slice(0, 25); top.forEach(r => LAB.set(label(r), r[0]));
+    dl.innerHTML = top.map(r => `<option value="${esc(label(r))}"></option>`).join('');
+  };
+  document.addEventListener('input', e => { if (is(e.target)) fill(e.target); });
+  document.addEventListener('change', e => {
+    if (!is(e.target)) return;
+    const v = e.target.value.trim(), id = LAB.get(v) || [...LAB].find(([k]) => k.toLowerCase().startsWith(v.toLowerCase() + ' ('))?.[1];
+    if (id) pick(id, e.target);
+  });
+}
+
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   // a team's two pages: #t-<team> spans every season (teamhist.js), #ts-<team>-<this season> is this season (teamView)
   tNow, onTeam: (id, now) => location.hash === tNow(id) || (!now && location.hash === '#t-' + id),
@@ -1583,15 +1609,21 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   // Home-page add-ons push the promise for their data here while the page loads; the first home draw waits
   // for them (briefly), so home is drawn once instead of once per card.
   homeWait: [],
-  esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, tmb, store, FMT, FANT_KEY, ui,
-  lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
+  esc, f1, sgn, empty, notFound, loadingHTML, seg, bars, tLink, tmb, store, FMT, ui,
+  lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g),
   teamParts: { results: g => teamResults(g), allowed: t => teamAllowed(t), trends: t => teamTrends(t), stats: (t, teams, cats) => teamStatBlock(t, teams, cats) },
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, poSched, poLoad, brSeason, brField, curWk, wkName, wkGames, teamGame, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, pickTxt, gameParts: (g, A, H, nm) => gameParts(g, A, H, nm), addGames: gs => Object.assign(GC, gs), liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, poSched, poLoad, brSeason, brField, curWk, wkName, wkGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, pickTxt, gameParts: (g, A, H, nm) => gameParts(g, A, H, nm), addGames: gs => Object.assign(GC, gs), liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
+  // small helpers most add-ons need: the page name and the ?settings in the address, team names, records
+  page: () => location.hash.slice(1).split('?')[0], hashQ,
+  hashWith: (page, o) => { const p = hashQ(); for (const [k, v] of Object.entries(o)) v == null || v === '' ? p.delete(k) : p.set(k, v); return '#' + page + (p.toString() ? '?' + p : ''); }, // the address with some settings changed
+  onPlayer: id => ['p-' + id, 'c-' + id].includes(FB.page()), // on this player's page (this season's or career)
+  teamName: id => D?.T[id]?.name || id, nick: id => FB.teamName(id).split(' ').pop(), wlt,
+  shardKey: id => String(shardOf(id)).padStart(2, '0'), playerPicker: o => playerPicker(o),
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
-  matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
-  poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); }, lastN: (p, n) => lastN(p, n),
+  matchTxt, POS, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
+  poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); },
   slReload: () => { if (SL && !SLD.busy) slRun(slLoad); }, get SLD() { return SLD; },
   slEnsure: () => { if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
@@ -1801,7 +1833,7 @@ const bioLoad = () => bioBusy ||= fetch('data/bio.json').then(r => r.ok ? r.json
 const CMB = [['forty', '40-yard dash', v => v.toFixed(2) + ' s'], ['vertical', 'Vertical jump', v => v + '″'], ['broad_jump', 'Broad jump', v => `${Math.floor(v / 12)}′${v % 12}″`],
   ['bench', 'Bench press', v => v + ' reps'], ['cone', '3-cone drill', v => v.toFixed(2) + ' s'], ['shuttle', 'Shuttle', v => v.toFixed(2) + ' s']];
 function draftCard(id, college) {
-  if (!BIO) { bioLoad().then(() => { if (/^[pc]-/.test(location.hash.slice(1)) && location.hash.slice(3).split('?')[0] === id) route(true); }); return ''; }
+  if (!BIO) { bioLoad().then(() => { if (FB.onPlayer(id)) route(true); }); return ''; }
   const b = BIO[id]; if (!b && !college) return '';
   const dr = b?.dr, c = b?.cmb || {}, pc = b?.pc || {};
   const rows = CMB.filter(([k]) => c[k] != null);
@@ -1821,7 +1853,7 @@ const colLoad = () => colBusy ||= fetch('data/college.json').then(r => r.ok ? r.
 const COL_CAT = { passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving', defensive: 'Defense', interceptions: 'Interceptions', kicking: 'Kicking', punting: 'Punting' };
 const COL_ST = { COMPLETIONS: 'Cmp', ATT: 'Att', YDS: 'Yds', TD: 'TD', INT: 'INT', CAR: 'Car', REC: 'Rec', TOT: 'Tackles', SOLO: 'Solo', TFL: 'TFL', SACKS: 'Sacks', PD: 'PD', FGM: 'FGM', FGA: 'FGA', XPM: 'XPM', XPA: 'XPA', LONG: 'Long', NO: 'Punts' };
 function collegeCard(id) {
-  if (!COL) { colLoad().then(() => { if (['p-' + id, 'c-' + id].includes(location.hash.slice(1).split('?')[0])) route(true); }); return ''; }
+  if (!COL) { colLoad().then(() => { if (FB.onPlayer(id)) route(true); }); return ''; }
   const rows = COL.players[id]; if (!rows?.length) return '';
   const cats = Object.keys(COL.cats).filter(c => rows.some(r => r[2][c]));
   const tbl = c => { const cols = COL.cats[c].filter(k => rows.some(r => r[2][c]?.[k] != null));
@@ -1889,7 +1921,7 @@ function trendsView() {
 // Player page card: points per game by season, this season included, against the career average before it.
 function seasonsCard(p) {
   if (!SKILL.includes(p.pos)) return '';
-  if (!TR) { trLoad().then(() => { if (location.hash.slice(1).split('?')[0] === 'p-' + p.id) route(true); }); return ''; }
+  if (!TR) { trLoad().then(() => { if (FB.page() === 'p-' + p.id) route(true); }); return ''; }
   const past = trPast(p.id).filter(x => x.g), arc = [...past, trNow(p)];
   if (arc.length < 2) return '';
   const base = trBase(past, 'career'), d = base ? arc[arc.length - 1].ppg - base.ppg : null;

@@ -11,7 +11,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from live_scores import ABBR  # ESPN/BALLDONTLIE team ids -> nflverse ids, one list for both feeds
+from espn_common import ABBR  # ESPN/BALLDONTLIE team ids -> nflverse ids, one list for both feeds
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "data" / "tv.json"
 # site.api.espn.com answers 403 to some cloud hosts; site.web.api.espn.com serves the same JSON

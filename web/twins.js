@@ -29,13 +29,13 @@ const memo = {};
 // every other finished season, closest first
 const twins = (me, by = '') => memo[me.key + by] ||= T.t.filter(x => x.y !== me.y && over(x)).map(x => { const d = dist(me, x, by); return { x, m: 100 * 0.5 ** ((d / half(by)) ** 2) }; }).sort((a, b) => b.m - a.m);
 
-const rec = x => `${x.w}-${x.l}${x.t ? '-' + x.t : ''}`;
+const { rec } = F;
 const wp = x => (x.w + x.t / 2) / (x.w + x.l + x.t);
 const end = po => po == null ? 'Still playing' : po || 'Missed the playoffs';
 const endCls = po => /^Won/.test(po || '') ? 'good' : po ? '' : 'mute';
 const pct = x => Math.round(x) + '%';
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const page = () => location.hash.slice(1).split('?')[0];
+const q = F.hashQ;
+const { page } = F;
 const yearOf = () => { const y = +q().get('y'); return T.years.includes(y) ? y : T.years[0]; };
 const href = (x, by) => { const p = new URLSearchParams(); if (x.y !== T.years[0]) p.set('y', x.y); if (by) p.set('by', by); return `#twins-${x.id}${p.toString() ? '?' + p : ''}`; };
 const season = x => `<a href="#ts-${esc(x.id)}-${x.y}">${F.tmb(x.code)}${x.y} ${esc(x.name)}</a>`;

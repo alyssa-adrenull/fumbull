@@ -10,7 +10,7 @@ const get = (o, k, file, none) => k in o ? null : X.busy[file] ||= F.getJSON(`cf
 const loadIndex = () => get(X, 'idx', 'index', { n: {}, t: {} })?.then(() => { X.index = X.idx; });
 const loadN = n => get(X.n, n, n, { p: [], old: [] });
 const loadNow = n => get(X.now, n, `now/${n}`, {});
-const shardKey = id => String(F.shardOf(id)).padStart(2, '0');
+const { shardKey } = F;
 const loadP = id => get(X.p, shardKey(id), `p/${shardKey(id)}`, {});
 
 const gone = id => X.index?.t[id]; // [school, abbr, color] for schools that have left FBS
@@ -32,7 +32,7 @@ function hub() {
 
 /* ---------- one number ---------- */
 function view(h) {
-  const n = +h.slice(15), P = X.n[n].p, q = new URLSearchParams(location.hash.split('?')[1] || '').get('team'), I = X.index;
+  const n = +h.slice(15), P = X.n[n].p, q = F.hashQ().get('team'), I = X.index;
   if (S.n !== n || S.q !== q) Object.assign(S, { n, q, team: q && (C.T[q] || gone(q)) ? +q : 'ALL', pos: 'ALL', sort: 'best', now: false, all: false });
   const rank = new Map(P.map((r, i) => [r[0], i + 1])), mine = r => r[3].filter(s => S.team === 'ALL' || s[0] === S.team), best = (a, b) => rank.get(a[0]) - rank.get(b[0]);
   const rs = P.filter(r => mine(r).length && (S.pos === 'ALL' || (GRP[r[2]] || r[2]) === S.pos) && (!S.now || mine(r).some(s => s[2] === I.last)))

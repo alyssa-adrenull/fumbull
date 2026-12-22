@@ -13,7 +13,7 @@ const loadY = y => ybusy[y] ||= F.getJSON(`draftgrades/${y}.json`).then(d => { Y
 const gc = g => g[0] === 'A' ? 'good' : g[0] === 'B' ? '' : g[0] === 'C' ? 'mute' : 'bad';
 const badge = g => `<span class="fd-g fd-${g[0]}" title="Grade ${esc(g)}">${esc(g)}</span>`;
 const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v));
-const tName = t => F.D.T[t]?.name || t;
+const tName = F.teamName;
 const done = () => I.years.filter(y => !I.early.includes(y));
 const vb = v => v ? `<span class="pill${v === 'Bust' ? ' out' : ''}">${v}</span>` : '';
 const yearSel = y => `<label>Draft class <select data-dgyear>${[...I.years].reverse().map(x => `<option value="${x}" ${x === y ? 'selected' : ''}>${x}${I.early.includes(x) ? ' (early)' : ''}</option>`).join('')}</select></label>`;

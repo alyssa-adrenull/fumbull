@@ -7,7 +7,7 @@
 {
 const F = window.Fumbull, FP = ['QB', 'RB', 'WR', 'TE'];
 const S = { pos: 'WR', y: 'dyn', range: 'all' };
-const q = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
+const q = k => F.hashQ().get(k);
 const day = d => Date.parse(d + 'T12:00:00Z');
 const longDate = d => new Date(day(d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const vfmt = v => Math.round(v).toLocaleString('en-US');

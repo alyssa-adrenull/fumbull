@@ -4,7 +4,7 @@
 {
 const F = window.Fumbull, esc = (...a) => F.esc(...a);
 const H = { p: 250, t: 232, g: 190 }, S = { theme: '' };
-const parse = () => { const u = new URLSearchParams(location.hash.split('?')[1] || ''); for (const k of ['p', 't', 'g']) if (u.get(k)) return [k, u.get(k)]; return ['p', '']; };
+const parse = () => { const u = F.hashQ(); for (const k of ['p', 't', 'g']) if (u.get(k)) return [k, u.get(k)]; return ['p', '']; };
 const src = (k, v) => `https://fumbull.com/embed/?${k}=${encodeURIComponent(v)}${S.theme ? '&theme=' + S.theme : ''}${k === 'p' && F.fmt !== 'ppr' && F.fmt !== 'custom' ? '&fmt=' + F.fmt : ''}`;
 const label = (k, v) => k === 'p' ? F.D.P[v]?.name : k === 't' ? F.D.T[v]?.name : (([, , a, h]) => a && `${a} at ${h}`)(v.split('_'));
 const code = (k, v) => `<iframe src="${src(k, v)}" width="380" height="${H[k]}" style="border:0;max-width:100%" loading="lazy" title="${label(k, v) || 'Fumbull'} on Fumbull"></iframe>`; // csp-ok: shown as text to copy, not live markup

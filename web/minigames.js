@@ -129,7 +129,7 @@ addEventListener('storage', e => { if (e.key === 'fumbull.mg') syncTabs(); });
 addEventListener('pageshow', e => { if (e.persisted) syncTabs(); }); // back button: a page kept in memory misses storage events
 const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false }, nameplate: { g: [] } }[g]);
 const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
+const q = F.hashQ;
 const pageGame = () => { const m = /^play-([a-z]+)/.exec(location.hash.slice(1)); return m && GBY[m[1]] ? m[1] : null; };
 const pageN = () => { const n = +q().get('n'); return n >= 1 && n <= today() ? n : today(); };
 
@@ -181,7 +181,7 @@ function boardCard(g, n, st) {
   const ac = A(); if (!ac || ac.up === false || n !== today()) return '';
   if (ac.me === undefined) { ac.ensure()?.then(() => pageGame() === g && F.route(true)); return ''; }
   const solve = GBY[g].solve;
-  if (!ac.named()) return `<div class="card ac-card"><h2>Leaderboards and streaks</h2><p>${ac.signedIn() ? '<a href="#account">Pick a display name</a>' : `<a href="#account" data-acback="play-${g}">Sign in</a>`} to put your daily results on the leaderboard and keep your streak across phones and computers. Optional, and the game works the same without it.${g === 'rollout' ? ' For Name the roster, sign in before you start the clock.' : ''}</p></div>`;
+  if (!ac.named()) return `<div class="card ac-card"><h2>Leaderboards and streaks</h2><p>${ac.signedIn() ? '<a href="#account">Pick a display name</a>' : `<a href="#account" data-acback="play-${g}">Sign in</a>`} to put your daily results on the leaderboard and keep your streak across phones and computers. Optional, and the game works the same without it.${g === 'rollout' ? ' For Roster rollout, sign in before you start the clock.' : ''}</p></div>`;
   lbLoad(g, n);
   const T = LB.data[g]?.v;
   if (!T) return `<div class="card"><h2>Leaderboards</h2><p class="mute">${LB.busy[g] ? 'Loading…' : 'Couldn\'t load the leaderboard just now.'}</p></div>`;
@@ -228,7 +228,7 @@ async function topLoad(g, k) {
   catch (e) { if (e.code === 403) LB.lg = ''; TOP.d[k] ||= null; }
   TOP.at[k] = Date.now();
 }
-const archGame = () => { const m = /^minigames-([a-z]+)$/.exec(location.hash.slice(1).split('?')[0]); return m && GBY[m[1]] ? m[1] : null; };
+const archGame = () => { const m = /^minigames-([a-z]+)$/.exec(F.page()); return m && GBY[m[1]] ? m[1] : null; };
 const topOpen = g => TOP.open[g] ?? g === archGame();
 const topKey = g => `${g}|${TOP.p}|${LB.lg}`;
 function topFetch(g) {
@@ -482,7 +482,7 @@ function plateView(n, d, st) {
   return top + `<div class="grid2"><div class="card">${guessForm(st, 'Pick a name from the list. Numbers count from 1999 on, for players at any position.')}${guessList(st, id)}</div><div class="card"><h2>Clues</h2>${cl}</div></div>`;
 }
 
-/* ---------- Name the roster ---------- */
+/* ---------- Roster rollout ---------- */
 let tick = 0;
 const left = st => Math.max(0, ROSTER_SECS - Math.floor((Date.now() - st.t0) / 1000));
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

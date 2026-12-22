@@ -10,12 +10,11 @@ const F = window.Fumbull, { esc } = F, A = F.account;
 const STOPS = ['1st quarter', 'Halftime', '3rd quarter', 'Final'];
 const SETS = { all: 'All NFL games', post: 'Playoff games', sb: 'Super Bowls' };
 const S = { odds: null, g: null, code: '', err: '', mine: null, who: null, sel: null, msg: '', sure: '', guest: '', busy: null, stop: '4', set: 'all' };
-const route = () => location.hash.slice(1).split('?')[0];
+const route = F.page;
 const codeNow = () => (/^squares-([A-Z0-9]{6,12})$/i.exec(route()) || [])[1]?.toUpperCase() || '';
 const redraw = () => { if (/^squares/.test(route())) F.route(true); };
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 const pct = (n, d) => { const p = n / d * 100; return !n ? '0%' : p < 1 ? '<1%' : p < 10 ? `${p.toFixed(1)}%` : `${Math.round(p)}%`; };
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- loading ---------- */
 async function loadGrid(code) {

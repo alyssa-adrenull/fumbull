@@ -209,7 +209,7 @@ function reading(x) {
 
 const hashOf = (q, over = {}) => { const u = new URLSearchParams({ q }); for (const [k, v] of Object.entries(over)) u.set(k, v); return '#ask?' + u.toString(); };
 function readHash() {
-  const u = new URLSearchParams(location.hash.split('?')[1] || ''), over = {};
+  const u = F.hashQ(), over = {};
   for (const k of ['from', 'to']) if (u.get(k)) over[k] = +u.get(k);
   if (MODES.some(m => m[0] === u.get('mode'))) over.mode = u.get('mode');
   return { q: (u.get('q') || '').slice(0, 160), over };

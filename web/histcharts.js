@@ -14,7 +14,7 @@ const fmtName = () => F.FMT[['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'pp
 const pct = (n, d) => d ? Math.round(n / d * 100) : null;
 const loading = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap"><p class="mute">Loading…</p></div></section>`;
 const missing = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap">${F.empty('Not available yet', 'This data is built with the next daily refresh.')}</div></section>`;
-const q = k => new URLSearchParams(location.hash.split('?')[1] || '').get(k);
+const q = k => F.hashQ().get(k);
 const bar = (v, max, cls = '') => `<span class="tv-bar${cls}"><i data-s="--w:${max ? Math.max(0, v / max * 100).toFixed(1) : 0}%"></i></span>`;
 
 /* ---------- age curves ---------- */

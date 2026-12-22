@@ -70,7 +70,7 @@ function view() {
   if (d === undefined) { loadYear(y).then(() => F.route(true)); return F.loadingHTML(`Loading the class of ${y}…`); }
   if (!d) return `<section class="sec"><div class="wrap">${empty('That class didn\'t load', 'Try again in a moment.')}</div></section>`;
   if (!X.C.players) X.loadPlayers().then(() => { if (location.hash === '#college-recruiting') F.route(true); });
-  const n = nextUp(), cur = y === R.idx.cur, cl = classes(d), my = X.myTeam();
+  const n = nextUp(), cur = y === R.idx.cur, my = X.myTeam();
   const top100 = d.players.filter(r => r[0] && r[0] <= 100), top = d.teams[0];
   const S = signing(y), t = today();
   const st = (a, b) => `<br><span class="small">${t > b ? '<span class="good">Done</span>' : t >= a ? '<span class="live">● On now</span>' : esc(inDays(dayDiff(t, a)))}</span>`;
@@ -96,7 +96,7 @@ function view() {
       <div class="fig"><b>${top100.filter(r => r[9]).length} of ${top100.length}</b><span>Top 100 recruits committed</span><small>${d.players.filter(r => r[9]).length.toLocaleString()} of ${d.players.length.toLocaleString()} in the class</small></div>
       ${d.players[0] ? `<div class="fig rc-nm"><b>${esc(d.players[0][1])}</b><span>No. 1 recruit</span><small>${esc(d.players[0][2])}, ${esc(home(d.players[0]))}${d.players[0][9] ? ` · ${esc(d.players[0][9])}` : ''}</small></div>` : ''}
     </div>
-    <p class="mt pl-links"><a class="btn" href="#college-teams">College teams</a> <a class="btn" href="#rookies27">NFL incoming rookies</a></p></div></section>
+    <p class="mt pl-links"><a class="btn" href="#college-teams">College teams</a> <a class="btn" href="#nfldraft">NFL incoming rookies</a></p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="grid2">${cal}${recentCard || `<div class="card"><h2>Who's committed</h2>${commitBars(d)}</div>`}</div>
     <div><div class="controls">${yearSel}${viewSeg}${filters(d)}</div>

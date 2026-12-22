@@ -5,7 +5,7 @@
 const F = window.Fumbull, { esc } = F;
 const S = { now: null, shard: {}, busy: {} };
 const getj = n => F.getJSON(n);
-const k2 = id => String(F.shardOf(id)).padStart(2, '0');
+const k2 = F.shardKey;
 function load(id) {
   const k = k2(id);
   return S.busy[k] ||= Promise.all([S.now || getj('injuries-now.json'), getj(`injuries/${k}.json`)]).then(([now, sh]) => {

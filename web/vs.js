@@ -9,8 +9,8 @@ const FULL = { cmp: 'completions', att: 'attempts', pyd: 'passing_yards', ptd: '
 const RND = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference title', SB: 'Super Bowl' };
 const X = { shard: {}, meta: null, now: null, cur: null, idx: null }, busy = {};
 const now = t => F.FR[t] || t;
-const team = t => F.D?.T[t]?.name || t;
-const key = id => String(F.shardOf(id)).padStart(2, '0');
+const team = F.teamName;
+const key = F.shardKey;
 const once = (k, f) => busy[k] ||= f();
 const loadBase = () => once('base', () => Promise.all([F.getJSON('vs/coaches.json'), F.getJSON('vs/now.json')]).then(async ([m, w]) => {
   const d = w && await F.getJSON(`finder/${w.season}.json`);
@@ -62,19 +62,19 @@ const mean = (gs, k) => F.avg(gs.map(g => get(g, k)));
 const unit = pos => pos === 'K' ? 'field goals' : `${F.FMT[F.fmt]} points`;
 const cls = x => Math.abs(x) < 0.05 ? '' : x > 0 ? 'good' : 'bad';
 const up = x => `<span class="${cls(x)}">${F.sgn(x, 1)}</span>`;
-const wl = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
+const wl = F.rec;
 const gid = g => `${g.y}_${String(g.wk).padStart(2, '0')}`;
 
 /* ---------- #vs ---------- */
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const setQ = (o, jump) => { const p = q(); for (const [k, v] of Object.entries(o)) v ? p.set(k, v) : p.delete(k); const h = '#vs' + (p.toString() ? '?' + p : ''); if (jump) location.hash = h; else { history.replaceState(null, '', h); F.route(true); } };
+const q = F.hashQ;
+const setQ = (o, jump) => { const h = F.hashWith('vs', o); if (jump) location.hash = h; else { history.replaceState(null, '', h); F.route(true); } };
 let sort = 'n', dir = -1;
 const nextOf = id => { const p = F.D?.P?.[id]; return p && F.D.T[p.team]?.games.find(g => !g.res && !g.bye && g.opp) || null; };
 const hero = (h1, text) => `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>${h1}</h1><p>${text}</p></div></section>`;
 const FAMOUS = ['Patrick Mahomes', 'Josh Allen', 'Derrick Henry', 'Justin Jefferson', 'Travis Kelce', 'Tom Brady', 'Randy Moss', 'LaDainian Tomlinson'];
 const picker = name => `<label class="small">Player <input list="vs-names" id="vs-in" placeholder="Type a name" value="${esc(name)}" autocomplete="off"></label><datalist id="vs-names"></datalist>`;
 function landing() {
-  const mine = [...F.follow].map(id => F.D.P[id]).filter(p => p && p.pos !== 'DST').slice(0, 12).map(p => [p.id, p.name, p.pos]);
+  const mine = [...F.follow].map(id => F.D.P[id]).filter(p => p && p.pos !== 'DEF').slice(0, 12).map(p => [p.id, p.name, p.pos]);
   const known = FAMOUS.map(x => X.idx.find(r => r[1] === x)).filter(Boolean);
   const grid = l => `<div class="rv-grid">${l.map(r => `<a class="rv-card" href="#vs?p=${esc(r[0])}"><b>${esc(r[1])}</b><span>${esc(r[2])}${nextOf(r[0]) ? `, next: ${esc(nextOf(r[0]).opp)}` : ''}</span></a>`).join('')}</div>`;
   return hero('Player vs. defense history', 'How any quarterback, running back, receiver, tight end, or kicker has done against each team and head coach since 1999, set against how they were playing that season.')
@@ -122,7 +122,7 @@ F.pages.push({ id: 'vs', match: h => h === 'vs' || h.startsWith('vs?'), nav: 'pl
 /* ---------- player and career pages ---------- */
 const line = r => `${r.n} game${r.n === 1 ? '' : 's'}, ${wl(r)}`;
 function card(id) {
-  const L = load(id); if (L) { L.then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
+  const L = load(id); if (L) { L.then(() => { if (F.onPlayer(id)) F.reroute(); }); return ''; }
   const P = gamesOf(id); if (!P || P.gs.length < 8) return '';
   const next = nextOf(id), T = groups(P, 'team'), out = [], coach = next && X.now.t[next.opp];
   const box = (l, r, sub) => `<div><span>${l}</span><b>${f1(r.pts)}</b><small>${up(r.up)} vs usual<br>${sub}</small></div>`;
@@ -148,25 +148,7 @@ function card(id) {
 });
 
 /* ---------- clicks and the name box ---------- */
-const LAB = new Map();
-const label = r => `${r[1]} (${r[2]}, ${r[3] === r[4] ? r[3] : r[3] + '–' + r[4]})`;
-function fill(inp) {
-  const v = inp.value.trim().toLowerCase(), dl = document.getElementById('vs-names');
-  if (!dl || v.length < 2 || LAB.has(inp.value.trim())) return;
-  if (!X.idx) { loadIdx().then(() => { if (document.contains(inp)) fill(inp); }); return; }
-  const y = F.D.meta.season, seen = new Set(), out = [];
-  for (const r of X.idx) if (r[1].toLowerCase().includes(v) && /^(QB|RB|FB|WR|TE|K)$/.test(r[2]) && r[4] >= 1999) { seen.add(r[0]); out.push(F.D.P[r[0]] ? [r[0], r[1], r[2], r[3], y, r[5], r[6] + 1e6] : r); }
-  for (const p of F.D.players) if (!seen.has(p.id) && p.pos !== 'DST' && p.name.toLowerCase().includes(v)) out.push([p.id, p.name, p.pos, y, y, p.team, 0]);
-  out.sort((a, b) => (b[1].toLowerCase().startsWith(v) - a[1].toLowerCase().startsWith(v)) || b[6] - a[6]);
-  const top = out.slice(0, 25); top.forEach(r => LAB.set(label(r), r[0]));
-  dl.innerHTML = top.map(r => `<option value="${esc(label(r))}"></option>`).join('');
-}
-document.addEventListener('input', e => { if (e.target.id === 'vs-in') fill(e.target); });
-document.addEventListener('change', e => {
-  if (e.target.id !== 'vs-in') return;
-  const v = e.target.value.trim(), id = LAB.get(v) || [...LAB].find(([k]) => k.toLowerCase().startsWith(v.toLowerCase() + ' ('))?.[1];
-  if (id) setQ({ p: id, o: '' }, true);
-});
+F.playerPicker({ is: el => el.id === 'vs-in', list: 'vs-names', idx: () => X.idx, load: loadIdx, ok: (pos, last) => last >= 1999 && /^(QB|RB|FB|WR|TE|K)$/.test(pos), pick: id => setQ({ p: id, o: '' }, true) });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-vsby],[data-vsk],[data-vssort],[data-vso]'); if (!b) return;
   const d = b.dataset;

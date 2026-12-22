@@ -8,8 +8,8 @@ const F = window.Fumbull, { esc, f1, n0 } = F;
 let E = null, busy = null, IDX = null, idxBusy = null;
 const load = () => busy ||= F.getJSON('era.json').then(d => { E = d || { y: {}, c: [], top: {} }; E.ix = Object.fromEntries(E.c.map((c, i) => [c, i])); E.years = Object.keys(E.y).map(Number); });
 const loadIdx = () => idxBusy ||= F.careerIndex().then(d => { IDX = d.players; }).catch(() => { IDX = []; });
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const setQ = o => { const p = q(); for (const [k, v] of Object.entries(o)) v ? p.set(k, v) : p.delete(k); location.hash = '#era' + (p.toString() ? '?' + p : ''); };
+const q = F.hashQ;
+const setQ = o => { location.hash = F.hashWith('era', o); };
 
 const LAB = { attempts: 'Pass attempts', completions: 'Completions', passing_yards: 'Passing yards', passing_tds: 'Passing TDs', passing_interceptions: 'Interceptions thrown', sacks_suffered: 'Times sacked',
   carries: 'Carries', rushing_yards: 'Rushing yards', rushing_tds: 'Rushing TDs', targets: 'Targets', receptions: 'Catches', receiving_yards: 'Receiving yards', receiving_tds: 'Receiving TDs', fumbles_lost_total: 'Fumbles lost',
@@ -93,7 +93,7 @@ function view() {
   const tr = (l, x, y, f) => `<tr><td class="l">${l}</td><td>${f(x)}</td><td><b>${y == null ? '–' : f(y)}</b></td><td>${f(x) === (y == null ? '' : f(y)) ? 'same' : change(x, y)}</td></tr>`;
   const missing = rows.filter(r => r[2] == null).map(r => r[0].toLowerCase());
   const line = E.years.map(y => moved(s.v, k0, a, y));
-  const tot = head.map(k => [0, 0]), body = all.map(x => { const cells = head.map((k, i) => { const r = real(x.v, k), m = moved(x.v, k, x.season, to); tot[i][0] += r; tot[i][1] += m ?? r; return `<td>${show(k, r)}</td><td><b>${show(k, m)}</b></td>`; }).join('');
+  const tot = head.map(() => [0, 0]), body = all.map(x => { const cells = head.map((k, i) => { const r = real(x.v, k), m = moved(x.v, k, x.season, to); tot[i][0] += r; tot[i][1] += m ?? r; return `<td>${show(k, r)}</td><td><b>${show(k, m)}</b></td>`; }).join('');
     return `<tr class="${x === s ? 'me' : ''}"><td class="l stk nw"><a href="#era?p=${esc(id)}&y=${x.season}&to=${to}">${x.season}</a>${soFar(x.season)}</td><td class="l">${F.tmb(x.team, 1)}</td>${cells}</tr>`; }).join('');
   return hero(`${nm}'s ${a} season in ${to}`, `What ${nm} did in ${a}${soFar(a)}, moved to the way the league played in ${to}${soFar(to)}.`,
     `<div class="acts mt"><a class="btn" href="#${F.D?.P?.[id] ? 'p' : 'c'}-${esc(id)}">Player page</a><a class="btn" href="#careers?a=${esc(id)}">Compare careers</a></div><div class="figs">${head.map(k => fig(show(k, moved(s.v, k, a, to)), LAB[k], `${show(k, real(s.v, k))} in ${a}`)).join('')}${fp ? fig(f1(fp[1]), `${F.FMT[F.fmt]} points`, `${f1(fp[0])} in ${a}`) : ''}</div>`)
@@ -114,7 +114,7 @@ F.pages.push({ id: 'era', match: h => h === 'era' || h.startsWith('era?'), nav: 
 
 /* ---------- career pages: the best season, moved to now (or a season from now, moved back) ---------- */
 (F.slots.career ||= []).push(id => {
-  if (!E) { load().then(() => { if (location.hash.slice(1).split('?')[0] === 'c-' + id) F.reroute(); }); return ''; }
+  if (!E) { load().then(() => { if (F.page() === 'c-' + id) F.reroute(); }); return ''; }
   const c = F.careerOf(id), g = c && grp(c.pos); if (!c || !HEAD[g] || !seasonsOf(c).length) return '';
   const s = bestOf(c), a = s.season, to = awayFrom(a), head = HEAD[g].filter(k => real(s.v, k)); if (!head.length || s.v.games < 4) return '';
   return `<div class="card"><div class="head"><h2>${a} in the ${to} NFL</h2><a class="small" href="#era?p=${esc(id)}&y=${a}">Era adjuster</a></div><div class="kv">${head.map(k => `<div><span>${LAB[k]}</span><b>${show(k, moved(s.v, k, a, to))}</b><small>${show(k, real(s.v, k))} in ${a}</small></div>`).join('')}</div>
@@ -122,27 +122,12 @@ F.pages.push({ id: 'era', match: h => h === 'era' || h.startsWith('era?'), nav: 
 });
 
 /* ---------- the name box and the menus ---------- */
-const LABS = new Map();
-const label = r => `${r[1]} (${r[2]}, ${r[3] === r[4] ? r[3] : r[3] + '–' + r[4]})`;
-function fill(inp) {
-  const v = inp.value.trim().toLowerCase(), dl = document.getElementById('era-names'); if (!dl || v.length < 2 || LABS.has(inp.value.trim())) return;
-  if (!IDX) { loadIdx().then(() => { if (document.contains(inp)) fill(inp); }); return; }
-  const y = F.D.meta.season, seen = new Set(), out = [];
-  for (const r of IDX) if (r[4] >= 1999 && HEAD[grp(r[2])] && r[1].toLowerCase().includes(v)) { seen.add(r[0]); out.push(F.D.P[r[0]] ? [r[0], r[1], r[2], r[3], y, r[5], r[6] + 1e6] : r); }
-  for (const p of F.D.players) if (!seen.has(p.id) && p.pos !== 'DST' && p.name.toLowerCase().includes(v)) out.push([p.id, p.name, p.pos, y, y, p.team, 0]);
-  out.sort((a, b) => (b[1].toLowerCase().startsWith(v) - a[1].toLowerCase().startsWith(v)) || b[6] - a[6]);
-  const top = out.slice(0, 25); top.forEach(r => LABS.set(label(r), r[0]));
-  dl.innerHTML = top.map(r => `<option value="${esc(label(r))}"></option>`).join('');
-}
-document.addEventListener('input', e => { if (e.target.id === 'era-in') fill(e.target); });
+F.playerPicker({ is: el => el.id === 'era-in', list: 'era-names', idx: () => IDX, load: loadIdx, ok: (pos, last) => last >= 1999 && !!HEAD[grp(pos)], pick: id => setQ({ p: id, y: '', stat: '' }) });
 document.addEventListener('change', e => {
   const t = e.target, d = t.dataset || {};
-  if (d.erato !== undefined) return setQ({ to: t.value });
-  if (d.eray !== undefined) return setQ({ y: t.value });
-  if (d.erastat !== undefined) return setQ({ stat: t.value });
-  if (t.id !== 'era-in') return;
-  const v = t.value.trim(), id = LABS.get(v) || [...LABS].find(([k]) => k.toLowerCase().startsWith(v.toLowerCase() + ' ('))?.[1];
-  if (id) setQ({ p: id, y: '', stat: '' });
+  if (d.erato !== undefined) setQ({ to: t.value });
+  else if (d.eray !== undefined) setQ({ y: t.value });
+  else if (d.erastat !== undefined) setQ({ stat: t.value });
 });
 F.search.push(s => /\beras?\b|adjust|inflation|today'?s (nfl|game)/.test(s) ? [{ href: '#era', l: 'Era adjuster', s: 'Move any season since 1999 to another year' }] : []);
 }

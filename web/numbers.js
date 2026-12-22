@@ -10,7 +10,7 @@ const tName = t => OLD[t] || F.D?.T?.[t]?.name || t;
 const S = { n: null, team: 'ALL', pos: 'ALL', sort: 'best', now: false, all: false };
 const loadIndex = () => X.index ? null : F.getJSON('numbers/index.json').then(d => { X.index = d || { n: {} }; });
 const loadN = n => X.n[n] ? null : F.getJSON(`numbers/${n}.json`).then(d => { X.n[n] = d?.p || []; X.old[n] = d?.old || []; });
-const shardKey = id => String(F.shardOf(id)).padStart(2, '0');
+const { shardKey } = F;
 const loadP = id => { const k = shardKey(id); return X.p[k] ? null : F.getJSON(`numbers/p/${k}.json`).then(d => { X.p[k] = d || {}; }); };
 const wornBy = id => X.p[shardKey(id)]?.[id] || [];
 // a player's numbers as text ("#84, #18"), for one team and years if given ('' when unknown)
@@ -45,7 +45,7 @@ F.numKit = { POSG, GRP, lastName };
 const honors = h => [h[0] && 'Hall of Fame', h[1] && `${h[1]}× All-Pro`, h[2] && `${h[2]}× Pro Bowl`].filter(Boolean).join(', ');
 const isNow = r => r[3].some(s => s[2] === X.index.last);
 function view(h) {
-  const n = +h.slice(7), P = X.n[n], team = new URLSearchParams(location.hash.split('?')[1] || '').get('team');
+  const n = +h.slice(7), P = X.n[n], team = F.hashQ().get('team');
   if (S.n !== n || S.q !== team) Object.assign(S, { n, q: team, team: team && F.D.T[fr(team)] ? fr(team) : 'ALL', pos: 'ALL', sort: 'best', now: false, all: false });
   const rank = new Map(P.map((r, i) => [r[0], i + 1])), mine = r => r[3].filter(s => S.team === 'ALL' || fr(s[0]) === S.team);
   let rs = P.filter(r => mine(r).length && (S.pos === 'ALL' || (GRP[r[2]] || r[2]) === S.pos) && (!S.now || mine(r).some(s => s[2] === X.index.last)));
@@ -79,7 +79,7 @@ function legends(n) {
 /* ---------- a player's numbers ---------- */
 function card(id, name) {
   const k = shardKey(id);
-  if (!X.p[k] || !X.index) { Promise.all([loadP(id), loadIndex()]).then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
+  if (!X.p[k] || !X.index) { Promise.all([loadP(id), loadIndex()]).then(() => { if (F.onPlayer(id)) F.reroute(); }); return ''; }
   const w = wornBy(id); if (!w.length) return '';
   const last = lastName(name);
   return `<div class="card"><h2>Jersey numbers</h2><ol class="np-shirts sm">${w.map(s => `<li><a href="#number-${s[0]}">${F.jersey(s[0], s[1], last)}<b>#${s[0]}, ${esc(tName(s[1]).split(' ').pop())}</b></a><span>${yrs(s[2], s[3])}</span></li>`).join('')}</ol>

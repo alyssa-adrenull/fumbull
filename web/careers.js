@@ -6,8 +6,8 @@
 {
 const F = window.Fumbull, { esc } = F;
 const S = { idx: null, busy: null };
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const setQ = o => { const p = q(); for (const [k, v] of Object.entries(o)) v == null || v === '' ? p.delete(k) : p.set(k, v); location.hash = '#careers' + (p.toString() ? '?' + p : ''); };
+const q = F.hashQ;
+const setQ = o => { location.hash = F.hashWith('careers', o); };
 const idsOf = () => [q().get('a'), q().get('b')].filter(Boolean);
 const loadIdx = () => S.busy ||= F.careerIndex().then(d => { S.idx = d; F.route(true); }).catch(() => { S.idx = { players: [] }; F.route(true); });
 const tds = v => (v.passing_tds || 0) + (v.rushing_tds || 0) + (v.receiving_tds || 0);
@@ -112,27 +112,8 @@ const need = () => { const ids = idsOf(); const miss = ids.filter(id => !F.caree
   return S.idx && !miss.length ? null : Promise.all([S.idx ? null : loadIdx(), ...miss.map(id => F.careerLoad(id).catch(() => null))]); };
 F.pages.push({ id: 'careers', match: h => h === 'careers' || h.startsWith('careers?'), nav: 'players', need, view });
 
-// name box: suggest matches as you type (all ~11,000 players would make a slow list), go on a pick
-const label = r => `${r[1]} (${r[2]}, ${r[3] === r[4] ? r[3] : r[3] + '–' + r[4]})`;
-const LAB = new Map(); // every suggestion shown so far: label -> player id
-const fill = inp => {
-  const v = inp.value.trim().toLowerCase(), dl = document.getElementById('cc-names'); if (!dl || v.length < 2 || LAB.has(inp.value.trim())) return;
-  const season = F.D?.meta.season, out = [], seen = new Set();
-  for (const r of S.idx?.players || []) if (r[1].toLowerCase().includes(v)) { seen.add(r[0]); out.push(F.D?.P[r[0]] ? [r[0], r[1], r[2], r[3], season, r[5], r[6] + 1e6] : r); }
-  for (const p of F.D?.players || []) if (!seen.has(p.id) && p.name.toLowerCase().includes(v)) out.push([p.id, p.name, p.pos, season, season, p.team, 0]);
-  if (!out.length) return;
-  out.sort((a, b) => (b[1].toLowerCase().startsWith(v) - a[1].toLowerCase().startsWith(v)) || b[6] - a[6]);
-  const top = out.slice(0, 25); top.forEach(r => LAB.set(label(r), r[0]));
-  dl.innerHTML = top.map(r => `<option value="${esc(label(r))}"></option>`).join('');
-};
-document.addEventListener('input', e => { if (e.target.dataset?.ccin) fill(e.target); });
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset?.ccstat !== undefined) return setQ({ stat: t.value });
-  if (!t.dataset?.ccin) return;
-  const v = t.value.trim(), id = LAB.get(v) || [...LAB].find(([k]) => k.toLowerCase().startsWith(v.toLowerCase() + ' ('))?.[1];
-  if (id) setQ({ [t.dataset.ccin]: id });
-});
+F.playerPicker({ is: el => !!el.dataset?.ccin, list: 'cc-names', idx: () => S.idx?.players, load: loadIdx, pick: (id, el) => setQ({ [el.dataset.ccin]: id }) });
+document.addEventListener('change', e => { if (e.target.dataset?.ccstat !== undefined) setQ({ stat: e.target.value }); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ccby],[data-ccrun],[data-ccclear]'); if (!b) return;
   if (b.dataset.ccclear) return setQ({ a: null, b: null });

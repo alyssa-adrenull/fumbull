@@ -18,7 +18,7 @@ const ROOF = { outdoors: 'Open air', dome: 'Dome', closed: 'Roof closed', open: 
 const roofTxt = v => v.facts?.[4] || ROOF[v.roof] || v.roof || '';
 const pct = x => x == null ? '–' : Math.round(x * 100) + '%';
 const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '') + F.f1(Math.abs(x));
-const recTxt = r => `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}`;
+const recTxt = r => F.wlt(...r);
 const winPct = r => (r[0] + r[2] / 2) / Math.max(1, r[0] + r[1] + r[2]);
 const allRec = v => v.teams.reduce((a, t) => a.map((x, i) => x + v.rec[t][i]), [0, 0, 0, 0, 0]);
 const gLink = (g, txt) => `<a href="#${g[1] < SD.season ? 'hg' : 'g'}-${esc(g[0].replace(/_/g, '-'))}">${txt}</a>`;

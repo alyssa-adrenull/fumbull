@@ -10,7 +10,7 @@ const NAME = { QB: 'quarterbacks', RB: 'running backs', WR: 'wide receivers', TE
 const FROM = { QB: 1978, RB: 1978, WR: 1978, TE: 1978, OL: 1975, DL: 1993, LB: 1993, DB: 1993 }; // START in build_halltracker.py
 const SL = { passing_yards: 'Pass yds', passing_tds: 'Pass TD', rushing_yards: 'Rush yds', tds: 'TD', receptions: 'Catches', receiving_yards: 'Rec yds', receiving_tds: 'Rec TD', def_sacks: 'Sacks', def_interceptions: 'INT' };
 const ui = { pos: 'ALL', q: '', sort: 'pace', dir: -1 };
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
+const q = F.hashQ;
 // few careers ever score high enough to test a chance near 100%, so it never claims more than 97%
 const pc = x => x < 0.01 ? '<1%' : x > 0.97 ? '97%+' : Math.round(x * 100) + '%';
 // a track is [first age, scores, first teams, second teams, Pro Bowls, stats], running totals by age; totals stay put after the last season
@@ -68,7 +68,7 @@ function view() {
 F.pages.push({ id: 'halltracker', match: h => h === 'halltracker' || h.startsWith('halltracker?'), nav: 'history', need: () => H ? null : load(), view });
 
 function card(id) {
-  if (!H) { load().then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
+  if (!H) { load().then(() => { if (F.onPlayer(id)) F.reroute(); }); return ''; }
   const r = H.by.get(id); if (!r) return '';
   const t = r[8], a = ageOf(t), one = n => n === 1 ? '' : 's';
   return `<div class="card"><div class="head"><h2>Hall of Fame pace</h2><a class="small" href="#halltracker?p=${esc(id)}">Next to Hall of Famers</a></div><div class="kv">

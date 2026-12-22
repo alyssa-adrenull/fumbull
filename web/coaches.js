@@ -11,7 +11,7 @@ const lastTeam = o => nowT(o.s.reduce((a, x) => x[0] >= a[0] ? x : a, o.s[0])[1]
 const re = () => F.route(true);
 const load = () => busy ||= F.getJSON('coaches.json').then(d => { C = d || { c: {}, cur: 0, from: 1999 }; re(); });
 const slug = F.slug;
-const wl = r => r ? `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}` : '–';
+const wl = r => r ? F.wlt(...r) : '–';
 const pct = r => r && r[0] + r[1] + r[2] ? (r[0] + r[2] / 2) / (r[0] + r[1] + r[2]) : null;
 const pc = r => { const p = pct(r); return p == null ? '–' : p.toFixed(3).replace(/^0/, ''); };
 const FIN = { '': '', WC: 'Lost wild card', DIV: 'Lost divisional', CON: 'Lost conference final', SB: 'Lost Super Bowl', 'Won SB': 'Won Super Bowl' };

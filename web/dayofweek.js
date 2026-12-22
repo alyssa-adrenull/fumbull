@@ -5,7 +5,6 @@
 {
 const F = window.Fumbull, { esc } = F;
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SITE = { h: 'Home', a: 'Away', n: 'Neutral site' };
 const KIND = [['r', 'Regular season'], ['p', 'Playoffs'], ['all', 'All games']];
 const MIN = 4; // games before a split counts as a best or worst
@@ -17,7 +16,7 @@ const P = { view: 'teams', site: 'all', kind: 'r', span: 'all', pos: 'ALL', min:
 
 const loadTeams = () => X.tb ||= F.getJSON('dayofweek/teams.json').then(d => { X.teams = d || { t: {} }; });
 const loadBoard = () => X.bb ||= F.getJSON('dayofweek/players.json').then(d => { X.board = d || { p: [] }; });
-const shardKey = id => String(F.shardOf(id)).padStart(2, '0');
+const { shardKey } = F;
 const loadShard = k => X.shard[k] ? Promise.resolve() : (X['s' + k] ||= F.getJSON(`dayofweek/${k}.json`).then(d => { X.shard[k] = d || {}; }));
 
 // add up [W, L, T] over the chosen seasons and cells
@@ -26,7 +25,7 @@ const plus = (a, b) => { a[0] += b[0]; a[1] += b[1]; a[2] += b[2]; return a; };
 const games = r => r[0] + r[1] + r[2];
 const winPct = r => games(r) ? (r[0] + r[2] / 2) / games(r) : null;
 const pctTxt = r => { const p = winPct(r); return p == null ? '–' : Math.round(p * 100) + '%'; };
-const wlt = r => `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}`;
+const wlt = r => F.wlt(...r);
 const heat = r => { const p = winPct(r); return p == null || games(r) < MIN ? '' : p >= 0.6 ? ' good' : p <= 0.4 ? ' bad' : ''; };
 function pick(bySeason, span, kind) {
   const ss = Object.keys(bySeason || {}).map(Number).sort((a, b) => b - a);
@@ -72,7 +71,7 @@ const ready = () => X.teams && (X.last ||= X.teams.last);
 });
 function playerCard(id, name) {
   const k = shardKey(id);
-  if (!X.teams || !X.shard[k]) { Promise.all([loadTeams(), loadShard(k)]).then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
+  if (!X.teams || !X.shard[k]) { Promise.all([loadTeams(), loadShard(k)]).then(() => { if (F.onPlayer(id)) F.reroute(); }); return ''; }
   ready();
   return card(X.shard[k][id], 'Team wins by day of the week', 'Career', `The team's record in the games ${esc(name)} recorded a stat in, since ${X.teams.first}.`);
 }

@@ -44,7 +44,7 @@ function run(games, flips) {
   return (S.cache[ck] = { C, rec, now });
 }
 const pc = (x) => F.poPct(x, N);
-const recTxt = r => `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}`;
+const recTxt = r => F.wlt(...r);
 function delta(a, b) {
   const d = Math.round((b - a) / N * 100);
   return d ? `<span class="${d > 0 ? 'good' : 'bad'}">${d > 0 ? '+' : ''}${d}</span>` : '<span class="mute">–</span>';

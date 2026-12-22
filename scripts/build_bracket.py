@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
-from live_scores import ABBR  # ESPN team ids -> nflverse ids
+from espn_common import ABBR  # ESPN team ids -> nflverse ids
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "data")
 OUT, LIVE, TRIED = (os.path.join(DATA, n) for n in ("bracket.json", "bracket-live.json", ".live.bracket"))

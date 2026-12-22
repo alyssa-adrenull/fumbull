@@ -62,5 +62,4 @@ document.addEventListener('change', e => {
 });
 F.pages.push({ id: 'digest', match: h => h === 'digest' || /^digest-\d+$/.test(h), nav: 'home', view });
 F.search.push(q => /digest|my week|summary|weekly/.test(q) ? [{ href: '#digest', l: 'Your weekly digest', s: 'Followed players and your team, week by week' }] : []);
-F.digestOn = on;
 }

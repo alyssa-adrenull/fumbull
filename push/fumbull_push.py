@@ -263,6 +263,13 @@ def events(c, meta, players, live):
     first = not st
     nxt = meta.get("nextWeek", 0) if meta else 0
     out, put = [], {}
+    season = str((meta or {}).get("season") or "")
+    if season and st.get("season") != season:
+        if "season" in st:  # weeks count from 1 again, so what went out last season can't hold back this season's alerts
+            c.execute("UPDATE state SET v='0' WHERE k LIKE 'wk:%'")
+            c.execute("DELETE FROM state WHERE k LIKE 'live:%'")
+            st = {k: "0" if k.startswith("wk:") else v for k, v in st.items() if not k.startswith("live:")}
+        put["season"] = season
     for p in players:
         pid, name = p["id"], p["name"]
         url = f"{SITE}/#p-{pid}"

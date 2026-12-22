@@ -8,9 +8,14 @@
       Every drive in a game summary as [side, quarter, clock, start, end, plays, yards, time, result, scored],
       start/end in yards from the drive team's own goal line, side "a" or "h". The drive still going (live games)
       is listed last and its index returned, with result "".
+  hold(gid, g, brk, last_sit, now, keep)
+      For one live game: stamps a break with when it began, and fills in the last known ball spot (up to keep seconds
+      old) when ESPN drops it between plays. brk and last_sit are remembered between runs.
 
 Standard library only. Anything missing or odd just comes back empty.
 """
+
+import datetime as dt
 
 ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # ESPN team ids -> nflverse ids
 
@@ -78,3 +83,17 @@ def drives(d):
         if going:
             cur_i = len(rows) - 1
     return rows, cur_i
+
+
+def hold(gid, g, brk, last_sit, now, keep):
+    if "brk" in g:
+        if (brk.get(gid) or {}).get("k") != g["brk"]["k"]:
+            brk[gid] = {"k": g["brk"]["k"], "t": now}
+        g["brk"]["since"] = dt.datetime.fromtimestamp(brk[gid]["t"], dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        last_sit.pop(gid, None)
+        return
+    brk.pop(gid, None)
+    if g.get("sit"):
+        last_sit[gid] = {"t": now, "v": g["sit"]}
+    elif "drive" not in g and gid in last_sit and now - last_sit[gid]["t"] < keep:
+        g["sit"] = last_sit[gid]["v"]

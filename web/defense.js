@@ -13,7 +13,7 @@ const n = (o, k) => o?.[k]?.[1] || 0;
 const P = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
 const D1 = x => x == null ? '–' : x.toFixed(1);
 const E = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
-const name = id => F.D.T[id]?.name || id;
+const name = F.teamName;
 // [key, label, format, lower is better for the defense?, tip]
 const COLS = [
   ['epa_db', 'EPA per dropback', E, true, 'Expected points added per pass play (sacks and scrambles included). Lower is better for a defense.'],
