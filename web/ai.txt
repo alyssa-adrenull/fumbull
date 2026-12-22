@@ -1,0 +1,7 @@
+# ai.txt for https://fumbull.com
+# AI tools may read Fumbull's pages, the same rule as https://fumbull.com/robots.txt
+# A guide to the site: https://fumbull.com/llms.txt
+# Much of the data belongs to its sources, whose licenses are listed at https://fumbull.com/credits/
+
+User-Agent: *
+Allow: /

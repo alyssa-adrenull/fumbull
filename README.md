@@ -110,6 +110,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 | `setup-push.sh` | Phone alerts (makes the push keys, starts the service, exposes `/push/`) |
 | `setup-values-db.sh` | Permanent dynasty value history in SQLite |
 | `setup-accounts.sh` | Optional accounts, pick'em, and trivia and mini game leaderboards (asks for the Postmark token, starts the service, exposes `/api/`) |
+| `setup-mta-sts.sh` | Serves the MTA-STS policy for mail sent to fumbull.com (needs an `mta-sts` DNS record first) |
 
 `deploy/Caddyfile.fumbull` also carries the security headers and the Content Security Policy. Changes to it aren't applied automatically: copy the block into `/etc/caddy/Caddyfile` and reload Caddy.
 
