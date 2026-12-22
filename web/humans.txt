@@ -1,7 +1,12 @@
+/* TEAM */
+Creator: alyssa-adrenull
+GitHub: https://github.com/alyssa-adrenull
+
 /* SITE */
 Fumbull: free football stats, fantasy tools, and picks
 https://fumbull.com
 Never fumble the stats
+Last update: 2026/12/22
 
 /* THANKS */
 nflverse, BALLDONTLIE, ESPN, CollegeFootballData.com, OverTheCap.com, Dynasty Dealer,
