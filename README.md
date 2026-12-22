@@ -137,6 +137,10 @@ Standard Web Push, so it's free and needs no account or outside service. `web/pu
 
 `web/survivor.js` draws `#survivor`, and the accounts API (`/api/survivor/`) holds the rules, picks, and standings. It opens by itself once there's a schedule for 2027 or later: `build_data.py` writes next season's games to `web/data/next-schedule.json` as soon as nflverse lists them, and the API uses that file until `teams.json` has the same games. One entry per person per season, using the same private leagues as pick'em.
 
+### Predict the standings
+
+`web/standings.js` draws `#predict-standings`, and the accounts API (`/api/standings`) keeps everyone's guesses (table `standings`: one row per person per season, a win total per team) and scores them. The first season is 2027. Sheets lock at the season's first kickoff, which comes from `next-schedule.json` or `teams.json` once the schedule is out. Older seasons are scored from `web/data/history/season-<year>.json`.
+
 ### Playoff bracket challenge
 
 Playoff games aren't in `teams.json`, which is regular season only: the app adds them from `po.json` and the bracket files (`F.poSched()` in `app.js`), as weeks 19 to 22, and `live_scores.py` follows them the same way. Past seeds are in `web/data/history/seeds.json` (`scripts/build_seeds.py`).

@@ -62,6 +62,7 @@ function fanCard(d) {
 const TC = { // each season-long game: icon, name, page, and its result in words
   pickem: ['🏈', 'Pick\'em', 'pickem', x => F.wlt(x.w, x.l, x.t)],
   survivor: ['🛟', 'Survivor pool', 'survivor', x => `${many(x.n, 'week')} survived${x.out ? `, out in week ${x.out}` : ''}`],
+  standings: ['🔮', 'Predict the standings', 'predict-standings', x => `${many(x.off, 'game')} off${x.over ? `, ${many(x.exact, 'exact record')}` : ''}`],
   bracket: ['🗂️', 'Playoff bracket', 'bracket', x => `${many(x.pts, 'point')}${x.champ ? `, picked the ${F.nick(x.champ)}` : ''}`],
   pofantasy: ['🏟️', 'Playoff fantasy', 'playoff-fantasy', x => `${F.f1(x.pts)} points`],
   props: ['📋', 'Super Bowl prop sheet', 'props', x => `${x.pts} of ${x.done} right`],
