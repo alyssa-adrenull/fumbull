@@ -938,3 +938,6 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .pr-a.on{background:var(--teal);border-color:var(--teal);color:#fff}.pr-a.on small{color:#fff}
 .pr-a.good{box-shadow:inset 0 0 0 2px var(--good)}.pr-a.good:not(.on) i{color:var(--good)}.pr-a.on.bad{background:var(--soft);color:var(--ink);border-color:var(--bad)}.pr-a.on.bad small{color:var(--mute)}.pr-a.on.bad i{color:var(--bad)}
 @media(max-width:640px){.sq-card{padding-left:8px;padding-right:8px}.sq-wrap{gap:2px}.sq-grid{border-spacing:1px}.sq-n{display:none}.sq-i{display:inline;font-size:.6875rem}.sq-c{border-radius:4px;min-height:30px}.sq-c i{display:none}.sq-grid th{font-size:.875rem;height:24px}.sq-x{width:18px}.sq-h{height:32px;font-size:.6875rem}}
+/* team season rosters (roster.js) */
+.rs-s{padding:0 10px;margin:0 0 10px}.rs-g th{padding-left:10px;background-color:var(--soft);color:var(--ink);font-size:.8125rem;padding-top:8px;padding-bottom:8px}.rs-g span{position:sticky;left:10px}
+.rs-x>summary{padding:0 10px;font-weight:600}

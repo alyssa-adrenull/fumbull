@@ -66,6 +66,10 @@ for x in done["seasons"]:  # past season team pages
         check(len(ts["t"]) == len(x["teams"]), f"teamseasons/{x['season']}.json: {len(ts['t'])} teams, expected {len(x['teams'])}")
         check(all(finite(t["oe"]) and len(t["own"]) == len(t["opp"]) == len(ts["keys"]) and t["sk"] and t["po"] for t in ts["t"].values()), f"teamseasons/{x['season']}.json: a team is missing numbers")
 
+for y in [*(x["season"] for x in done["seasons"]), meta.get("season")]:  # team season rosters
+    ro = load(os.path.join(DATA, "rosters", f"{y}.json")) or {"t": {}}
+    check(len(ro["t"]) >= 31 and all(45 <= sum(not p[14] for p in v) <= 120 for v in ro["t"].values()), f"rosters/{y}.json: a team is missing players")
+
 allt = load(os.path.join(DATA, "alltime", "index.json")) or {"teams": {}}
 check(len(allt["teams"]) == 32 and all(v[0] >= 70 and v[1] >= 150 for v in allt["teams"].values()), "alltime/index.json: a franchise is missing players")
 era = load(os.path.join(DATA, "era.json")) or {"y": {}, "top": {}}
