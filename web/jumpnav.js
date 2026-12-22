@@ -5,6 +5,7 @@
 const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2, section.sec [data-jnh]'; // data-jnh: a heading a page marks for the list (the home page's cards)
 let targets = [], subs = [], obs;
+let cur = -1, page = null, jumped = -1; // the link the list last scrolled to, the page it was for, and the link last clicked
 // Everything on the page that folds: team and player page cards (.foldable, app.js foldWide), <details> cards, and the parts
 // inside them (box score sections, college history's sub-sections). Collapse all / Expand all folds them together.
 const FOLDS = '.foldable, details.card, details[data-jnsub], details.bx-d';
@@ -23,6 +24,22 @@ function syncAll() {
 const words = n => n.nodeType === 3 ? n.textContent : n.nodeType !== 1 || n.matches('button, .gq, [aria-hidden="true"], option') ? ''
   : n.matches('select') ? ' ' + (n.selectedOptions[0]?.textContent || '') : [...n.childNodes].map(words).join('');
 const label = h => words(h).replace(/\s+/g, ' ').trim();
+// Team pages have up to 20 cards, so their links get short names; the full heading shows on hover. A heading not listed keeps its own words.
+const TEAM = /^#(t|ts|college-t)-/i;
+const SHORT = [
+  // every season (teamhist.js)
+  [/^(Win rate|Efficiency|Points per game|Pass rate) by season$/, '$1'], [/^Average (win rate|efficiency|points per game|pass rate) by week$/, 'Weekly $1'],
+  [/^Team leaders\b.*/, 'Leaders'], [/^Starting quarterbacks$/, 'Quarterbacks'], [/^Head coaches$/, 'Coaches'], [/^Record by situation$/, 'Situations'],
+  [/^Biggest wins and losses$/, 'Blowouts'], [/^Series records\b.*/, 'Vs. opponents'], [/^Wins by day of the week$/, 'Wins by day'], [/^All-time rivalries$/, 'Rivalries'], [/^Home stadium$/, 'Stadium'],
+  // one season (app.js teamView, teamseason.js)
+  [/^Schedule and results$/, 'Schedule'], [/^.+ standings$/, 'Standings'], [/^Fantasy points allowed\b.*/, 'Fantasy allowed'], [/^Efficiency by week$/, 'Efficiency'],
+  [/^Pass or run\?$/, 'Pass or run'], [/^Every team stat$/, 'All stats'], [/^(\d{4}) schedule strength$/, '$1 schedule'], [/^Offseason needs$/, 'Needs'], [/^Injury impact$/, 'Injuries'],
+  [/^Zodiac signs$/, 'Zodiac'], [/^Offseason outlook$/, 'Offseason'], [/^(\d{4}) draft picks$/, '$1 draft'], [/^Fourth down decisions$/, 'Fourth downs'], [/^Playoff odds by week$/, 'Playoff odds'],
+  // college
+  [/^Points by game$/, 'Points'], [/^Recruiting class\b.*/, 'Recruiting'], [/^In the NFL\b.*/, 'In the NFL'],
+];
+const short = s => { const m = TEAM.test(location.hash) && SHORT.find(([re]) => re.test(s)); return m ? s.replace(m[0], m[1]).replace(/^Weekly points per game$/, 'Weekly points') : s; };
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 // Wide screens: a list on the right, beside the page (body.jn-rail makes room for it). Narrower: a bar under the hero.
 const WIDE = matchMedia('(min-width: 1100px)');
 const rail = () => WIDE.matches && !!view.querySelector('.jn-sec');
@@ -42,7 +59,7 @@ WIDE.addEventListener('change', place);
 addEventListener('resize', place);
 function run() {
   obs.disconnect();
-  const old = view.querySelector('.jn-sec'), kept = old?.querySelector('.jn-pick');
+  const old = view.querySelector('.jn-sec'), kept = old?.querySelector('.jn-pick'), was = old?.querySelector('.jn'), at = was && [was.scrollLeft, was.scrollTop];
   if (kept) old.before(kept);
   old?.remove();
   targets = []; subs = [];
@@ -56,12 +73,15 @@ function run() {
       const ex = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
       subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand</button><button type="button" data-jnx="shut">Collapse</button></span>' : ''}</div>${hs.map((h, i) => `<button type="button" data-jn="${i}">${ex(label(h))}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`).join('')}</nav></div>`;
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand</button><button type="button" data-jnx="shut">Collapse</button></span>' : ''}</div>${hs.map((h, i) => { const l = label(h), s = short(l); return `<button type="button" data-jn="${i}"${s !== l ? ` title="${ex(l)}"` : ''}>${ex(s)}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`; }).join('')}</nav></div>`;
       const pick = view.querySelector(':scope > .jn-pick');
       if (pick) pick.after(sec); else if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
   }
   place(); syncAll();
+  // the same page drawn again keeps the list where it was; a new page starts at the top
+  if (page !== location.hash) { page = location.hash; cur = jumped = -1; } else if (at) view.querySelector('.jn')?.scrollTo({ left: at[0], top: at[1] });
+  follow();
   obs.observe(view, { childList: true });
 }
 let t = 0;
@@ -81,14 +101,20 @@ document.addEventListener('click', e => {
   const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
   if (el.matches('details') && !el.open) el.open = true;
   el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded card opens when you jump to it
-  scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  jumped = targets.indexOf(el.closest('.card, [data-jnsec]'));
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: REDUCE.matches ? 'auto' : 'smooth' });
 });
 // a card folded or opened by hand: the button follows
 document.addEventListener('toggle', e => { if (e.target.matches?.(FOLDS)) { clearTimeout(syncAll.t); syncAll.t = setTimeout(syncAll, 30); } }, true);
-addEventListener('scroll', () => {
+for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => { jumped = -1; }, { passive: true });
+// Highlight the section in view, and scroll the list (or the bar) along with the page so that link stays in sight
+function follow() {
   const nav = view.querySelector('.jn'); if (!nav || !targets.length) return;
   const y = offset() + 4;
   let i = -1; targets.forEach((el, k) => { if (el.isConnected && el.getBoundingClientRect().top <= y) i = k; });
+  // at the bottom of the page: the link just clicked, or the last one, even if its card can't reach the top
+  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  if (end && i >= 0) i = jumped >= 0 ? jumped : targets.length - 1;
   // cards side by side share a row: highlight every card on the current one's row
   const row = i < 0 ? -1 : targets[i].getBoundingClientRect().top;
   const on = new Set(targets.map((el, k) => i >= 0 && el.isConnected && Math.abs(el.getBoundingClientRect().top - row) < 8 ? k : -1).filter(k => k >= 0));
@@ -98,11 +124,16 @@ addEventListener('scroll', () => {
   // the part of an open card that's in view
   // parts side by side (the Red Zone page's game cards, four to a row) share a row: highlight every part on it.
   // At the bottom of the page the last row counts, even if it never reaches the top.
-  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
   let top = null; const parts = [];
   for (const k of on) (subs[k] || []).forEach((el, j) => { if (!el.isConnected) return; const t = el.getBoundingClientRect().top; parts.push([`${k}.${j}`, t]); if (t <= y || end) top = t; });
   const sOn = new Set(top == null ? [] : parts.filter(x => Math.abs(x[1] - top) < 8).map(x => x[0]));
   nav.querySelectorAll('[data-jns]').forEach(b => b.classList.toggle('on', sOn.has(b.dataset.jns)));
-  if (bs[i] && !rail() && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = bs[i].offsetLeft - 16;
-}, { passive: true });
+  // only when the section changes, so the list can still be scrolled by hand
+  if (i === cur) return;
+  cur = i;
+  const n = nav.getBoundingClientRect(), b = bs[i]?.getBoundingClientRect(), behavior = REDUCE.matches ? 'auto' : 'smooth';
+  if (rail()) nav.scrollTo({ top: b ? nav.scrollTop + b.top - n.top - (n.height - b.height) / 2 : 0, behavior });
+  else nav.scrollTo({ left: b ? nav.scrollLeft + b.left - n.left - 16 : 0, behavior });
+}
+addEventListener('scroll', follow, { passive: true });
 }
