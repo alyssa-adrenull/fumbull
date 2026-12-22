@@ -101,10 +101,10 @@ function chartShape(g, d, A, H) {
   const tOf = r => r[0] > 4 ? 3600 + (600 - r[16]) : 3600 - r[16];
   plays.forEach((r, i) => { r.i = i; }); plays.sort((a, b) => tOf(a) - tOf(b) || a.i - b.i);
   const last = plays[plays.length - 1];
-  return { home: H, away: A, hs: g.done ? g.hp : last?.[11] ?? 0, as: g.done ? g.ap : last?.[12] ?? 0, plays };
+  return { home: H, away: A, hs: g.done ? g.hp : last?.[11] ?? 0, as: g.done ? g.ap : last?.[12] ?? 0, plays, otOne: true }; // otOne: every overtime shares one stretch of the chart
 }
 let chartG = null;
-F.chartGame = () => /^#college-g-\d+$/.test(location.hash) ? chartG : null;
+F.chartGame = () => /^#college-(history-\d+-)?g-\d+$/.test(location.hash) ? chartG : null;
 
 function gamePage(id, past) {
   const g = past?.g || C.games.find(x => x.id === id); if (!g) return F.notFound();

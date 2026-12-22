@@ -2,7 +2,7 @@
    penalties they call more or less than the league, and how scoring and the home team do in their games. The
    referee leads a seven-person crew that stays together all season, so crews go by their referee.
    Data: data/refs.json from scripts/build_refs.py (nflverse officials and play by play since 2015, nfldata
-   lines). Also an "Officials" line in the game centre for this season's games. */
+   lines). Also the referee button on game pages: this season's here, past ones through F.refBtn. */
 {
 const F = window.Fumbull, { esc } = F;
 let R = null, busy = null;
@@ -80,8 +80,13 @@ let byGame = null;
   if (!R) { load(); return ''; }
   if (!byGame) { byGame = {}; for (const [n, r] of Object.entries(R.refs)) for (const g of r.g || []) byGame[g[0]] = [n, g]; }
   const x = byGame[gid]; if (!x) return '';
-  return `<a class="btn" href="#ref-${slug(x[0])}"><span class="bi" aria-hidden="true">🦓</span>Referee: ${esc(x[0])} (${x[1][6] + x[1][7]} flags)</a>`;
+  return btn(x[0], x[1][6] + x[1][7]);
 });
+const btn = (n, flags) => `<a class="btn" href="#ref-${slug(n)}"><span class="bi" aria-hidden="true">🦓</span>Referee: ${esc(n)} (${flags} flags)</a>`;
+// a past game's referee, when that season has crew stats (2015 on)
+F.refBtn = (y, n, flags) => { if (!R) { load(); return ''; } const at = k => R.refs[k]?.s[y], last = s => s.split(' ').pop();
+  const k = at(n) ? n : Object.keys(R.refs).find(k => at(k) && last(k) === last(n) && k.slice(0, 3) === n.slice(0, 3)); // Ron Torbert is Ronald Torbert here
+  return k ? btn(k, flags) : ''; };
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rfsort],[data-rfs]'); if (!b) return;

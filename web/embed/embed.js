@@ -1,6 +1,6 @@
 /* Fumbull embed cards. Other sites show these in an iframe:
      /embed/?p=<player id>   season card for a player: fantasy points, key stats, points by week
-     /embed/?g=<game id>     score card for a game (live score during the game, refreshed every 30 seconds)
+     /embed/?g=<game id>     score card for a game, past seasons too (live score during the game, refreshed every 30 seconds)
      /embed/?t=<team>        team card: record, division place, recent results, next game
    Options: &theme=light|dark (default: follows the reader's system), &fmt=ppr|half|std.
    The in-app builder is #embed (web/embedkit.js). Caddy lets only /embed/ be framed by other sites. */
@@ -41,11 +41,21 @@
   }
 
   let timer = 0;
+  // a game from a past season: its score and both teams' final records that season
+  async function pastGame(gid) {
+    const [y, , away, home] = gid.split('_'), [s, w] = await Promise.all([get(`history/season-${y}.json`), get(`history/weeks-${y}.json`)]);
+    const T = Object.fromEntries((s?.teams || []).map(t => [t.id, t])), wk = w?.weeks.find(x => x.games.some(g => g.gid === gid)), g = wk?.games.find(x => x.gid === gid);
+    if (!g || !T[away] || !T[home]) return fail('Game not found.');
+    const row = (t, s, o) => `<div class="ec-row ${s > o ? 'win' : s < o ? 'lose' : ''}">${`<span class="tmb tmb-${esc(t.fr)}" aria-hidden="true" data-t="${esc(t.id)}"></span>`}<div class="n">${link(`ts-${t.id}-${y}`, esc(t.name))}<small>${rec(t)}</small></div><b>${s}</b></div>`;
+    const round = { WC: 'Wild card round', DIV: 'Divisional round', CON: 'Conference title game', SB: 'Super Bowl' }[wk.kind] || `Week ${wk.wk}`;
+    document.title = `${away} at ${home}, ${y} · Fumbull`;
+    el.innerHTML = `<div class="ec-game">${row(T[away], g.as, g.hs)}${row(T[home], g.hs, g.as)}</div><div class="ec-st">${round}, ${y} season · Final${g.ot ? ' (OT)' : ''}</div>${foot('hg-' + gid.replace(/_/g, '-'), 'Game centre')}`;
+  }
   async function game(gid) {
     const [ts, live] = await Promise.all([get('teams.json'), get('live.json')]);
     const T = Object.fromEntries((ts || []).map(t => [t.id, t]));
     const [, wk, away, home] = gid.split('_'), H = T[home], A = T[away];
-    const g = H?.games.find(x => x.gid === gid); if (!g || !A) return fail('Game not found.');
+    const g = H?.games.find(x => x.gid === gid); if (!g || !A) return pastGame(gid);
     const L = g.res == null && live?.games?.[gid], on = L && L.st !== 'scheduled' && L.hs != null;
     const hs = g.res != null ? g.pf : on ? L.hs : null, as = g.res != null ? g.pa : on ? L.as : null;
     const st = g.res != null ? 'Final' : on ? (L.st === 'final' ? 'Final' : `<span class="live">● Live</span> ${esc(L.status || '')}`) : `${date(g.date)}${g.time ? ', ' + esc(g.time) : ''}`;

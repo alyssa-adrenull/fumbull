@@ -2,7 +2,8 @@
 (success rate, red zone, third downs...) per player-week and team-week.
 
 build(path, out_dir) -> (player_week, team_week, game ids); path can also be a list of plays already read, and
-with no out_dir the per-week files are skipped (build_teamseasons.py)
+with no out_dir the per-week files are skipped (build_teamseasons.py). name is the per-week files' name pattern, and
+edit(game) can change a game before it's written; post=True keeps playoff games too (both for build_pastgames.py)
   player_week[(gsis_id, week)] = {key: value}
   team_week[(team, week)] = {"own": {...}, "opp": {...}}
 """
@@ -37,10 +38,10 @@ def plays_in(path):
         yield from csv.DictReader(fh)
 
 
-def build(path, out_dir=None):
+def build(path, out_dir=None, name="week-{:02d}.json", edit=None, post=False):
     games = defaultdict(list)
     for r in plays_in(path) if isinstance(path, str) else path:
-        if r["season_type"] == "REG":
+        if post or r["season_type"] == "REG":
             games[r["game_id"]].append(r)
 
     pw = defaultdict(lambda: defaultdict(float))
@@ -50,7 +51,7 @@ def build(path, out_dir=None):
     index, by_week = [], defaultdict(dict)
 
     for gid, rows in games.items():
-        rows.sort(key=lambda r: f(r["play_id"]))
+        rows.sort(key=lambda r: (f(r.get("order_sequence")), f(r["play_id"])))  # play ids alone put late corrections out of order
         g0 = rows[0]
         home, away, week = g0["home_team"], g0["away_team"], int(g0["week"])
         plays, drives = [], {}
@@ -132,17 +133,16 @@ def build(path, out_dir=None):
                 tw[(t, week)]["own"]["pbp_" + k] += b[k]
                 tw[(o, week)]["opp"]["pbp_" + k] += b[k]
 
-        last = rows[-1]
         game = {"id": gid, "week": week, "home": home, "away": away, "date": g0["game_date"],
                 "stadium": g0.get("stadium") or g0.get("game_stadium"), "weather": g0.get("weather"),
-                "hs": int(f(last["total_home_score"])), "as": int(f(last["total_away_score"])),
+                "hs": max(int(f(r["total_home_score"])) for r in rows), "as": max(int(f(r["total_away_score"])) for r in rows),
                 "plays": plays, "drives": sorted(drives.values(), key=lambda d: d["n"]),
                 "box": {t: {k: round(v, 3) for k, v in b.items()} for t, b in box.items()}}
-        by_week[week][gid] = game
+        by_week[week][gid] = edit(game) if edit else game
         index.append(gid)
 
     for wk, gs in by_week.items() if out_dir else ():  # one file per week keeps the number of files small
-        with open(os.path.join(out_dir, f"week-{wk:02d}.json"), "w") as fh:
+        with open(os.path.join(out_dir, name.format(wk)), "w") as fh:
             json.dump(gs, fh, separators=(",", ":"))
 
     def clean(d):

@@ -836,7 +836,7 @@ function statsView() {
 
 /* ---------- games, game centre, picks ---------- */
 const GC = {}; let PR = null;
-const gHash = gid => '#g-' + gid.replace(/_/g, '-');
+const gHash = gid => (+gid.slice(0, 4) < D.meta.season ? '#hg-' : '#g-') + gid.replace(/_/g, '-'); // past seasons' games have their own page (history.js)
 const gLoad = async gid => { const wk = String(+gid.split('_')[1]).padStart(2, '0'); const all = await fetch(`data/games/week-${wk}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})); Object.assign(GC, all); if (!(gid in GC)) GC[gid] = null; };
 const prLoad = async () => PR ??= await fetch('data/predictions.json').then(r => r.json());
 const allGames = () => { const seen = {}; D.teams.forEach(t => t.games.forEach(g => { if (!seen[g.gid]) seen[g.gid] = g.home ? { ...g, homeT: t.id, awayT: g.opp } : { ...g, homeT: g.opp, awayT: t.id, pf: g.pa, pa: g.pf, spread: g.spread != null ? -g.spread : null }; })); return Object.values(seen); };
@@ -954,11 +954,13 @@ function gamesView() {
   </div></section>`;
 }
 
+const pickTxt = p => p ? `Fumbull ${p.kind === 'backtest' ? 'backtest pick' : 'pick'}: ${esc(p.pick)} by ${f1(Math.abs(p.pred))}${p.win === true ? ', correct' : p.win === false ? ', wrong' : ''}.` : '';
+
 function gameView(gid) {
   const g = GC[gid], meta = allGames().find(x => x.gid === gid);
   if (!meta) return notFound();
   const H = meta.homeT, A = meta.awayT, p = pickOf(gid);
-  const pickLine = p ? `Fumbull ${p.kind === 'backtest' ? 'backtest pick' : 'pick'}: ${esc(p.pick)} by ${f1(Math.abs(p.pred))}${p.win === true ? ', correct' : p.win === false ? ', wrong' : ''}.` : '';
+  const pickLine = pickTxt(p);
   if (!g) { // preview
     const ta = D.T[A], th = D.T[H], adv = SX ? SX.cats.find(c => c.id === 'advanced') : null;
     const cmp = [['Record', rec(ta), rec(th)], ['Points per game', f1(ta.pf / Math.max(1, ta.gp)), f1(th.pf / Math.max(1, th.gp))], ['Allowed per game', f1(ta.pa / Math.max(1, ta.gp)), f1(th.pa / Math.max(1, th.gp))], ['Offense EPA per play', sgn(ta.offEpa), sgn(th.offEpa)], ['Defense EPA per play', sgn(ta.defEpa), sgn(th.defEpa)]];
@@ -977,6 +979,20 @@ function gameView(gid) {
     <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Tale of the tape</h2><table><thead><tr><th class="l">Stat</th><th>${tLink(A)}</th><th>${tLink(H)}</th></tr></thead><tbody>${cmp.map(r => `<tr><td class="l">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
     <p class="note">The full game centre (drive chart, win probability, play by play) fills in once the game's play-by-play data is published, usually the morning after.</p></div></div></section>`;
   }
+  const winner = g.hs > g.as ? H : g.as > g.hs ? A : null, x = gameParts(g, A, H, id => D.T[id].name);
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
+    <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
+    <div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
+    <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${x.replay}
+  ${x.flow}
+  ${x.drives}
+  ${x.big}
+  ${x.plays}`;
+}
+
+// A finished game's sections from its play by play, for this season's game page and past ones (#hg-, history.js).
+// g is a game from data/games/ or data/pastgames/; nm(id) gives a team's name that season.
+function gameParts(g, A, H, nm) {
   const b = g.box, rate = (t, n, d) => b[t]?.[d] ? pct(b[t][n] / b[t][d]) : '–';
   const rows = [['Total yards', t => b[t]?.yds ?? 0], ['Plays', t => b[t]?.pbp_plays ?? 0], ['Yards per play', t => f1((b[t]?.yds || 0) / Math.max(1, b[t]?.pbp_plays || 1))],
     ['EPA per play', t => sgn((b[t]?.pbp_epa || 0) / Math.max(1, b[t]?.pbp_plays || 1))], ['Success rate', t => rate(t, 'pbp_succ', 'pbp_plays')],
@@ -986,33 +1002,33 @@ function gameView(gid) {
   const qs = [...new Set(g.plays.map(x => x[0]))];
   const q = qs.includes(ui.gq) ? ui.gq : 0;
   const drives = g.drives.filter(d => d.team);
-  const winner = g.hs > g.as ? H : g.as > g.hs ? A : null;
   const playRow = x => { const opp = x[2] === H ? A : H, sc = x[6] && /touchdown|field goal is good|safety/i.test(x[10]) && !/no good|nullified|reversed/i.test(x[10]);
-    return `<tr class="${sc ? 'me' : ''}"><td class="l">${x[0] > 4 ? 'OT' : 'Q' + x[0]} ${esc(x[1])}</td><td class="l">${x[2] ? tmb(x[2], 1) : ''}</td><td class="l">${esc(ddTxt(x[3], x[4]))}${x[5] != null && x[3] ? ` at ${esc(spot(x[5], x[2], opp))}` : ''}</td><td class="l wrapc">${esc(x[10])}</td><td>${x[8] ? sgn(x[8], 1) : ''}</td><td>${x[9] != null ? Math.round(x[9] * 100) + '%' : ''}</td></tr>`; };
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-    <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
-    <div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
-    <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${slot('gameReplay', g, A, H)}
-  <section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
-    <div class="lcleg flowleg"><span><i class="s0"></i>${esc(D.T[H].name)}</span><span><i class="s1"></i>${esc(D.T[A].name)}</span></div>
+    return `<tr class="${sc ? 'me' : ''}"><td class="l">${qLbl(x[0])} ${esc(x[1])}</td><td class="l">${x[2] ? tmb(x[2], 1) : ''}</td><td class="l">${esc(ddTxt(x[3], x[4]))}${x[5] != null && x[3] ? ` at ${esc(spot(x[5], x[2], opp))}` : ''}</td><td class="l wrapc">${esc(x[10])}</td><td>${x[8] ? sgn(x[8], 1) : ''}</td><td>${x[9] != null ? Math.round(x[9] * 100) + '%' : ''}</td></tr>`; };
+  return {
+    replay: slot('gameReplay', g, A, H), // the replay and the fourth down calls
+    flow: `<section class="sec"><div class="wrap"><div class="card"><h2>Game flow</h2>${flowSummary(g)}
+    <div class="lcleg flowleg"><span><i class="s0"></i>${esc(nm(H))}</span><span><i class="s1"></i>${esc(nm(A))}</span></div>
     <h3 class="flowh">Score</h3><svg class="wp flow" id="flowchart" role="img" aria-label="Score of both teams through the game"></svg>
     <h3 class="flowh">Win probability</h3><svg class="wp" id="wpchart" role="img" aria-label="${esc(H)} win probability through the game"></svg>
-    <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>
-  <section class="sec"><div class="wrap grid2">
+    <p class="note">Score after every play, and the chance that ${esc(H)} wins, from the nflverse win probability model. Hover either chart to see the play.</p></div></div></section>`,
+    drives: `<section class="sec"><div class="wrap grid2">
     ${FB.driveChart(drives.map(d => [d.team === H ? 'h' : 'a', d.q, (d.clock || '').replace(/^0(\d:)/, '$1'), d.start, /touchdown/i.test(d.res) && !/opp/i.test(d.res) ? 100 : d.end, d.plays, null, d.top || '', d.res || '', d.score ? 1 : 0]), A, H, { as: g.as, hs: g.hs })}
     <div class="card"><h2>Team stats</h2><table><thead><tr><th class="l">Stat</th><th>${tmb(A, 1)}</th><th>${tmb(H, 1)}</th></tr></thead><tbody>${rows.map(([l, fn]) => `<tr><td class="l">${l}</td><td>${esc(fn(A))}</td><td>${esc(fn(H))}</td></tr>`).join('')}</tbody></table></div>
-  </div></section>
-  <section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${big.map(playRow).join('')}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>
-  <section class="sec"><div class="wrap"><details class="card flush scroll pbp" id="pbp"${ui.pbpOpen ? ' open' : ''}><summary><h2>Play by play</h2><span class="mute small">${g.plays.length} plays</span></summary>
-    <div class="tabs">${[0, ...qs].map(x => `<button data-gq="${x}" class="${q === x ? 'on' : ''}">${x === 0 ? 'All' : x > 4 ? 'OT' : 'Q' + x}</button>`).join('')}</div>
+  </div></section>`,
+    big: `<section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Biggest plays</h2><table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${big.map(playRow).join('')}</tbody></table><p class="note">The five plays that moved win probability the most.</p></div></div></section>`,
+    plays: `<section class="sec"><div class="wrap"><details class="card flush scroll pbp" id="pbp"${ui.pbpOpen ? ' open' : ''}><summary><h2>Play by play</h2><span class="mute small">${g.plays.length} plays</span></summary>
+    <div class="tabs">${[0, ...qs].map(x => `<button data-gq="${x}" class="${q === x ? 'on' : ''}">${x === 0 ? 'All' : qLbl(x)}</button>`).join('')}</div>
     <table><thead><tr><th class="l">When</th><th class="l">Team</th><th class="l">Situation</th><th class="l">Play</th><th>EPA</th><th>${esc(H)} win %</th></tr></thead><tbody>${g.plays.filter(x => !q || x[0] === q).map(playRow).join('')}</tbody></table>
-    <p class="note">Highlighted rows are scoring plays.</p></details></div></section>`;
+    <p class="note">Highlighted rows are scoring plays.</p></details></div></section>`,
+  };
 }
 
 // Game flow: lead changes, biggest leads, the winner's low point, and how much win probability swung.
-const playT = x => x[0] > 4 ? 3600 + (600 - x[16]) : 3600 - x[16];
+// Seconds into the game. Overtime was 15 minutes before 2017 and still is in the playoffs, where a few games went to a second one.
+const playT = (x, g) => { if (x[0] <= 4) return 3600 - x[16]; const n = g.otLen ||= g.plays.some(p => p[0] > 4 && p[16] > 600) ? 900 : 600; return 3600 + (g.otOne ? 0 : x[0] - 5) * n + n - x[16]; };
+const qLbl = q => q > 5 ? q - 4 + 'OT' : q > 4 ? 'OT' : 'Q' + q;
 // Running score after each play. Scores only go up, so a running max hides rows (timeouts) that carry a stale score.
-const flowPts = g => { let h = 0, a = 0; return g.plays.map(x => ({ t: playT(x), h: h = Math.max(h, x[11] || 0), a: a = Math.max(a, x[12] || 0), x })); };
+const flowPts = g => { let h = 0, a = 0; return g.plays.map(x => ({ t: playT(x, g), h: h = Math.max(h, x[11] || 0), a: a = Math.max(a, x[12] || 0), x })); };
 function flowSummary(g) {
   let changes = 0, ties = 0, lead = 0, was = 0, big = { [g.home]: 0, [g.away]: 0 }, swing = 0, cross = 0, prevWp = null;
   for (const { h, a, x } of flowPts(g)) {
@@ -1032,7 +1048,7 @@ function flowSummary(g) {
     ${fig(`${big[g.home]} / ${big[g.away]}`, 'Biggest lead', `${esc(g.home)} / ${esc(g.away)}`)}${low != null ? fig(`${Math.round(low * 100)}%`, `${esc(win)}'s lowest win chance`, low < .2 ? 'A comeback win' : low < .4 ? 'Had to battle back' : 'Never in real trouble') : ''}</div>`;
 }
 function drawFlow() {
-  const svg = $('#flowchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.(); // chartGame: college game pages (cfb.js)
+  const svg = $('#flowchart'), gid = (location.hash.match(/^#h?g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.(); // chartGame: college game pages (cfb.js)
   if (!svg || !g) return;
   const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
   if (W < 120) return;
@@ -1044,7 +1060,7 @@ function drawFlow() {
   const scores = pts.filter((p, i) => i && (p.h !== pts[i - 1].h || p.a !== pts[i - 1].a)).map(p => { const i = pts.indexOf(p); return { p, home: p.h !== pts[i - 1].h }; });
   svg.innerHTML = `${ticks.map(v => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
     ${[900, 1800, 2700, ...(T > 3600 ? [3600] : [])].map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--line)"/>`).join('')}
-    ${['Q1', 'Q2', 'Q3', 'Q4', ...(T > 3600 ? ['OT'] : [])].map((q, i) => `<text x="${X(i * 900 + 450)}" y="${Hh - 6}" text-anchor="middle">${q}</text>`).join('')}
+    ${['Q1', 'Q2', 'Q3', 'Q4', ...(T > 3600 ? ['OT'] : [])].map((q, i) => `<text x="${X(i > 3 ? (3600 + T) / 2 : i * 900 + 450)}" y="${Hh - 6}" text-anchor="middle">${q}</text>`).join('')}
     <path d="${step('a')}" class="fa" fill="none" stroke-width="2"/><path d="${step('h')}" class="fh" fill="none" stroke-width="2"/>
     ${scores.map(({ p, home }) => `<circle cx="${X(p.t)}" cy="${Y(home ? p.h : p.a)}" r="4" class="${home ? 'fh' : 'fa'}" stroke="var(--card)" stroke-width="2"/>`).join('')}
     <line id="flx" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>
@@ -1058,17 +1074,17 @@ function drawFlow() {
 }
 function drawWP() {
   drawFlow();
-  const svg = $('#wpchart'), gid = (location.hash.match(/^#g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.();
+  const svg = $('#wpchart'), gid = (location.hash.match(/^#h?g-(.+)/) || [])[1]?.replace(/-/g, '_'), g = GC[gid] || FB.chartGame?.();
   if (!svg || !g) return;
   const W = svg.clientWidth, Hh = svg.clientHeight, pad = { l: 44, r: 12, t: 14, b: 24 };
   if (W < 120) return;
-  const pts = g.plays.filter(x => x[9] != null).map(x => ({ t: x[0] > 4 ? 3600 + (600 - x[16]) : 3600 - x[16], wp: x[9], x }));
+  const pts = g.plays.filter(x => x[9] != null).map(x => ({ t: playT(x, g), wp: x[9], x }));
   const T = Math.max(3600, ...pts.map(p => p.t));
   const X = t => pad.l + t / T * (W - pad.l - pad.r), Y = v => pad.t + (1 - v) * (Hh - pad.t - pad.b);
   const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.wp).toFixed(1)}`).join('');
   svg.innerHTML = `${[900, 1800, 2700, ...(T > 3600 ? [3600] : [])].map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--line)"/>`).join('')}
     <line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--line)" stroke-dasharray="4 4"/>
-    ${['Q1', 'Q2', 'Q3', 'Q4', ...(T > 3600 ? ['OT'] : [])].map((q, i) => `<text x="${X(i * 900 + 450)}" y="${Hh - 6}" text-anchor="middle">${q}</text>`).join('')}
+    ${['Q1', 'Q2', 'Q3', 'Q4', ...(T > 3600 ? ['OT'] : [])].map((q, i) => `<text x="${X(i > 3 ? (3600 + T) / 2 : i * 900 + 450)}" y="${Hh - 6}" text-anchor="middle">${q}</text>`).join('')}
     <text x="${pad.l - 6}" y="${Y(1) + 4}" text-anchor="end" class="lbl">${esc(g.home)}</text><text x="${pad.l - 6}" y="${Y(0) + 4}" text-anchor="end" class="lbl">${esc(g.away)}</text><text x="${pad.l - 6}" y="${Y(.5) + 4}" text-anchor="end">50%</text>
     <path d="${path}" fill="none" stroke="var(--bar)" stroke-width="2" stroke-linejoin="round"/>
     <line id="wpx" y1="${pad.t}" y2="${Hh - pad.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/><circle id="wpd" r="5" fill="var(--bar)" stroke="var(--card)" stroke-width="2" visibility="hidden"/>
@@ -1526,7 +1542,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
   teamParts: { results: g => teamResults(g), allowed: t => teamAllowed(t), trends: t => teamTrends(t), stats: (t, teams, cats) => teamStatBlock(t, teams, cats) },
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, pickTxt, gameParts: (g, A, H, nm) => gameParts(g, A, H, nm), addGames: gs => Object.assign(GC, gs), liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
@@ -1908,6 +1924,7 @@ function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
   tfRead(qs);
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
+  if (gid && +gid.slice(0, 4) < D.meta.season) { location.replace(gHash(gid)); return; } // an old link to a season that's over
   const waits = [], ext = FB.pages.find(x => x.match(h));
   if (h !== 'home' && !moreCssDone) waits.push(loadMoreCss());
   if (ext?.need) { const w = ext.need(h); if (w) waits.push(w); }
