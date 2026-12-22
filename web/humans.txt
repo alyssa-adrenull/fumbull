@@ -1,5 +1,5 @@
 /* TEAM */
-Creator: alyssa-adrenull
+Creator: Aly Argento
 GitHub: https://github.com/alyssa-adrenull
 
 /* SITE */
