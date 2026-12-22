@@ -50,7 +50,7 @@ TERMS = [
      "(about 3 expected points). That play added about +2 EPA.",
      ["EPA", "Off EPA", "Offense EPA per play", "Defense EPA per play allowed", "EPA per play", "Passing EPA", "Rushing EPA",
       "Receiving EPA", "EPA per dropback", "EPA per carry", "EPA per target", "Best offense, EPA per play", "Passing EPA by week",
-      "Efficiency by week", "Def EPA", "EPA/play"]),
+      "Efficiency by week", "Def EPA", "EPA/play", "EPA allowed", "EPA per run"]),
     ("success-rate", "Success rate", "advanced",
      "The share of plays that gained positive EPA, meaning they left the offense better off than before.",
      "Success rate counts a play as a success when its EPA is above zero. In practice that is roughly 40% or more of the yards needed on "
@@ -59,7 +59,24 @@ TERMS = [
      "moves the ball steadily. League average is around 45%. Dropback, rush, and target success rate are the same thing for pass plays, "
      "runs and plays where the player was targeted.",
      "On first and 10, a 5-yard run is a success and a 2-yard run usually is not. On 3rd and 6, a 5-yard catch is not; a 6-yard one is.",
-     ["Success rate", "Dropback success rate", "Rush success rate", "Target success rate", "SR"]),
+     ["Success rate", "Dropback success rate", "Rush success rate", "Target success rate", "SR", "Success (EPA)"]),
+    ("success-yards", "Success rate by yards", "advanced",
+     "The share of plays that gained enough for the down and distance: 40% of the yards to go on first down, 60% on second, all of them on third or fourth.",
+     "The original version of success rate, with a set yardage target for each down. A play that hits its target keeps the offense on schedule; one "
+     "that ends in a turnover is never a success. It doesn't care how far past the target a play goes, so a 7-yard gain and a 70-yard touchdown on "
+     "first and 10 count the same. Success (EPA), used on the rest of the site, asks whether the play raised the team's expected points instead. "
+     "The two agree on most plays. League average is around 46%.",
+     "On 2nd and 5, a 3-yard run is a success (60% of 5). On 3rd and 5, the same 3-yard run is not.",
+     ["Success (yards)", "Success allowed"]),
+    ("bull-rating", "Bull rating", "advanced",
+     "Fumbull's own opponent-adjusted value: how much better than average a team or player was, given the situation and who they played.",
+     "Raw numbers flatter anyone with an easy schedule. The Bull rating compares every run and pass with the league average for the same down, distance, "
+     "and part of the field, then works out how good every offense and defense was at the same time, so big games against bad defenses count for less. "
+     "Each play is scored on a mix of EPA and success rate by yards, and plays in blowouts count less. Teams are in points a game better than average, and players are in "
+     "points per 100 dropbacks, runs, or targets. It's the same idea as FTN's DVOA, but the formula is ours, so the numbers won't match. "
+     "For a team, +3 is good and +6 is among the league's best. Zero is average.",
+     "Two offenses both average +0.05 EPA per play. One did it against the league's best defenses, so its Bull rating is higher.",
+     ["Bull rating", "Bull rating by season"]),
     ("cpoe", "CPOE (completion percentage over expected)", "advanced",
      "How much more often a quarterback completes passes than an average QB would on the same throws.",
      "Plain completion percentage favours quarterbacks who throw short and easy passes. CPOE adjusts for that. A model estimates how "
@@ -99,9 +116,11 @@ TERMS = [
     ("win-probability", "Win probability", "advanced",
      "The chance a team wins from the current moment of a game, based on score, time, field position, and the pre-game line.",
      "Win probability is estimated from thousands of past games in similar situations. The game page draws it as a line across the game, "
-     "so you can see which plays swung it most. Win probability added (WPA) is how much a single play moved it.",
+     "so you can see which plays swung it most. Win probability added (WPA) is how much a single play moved it. Added up over a season, it's in "
+     "wins: a quarterback with +3.00 WPA moved his team's odds by the same amount as three games going from no chance to certain. It rewards big moments, so "
+     "it says more about what happened than about what comes next.",
      "Down 3 with the ball at midfield and two minutes left, a team might have about a 35% chance to win.",
-     ["Win probability", "WP", "WPA"]),
+     ["Win probability", "WP", "WPA", "Win probability added", "Total WPA", "WPA with runs", "Offense WPA", "Defense WPA"]),
     ("drive-chart", "Drive chart", "advanced",
      "Every possession in a game, where it started and ended on the field and how it finished.",
      "Each bar on the game page is one drive: its start and end on the field, how many plays it took, and whether it ended in a "
@@ -128,7 +147,7 @@ TERMS = [
      ["Air yards"]),
     ("adot", "aDOT (average depth of target)", "passing", "Air yards per target: how far downfield a player is usually thrown to.",
      "A low aDOT (under 7) means short, high-percentage targets, typical of slot receivers and running backs. A high aDOT (13+) means a "
-     "deep threat whose weeks swing more.", "120 air yards on 10 targets is an aDOT of 12.0.", ["Avg depth of target", "aDOT"]),
+     "deep threat whose weeks swing more. For a quarterback it's the average distance of his throws, caught or not, also called average intended air yards: about 8 is normal.", "120 air yards on 10 targets is an aDOT of 12.0.", ["Avg depth of target", "aDOT", "Avg intended air yards"]),
     ("yac", "Yards after catch (YAC)", "passing", "Yards gained after the ball was caught.",
      "Receiving yards are air yards on the catch plus yards after the catch. For a quarterback, YAC is how much his receivers added after "
      "his completions. See also YAC over expected.", "Caught 5 yards past the line, then run 15 more: 15 YAC.",
