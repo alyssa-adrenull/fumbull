@@ -300,6 +300,15 @@ for t in teams:  # season totals for the team and for its opponents
             g["proe"] = round(o["pbp_db"] / o["pbp_plays"] - o["pbp_xpass"] / o["pbp_xpass_n"], 3)
 dump("teams.json", teams)
 dump("catalog.json", {"keys": KEYS, "cats": CATALOG})
+# Next season's games as soon as nflverse lists them (usually in May), so the survivor pool can open before the site moves
+# to that season: [game id, week, home, away, kickoff, home score, away score]
+all_reg = [g for g in rows("games.csv") if g["game_type"] == "REG"]
+upcoming = max(int(g["season"]) for g in all_reg)
+if upcoming > int(SEASON):
+    score = lambda v: int(v) if v not in ("", "NA") else None
+    dump("next-schedule.json", {"season": upcoming, "games": [
+        [g["game_id"], int(g["week"]), g["home_team"], g["away_team"], kickoff_utc(g["gameday"], g["gametime"]) if g["gametime"] else None,
+         score(g["home_score"]), score(g["away_score"])] for g in all_reg if int(g["season"]) == upcoming]})
 dump("predictions.json", predict.run(rows("games.csv"), int(SEASON), os.path.join(OUT, "predictions.json")))
 
 meta = {
