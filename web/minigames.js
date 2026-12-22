@@ -721,7 +721,8 @@ function hubView() {
     return card(`#play-${G.id}`, G.i, G.t, G.b, s?.done ? `✓ ${esc(s.lab)}` : 'Play', sk ? `<span class="mg-sk">🔥 ${sk}</span>` : ''); }).join('')
     + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play')
     + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play')
-    + card('#bracket', '🗂️', 'Playoff bracket challenge', 'Pick the whole NFL playoff bracket, wild card round to Super Bowl. Leaderboard and private leagues (entering needs a free account).', 'Play');
+    + card('#bracket', '🗂️', 'Playoff bracket challenge', 'Pick the whole NFL playoff bracket, wild card round to Super Bowl. Leaderboard and private leagues (entering needs a free account).', 'Play')
+    + card('#bingo', '🎱', 'Football bingo', 'A random card for any NFL game, with squares that mark themselves as it happens. Party cards need no account.', 'Play');
   const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
   return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Ten quick football games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
     <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>${weekTeaser()}

@@ -867,3 +867,20 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 @media(max-width:600px){.gg{grid-template-columns:1.7rem minmax(0,1fr) auto;gap:4px 8px}.gg-c{grid-template-columns:1fr}.gg-bars>div{grid-template-columns:6rem minmax(0,1fr) 4.8rem}}
 .gg-how td.wrapc{min-width:0}.gg-how td{vertical-align:top}
 .kv div small span{display:inline;font-size:inherit}.kv div small .good{color:var(--good)}.kv div small .bad{color:var(--bad)}
+
+/* football bingo (bingo.js) */
+.bg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:760px;margin:12px auto}
+.bg-c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:5/4;min-width:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font-family:inherit;font-weight:600;font-size:.875rem;line-height:1.25;text-align:center;cursor:pointer;overflow-wrap:break-word;hyphens:auto}
+.bg-c span{max-width:100%}.bg-c:hover{border-color:var(--teal)}
+.bg-c.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.bg-c.win{background:var(--amber-fill);border-color:var(--amber-fill)}
+.bg-c.sel{outline:3px solid var(--amber);outline-offset:2px}
+.bg-c i{position:absolute;right:6px;bottom:4px;font-style:normal;font-size:.75rem;line-height:1}
+.bg-game{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}.bg-game:hover{border-color:var(--teal)}.bg-game b{font:800 1.0625rem var(--display)}.bg-go{margin-top:auto;color:var(--accent);font-weight:700}
+.bg-bull{font-size:1.75rem;line-height:1}
+.bg-d{max-width:760px;margin:0 auto 12px;min-height:3.2em}
+.bg-win b{font:800 1.75rem/1.2 var(--display);color:var(--accent);margin-right:6px}
+.bg-log{list-style:none;margin:0;padding:0}.bg-log li{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}.bg-log li:first-child{border-top:0}
+.bg-log b,.bg-log div span{display:block}.bg-log div span{overflow-wrap:anywhere}
+.bg-conf{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none}.bg-conf i{position:absolute;top:0;width:9px;height:15px;border-radius:2px}
+@media(max-width:640px){.bg-card{padding-left:8px;padding-right:8px}.bg-grid{gap:3px}.bg-c{aspect-ratio:auto;min-height:84px;padding:4px 1px 12px;border-radius:8px;font-size:.65rem;line-height:1.2}.bg-c i{right:4px;bottom:2px;font-size:.625rem}}

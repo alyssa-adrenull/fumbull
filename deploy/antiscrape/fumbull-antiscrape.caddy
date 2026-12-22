@@ -33,7 +33,7 @@ handle @dataoutside {
 	not path / */ *.html /data/*
 }
 skip_log @uncounted
-@live path /data/live.json /data/cfb/live.json /data/drives/* /embed/* /api/* /push/*
+@live path /data/live.json /data/cfb/live.json /data/drives/* /data/bingo/* /embed/* /api/* /push/*
 skip_log @live
 log {
 	output file /run/fumbull-antiscrape/access.log {

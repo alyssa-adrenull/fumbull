@@ -27,7 +27,8 @@ Writes web/data/live.json (not tracked in git):
 
 Also writes web/data/drives/<game id>.json (not tracked in git) for the live game page's drive chart, from ESPN's
 public game summary every 45 seconds per live game and once at the final (scripts/espn_common.py drives()). The
-game page uses nflverse's drive chart instead once the full play-by-play data is published.
+game page uses nflverse's drive chart instead once the full play-by-play data is published. The same summary marks the
+squares for football bingo, in web/data/bingo/<game id>.json (scripts/bingo.py).
 
 Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
 ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
@@ -49,6 +50,7 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import bingo
 from espn_common import drives, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -522,7 +524,12 @@ def main():
                 summ = fetch_summary(x["eid"])
                 if summ:
                     save_drives(gid, summ, g["st"])
-                    if g["st"] == "final":
+                    try:
+                        over = bingo.save(gid, summ, g["st"])
+                    except Exception as e:  # never in the way of live scores
+                        log(f"bingo: {e}")
+                        over = True
+                    if g["st"] == "final" and (over or not summ.get("drives")):  # else ESPN hasn't caught up: ask again
                         dr_done.add(gid)
                     wx = weather((summ.get("gameInfo") or {}).get("weather"))
                     if wx and wx.get("g"):
@@ -563,6 +570,7 @@ def main():
     state["dr_t"] = {k: v for k, v in state.get("dr_t", {}).items() if k in out}
     state["dr_done"] = sorted(k for k in dr_done if k in out)
     prune_drives(set(out))
+    bingo.prune()
     state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
     state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
