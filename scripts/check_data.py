@@ -66,6 +66,11 @@ for x in done["seasons"]:  # past season team pages
         check(len(ts["t"]) == len(x["teams"]), f"teamseasons/{x['season']}.json: {len(ts['t'])} teams, expected {len(x['teams'])}")
         check(all(finite(t["oe"]) and len(t["own"]) == len(t["opp"]) == len(ts["keys"]) and t["sk"] and t["po"] for t in ts["t"].values()), f"teamseasons/{x['season']}.json: a team is missing numbers")
 
+drama = [load(os.path.join(DATA, "greatest", f"{x}.json")) or {"g": []} for x in ("past", "now")]
+check(len(drama[0]["g"]) >= 7000 and all(len(g) == 14 and finite(g[11]) for d in drama for g in d["g"]), "greatest/: games are missing or broken")
+clutch = load(os.path.join(DATA, "clutch", "career.json")) or {"a": {}}
+check(all(len(clutch["a"].get(k, [])) >= 50 for k in ("QB", "RB", "WR", "TE", "K", "DEF")), "clutch/career.json: too few players")
+check(len((load(os.path.join(DATA, "vs", "now.json")) or {"t": {}})["t"]) == 32, "vs/now.json: a team is missing its head coach")
 nums = load(os.path.join(DATA, "numbers", "index.json")) or {"n": {}}
 check(len(nums["n"]) == 100 and all(v[0] >= 20 for v in nums["n"].values()), "numbers/index.json: a jersey number is missing its players")
 check(sum(v[1] for v in nums["n"].values()) >= 1000 or last < 2, "numbers/index.json: too few players on rosters now")
