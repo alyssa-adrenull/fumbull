@@ -84,6 +84,10 @@ an = load(os.path.join(DATA, "analytics", "index.json")) or {"seasons": [], "t":
 an_now = load(os.path.join(DATA, "analytics", f"{an['seasons'][0]}.json")) if an["seasons"] else None
 check(len(an["seasons"]) >= len(done["seasons"]) and len(an["t"]) == 32 and all(finite(r[1]) and abs(r[1]) < 25 for v in an["t"].values() for r in v), "analytics/index.json: seasons or teams are missing, or a rating is out of range")
 check(an_now and an_now["pass"] and all(len(r) == len(an_now["player"]) and finite(r[5]) for k in ("pass", "rush", "rec") for r in an_now[k]), "analytics/: this season's players are missing or broken")
+ps = load(os.path.join(DATA, "passing", "league.json")) or {"s": {}, "m": None}
+ps_now = load(os.path.join(DATA, "passing", f"{max(ps['s'])}.json")) if ps["s"] else None
+check(len(ps["s"]) >= 20 and ps["m"] and len(ps["m"]["c"]) == 18 and all(finite(v) for r in ps["m"]["c"] for v in r), "passing/league.json: seasons or the model are missing")
+check(ps_now and ps_now["q"] and all(sum(b[0] for b in r[7]) == r[4] and os.path.exists(os.path.join(DATA, "passing", "q", f"{r[0]}.json")) for r in ps_now["q"]), "passing/: this season's quarterbacks are missing or broken")
 twins = load(os.path.join(DATA, "twins.json")) or {"t": [], "f": []}
 check(len(twins["t"]) >= 31 * len(done["seasons"]) and all(len(r[-1]) == len(twins["f"]) and all(v is None or finite(v) for v in r[-1]) for r in twins["t"]), "twins.json: team seasons are missing or broken")
 drama = [load(os.path.join(DATA, "greatest", f"{x}.json")) or {"g": []} for x in ("past", "now")]
