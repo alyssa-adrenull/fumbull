@@ -55,7 +55,7 @@ function historyView() {
   const cur = F.D?.meta?.season;
   return `<section class="hero ink"><div class="wrap"><h1>NFL history since ${S.first}</h1>
     <p>Every season from ${S.first} to ${S.last}: standings, playoff runs, Super Bowls, and every player's season line. Click a season, or search any player in the top bar for their full career.</p>
-    <p class="mt pl-links"><a class="btn" href="#hof"><span class="bi" aria-hidden="true">🏛️</span>Hall of Fame</a> <a class="btn" href="#superbowls"><span class="bi" aria-hidden="true">🏆</span>Super Bowl history</a> <a class="btn" href="#franchises"><span class="bi" aria-hidden="true">📜</span>Franchise timelines</a> <a class="btn" href="#rivalries"><span class="bi" aria-hidden="true">🔥</span>Rivalries</a> <a class="btn" href="#coaches"><span class="bi" aria-hidden="true">📋</span>Head coaches</a></p></div></section>
+    <p class="mt pl-links"><a class="btn on" href="#greatest"><span class="bi" aria-hidden="true">🍿</span>Greatest games ever</a> <a class="btn" href="#hof"><span class="bi" aria-hidden="true">🏛️</span>Hall of Fame</a> <a class="btn" href="#superbowls"><span class="bi" aria-hidden="true">🏆</span>Super Bowl history</a> <a class="btn" href="#franchises"><span class="bi" aria-hidden="true">📜</span>Franchise timelines</a> <a class="btn" href="#rivalries"><span class="bi" aria-hidden="true">🔥</span>Rivalries</a> <a class="btn" href="#coaches"><span class="bi" aria-hidden="true">📋</span>Head coaches</a></p></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="card"><h2>Seasons</h2><div class="hseasons">
       ${cur && cur > S.last ? `<a class="hs" href="#home"><b>${cur}</b><span>This season</span><small>In progress</small></a>` : ''}
