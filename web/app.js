@@ -1939,15 +1939,15 @@ let statLink = '';
 let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
 // Team and player pages: every full-width card folds shut from its heading. The shut ones are remembered in this
 // browser by heading (fumbull.tmshut), so folding "Skill players" on one team folds it on every team.
-// Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut).
-const FOLDPAGE = /^(ts?|p|c|college-p)-/;
-const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : 'plshut';
+// Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut), and so do the special teams pages (fumbull.spshut).
+const FOLDPAGE = /^((ts?|p|c|college-p)-|special(-|$))/;
+const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : location.hash.startsWith('#special') ? 'spshut' : 'plshut';
 // A card whose heading changes (career chart: points, yards, tackles) names itself with data-fold.
 const foldKey = h => [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === 'SPAN').map(n => n.textContent).join('').trim();
 function foldWide(root) {
   if (foldStore() === 'plshut') root.querySelector('.wrap.stack')?.setAttribute('data-jnall', ''); // short player pages get the Expand | Collapse switch too (jumpnav.js)
   const shut = new Set(store.get(foldStore(), []));
-  for (const c of root.querySelectorAll('.wrap.stack > .card')) {
+  for (const c of root.querySelectorAll(foldStore() === 'spshut' ? '.wrap > .stack > .card' : '.wrap.stack > .card')) {
     const h = c.querySelector(':scope > h2, :scope > .head > h2');
     if (!h || h.querySelector('.fold-b')) continue;
     const key = c.dataset.fold || foldKey(h); if (!key) continue;
