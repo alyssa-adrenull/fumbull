@@ -282,6 +282,12 @@ a.glink:hover{border-color:var(--accent)}
 .game .at{font-style:normal;color:var(--mute);margin-right:4px;font-size:0.875rem}
 .gfoot{display:flex;justify-content:space-between;gap:8px;font-size:0.8125rem;color:var(--mute);border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 .gfoot b{color:var(--ink)}
+/* your pick'em result on the Games page: the border shows right, wrong, or a tie */
+.game.my-good,.game.my-good:hover{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
+.game.my-bad,.game.my-bad:hover{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.game.my-tie,.game.my-tie:hover{border-color:var(--tie);box-shadow:0 0 0 2px var(--tie)}
+.gfoot.my b.good{color:var(--good)}.gfoot.my b.bad{color:var(--bad)}.gfoot.my b.tie{color:var(--tie-ink)}
+.gfoot.my+.gfoot{border-top:0;margin-top:0;padding-top:0}
 /* the home slate swipes sideways on phones instead of stacking 16 cards */
 @media(max-width:700px){
   .games.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
