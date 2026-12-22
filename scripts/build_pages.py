@@ -414,6 +414,7 @@ def security_txt(today):
     expires = today.replace(day=1) + timedelta(days=330)
     return f"""# Found a security problem in Fumbull? Please report it in private here.
 Contact: {REPO}/security/advisories/new
+Policy: {REPO}/security/policy
 Expires: {expires.isoformat()}T00:00:00Z
 Preferred-Languages: en
 Canonical: {SITE}/.well-known/security.txt
