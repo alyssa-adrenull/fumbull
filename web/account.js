@@ -41,7 +41,7 @@ const hashQ = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;
 const named = () => !!A.me?.user?.name;
-F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j), get up() { return A.up; }, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel), who: r => who(r) }; // minigames.js and profile.js use these
+F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j), get up() { return A.up; }, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel), who: r => who(r), gate: why => gate(why), get msg() { return A.msg; }, join: () => joinFromLink() }; // minigames.js, profile.js, and challenge.js use these
 // a leaderboard name links to its profile when that profile is public
 const who = r => r.pub && F.profileHref ? `<a href="${F.profileHref(r.name)}"><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`;
 
@@ -72,10 +72,10 @@ function accountView() {
       <td class="l ac-acts"><button class="btn sm" data-accopy="${esc(l.code)}">Copy invite link</button>${l.owner ? `<button class="btn sm ghost" data-acnewcode="${l.id}" title="Old links and codes stop working">New code</button>` : ''}<button class="btn sm ghost" data-acleave="${l.id}">Leave</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">You\'re not in a league yet. Start one and send friends the invite link, or join one with a code.</p>'}
     <div class="grid2 ac-lg"><form id="ac-create" class="ac-form" autocomplete="off"><label class="grow">Start a league <input id="ac-lgname" maxlength="40" minlength="3" required placeholder="League name"></label><button class="btn on" type="submit">Create</button></form>
     <form id="ac-join" class="ac-form" autocomplete="off"><label class="grow">Join with a code <input id="ac-code" maxlength="12" required placeholder="8 letters and numbers" autocapitalize="characters"></label><button class="btn" type="submit">Join</button></form></div>
-    <p class="note">A league is a private leaderboard for pick'em, trivia, and the mini games. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
+    <p class="note">A league is a private leaderboard for pick'em, the playoff bracket challenge, trivia, and the mini games. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
   const prof = `<div class="card"><h2>Profile</h2><div class="kv ac-kv"><div><span>Display name</span><b>${esc(u.name)}</b></div><div><span>Email</span><b>${esc(u.email)}</b></div><div><span>Member since</span><b>${new Date(u.since * 1000).toLocaleDateString()}</b></div></div>${nameForm(false)}
-    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#trivia">Daily trivia</a><a class="btn" href="#minigames">Mini games</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
-  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your trivia and mini game results, and your league memberships right away. Leagues you run pass to their longest-standing member.</p>
+    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#bracket">Playoff bracket</a><a class="btn" href="#trivia">Daily trivia</a><a class="btn" href="#minigames">Mini games</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
+  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your playoff bracket, your trivia and mini game results, and your league memberships right away. Leagues you run pass to their longest-standing member.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
   const extra = (F.slots.account || []).map(f => { try { return f(A.me) || ''; } catch (e) { console.error(e); return ''; } }).join('');
   return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${extra}${leagues}${del}</div></section>`;
@@ -87,7 +87,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|trivia|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|bracket|trivia|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
@@ -115,7 +115,8 @@ async function joinFromLink() {
   F.store.set('acctJoin', ''); A.joinBusy = true;
   try { const j = await api('leagues/join', { code }); setMe(j); const l = j.leagues.find(x => x.code === code); if (l) { ui.lg = String(l.id); F.store.set('acctLg', ui.lg); A.msg = `You're in ${l.name}.`; } }
   catch (e) { A.msg = e.message; }
-  A.joinBusy = false; history.replaceState(null, '', '#pickem');
+  A.joinBusy = false; if (hashQ().get('join')) history.replaceState(null, '', page() === 'bracket' ? '#bracket' : '#pickem');
+  return ui.lg;
 }
 function pickemNeed() {
   const q = hashQ(), w = +q.get('wk'); if (w && w !== ui.wk) ui.wk = w;
@@ -224,7 +225,7 @@ document.addEventListener('submit', async e => {
       const em = v('ac-em'); say('Sending…');
       const back = page() === 'signin' ? '' : location.hash.slice(1); if (back && back !== 'account') F.store.set('acctBack', back);
       await api('auth/start', { email: em }); A.sent = em; say('');
-    } else if (id === 'ac-name') { setMe(await api('me/name', { name: v('ac-nm') })); say('Saved.'); if (F.store.get('acctJoin', '')) { location.hash = 'pickem'; return; } }
+    } else if (id === 'ac-name') { setMe(await api('me/name', { name: v('ac-nm') })); say('Saved.'); if (F.store.get('acctJoin', '') && page() !== 'bracket') { location.hash = 'pickem'; return; } }
     else if (id === 'ac-create') { setMe(await api('leagues/create', { name: v('ac-lgname') })); say('League created. Copy its invite link and send it to friends.'); }
     else if (id === 'ac-join') { setMe(await api('leagues/join', { code: v('ac-code') })); say('You\'re in.'); }
   } catch (err) { say(err.message === 'Failed to fetch' ? 'Couldn\'t reach Fumbull. Check your connection and try again.' : err.message); if (btn) btn.disabled = false; return; }

@@ -346,6 +346,12 @@ def main():
     meta = json.load(open(os.path.join(DATA, "meta.json")))
     teams = json.load(open(os.path.join(DATA, "teams.json")))
     now = dt.datetime.now(ZoneInfo("America/New_York"))
+    if now.month <= 2:  # the playoff bracket challenge's field and results (teams.json has no playoff games)
+        try:
+            from build_bracket import tick
+            tick(meta["season"])
+        except Exception as e:  # never in the way of live scores
+            log(f"bracket: {e}")
     days = {now.date().isoformat(), (now.date() - dt.timedelta(days=1)).isoformat()}
     today = [g for t in teams for g in t["games"] if g["date"] in days and g.get("res") is None]
     if not today and not force:

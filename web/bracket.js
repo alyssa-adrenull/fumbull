@@ -4,13 +4,23 @@
    and advances the winners. The NFL reseeds after the wild card round: the 1 seed hosts the lowest seed left. */
 {
 const F = window.Fumbull;
-let PG = null, busy = null;
-const load = () => busy ||= F.getJSON('po.json').then(d => d || []).then(d => { PG = d; if (location.hash.slice(1).split('?')[0] === 'playoffs') F.route(true); });
+let PG = null, busy = null, BF = null;
+// The bracket challenge's field and results (scripts/build_bracket.py): the real seeds once they're set, and scores
+// sooner than po.json. The server's copy only exists in January and February, so it's only asked for then.
+const brSeason = () => { const y = (F.D?.meta.season || new Date().getFullYear() - 1) + 1, t = Date.now(); return t > Date.UTC(y, 0, 2) && t < Date.UTC(y, 1, 20); };
+const grab = n => fetch('data/' + n, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+let bfWait = null;
+F.brSeason = brSeason;
+F.brField = fresh => (!fresh && bfWait) || (bfWait = Promise.all([grab('bracket.json'), brSeason() ? grab('bracket-live.json') : null]).then(L => BF = L.filter(b => b && (!F.D || b.season === F.D.meta.season)).sort((a, b) => b.built.localeCompare(a.built))[0] || null));
+const load = () => busy ||= Promise.all([F.getJSON('po.json'), F.brField()]).then(([d]) => { PG = d || []; if (location.hash.slice(1).split('?')[0] === 'playoffs') F.route(true); });
 const nick = id => (F.D.T[id]?.name || id).split(' ').pop(); // Bills, 49ers, Commanders: fits the narrow bracket
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
 
 // a played, live, or scheduled playoff game between two teams, if nflverse lists it
 function find(a, b) {
+  const b0 = BF?.set && BF.games.find(x => (x.a === a && x.h === b) || (x.a === b && x.h === a));
+  if (b0) { const sc = b0.hs != null ? { [b0.a]: b0.as, [b0.h]: b0.hs } : null, L = b0.st === 'live';
+    return { type: b0.rd, ko: b0.ko, day: null, home: b0.h, sc, done: b0.st === 'final', win: b0.win, live: L }; }
   const g = (PG || []).find(x => (x[4] === a && x[5] === b) || (x[4] === b && x[5] === a)); if (!g) return null;
   const [type, gid, day, time, away, home, as, hs] = g, L = F.LIVE?.[gid];
   const live = hs == null && L && L.st !== 'scheduled' && L.hs != null ? L : null;
@@ -25,7 +35,7 @@ function box(top, bot) {
   const row = s => { if (!s?.[1]) return `<div class="bk-r tbd"><b></b><span>TBD</span><i></i></div>`;
     const [seed, id] = s, lost = g?.done && g.win !== id;
     return `<div class="bk-r${lost ? ' lost' : ''}${g?.win === id ? ' won' : ''}"><b>${seed}</b><span><a href="#t-${id}" title="${esc(F.D.T[id]?.name || id)}">${F.tmb(id)}<span class="bk-nm">${esc(nick(id))}</span></a></span><i>${g?.sc ? g.sc[id] : ''}</i></div>`; };
-  const meta = g ? (g.live ? '<span class="live">● Live</span>' : g.done ? 'Final' : (g.time ? F.koTxt({ ko: F.etKo(g.day, g.time) }) : F.dateTxt(g.day))) : '';
+  const meta = g ? (g.live ? '<span class="live">● Live</span>' : g.done ? 'Final' : g.ko ? F.koTxt({ ko: g.ko }) : !g.day ? 'Time to be announced' : (g.time ? F.koTxt({ ko: F.etKo(g.day, g.time) }) : F.dateTxt(g.day))) : '';
   return `<div class="bk-m">${row(top)}${row(bot)}${meta ? `<div class="bk-meta">${meta}</div>` : ''}</div>`;
 }
 
@@ -67,9 +77,9 @@ function needs(R) {
 
 F.slots.playoffsTop = [...(F.slots.playoffsTop || []), () => {
   if (!PG) { load(); }
-  const R = F.poRun(), A = conf('AFC', R.now.AFC), N = conf('NFC', R.now.NFC);
+  const R = F.poRun(), sd = BF?.set ? BF.seeds : R.now, A = conf('AFC', sd.AFC), N = conf('NFC', sd.NFC);
   const sbG = A.champ && N.champ ? find(A.champ[1], N.champ[1]) : null;
-  const started = (PG || []).length > 0;
+  const started = !!BF?.set || (PG || []).length > 0;
   return `<section class="sec"><div class="wrap stack"><div class="card bk"><div class="head"><h2>${started ? `${F.D.meta.season} playoff bracket` : 'Playoff bracket if the season ended today'}</h2></div>
     <div class="bk-wrap">${A.html}<div class="bk-sb"><h4>Super Bowl</h4>${box(A.champ, N.champ)}${sbG?.done ? `<p class="bk-champ">🏆 ${F.esc(F.D.T[sbG.win].name)}</p>` : ''}</div>${N.html}</div>
     <p class="note">${started ? 'Scores update live during games. ' : 'Seeds are today\'s standings with simplified tiebreakers; the bracket switches to the real matchups once the playoff schedule is out. '}After the wild card round the 1 seed hosts the lowest seed left.</p></div>
