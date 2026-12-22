@@ -28,7 +28,8 @@ Writes web/data/live.json (not tracked in git):
 Also writes web/data/drives/<game id>.json (not tracked in git) for the live game page's drive chart, from ESPN's
 public game summary every 45 seconds per live game and once at the final (scripts/espn_common.py drives()). The
 game page uses nflverse's drive chart instead once the full play-by-play data is published. The same summary marks the
-squares for football bingo, in web/data/bingo/<game id>.json (scripts/bingo.py).
+squares for football bingo, in web/data/bingo/<game id>.json (scripts/bingo.py), and scores playoff fantasy, in
+web/data/pofantasy-live.json (scripts/playoff_fantasy.py).
 
 Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
 ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
@@ -51,6 +52,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import bingo
+import playoff_fantasy
 import superbowl
 from espn_common import ABBR, drives, weather
 
@@ -438,7 +440,7 @@ def main():
         add(gid, st, status, as_, hs, aq, hq, game_clock(g, status, ot))
         if st in ("in_progress", "final"):
             gid_of[g["id"]] = gid
-    espn = None
+    espn, post_wk = None, {g["gid"]: g["wk"] for g in post}
     if post_today and any(g["gid"] not in out for g in post if g["wk"] == wk):
         espn = fetch_espn(team_fix)
         for g in post:
@@ -534,6 +536,11 @@ def main():
                             over = superbowl.save(gid, summ) and over
                         except Exception as e:
                             log(f"superbowl: {e}")
+                    if gid in post_wk:
+                        try:
+                            playoff_fantasy.save_live(season, post_wk[gid], summ, g["st"], team_fix, (*roster_index(), norm))
+                        except Exception as e:
+                            log(f"playoff fantasy: {e}")
                     if g["st"] == "final" and (over or not summ.get("drives")):  # else ESPN hasn't caught up: ask again
                         dr_done.add(gid)
                     wx = weather((summ.get("gameInfo") or {}).get("weather"))
