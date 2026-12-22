@@ -6,14 +6,15 @@
 Every finished season gets points:
   production, 0 to 20: the player's stats against that year's top players at the position (10 is one of the top
     starters; season_scores() in build_numbers.py). Offensive linemen have no stats, so theirs is always 0.
-  honors: first-team All-Pro 20, second team 8 (when not on the first), Pro Bowl 12 (scripts/facts/honors.txt)
+  honors: first-team All-Pro 20, second team 8 (when not on the first), Pro Bowl 12 (scripts/facts/honors.txt).
+    Receivers and backs need some production that year (RETURN), so a returner's honors don't count
 The score is those points added up through an age. Weights are rounded from a logistic regression of who got in on
 career production and honors.
 
 The chance: for each age, a logistic regression on every player whose career ended at least WAIT seasons ago (and
 started late enough for the numbers to exist: START) asks how often a score like that by that age ended in Canton.
 Positions share the slope and each has its own starting point. Tested by holding out a tenth of the players at a time
-(--test), the chances match what happened. Kickers, punters, and returners are left out: too few have made it.
+(--test), the chances match what happened. Kickers, punters, returners, and fullbacks are left out: too few have made it.
 
 Writes web/data/halltracker.json:
   {"thru": last season with honors, "w": [first team, second team, pro bowl], "stats": {group: [stat, ...]},
@@ -40,6 +41,7 @@ START = {"QB": 1978, "RB": 1978, "WR": 1978, "TE": 1978, "OL": 1975, "DL": 1993,
 WAIT = 7             # five years to be eligible, and a little time to get voted in
 OLDEST = 42
 KEEP = 0.01          # active players under a 1% chance both ways are left out
+RETURN = 6           # honors for a receiver or back with less production than this were for returns or blocking
 RETURNERS = {"devinhester"}
 STATS = {"QB": ["passing_yards", "passing_tds"], "RB": ["rushing_yards", "tds"], "WR": ["receptions", "receiving_yards", "receiving_tds"],
          "TE": ["receptions", "receiving_yards", "receiving_tds"], "OL": [], "DL": ["def_sacks"], "LB": ["def_sacks", "def_interceptions"],
@@ -64,7 +66,8 @@ def fit(x, y, ridge):
 
 
 class Model:
-    """One regression per age: a starting point for each position group and one shared slope on the score."""
+    """One regression per age: a starting point for each position group and one shared slope on the square root of the
+    score (the plain score was too sure of itself about players under 26 in --test)."""
 
     def __init__(self, rows, ages, use=None):
         self.w = {}
@@ -75,7 +78,7 @@ class Model:
 
     @staticmethod
     def x(gs, ss):
-        return np.c_[np.eye(len(GROUPS))[[GROUPS.index(g) for g in gs]], np.array(ss, float) / 10]
+        return np.c_[np.eye(len(GROUPS))[[GROUPS.index(g) for g in gs]], np.sqrt(np.array(ss, float))]
 
     def __call__(self, g, score, a):
         a = min(max(a, min(self.w)), max(self.w))
@@ -113,9 +116,11 @@ def main():
         if p.g != "OL":
             for (_, y), v in p.val.items():
                 out[y] += v
+        made = Counter(out)
         for ys, w in ((p.ap, FIRST), (p.ap2 - p.ap, SECOND), (p.pb, BOWL)):
             for y in ys:
-                out[y] += w
+                if p.g not in ("WR", "RB") or made[y] >= RETURN:
+                    out[y] += w
         return {y: v for y, v in out.items() if y <= thru}
 
     def by_age(p, vals):
@@ -157,7 +162,7 @@ def main():
         ys = years(p)
         if p.hof and min(ys) >= START[p.g]:
             hall.append([pid, p.name, p.g, p.pos, klass(p), int(pid in has_page), track(p)])
-        elif not p.hof and pid in team and min(ys) <= thru:
+        elif not p.hof and p.pos != "FB" and pid in team and min(ys) <= thru:
             t = track(p)
             now, final = (round(model(p.g, t[1][-1], a), 3) for a in (t[0] + len(t[1]) - 1, OLDEST))
             if max(now, final) >= KEEP and t[1][-1]:  # no points yet says nothing either way

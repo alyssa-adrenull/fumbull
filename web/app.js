@@ -966,22 +966,25 @@ function wxTxt(wx, long) {
     : `<span class="wx" title="Game-time weather: ${esc(full)}" aria-label="Weather: ${esc(full)}">${ic}${wx.t != null ? ` ${wx.t}°` : ''}${wx.g >= 20 ? ' 💨' : ''}</span>`;
 }
 
-function gameCard(g, { implied } = {}) {
+// mine: the team you took in pick'em (Games page only, from account.js). Once the game is final the card's border turns
+// green for a right pick, red for a wrong one, and yellow for a tie, with the result in words too.
+function gameCard(g, { implied, mine } = {}) {
   const L = liveOf(g);
   if (L) g = { ...g, pf: L.hs, pa: L.as };
   const done = g.res != null || !!L, p = pickOf(g.gid), fin = g.res != null || L?.st === 'final', hw = fin && g.pf > g.pa, aw = fin && g.pa > g.pf, tied = fin && g.pf === g.pa;
   const imp = implied && !done && g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null; // away, home
   const side = (id, score, won, i) => `<div class="row${tied ? ' tied' : fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${tmb(id)}${esc(nick(D.T[id].name))}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
   const rz = L && redZone(L), on = rz ? `<span class="live rz-tag">● ${esc(rz)} in the red zone</span>` : '<span class="live">● Live</span>';
-  const foot = L && L.st !== 'final' ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
+  const my = !mine ? '' : !fin ? 'wait' : tied ? 'tie' : mine === (hw ? g.homeT : g.awayT) ? 'good' : 'bad', by = my ? 'Fumbull’s pick' : 'Pick'; // say whose pick is whose
+  const foot = L && L.st !== 'final' ? (p ? `<span>${by} ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
     : done
-    ? (p ? `<span>Pick ${esc(p.pick)}</span>${tied ? '<span class="tie">Tie</span>' : p.win == null ? '' : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : tied ? '<span class="tie">Tie</span>' : '')
-    : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
+    ? (p ? `<span>${by} ${esc(p.pick)}</span>${tied ? '<span class="tie">Tie</span>' : p.win == null ? '' : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : tied ? '<span class="tie">Tie</span>' : '')
+    : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>${by} <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
   const tv = !fin && LIVE[g.gid]?.tv, wx = !fin && LIVE[g.gid]?.wx; // national TV channel and outdoor weather on game day (ESPN's scoreboard)
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
-  return `<a class="game glink${rz ? ' rz' : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}${wx ? ' · ' + wxTxt(wx) : ''}</div>
+  return `<a class="game glink${rz ? ' rz' : ''}${my ? ` my-${my}` : ''}" href="${href}"${rz ? ` title="${esc(rz)} is inside the opponent’s 20"` : ''}><div class="when">${done ? dateTxt(g.date) : koTxt(g)}${L ? ' · ' + esc(liveTxt(L)) : done ? ' · Final' : ''}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}${wx ? ' · ' + wxTxt(wx) : ''}</div>
     ${side(g.awayT, g.pa, aw, 0)}${side(g.homeT, g.pf, hw, 1)}
-    ${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
+    ${my ? `<div class="gfoot my"><span>Your pick <b>${esc(mine)}</b></span>${{ good: '<b class="good">✓ Right</b>', bad: '<b class="bad">✗ Wrong</b>', tie: '<b class="tie">Tie</b>', wait: '' }[my]}</div>` : ''}${foot ? `<div class="gfoot">${foot}</div>` : ''}</a>`;
 }
 
 function gamesView() {
@@ -992,7 +995,7 @@ function gamesView() {
   <section class="sec"><div class="wrap">${slot('gamesTop', wk)}
     <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === cur ? ' next' : ''}${w > 18 ? ' wide' : ''}" aria-pressed="${w === wk}" title="${wkName(w)}">${short[w] || w}</button>`).join('')}</div></div>
     ${tfPicker()}${slot('games', wk)}
-    ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? (wk > 18 ? 'That team has no game this round. Pick another week.' : 'That team has a bye this week, or pick another week above.') : 'Pick another week above.')}
+    ${list.length ? `<div class="games">${list.map(g => gameCard(g, { mine: FB.myPick?.(g.gid) })).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? (wk > 18 ? 'That team has no game this round. Pick another week.' : 'That team has a bye this week, or pick another week above.') : 'Pick another week above.')}
   </div></section>`;
 }
 
