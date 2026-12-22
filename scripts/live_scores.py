@@ -53,7 +53,8 @@ from zoneinfo import ZoneInfo
 
 import bingo
 import playoff_fantasy
-from espn_common import drives, weather
+import superbowl
+from espn_common import ABBR, drives, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
@@ -82,7 +83,6 @@ FIELDS = {
     "punts": "punts", "punt_yards": "puyd",
 }
 # BALLDONTLIE abbreviations that differ from nflverse's.
-ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
 def game_clock(g, status, ot=600):
@@ -531,6 +531,11 @@ def main():
                     except Exception as e:  # never in the way of live scores
                         log(f"bingo: {e}")
                         over = True
+                    if parts[1] == "22":  # the Super Bowl: the prop sheet's answers and the squares' quarter scores
+                        try:
+                            over = superbowl.save(gid, summ) and over
+                        except Exception as e:
+                            log(f"superbowl: {e}")
                     if gid in post_wk:
                         try:
                             playoff_fantasy.save_live(season, post_wk[gid], summ, g["st"], team_fix, (*roster_index(), norm))

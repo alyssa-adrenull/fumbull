@@ -12,6 +12,8 @@
 Standard library only. Anything missing or odd just comes back empty.
 """
 
+ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}  # ESPN team ids -> nflverse ids
+
 
 def _num(v):
     try:
