@@ -25,6 +25,10 @@ Survivor pool (web/survivor.js): one team to win each week, never the same team 
 A loss, a tie, or a week without a pick ends the run. It opens with the 2027 schedule (SV_FIRST) and uses the same
 schedule, locks, and results as pick'em. Nobody else's pick leaves the server before its game locks.
 
+Predict the standings (web/standings.js): how many games every team will win, one sheet per person per season, from
+ST_FIRST on. It's open right away and locks at the season's first kickoff, and nobody else's sheet leaves the server
+before that. Scored in games off: the gap between each guess and the team's wins, added up, fewest first.
+
 Bracket challenge: one NFL playoff bracket per season. The field and results come from web/data/bracket.json or
 bracket-live.json (scripts/build_bracket.py). The server works out each round's matchups from the picks the way the
 NFL reseeds, refuses picks that don't fit, and locks everything at the first wild card kickoff. Nobody else's picks
@@ -147,6 +151,8 @@ def db():
       CREATE TABLE IF NOT EXISTS survivor (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
                                            wk INTEGER NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL,
                                            PRIMARY KEY (user_id, season, wk), UNIQUE (user_id, season, team));
+      CREATE TABLE IF NOT EXISTS standings (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                            wins TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, season));
       CREATE TABLE IF NOT EXISTS sq_grids (id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, season INTEGER NOT NULL, name TEXT NOT NULL,
                                            owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, max INTEGER NOT NULL,
                                            afc TEXT, nfc TEXT, created INTEGER NOT NULL);
@@ -814,15 +820,21 @@ def pickem_board(h, c, q, b):
 SV_FIRST = 2027  # the first season with a pool
 
 
-def sv_field(t=None):
-    """(season, weeks): weeks is {wk: {team: game}}, or empty while there's no season to play. next-schedule.json has next
-    season's games before the rest of the site moves to it; teams.json and live.json win once they have the same game."""
-    t, S = now() if t is None else t, {}
+def all_games():
+    """schedule() plus next season's games. next-schedule.json has those before the rest of the site moves to that season;
+    teams.json and live.json win once they have the same game."""
+    S = {}
     for gid, wk, home, away, ko, hs, as_ in (data("next-schedule.json") or {}).get("games", []):
         S[gid] = {"wk": wk, "home": home, "away": away, "ko": iso(ko or ""), "hs": hs, "as": as_, "st": "scheduled" if hs is None or as_ is None else "final"}
     for gid, g in schedule().items():
         if g["st"] != "scheduled" or S.get(gid, g)["st"] == "scheduled":
             S[gid] = g
+    return S
+
+
+def sv_field(t=None):
+    """(season, weeks): weeks is {wk: {team: game}}, or empty while there's no season to play."""
+    t, S = now() if t is None else t, all_games()
     season = max((int(gid[:4]) for gid in S), default=0)
     weeks = {}
     if season >= SV_FIRST:
@@ -958,6 +970,152 @@ def survivor_board(h, c, q, b):
     return {"players": sum(r["start"] is not None for r in rows), "alive": sum(r["start"] is not None and r["out"] is None for r in rows),
             "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "wk": cur,
             "over": all(g["st"] == "final" for gs in weeks.values() for g in gs.values())}
+
+
+# --- predict the standings ---
+ST_FIRST = 2027  # the first season with predictions
+ST_GAMES = 17
+
+
+def st_tally(games):
+    """{team: [wins, losses, ties]} from finished games."""
+    out = {}
+    for g in games:
+        w = winner(g)
+        if w:
+            for x in (g["home"], g["away"]):
+                out.setdefault(x, [0, 0, 0])[2 if w == "TIE" else 0 if w == x else 1] += 1
+    return out
+
+
+def st_records(season, S):
+    """{team: [wins, losses, ties]} for any season: this one's games, or the history files once the site has moved on."""
+    games = [g for gid, g in S.items() if int(gid[:4]) == season]
+    if games:
+        return st_tally(games)
+    return {t["id"]: [t["w"], t["l"], t["t"]] for t in (data(f"history/season-{season}.json") or {}).get("teams", [])}
+
+
+def st_field(want=None):
+    """One season's state. "n" is games per team, "lock" the first kickoff (None until the schedule is out), "rec" every
+    team's record so far, and "last" the season before's. The next season opens once one is over."""
+    S, t = all_games(), now()
+    cur = max([ST_FIRST] + [int(gid[:4]) for gid in S])
+    games = lambda y: [g for gid, g in S.items() if int(gid[:4]) == y]
+    over = lambda y: bool(games(y)) and all(g["st"] == "final" for g in games(y))
+    seasons = list(range(ST_FIRST, cur + (2 if over(cur) else 1)))
+    season = want if want in seasons else cur
+    G, played = games(season), {}
+    for g in G:
+        for x in (g["home"], g["away"]):
+            played[x] = played.get(x, 0) + 1
+    lock = min((g["ko"] for g in G if g["ko"] is not None), default=None)
+    past = season < cur and not G  # the site has moved on to a later season
+    return {"season": season, "seasons": seasons, "n": max(played.values(), default=ST_GAMES), "lock": lock,
+            "locked": past or any(g["st"] != "scheduled" for g in G) or (lock is not None and t >= lock),
+            "over": past or over(season), "rec": st_records(season, S), "last": st_records(season - 1, S)}
+
+
+def st_teams():
+    return {t["id"] for t in data("teams.json") or []}
+
+
+def st_score(F, wins):
+    """(games off, exact records). A tie is half a win, and a team nobody guessed counts as half its games. Until the season
+    is over each team is judged on its pace: its share of wins so far over a full season."""
+    off = exact = 0
+    for team, (w, l, d) in F["rec"].items():
+        real = w + d / 2 if F["over"] else (w + d / 2) / (w + l + d) * F["n"]
+        gap = abs(wins.get(team, F["n"] / 2) - real)
+        off += gap
+        exact += F["over"] and gap == 0
+    return round(off, 1), exact
+
+
+def st_ranks(c, F, lid=None):
+    """Every sheet for a locked season, best first: [{uid, name, off, exact, done, rank}]. Fewest games off wins, then most
+    exact records."""
+    sql, args = "SELECT s.user_id, u.name, s.wins FROM standings s JOIN users u ON u.id = s.user_id WHERE s.season=? AND u.name IS NOT NULL", [F["season"]]
+    if lid:
+        sql += " AND s.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    rows = []
+    for uid, name, raw in c.execute(sql, args):
+        p = json.loads(raw)
+        off, exact = st_score(F, p)
+        rows.append({"uid": uid, "name": name, "off": off, "exact": exact, "done": len(p)})
+    return ranked(rows, lambda r: (r["off"], -r["exact"]))
+
+
+def st_want(q):
+    return int(q["season"]) if re.fullmatch(r"\d{4}", q.get("season", "")) else None
+
+
+def standings_get(h, c, q, b):
+    u, F = h.user(c), st_field(st_want(q))
+    mine, avg, n = None, {}, 0
+    if u:
+        r = c.execute("SELECT wins FROM standings WHERE user_id=? AND season=?", (u["id"], F["season"])).fetchone()
+        mine = json.loads(r[0]) if r else None
+    if F["locked"]:  # what everyone guessed on average, only once sheets are locked
+        got = {}
+        for (raw,) in c.execute("SELECT wins FROM standings WHERE season=?", (F["season"],)):
+            n += 1
+            for team, w in json.loads(raw).items():
+                got.setdefault(team, []).append(w)
+        avg = {team: round(sum(v) / len(v), 1) for team, v in got.items()}
+    return {"field": F, "mine": mine, "avg": avg, "sheets": n, "now": now()}
+
+
+def standings_save(h, c, q, b):
+    u = h.need_named(c)
+    slow_down("standings:" + str(u["id"]), 90)
+    season, p = b.get("season"), b.get("wins")
+    F = st_field(season)
+    if type(season) is not int or F["season"] != season:
+        raise Bad(409, "That season isn't open for predictions.")
+    if F["locked"]:
+        raise Bad(409, "The season has started, so predictions are locked.")
+    teams = st_teams()
+    if not isinstance(p, dict) or not all(k in teams and type(v) is int and 0 <= v <= F["n"] for k, v in p.items()):
+        raise Bad(400, "Those records don't fit the season. Reload the page and try again.")
+    if p:
+        c.execute("""INSERT INTO standings (user_id, season, wins, at) VALUES (?,?,?,?)
+                     ON CONFLICT(user_id, season) DO UPDATE SET wins=excluded.wins, at=excluded.at""",
+                  (u["id"], season, json.dumps(p, separators=(",", ":")), now()))
+    else:
+        c.execute("DELETE FROM standings WHERE user_id=? AND season=?", (u["id"], season))
+    c.commit()
+    return {"ok": True}
+
+
+def standings_board(h, c, q, b):
+    """Before the lock: who has a sheet in, and how full it is. After: games off, and exact records once the season is over."""
+    u, lid = league_scope(h, c, q)
+    F, me_id, pub = st_field(st_want(q)), u and u["id"], public_ids(c)
+    rows = st_ranks(c, F, lid)
+    if not F["locked"]:
+        rows = ranked([{k: r[k] for k in ("uid", "name", "done")} for r in rows], lambda r: -r["done"])
+    count = len(rows)
+    if lid:  # league members without a sheet still show, last
+        have = {r["uid"] for r in rows}
+        rows += [{"uid": uid, "name": n, "done": 0, "rank": None} for uid, n in league_names(c, lid) if uid not in have]
+    for r in rows:
+        uid = r.pop("uid")
+        r.update(me=uid == me_id, pub=uid in pub)
+    return {"season": F["season"], "players": count, "locked": F["locked"], "over": F["over"], "rows": rows[:100],
+            "you": next((r for r in rows if r["me"]), None)}
+
+
+def standings_view(h, c, q, b):
+    """Someone's sheet by display name, only after sheets lock."""
+    F, name = st_field(st_want(q)), tidy(q.get("name", ""))
+    if not F["locked"]:
+        raise Bad(403, "Other people's predictions open once the season starts.")
+    r = c.execute("SELECT u.name, s.wins FROM standings s JOIN users u ON u.id = s.user_id WHERE s.season=? AND u.name=?", (F["season"], name)).fetchone()
+    if not r:
+        raise Bad(404, "No predictions with that name.")
+    return {"name": r[0], "wins": json.loads(r[1])}
 
 
 # --- playoff bracket challenge ---
@@ -2053,6 +2211,7 @@ ROUTES = {
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
     ("GET", "survivor/week"): survivor_week, ("POST", "survivor/pick"): survivor_pick, ("GET", "survivor/board"): survivor_board,
+    ("GET", "standings"): standings_get, ("POST", "standings/save"): standings_save, ("GET", "standings/board"): standings_board, ("GET", "standings/view"): standings_view,
     ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
     ("GET", "pofantasy"): pf_get, ("POST", "pofantasy/save"): pf_save, ("GET", "pofantasy/board"): pf_board, ("GET", "pofantasy/view"): pf_view,
     ("GET", "bingo/card"): bingo_card, ("POST", "bingo/deal"): bingo_deal, ("GET", "bingo/board"): bingo_board,
