@@ -1,0 +1,333 @@
+# Jersey numbers retired by FBS schools:
+# "number|name|CollegeFootballData team id|school|years played|year retired|College Football Hall of Fame (1 or 0)".
+# From Wikipedia, CC BY-SA 4.0: "List of NCAA football retired numbers" (schools in FBS now or since 1978).
+# Read 22 Dec 2026. Edit by hand. build_cfb_numbers.py reads it.
+1|Larry Fitzgerald|221|Pittsburgh|2002-2003|2013|1
+1|Ernie Nevers|24|Stanford|1921-1924||1
+2|Cam Newton|2|Auburn|2010|2025|0
+2|Shedeur Sanders|38|Colorado|2023-2024|2025|0
+2|Deion Sanders|52|Florida State|1985-1988|2011|1
+2|Sterling Sharpe|2579|South Carolina|1983, 1985-1987||1
+3|Adrian Peterson|290|Georgia Southern|1998-2001||1
+3|Carson Palmer|30|USC|1999-2002|2002|1
+4|Steve Fuller|228|Clemson|1975-1978|1979|0
+4|Derek Carr|278|Fresno State|2009-2013|2017|0
+4|Brett Favre|2572|Southern Miss|1987-1990|2015|0
+5|Donovan McNabb|183|Syracuse|1995-1998|2013|0
+5|LaDainian Tomlinson|2628|TCU|1997-2000|2005|1
+5|Kenny Easley|26|UCLA|1978-1980||1
+5|Reggie Bush|30|USC|2003-2005|2024|1
+6|Marc Wilson|252|BYU|1975-1979|2017|1
+6|Robbie Bosco|252|BYU|1981-1985|2017|0
+6|Luke Staley|252|BYU|1999-2001|2017|0
+7|Pat Sullivan|2|Auburn|1969-1971||1
+7|David Klingler|248|Houston|1988-1991|2016|0
+7|Case Keenum|248|Houston|2006-2011|2016|0
+7|Ben Roethlisberger|193|Miami (OH)|2000-2003|2007|0
+7|John Elway|24|Stanford|1979-1982|2013|1
+7|Mel Hein|265|Washington State|1927-1931||1
+8|Steve Young|252|BYU|1980-1983|2003|1
+8|David Carr|278|Fresno State|1997-2001|2007|0
+8|Tracy Ham|290|Georgia Southern|1982-1986||1
+8|Lamar Jackson|97|Louisville|2015-2017|2021|0
+8|Charles Greenhill|235|Memphis|1983||0
+8|Todd Santos|21|San Diego State|1984-1987||0
+8|Davey O'Brien|2628|TCU|1935-1938|1939|1
+8|Troy Aikman|26|UCLA|1986-1988|2014|1
+9|Jim McMahon|252|BYU|1977-1981|2014|1
+9|Peter Warrick|52|Florida State|1995-1999|2018|1
+9|Kevin Sweeney|278|Fresno State|1983-1986||0
+9|Ken Hobart|70|Idaho|1980-1983||0
+9|Josh Cribbs|2309|Kent State|2001-2004|2010|0
+9|Don McPherson|183|Syracuse|1984-1987|2013|1
+9|Major Harris|277|West Virginia|1987-1989|2021|1
+9|Pat White|277|West Virginia|2004-2008|2026|0
+10|Derrick Brooks|52|Florida State|1991-1994|2010|1
+10|George Mira|2390|Miami (FL)|1961-1963|1997|0
+10|Paul Giel|135|Minnesota|1951-1953|1991|1
+10|Eli Manning|145|Ole Miss|1999-2003|2021|0
+10|Reggie Collier|2572|Southern Miss|1980-1982|2008|0
+10|Vince Young|251|Texas|2003-2005||1
+10|Frank Loria|259|Virginia Tech|1965-1967|1971|1
+11|Danny White|9|Arizona State|1971-1973||1
+11|Bobby Anderson|38|Colorado|1967-1969|1969|1
+11|Andre Ware|248|Houston|1987-1989||1
+11|Lynn Dickey|2306|Kansas State|1968-1970||0
+11|Steve Grogan|2306|Kansas State|1972-1974||0
+11|Whitey Wistert|130|Michigan|1931-1933|1949|1
+11|Al Wistert|130|Michigan|1940-1942|1949|1
+11|Alvin Wistert|130|Michigan|1947-1949|1949|1
+11|Terry Baker|204|Oregon State|1959-1962||1
+11|Matt Leinart|30|USC|2001-2005|2004|1
+12|Clyde Scott|8|Arkansas|1946-1949|1949|0
+12|Jim McMillan|68|Boise State|1971-1974|1978|0
+12|Matt Ryan|103|Boston College|2003-2007|2016|0
+12|Joe Roth|25|California|1975-1976|1977|0
+12|Travis Hunter|38|Colorado|2023-2024|2025|0
+12|Trent Dilfer|278|Fresno State|1991-1993||0
+12|Roger Staubach|2426|Navy|1961-1963|1965|1
+12|Colt McCoy|251|Texas|2006-2009||0
+12|Randall Cunningham|2439|UNLV|1981-1984|1984|1
+12|Charles White|30|USC|1977-1979|1979|1
+12|Shawn Moore|258|Virginia|1988-1990||0
+13|Dan Marino|221|Pittsburgh|1979-1982|1983|1
+13|Kenny Washington|26|UCLA|1937-1939|1956|1
+13|Caleb Williams|30|USC|2022-2023|2024|0
+14|Armanti Edwards|2026|Appalachian State|2006-2009|2023|1
+14|Gifford Nielsen|252|BYU|1973-1977|2007|1
+14|Ty Detmer|252|BYU|1987-1991|2007|1
+14|John Mosley|36|Colorado State|1939-1943|2024|0
+14|Vince Petrucci|278|Fresno State|1976-1978||0
+14|Vinny Testaverde|2390|Miami (FL)|1982-1986|1997|1
+14|Teddy Morris|2393|Middle Tennessee|1962-1965|1965|0
+14|Billy Anderson|202|Tulsa|1963-1964|1995|0
+14|Jack Thompson|265|Washington State|1974-1978||0
+15|Davante Adams|278|Fresno State|2011-2013|2022|0
+15|Colt Brennan|62|Hawaii|2005-2007|2021|0
+16|Robert Farris|151|East Carolina|1965-1967||0
+16|Chris Weinke|52|Florida State|1997-2000|2017|0
+16|Johnny Unitas|97|Louisville|1951-1955|2003|1
+16|Jim Plunkett|24|Stanford|1968-1970||1
+16|Peyton Manning|2633|Tennessee|1995-1997|2005|1
+16|Chuck Ealey|2649|Toledo|1969-1971||1
+16|Gary Beban|26|UCLA|1965-1967||1
+17|Charlie Ward|52|Florida State|1997-1999|2025|1
+17|John Friesz|70|Idaho|1986-1989|2006|1
+17|Philip Rivers|152|NC State|2000-2003|2003|0
+17|Jerry Rhome|202|Tulsa|1963-1964||1
+17|Josh Allen|2751|Wyoming|2015-2017|2025|0
+18|Norman Swindell|151|East Carolina|1963-1965||0
+18|Roman Gabriel|152|NC State|1958-1961|1962|1
+18|Archie Manning|145|Ole Miss|1968-1970||1
+18|Gene Swick|2649|Toledo|1972-1975||0
+19|Rashaan Salaam|38|Colorado|1992-1994|2017|1
+19|Clint Castleberry|59|Georgia Tech|1942||0
+19|Keenan Reynolds|2426|Navy|2012-2015|2016|0
+20|Billy Cannon|99|LSU|1957-1959|1960|1
+20|DeAngelo Williams|235|Memphis|2002-2005||1
+20|Kevin Byard|2393|Middle Tennessee|2012-2015|2022|0
+20|Earl Campbell|251|Texas|1974-1977||1
+20|Mike Garrett|30|USC|1963-1965|1965|1
+21|Eddie Hanna|36|Colorado State|1947-1949|1949|0
+21|Dale Messer|278|Fresno State|1958-1960||0
+21|Frank Sinkwich|61|Georgia|1941-1943|1943|1
+21|John Hadl|2305|Kansas|1959-1961||1
+21|Calvin Bird|96|Kentucky|1958-1960|1997|0
+21|Jerry Stovall|99|LSU|1960-1962|2018|1
+21|Desmond Howard|130|Michigan|1989-1991|2015|1
+21|Barry Sanders|197|Oklahoma State|1986-1988||1
+21|Ira Rodgers|277|West Virginia|1915-1917, 1919|2010|1
+22|Doug Flutie|103|Boston College|1981-1984||1
+22|Lorenzo Neal|278|Fresno State|1990-1992|2022|0
+22|Mark Higgs|96|Kentucky|1984-1987|1997|0
+22|Charlie Justice|153|North Carolina|1946-1949||1
+22|Les Horvath|194|Ohio State|1940-1942, 1944|2000|1
+22|Dick Bass|1000044|Pacific|1955-1958|1984|0
+22|John Cappelletti|213|Penn State|1970-1973|2013|1
+22|Bobby Layne|251|Texas|1944-1947||1
+22|Aaron Lowe|254|Utah|2019-2021|2021|0
+22|Ty Jordan|254|Utah|2020|2021|0
+23|John Settle|2026|Appalachian State|1983-1986|1986|0
+23|Elmo Wright|248|Houston|1968-1970|2025|1
+23|Rashad Jennings|2335|Liberty|2006-2008|2020|0
+23|Johnny Roland|142|Missouri|1962, 1964-1965||1
+23|Roger Wehrli|142|Missouri|1966-1968||1
+23|Ted Brown|152|NC State|1975-1978|1978|1
+24|Pete Dawkins|349|Army|1956-1958|2008|1
+24|Byron White|38|Colorado|1935-1937|1937|1
+24|Nile Kinnick|2294|Iowa|1936-1939||1
+24|Frank Quayle|258|Virginia|1966-1968||0
+25|Fred Biletnikoff|52|Florida State|1962-1964|1964|1
+25|Haven Moses|21|San Diego State|1966-1967||0
+25|Frank Beamer|259|Virginia Tech|1966-1968|2002|1
+26|Vincent Allen|282|Indiana State|1973-1977|2025|0
+26|Clinton Jones|127|Michigan State|1964-1966|2015|1
+27|Bobby Mulgado|9|Arizona State|1954-1957||0
+27|Terrell Buckley|52|Florida State|1989-1991|2011|1
+27|Brock Olivo|142|Missouri|1994-1997||0
+27|Joe Bellino|2426|Navy|1958-1960|1960|1
+27|Frank Hawkins|2440|Nevada|1977-1980||1
+27|Eddie George|194|Ohio State|1992-1995|2001|1
+28|C. J. Spiller|228|Clemson|2006-2009|2010|1
+28|Warrick Dunn|52|Florida State|1993-1996|2015|1
+28|Abner Haynes|249|North Texas|1957-1959||0
+28|Willie Buchanon|21|San Diego State|1970-1971||0
+28|Marshall Faulk|21|San Diego State|1991-1993||1
+29|Paul Miles|189|Bowling Green|1970-1973||0
+29|James Speight|151|East Carolina|1955-1959||0
+30|Mike Cox|66|Iowa State|1963-1964|1964|0
+30|Dave Casinelli|235|Memphis|1960-1963||0
+30|Napoleon McCallum|2426|Navy|1981-1985||1
+31|Vic Janowicz|194|Ohio State|1949-1951|2000|1
+31|Ellis Jones|202|Tulsa|1942-1944||0
+32|Dexter Coakley|2026|Appalachian State|1993-1996|2005|1
+32|Tom Kaulukukui|62|Hawaii|1934-1937||0
+32|Anthony Thompson|84|Indiana|1986-1989||0
+32|Anthony Thompson|84|Indiana|1986-1989||1
+32|Billy Nowling|2633|Tennessee|1940-1942|1946|0
+32|O. J. Simpson|30|USC|1967-1968|1968|1
+33|Wilford White|9|Arizona State|1947-1950||0
+33|Ray Renfro|249|North Texas|1949-1950|2000|0
+33|Tony Dorsett|221|Pittsburgh|1973-1976|1976|1
+33|Marcus Allen|30|USC|1978-1981|1981|1
+33|Ron Dayne|275|Wisconsin|1996-1999|2007|1
+34|Bo Jackson|2|Auburn|1982-1985|1992|1
+34|Ron Sellers|52|Florida State|1966-1969|1969|1
+34|Herschel Walker|61|Georgia|1980-1982|1985|1
+34|Thurman Thomas|197|Oklahoma State|1984-1987||1
+34|Ricky Williams|251|Texas|1995-1998||1
+34|Paul Cameron|26|UCLA|1951-1953||0
+35|Doc Blanchard|349|Army|1944-1946|2009|1
+35|Bill Dudley|258|Virginia|1940-1942||1
+35|Alan Ameche|275|Wisconsin|1951-1954|2000|1
+36|Roger Thrift|151|East Carolina|1949-1950||0
+36|Felto Prewitt|202|Tulsa|1943-1945||0
+37|Tommy Casanova|99|LSU|1969-1971|2009|1
+37|Bob Steuber|142|Missouri|1940-1943||1
+37|Steve Wadiak|2579|South Carolina|1948-1951||0
+38|Dino Hackett|2026|Appalachian State|1982-1985|2005|0
+38|Sebastian Janikowski|52|Florida State|1997-1999|2026|0
+38|Chucky Mullins|145|Ole Miss|1988-1989||0
+38|George Rogers|2579|South Carolina|1977-1980||1
+38|Burr Baldwin|26|UCLA|1944-1946||0
+39|Willard Harrell|1000044|Pacific|1971-1974|1986|0
+39|Larry Csonka|183|Syracuse|1965-1967|2007|1
+40|Mike Haynes|9|Arizona State|1971-1975||1
+40|Eldon Fortie|252|BYU|1960-1962|1963|0
+40|Luke Kuechly|103|Boston College|2009-2011|2016|0
+40|Theron Sapp|61|Georgia|1955-1958|1959|0
+40|Eric Wilkerson|2309|Kent State|1985-1988||0
+40|Bob Hitchens|193|Miami (OH)|1971-1973||0
+40|Dick Christy|152|NC State|1954-1957|1997|0
+40|Howard Cassady|194|Ohio State|1952-1955|2000|1
+40|Eddie LeBaron|1000044|Pacific|1946-1949|1950|1
+40|Elroy Hirsch|275|Wisconsin|1941-1942|2005|1
+41|Glenn Davis|349|Army|1943-1946|2005|1
+41|Marion Motley|2440|Nevada|1940-1942||0
+41|Eddie Macon|1000044|Pacific|1949-1951|2008|0
+42|Pat Tillman|9|Arizona State|1994-1997|2004|1
+42|Ray Evans|2305|Kansas|1941-1942, 1946-1947||1
+42|Jim Dooley|2390|Miami (FL)|1949-1951|1997|0
+42|John Pont|193|Miami (OH)|1949-1951||0
+42|Darold Jenkins|142|Missouri|1939-1941||1
+42|Bobby Santiago|167|New Mexico|1959-1962||0
+42|Marshall Goldberg|221|Pittsburgh|1936-1938|1997|1
+42|Jackie Robinson|26|UCLA|1939-1940|2014|0
+43|Johnny Bright|2181|Drake|1949-1951|2006|1
+43|Don Perkins|167|New Mexico|1957-1959||0
+43|Terry Miller|197|Oklahoma State|1974-1977||1
+44|Paul Christman|142|Missouri|1938-1940||1
+44|Brian Urlacher|167|New Mexico|1996-1999|2013|1
+44|Ray Guy|2572|Southern Miss|1970-1972||1
+44|Various players|183|Syracuse|1921-1998|2005|0
+44|Donny Anderson|2641|Texas Tech|1963-1965||1
+44|Jerome Persell|2711|Western Michigan|1975-1978|1978|0
+45|Archie Griffin|194|Ohio State|1972-1975|1999|1
+45|Sammy Baugh|2628|TCU|1934-1936|1993|1
+45|Johnny Majors|2633|Tennessee|1954-1956|2012|1
+45|Glenn Dobbs|202|Tulsa|1940-1942||1
+46|John Hannah|127|Michigan State||1969|0
+46|Bill Sutherland|153|North Carolina|1946||0
+47|Bennie Oosterbaan|130|Michigan|1925-1927|1927|1
+47|Chic Harley|194|Ohio State|1916-1917, 1919|2004|1
+47|Joe Morris|183|Syracuse|1978-1981|2018|0
+48|Thurman McGraw|36|Colorado State|1946-1949||1
+48|Gale Sayers|2305|Kansas|1962-1964|1989|1
+48|Gerald Ford|130|Michigan|1932-1934|1994|0
+48|Percy Snow|127|Michigan State|1986-1989|2013|1
+48|Joe Palumbo|258|Virginia|1949-1951||1
+49|Rudy Klarer|2633|Tennessee|1941-1942|1946|0
+49|John Offerdahl|2711|Western Michigan|1982-1985|1995|0
+50|Ron Simmons|52|Florida State|1977-1980|1988|1
+50|Dick Butkus|356|Illinois|1962-1964|2003|1
+50|Art Weiner|153|North Carolina|1946-1949||1
+51|Jim Ritcher|152|NC State|1976-1979|1987|1
+52|Eric LeGrand|164|Rutgers|2008-2010|2013|0
+52|Dave Chaney|23|San José State|1970-1972|2019|0
+53|Wayne Walker|70|Idaho|1955-1957||0
+54|Bruce Smith|135|Minnesota|1939-1941|1977|1
+55|Marvin Jones|52|Florida State|1990-1992|2015|0
+55|Richard Gill|249|North Texas|1968-1969|1971|0
+55|Bob Fenimore|197|Oklahoma State|1943-1946||1
+55|E. J. Holub|2641|Texas Tech|1958-1960|1960|1
+55|Jerry Ostroski|202|Tulsa|1988-1991|2018|0
+56|John Yarno|70|Idaho|1973-1976|1977|0
+56|Mike Johnson|2579|South Carolina|1964||0
+59|Danton Barto|235|Memphis|1990-1993|2021|0
+59|Andy Bershak|153|North Carolina|1935-1937||0
+60|Tom Novak|158|Nebraska|1946-1949|1949|0
+60|Tommy Nobis|251|Texas|1963-1965||1
+61|Joe Steffy|349|Army|1945-1947|2009|1
+61|Willis Tucker|2633|Tennessee|1939-1940|1946|0
+62|Jim Podoley|2117|Central Michigan|1952-1956||0
+62|Charley Trippi|61|Georgia|1942, 1945-1946|1947|1
+62|Cal Jones|2294|Iowa|1952-1955||1
+62|Clyde Fuson|2633|Tennessee|1942|1946|0
+63|Bill Yoest|152|NC State|1970-1973|2003|0
+64|Jerry Kramer|70|Idaho|1955-1957|1963|0
+64|John Bramlett|235|Memphis|1959-1962||0
+64|Bob Brown|158|Nebraska|1961-1963|2004|1
+64|Marv Matuszak|202|Tulsa|1952||0
+65|Joe Schmidt|221|Pittsburgh|1950-1952|1997|1
+66|Banks McFadden|228|Clemson|1937-1939|1987|1
+67|Joe Romig|38|Colorado|1959-1961|1961|1
+68|Mike Ruth|103|Boston College|1982-1985||1
+71|Larry Hand|2026|Appalachian State|1960-1964|2006|0
+71|Jerry Falwell|2335|Liberty||2006|0
+72|Frank Gatski|276|Marshall|1940-1941|2005|0
+72|Bronko Nagurski|135|Minnesota|1927-1929|1979|1
+72|Tim Green|183|Syracuse|1982-1986|2019|1
+73|Mark May|221|Pittsburgh|1977-1980|2001|1
+73|Jim Dombrowski|258|Virginia|1982-1985||1
+73|Jim Pyne|259|Virginia Tech|1990-1993|1994|1
+74|Ben Williams|145|Ole Miss|1972-1975|2022|0
+75|Joe Greene|249|North Texas|1966-1969|1981|1
+75|Jim Covert|221|Pittsburgh|1979-1983|2015|1
+75|Sam Huff|277|West Virginia|1952-1955|2005|1
+77|Brandon Burlsworth|8|Arkansas|1994-1998|1999|0
+77|Red Grange|356|Illinois|1923-1925|2003|1
+77|Dennis Byrd|152|NC State|1964-1967||1
+77|Mel Long|2649|Toledo|1969-1971||1
+77|Bruce Bosley|277|West Virginia|1952-1955|2016|1
+78|Wilson Whitley|248|Houston|1973-1976||1
+78|Don Coleman|127|Michigan State|1949-1951|1951|1
+78|Bruce Smith|259|Virginia Tech|1981-1984|1985|1
+79|Jim Corrigall|2309|Kent State|1967-1969|1969|0
+79|Harry Schuh|235|Memphis|1962-1964||0
+79|Bill Fralic|221|Pittsburgh|1981-1984|1984|1
+79|Jonathan Ogden|26|UCLA|1993-1995|1997|1
+80|Donn Moomaw|26|UCLA|1950-1952||1
+80|Dave Schreiner|275|Wisconsin|1939-1942|2005|1
+81|Marion Probert|252|BYU|1952-1954|1977|0
+81|Torry Holt|152|NC State|1995-1998|1999|1
+81|Dave Parks|2641|Texas Tech|1961-1963||1
+81|Howard Twilley|202|Tulsa|1963-1965||1
+82|Mel Triplett|2649|Toledo|1951-1954||0
+83|Henry Ellard|278|Fresno State|1979-1982||0
+83|Kelvin Edwards|2335|Liberty|1982-1985|2019|0
+83|Isaac Bruce|235|Memphis|1992-1993||0
+83|Kellen Winslow|142|Missouri|1975-1978||1
+83|Steve Largent|202|Tulsa|1972-1975|2008|0
+83|Allan Shafer|275|Wisconsin|1944|2005|0
+84|Jerry Robinson|26|UCLA|1976-1978||1
+84|Carroll Dale|259|Virginia Tech|1956-1959|1960|1
+86|Eric Green|2335|Liberty|1985-1989|2008|0
+87|Ron Kramer|130|Michigan|1954-1956|1956|1
+88|Terry Beasley|2|Auburn|1969-1971||1
+88|John Mackey|183|Syracuse|1960-1962|2007|0
+88|Pat Richter|275|Wisconsin|1960-1962|2006|1
+89|Chris Angeloff|2006|Akron|1974-1975|1975|0
+89|Ted Hendricks|2390|Miami (FL)|1966-1968|1997|1
+89|Mike Ditka|221|Pittsburgh|1958-1960|1997|1
+90|George Webster|127|Michigan State|1964-1966|1967|1
+90|Darryl Talley|277|West Virginia|1979-1982|2021|1
+91|Doug Atkins|2633|Tennessee|1950-1952|2005|1
+92|Reggie White|2633|Tennessee|1980-1983|2005|1
+95|Bubba Smith|127|Michigan State|1964-1966|2006|1
+97|Aaron Donald|221|Pittsburgh|2010-2013|2025|0
+97|Gene Edmonds|258|Virginia|1948-1949||0
+98|Tom Harmon|130|Michigan|1938-1940|1940|1
+99|Jack Lambert|2309|Kent State|1971-1973|1977|0
+99|George Barclay|153|North Carolina|1932-1934||0
+99|Bill Willis|194|Ohio State|1942-1944|2007|1
+99|Hugh Green|221|Pittsburgh|1977-1980|1980|1
