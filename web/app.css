@@ -525,8 +525,10 @@ table.ms td{white-space:normal}
 /* Pinned table header copy (web/stickyhead.js) */
 .sth{position:fixed;z-index:9;overflow:hidden;background:var(--card);box-shadow:0 2px 6px rgba(22,24,29,.12);pointer-events:auto}
 .sth table{margin:0}.sth th{background:var(--card)}
-.sth-cp{position:fixed;z-index:10;padding:8px 14px 0}.sth-cp details.cp{position:relative;top:auto;right:auto}
-.sth.has-cp .sth-t{padding-right:150px;min-height:1.5em}
+.sth-cp{position:fixed;z-index:10;padding:4px 14px 0}.sth-cp details.cp{position:relative;top:auto;right:auto}
+/* the title row is as tall as the 44px Columns button plus 4px above and below, so the button never covers the header cells;
+   long titles are cut short before the button (stickyhead.js sets the room it needs) */
+.sth.has-cp .sth-t{box-sizing:border-box;height:52px;padding-top:0;padding-bottom:0;line-height:52px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Keep the name column in view when a wide table scrolls sideways (all screen sizes). Once the box is scrolled
    sideways (.scrolled, set by stickyhead.js), a ::before strip covers the card's left padding so scrolled columns don't peek out beside the name. */
 .scroll .stk{position:sticky;left:0;background-color:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
@@ -613,7 +615,7 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .sidef label.small>input[type=checkbox],.sidef label.small>input[type=radio]{width:auto;flex:none;margin:0}
 .sidef>*,.sidef .controls>*,.sidef select{max-width:100%;min-width:0}
 .stack>.sidelay>.sidem{display:flex;flex-direction:column;gap:var(--gap)}
-.sth-t{position:sticky;left:0;padding:10px 20px 2px;font:800 1.0625rem var(--display);color:var(--ink);white-space:nowrap;width:max-content}
+.sth-t{position:relative;left:0;padding:10px 20px 2px;font:800 1.0625rem var(--display);color:var(--ink);white-space:nowrap;width:max-content}
 .sidef .seg{overflow:hidden}
 .sidef .seg:has(>button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr} /* four options split 2 and 2 */
 /* On this day (onthisday.js) */
@@ -713,7 +715,7 @@ body.has-tabbar .offline{bottom:84px}
 .dg-kv{margin-bottom:12px}
 .dg-res{font-size:1.0625rem}
 .cp-host{position:relative}
-.cp-host>h2,.cp-host .head{padding-right:110px}
+.cp-host>h2,.cp-host .head,.card.flush.cp-host>h2,.card.flush.cp-host>.head{padding-right:120px}
 details.cp{position:absolute;top:12px;right:14px;z-index:5}
 .card.flush details.cp{right:8px}
 details.cp>summary{list-style:none;cursor:pointer;font-size:0.8125rem;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);white-space:nowrap}
