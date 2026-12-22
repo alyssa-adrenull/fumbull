@@ -22,7 +22,7 @@
   const CFB_MORE = [['Fumbull College', [['college-leaders', 'Stats'], ['college-compare', 'Compare'], ['college-picks', 'Picks'], ['college-history', 'History'], ['college-awards', 'Awards'], ['college-numbers', 'Jersey numbers'], ['college-recruiting', 'Recruiting'], ['college-playoff', 'Playoff bracket'], ['college-standings', 'Standings']]],
     ['Switch', [['home', 'Fumbull NFL']]], ['You', [['account', 'Log in or your account']]], HELP];
   const MORE = [
-    ['Play', [['minigames', 'Mini games'], ['trivia', 'Daily trivia'], ['pickem', 'Pick\'em contest'], ['bracket', 'Playoff bracket challenge'], ['playoff-fantasy', 'Playoff fantasy'], ['bingo', 'Football bingo'], ['squares', 'Super Bowl squares'], ['props', 'Super Bowl prop sheet']]],
+    ['Play', [['minigames', 'Mini games'], ['trivia', 'Daily trivia'], ['pickem', 'Pick\'em contest'], ['predict-standings', 'Predict the standings'], ['bracket', 'Playoff bracket challenge'], ['playoff-fantasy', 'Playoff fantasy'], ['bingo', 'Football bingo'], ['squares', 'Super Bowl squares'], ['props', 'Super Bowl prop sheet']]],
     ['You', [['account', 'Log in or your account']]],
     ['Sections', [['teams', 'Teams'], ['stats', 'Stats'], ['compare', 'Compare'], ['picks', 'Picks'], ['history', 'History'], ['college', 'Fumbull College']]],
     ['History', [['hof', 'Hall of Fame'], ['superbowls', 'Super Bowls'], ['scorigami', 'Scorigami'], ['franchises', 'Franchise timelines'], ['rivalries', 'Rivalries'], ['coaches', 'Head coaches']]],
