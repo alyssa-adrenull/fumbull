@@ -73,7 +73,7 @@ function mine() {
 function board() {
   const B = S.board; if (!B) return '';
   const lg = S.lg && A.me?.leagues.find(l => String(l.id) === S.lg);
-  const rows = B.rows.map(r => { const cur = r.picks.find(p => p.wk === B.wk);
+  const rows = B.rows.map(r => { const cur = r.picks.find(p => p.wk === B.wk) || (r.me && S.w.you?.picks.find(p => p.wk === B.wk && p.team));
     const now = !r.start ? '' : r.out ? '' : cur?.team ? F.tmb(cur.team, 1) : r.in ? 'Hidden until kickoff' : 'No pick yet';
     return `<tr class="${r.me ? 'me' : ''}"><td>${r.start ? r.rank : '–'}</td><td class="l">${A.who(r)}${r.me ? ' <span class="mute small">(you)</span>' : ''}</td>
       <td class="l">${!r.start ? '<span class="mute">Not entered</span>' : r.out ? `<span class="bad">Out, week ${r.out}</span> <span class="mute small">(${WHY[r.why]})</span>` : '<span class="good">Still in</span>'}</td><td><b>${r.n}</b></td>
