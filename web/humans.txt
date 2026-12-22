@@ -1,0 +1,13 @@
+/* SITE */
+Fumbull: free football stats, fantasy tools, and picks
+https://fumbull.com
+Never fumble the stats
+
+/* THANKS */
+nflverse, BALLDONTLIE, ESPN, CollegeFootballData.com, OverTheCap.com, Dynasty Dealer,
+DynastyProcess, FiveThirtyEight, Wikipedia, Sleeper, and Openclipart
+Full credits: https://fumbull.com/credits/
+
+/* TECHNOLOGY */
+Plain HTML, CSS, and JavaScript, with Python for the data
+Source code: https://github.com/alyssa-adrenull/fumbull

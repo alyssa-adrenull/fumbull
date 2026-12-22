@@ -1,0 +1,11 @@
+# Serves the MTA-STS policy (web/.well-known/mta-sts.txt), which tells other mail servers to use encryption
+# when they deliver mail to fumbull.com. setup-mta-sts.sh adds this to /etc/caddy/Caddyfile.
+mta-sts.fumbull.com {
+	header -Server
+	handle /.well-known/mta-sts.txt {
+		root * /opt/fumbull/web
+		header Content-Type "text/plain; charset=utf-8"
+		file_server
+	}
+	respond 404
+}

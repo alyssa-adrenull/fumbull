@@ -1,0 +1,38 @@
+# Fumbull
+
+> Fumbull (https://fumbull.com) is a free football stats site for casual fans, fantasy players, and analysts. It has live NFL scores, player and team stats back to 1999, fantasy tools, playoff odds, weekly picks, and college football.
+
+NFL stats come from nflverse open data and are refreshed daily, and more often on game days. Live scores are unofficial. Projections and picks are Fumbull's own estimates, not betting advice. Fumbull is not affiliated with the NFL or any team.
+
+The pages below are plain HTML. Addresses with a # (such as https://fumbull.com/#compare) are interactive tools that need JavaScript.
+
+## Stats
+
+- [Players](https://fumbull.com/players/): every player page, with season and career stats
+- [Teams](https://fumbull.com/teams/): every team page, with record, stats, and schedule
+- [Stat leaders](https://fumbull.com/stats/): leaderboards by stat
+- [Standings](https://fumbull.com/standings/): current NFL standings
+- [Scores](https://fumbull.com/scores/): results by week
+- [Schedule](https://fumbull.com/schedule/): kickoff times and TV channels
+- [Weekly recaps](https://fumbull.com/recap/): what happened each week
+
+## Fantasy and picks
+
+- [Fantasy rankings](https://fumbull.com/fantasy/rankings/): weekly rankings by position
+- [Start or sit](https://fumbull.com/start-sit/): weekly start and sit advice
+- [Player comparisons](https://fumbull.com/compare/): two players side by side
+- [Game picks](https://fumbull.com/picks/): this week's picks
+
+## About
+
+- [Features](https://fumbull.com/features/): everything on the site
+- [How it works](https://fumbull.com/how-it-works/): how the projections, odds, and grades are worked out
+- [Glossary](https://fumbull.com/glossary/): what each stat means
+- [Credits](https://fumbull.com/credits/): data sources and their licenses
+- [Privacy](https://fumbull.com/privacy/): what Fumbull stores
+- [Terms](https://fumbull.com/terms/): terms of use
+
+## Optional
+
+- [Sitemap](https://fumbull.com/sitemap.xml): every page
+- [Source code](https://github.com/alyssa-adrenull/fumbull): MIT licensed, with the Fumbull name and logo reserved
