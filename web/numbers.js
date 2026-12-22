@@ -16,11 +16,13 @@ const wornBy = id => X.p[shardKey(id)]?.[id] || [];
 // a player's numbers as text ("#84, #18"), for one team and years if given ('' when unknown)
 F.numbersOf = { load: loadP, text: (id, team, from, to = from) => [...new Set(wornBy(id).filter(s => !team || s[1] === team && s[2] <= to && s[3] >= from).map(s => `#${s[0]}`))].join(', ') };
 
-// a jersey in the team's colors (the badge colors, app.css), plain gray without a team; name goes on the nameplate
+// a jersey in the team's colors (the badge colors, app.css), plain gray without a team; name goes on the nameplate.
+// team is an NFL id, or { name, style } for a college team (style sets --c, --d, and --i; see cfbnumbers.js)
 F.jersey = (num, team, name = '') => {
+  const col = team && typeof team === 'object';
   const nm = String(name).toUpperCase(), plate = !nm ? '' : nm === '?' ? '<rect class="jy-p" x="31" y="25" width="38" height="9" rx="1.5"/>'
     : `<text class="jy-n" x="50" y="33"${nm.length > 7 ? ' textLength="42" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nm)}</text>`;
-  return `<svg class="jy${team ? ` tmb-${esc(fr(team))}` : ''}" viewBox="0 0 100 100" role="img" aria-label="Number ${num}${team ? `, ${esc(tName(team))}` : ''}"><path class="jy-b" d="M34 8 L8 21 L2 46 L20 51 L23 42 V94 H77 V42 L80 51 L98 46 L92 21 L66 8 Q50 19 34 8 Z"/><path class="jy-s" d="M4.4 36 L22.5 41 L21.4 46 L3.2 41 Z M95.6 36 L77.5 41 L78.6 46 L96.8 41 Z M34 8 Q50 19 66 8 L62.5 6.5 Q50 14 37.5 6.5 Z"/>${plate}<text class="jy-t" x="50" y="${nm ? 70 : 65}">${num}</text></svg>`;
+  return `<svg class="jy${team && !col ? ` tmb-${esc(fr(team))}` : ''}"${col ? ` data-s="${esc(team.style)}"` : ''} viewBox="0 0 100 100" role="img" aria-label="Number ${num}${team ? `, ${esc(col ? team.name : tName(team))}` : ''}"><path class="jy-b" d="M34 8 L8 21 L2 46 L20 51 L23 42 V94 H77 V42 L80 51 L98 46 L92 21 L66 8 Q50 19 34 8 Z"/><path class="jy-s" d="M4.4 36 L22.5 41 L21.4 46 L3.2 41 Z M95.6 36 L77.5 41 L78.6 46 L96.8 41 Z M34 8 Q50 19 66 8 L62.5 6.5 Q50 14 37.5 6.5 Z"/>${plate}<text class="jy-t" x="50" y="${nm ? 70 : 65}">${num}</text></svg>`;
 };
 const yrs = (a, b) => a === b ? `${a}` : b === X.index?.last ? `${a}-now` : `${a}-${b}`;
 const who = (id, name, page) => page ? `<a href="#${F.D?.P?.[id] || F.SX?.byId?.[id] ? 'p' : 'c'}-${esc(id)}">${esc(name)}</a>` : esc(name);
@@ -37,7 +39,9 @@ const how = () => `<p class="note">From nflverse's rosters, ${X.index.first} on;
 
 /* ---------- one number ---------- */
 const POSG = [['ALL', 'All'], ['QB', 'QB'], ['RB', 'RB'], ['WR', 'WR'], ['TE', 'TE'], ['OL', 'O-line'], ['DL', 'D-line'], ['LB', 'LB'], ['DB', 'DB'], ['ST', 'Kicking']];
-const GRP = { FB: 'RB', HB: 'RB', C: 'OL', G: 'OL', T: 'OL', OT: 'OL', OG: 'OL', OL: 'OL', DE: 'DL', DT: 'DL', NT: 'DL', DL: 'DL', ILB: 'LB', OLB: 'LB', MLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB', SAF: 'DB', DB: 'DB', K: 'ST', PK: 'ST', P: 'ST', LS: 'ST' };
+const GRP = { FB: 'RB', HB: 'RB', C: 'OL', G: 'OL', T: 'OL', OT: 'OL', OG: 'OL', OL: 'OL', DE: 'DL', DT: 'DL', NT: 'DL', DL: 'DL', EDGE: 'DL', ILB: 'LB', OLB: 'LB', MLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB', SAF: 'DB', DB: 'DB', K: 'ST', PK: 'ST', P: 'ST', LS: 'ST' };
+const lastName = nm => { const s = nm.replace(/,? (Jr\.?|Sr\.?|II|III|IV|V)$/, ''); return s.split(' ').slice(1).join(' ') || s; }; // for the nameplate
+F.numKit = { POSG, GRP, lastName };
 const honors = h => [h[0] && 'Hall of Fame', h[1] && `${h[1]}× All-Pro`, h[2] && `${h[2]}× Pro Bowl`].filter(Boolean).join(', ');
 const isNow = r => r[3].some(s => s[2] === X.index.last);
 function view(h) {
@@ -50,7 +54,7 @@ function view(h) {
   const total = rs.length, shown = S.all ? rs : rs.slice(0, 100), t = S.team === 'ALL' ? '' : F.D.T[S.team].name;
   const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
   const teams = [['ALL', 'Every team'], ...F.D.teams.map(x => [x.id, x.name]).sort((a, b) => a[1].localeCompare(b[1]))];
-  const best = P.slice(0, 3).map((r, i) => `<div class="card nm-top">${F.jersey(n, r[3].reduce((a, s) => s[2] - s[1] > a[2] - a[1] ? s : a)[0], r[1].replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, '').split(' ').slice(1).join(' ') || r[1])}<div><small class="mute">${['Best', 'Second', 'Third'][i]} since ${X.index.first}</small><b>${who(r[0], r[1], r[7])}</b><span>${esc(r[2])}, ${r[3].map(s => `${esc(s[0])} ${yrs(s[1], s[2])}`).join(', ')}</span>${honors(r[6]) ? `<span class="mute">${honors(r[6])}</span>` : ''}</div></div>`).join('');
+  const best = P.slice(0, 3).map((r, i) => `<div class="card nm-top">${F.jersey(n, r[3].reduce((a, s) => s[2] - s[1] > a[2] - a[1] ? s : a)[0], lastName(r[1]))}<div><small class="mute">${['Best', 'Second', 'Third'][i]} since ${X.index.first}</small><b>${who(r[0], r[1], r[7])}</b><span>${esc(r[2])}, ${r[3].map(s => `${esc(s[0])} ${yrs(s[1], s[2])}`).join(', ')}</span>${honors(r[6]) ? `<span class="mute">${honors(r[6])}</span>` : ''}</div></div>`).join('');
   const body = shown.map(r => `<tr><td>${rank.get(r[0])}</td><td class="l stk">${who(r[0], r[1], r[7])} <span class="mute small">${esc(r[2])}</span></td><td class="l">${r[3].map(s => `<span class="nm-st">${F.tmb(s[0], 1)} ${yrs(s[1], s[2])}</span>`).join(' ')}</td><td>${r[5]}</td><td class="l">${honors(r[6]) || '<span class="mute">–</span>'}</td><td>${F.f1(r[4])}</td></tr>`).join('');
   const nav = `<p class="mt">${n > 0 ? `<a class="btn" href="#number-${n - 1}">‹ #${n - 1}</a> ` : ''}${n < 99 ? `<a class="btn" href="#number-${n + 1}">#${n + 1} ›</a> ` : ''}<a class="btn" href="#numbers">All numbers</a></p>`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#numbers">← Jersey numbers</a><h1>Number ${n}</h1><p>${n0(P.length)} players have worn #${n} since ${X.index.first}${n === 0 ? ' (the NFL brought 0 back in 2021, and Fumbull has it from 2023 on)' : ''}, and ${P.filter(isNow).length} of them this season.</p>${nav}</div></section>
@@ -68,7 +72,7 @@ function view(h) {
 // Hall of Famers from before the rosters start, and every team that has retired the number
 function legends(n) {
   const L = X.old[n]; if (!L.length) return '';
-  const rows = L.map(([id, name, pos, teams, years, ret, hof]) => `<li>${F.jersey(n, ret || (hof === 2 ? null : teams[0]), name.replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, '').split(' ').slice(1).join(' ') || name)}<div><b>${id ? `<a href="#c-${esc(id)}">${esc(name)}</a>` : esc(name)}</b><small>${[pos, teams.map(tName).join(', '), years].filter(Boolean).map(esc).join(', ')}</small>${ret ? `<small class="good">Retired by the ${esc(tName(ret).split(' ').pop())}</small>` : ''}${hof ? `<small class="mute">Hall of Fame${hof === 2 ? '. One of several numbers worn' : ''}</small>` : ''}</div></li>`).join('');
+  const rows = L.map(([id, name, pos, teams, years, ret, hof]) => `<li>${F.jersey(n, ret || (hof === 2 ? null : teams[0]), lastName(name))}<div><b>${id ? `<a href="#c-${esc(id)}">${esc(name)}</a>` : esc(name)}</b><small>${[pos, teams.map(tName).join(', '), years].filter(Boolean).map(esc).join(', ')}</small>${ret ? `<small class="good">Retired by the ${esc(tName(ret).split(' ').pop())}</small>` : ''}${hof ? `<small class="mute">Hall of Fame${hof === 2 ? '. One of several numbers worn' : ''}</small>` : ''}</div></li>`).join('');
   return `<div class="card"><h2>Legends and retired numbers</h2><ul class="nm-old">${rows}</ul><p class="note">Hall of Famers who wore #${n} before ${X.index.first}, and everyone a team retired it for. A gray jersey is one of several numbers a player wore. Numbers, and years with the team that retired one, are from Wikipedia (CC BY-SA). This list isn't part of the ranking.</p></div>`;
 }
 
@@ -77,7 +81,7 @@ function card(id, name) {
   const k = shardKey(id);
   if (!X.p[k] || !X.index) { Promise.all([loadP(id), loadIndex()]).then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
   const w = wornBy(id); if (!w.length) return '';
-  const last = name.replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, '').split(' ').slice(1).join(' ') || name;
+  const last = lastName(name);
   return `<div class="card"><h2>Jersey numbers</h2><ol class="np-shirts sm">${w.map(s => `<li><a href="#number-${s[0]}">${F.jersey(s[0], s[1], last)}<b>#${s[0]}, ${esc(tName(s[1]).split(' ').pop())}</b></a><span>${yrs(s[2], s[3])}</span></li>`).join('')}</ol>
     <p class="note">Every number worn since ${X.index.first}, in order, from nflverse's rosters. Tap one to see who else wore it. <a href="#numbers">All numbers</a></p></div>`;
 }

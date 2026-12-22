@@ -420,7 +420,7 @@ function playersView() {
   rows = cu.psort === 'name' ? rows.sort((a, b) => a[1].split(' ').slice(-1)[0].localeCompare(b[1].split(' ').slice(-1)[0]) || a[1].localeCompare(b[1])) : rows.map(p => [impact(p), p]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
   const shown = rows.slice(0, cu.pn), teams = C.teams.filter(t => !cu.lconf || t.conf === cu.lconf).sort((a, b) => a.school.localeCompare(b.school));
   const sel = (id, label, opts, cur) => `<label class="tfpick"><select id="${id}" aria-label="${label}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(cur) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  return `<section class="hero ink"><div class="wrap"><h1>College players</h1><p>All ${C.players.players.length.toLocaleString()} FBS players with a stat in ${C.meta.season}. Search by name or school, or narrow by conference, team, and position. Pick a player for their full season.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>College players</h1><p>All ${C.players.players.length.toLocaleString()} FBS players with a stat in ${C.meta.season}. Search by name or school, or narrow by conference, team, and position. Pick a player for their full season.</p><p class="mt"><a class="btn" href="#college-numbers"><span class="bi" aria-hidden="true">🎽</span>College jersey numbers</a></p></div></section>
   <section class="sec"><div class="wrap stack"><div class="controls"><label class="tfsearch"><input id="cf-pq" type="search" placeholder="Find a player or school" aria-label="Find a player or school" value="${esc(cu.pq || '')}" autocomplete="off"></label>
     ${sel('cf-lconf', 'Conference', [['', 'Every conference'], ...confs().map(c => [c, c])], cu.lconf)}
     ${sel('cf-pteam', 'Team', [['', 'Any team'], ...teams.map(t => [t.id, t.school])], cu.pteam)}
@@ -836,7 +836,7 @@ function cfpView() {
 /* ---------- routes, clicks, search ---------- */
 const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
 // For the pages in other files (cfbrecruit.js): the loaded data and the shared bits of the college pages.
-F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, tmb, confs, inkOn, nav: on => nav(on), need: h => need(h) };
+F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, tmb, confs, inkOn, bestInk, nav: on => nav(on), need: h => need(h) };
 const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);
 F.pages.push(
   { match: h => h === 'college', nav: 'college', need, view: guard(homeView) },

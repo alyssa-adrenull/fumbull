@@ -145,7 +145,12 @@ def main():
     # class year (1 freshman ... 4 senior, 5 fifth year) for draft eligibility in the incoming rookies board
     try:
         by_id = {str(k): v for k, v in players.items()}
-        for r in call(f"/roster?year={season}", key, calls) or []:
+        roster = call(f"/roster?year={season}", key, calls) or []
+        from build_cfb_numbers import FRESH, roster_rows  # noqa: E402 (it imports this file)
+        os.makedirs(os.path.dirname(FRESH), exist_ok=True)
+        with open(FRESH, "w") as fh:  # jersey numbers, for build_cfb_numbers.py
+            json.dump({"season": season, "rows": roster_rows(roster, by_name)}, fh)
+        for r in roster:
             p = by_id.get(str(g(r, "id", default="")))
             if p is not None and len(p) == 5:
                 p += [g(r, "year"), g(r, "height"), g(r, "weight")]  # class year, inches, pounds (prospect pages)
