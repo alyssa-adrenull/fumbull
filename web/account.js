@@ -24,8 +24,21 @@ async function api(path, body) {
   A.up = true;
   return j;
 }
-const setMe = j => { A.me = j.user ? j : null; F.store.set('acct', !!j.user); hdr(); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
+const setMe = j => { A.me = j.user ? j : null; if (!A.me) { MP.picks = {}; MP.at = {}; } F.store.set('acct', !!j.user); hdr(); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
 const redraw = () => F.route(true);
+// Your pick'em picks for the Games page, by game id. Each week is read when you open it, and again if it's over 5 minutes old.
+const MP = { picks: {}, at: {} };
+F.myPick = gid => MP.picks[gid];
+async function myPicksLoad(wk) {
+  if (wk > 18 || !F.store.get('acct', false) || Date.now() - (MP.at[wk] || 0) < 3e5) return; // pick'em is regular season only
+  MP.at[wk] = Date.now();
+  if (A.me === undefined) await loadMe();
+  if (!signedIn()) return;
+  const w = await api(`pickem/week?wk=${wk}`).catch(() => null); if (!w || !signedIn()) return;
+  let changed = false;
+  w.games.forEach(g => { const t = g.mine || undefined; if (MP.picks[g.gid] !== t) { MP.picks[g.gid] = t; changed = true; } });
+  if (changed && page() === 'games') redraw();
+}
 // The header's Log in button (static in every page's header) shows your name once you're signed in.
 function hdr() {
   const b = document.getElementById('loginbtn'); if (!b) return;
@@ -240,7 +253,7 @@ document.addEventListener('click', async e => {
       const g = A.pk?.games.find(x => x.gid === d.pkpick); if (!g) return;
       const team = g.mine === d.pkteam ? '' : d.pkteam, was = g.mine; g.mine = team || null; redraw(); // tap again to clear
       try { await api('pickem/pick', { gid: g.gid, team }); } catch (err) { g.mine = was; A.msg = err.message; if (err.code === 409) A.pk = null; redraw(); return; }
-      A.msg = ''; return;
+      MP.picks[g.gid] = team || undefined; A.msg = ''; return;
     }
     if (d.pkretry) { A.pk = null; A.pkErr = ''; A.pkKey = ''; redraw(); return; }
     if (d.accopy) { const link = inviteLink(d.accopy), txt = `Join my Fumbull pick'em league: ${link}`; if (navigator.share) navigator.share({ title: 'Fumbull pick\'em', text: txt }).catch(() => {}); else await navigator.clipboard?.writeText(link).then(() => { A.msg = 'Invite link copied.'; }, () => { A.msg = link; }); redraw(); return; }
@@ -263,7 +276,7 @@ if (F.store.get('acct', false)) loadMe(); // signed in before: put your name on 
 F.pages.push({ id: 'account', match: h => h === 'account', nav: '', need: () => A.me === undefined ? loadMe() : null, view: accountView });
 F.pages.push({ id: 'signin', match: h => h === 'signin', nav: '', need: signinNeed, view: signinView });
 // a card at the top of the Games page so pick'em is easy to find (signed in or not)
-(F.slots.gamesTop ||= []).push(wk => `<a class="card tv-home" href="#pickem"><b>🏆 Pick'em</b><span>Pick the winner of every week ${wk} game. Free, with a season leaderboard and private leagues for friends.</span><span class="tv-go">${signedIn() ? 'Make your picks' : 'Play'}</span></a>`);
+(F.slots.gamesTop ||= []).push(wk => { myPicksLoad(wk); return `<a class="card tv-home" href="#pickem"><b>🏆 Pick'em</b><span>Pick the winner of every week ${wk} game. Free, with a season leaderboard and private leagues for friends.</span><span class="tv-go">${signedIn() ? 'Make your picks' : 'Play'}</span></a>`; });
 F.pages.push({ id: 'pickem', match: h => h === 'pickem', nav: 'games', need: pickemNeed, view: pickemView });
 F.search.push(q => [
   ...(/pick.?em|pickem|contest|leaderboard|tipping|confidence/.test(q) ? [{ href: '#pickem', l: 'Pick\'em', s: 'Pick every winner, leaderboards and private leagues' }] : []),
