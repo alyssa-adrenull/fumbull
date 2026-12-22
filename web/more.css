@@ -884,3 +884,12 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .bg-log b,.bg-log div span{display:block}.bg-log div span{overflow-wrap:anywhere}
 .bg-conf{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none}.bg-conf i{position:absolute;top:0;width:9px;height:15px;border-radius:2px}
 @media(max-width:640px){.bg-card{padding-left:8px;padding-right:8px}.bg-grid{gap:3px}.bg-c{aspect-ratio:auto;min-height:84px;padding:4px 1px 12px;border-radius:8px;font-size:.65rem;line-height:1.2}.bg-c i{right:4px;bottom:2px;font-size:.625rem}}
+/* survivor pool (survivor.js) */
+.svr-run{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.svr-wk{width:100%;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;padding:6px 4px;border:2px solid var(--line);border-radius:10px;background-color:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.svr-wk .tmb{margin:0}.svr-wk i{font-style:normal;font-weight:800;min-height:1.3em;font-size:.85rem}.svr-wk:hover,.svr-wk.on{border-color:var(--ink)}.svr-wk.off{opacity:.55}
+.svr-wk.win i,.svr-p.win i{color:var(--good)}.svr-wk.loss i,.svr-wk.missed i,.svr-p.loss i,.svr-p.missed i{color:var(--bad)}.svr-wk.tie i,.svr-p.tie i{color:var(--tie-ink)}
+.svr-left{margin-top:14px}.svr-left summary{cursor:pointer;font-weight:600;min-height:32px}.svr-left div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.svr-left .tmb{margin:0}
+.pk-team.svr-used{opacity:.55}
+.svr-picks{display:flex;gap:10px}.svr-p{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.svr-p .tmb{margin:0}.svr-p i{font-style:normal;font-weight:800}
+.svr-rules{margin:0;padding-left:20px;display:grid;gap:8px}
