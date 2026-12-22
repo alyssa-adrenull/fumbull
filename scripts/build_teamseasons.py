@@ -47,7 +47,7 @@ from build_bio import DRAFT_TEAM  # noqa: E402
 from build_birthdays import UNIT  # noqa: E402
 from build_teamhist import FIRST, FR, fr, team_season  # noqa: E402
 from catalog import CATALOG, HIDDEN  # noqa: E402
-from fantasy import FPOS, GROUP, SKILL, dst_week, kicker_week, num  # noqa: E402
+from fantasy import FPOS, GROUP, SKILL, dst_tds, dst_week, kicker_week, num  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -198,11 +198,12 @@ def build(y):
         p["team"] = t
         p["wk"].append({"wk": wk, **w})
         allowed[fr(r["opponent_team"])][pos] += w["ppr"]
+    tds = {(fr(t), wk): n for (t, wk), n in dst_tds(r for r in plays if r["season_type"] == "REG").items()}
     for t in T:
         wks = []
         for wk, (opp, pa) in sorted(sched[t].items()):
             if (t, wk) in stat:  # three early games have no team stats
-                w = {"wk": wk, **dst_week(stat[t, wk], pa)}
+                w = {"wk": wk, **dst_week(stat[t, wk], pa, tds.get((t, wk), 0))}
                 wks.append(w)
                 allowed[opp]["DEF"] += w["ppr"]
         skill["DEF-" + t] = {"name": f"{teams[t]['name']} D/ST", "pos": "DEF", "team": t, "wk": wks}

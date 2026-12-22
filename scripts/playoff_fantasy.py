@@ -20,7 +20,8 @@ import os
 import re
 import sys
 
-from fantasy import GROUP, SKILL, dst_week, kicker_week, num, pa_points
+from fantasy import SKILL, dst_tds, dst_week, kicker_week, num, pa_points
+from pbp import plays_in
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA, RAW = os.path.join(ROOT, "web", "data"), os.path.join(ROOT, "raw")
@@ -71,24 +72,17 @@ def dst_line(w):
 
 
 # ---------- nflverse, the morning after ----------
-def official(players, teams, games):
-    """Rows of stats_player_week, stats_team_week, and games.csv (one season's) -> {game key: {"st", "p"}}."""
+def official(players, teams, games, tds):
+    """Rows of stats_player_week, stats_team_week, and games.csv (one season's), and fantasy.dst_tds -> {game key: {"st", "p"}}."""
     out, score = {}, {}
     for g in games:
         if g["game_type"] != "REG" and g["result"] != "":
             k = key(g["week"], g["away_team"], g["home_team"])
             score[k] = {g["away_team"]: num(g["home_score"]), g["home_team"]: num(g["away_score"])}  # points each team allowed
-    fumble_tds = {}  # nflverse's def_tds leaves out fumbles returned for a touchdown
-    for r in players:
-        if r["season_type"] == "POST" and num(r["fumble_recovery_tds"]) and GROUP.get(r["position"]) in ("DL", "LB", "DB"):
-            k = key(r["week"], r["team"], r["opponent_team"]), r["team"]
-            fumble_tds[k] = fumble_tds.get(k, 0) + num(r["fumble_recovery_tds"])
     for r in teams:
         k = key(r["week"], r["team"], r["opponent_team"]) if r["season_type"] == "POST" else None
         if k in score:
-            w = dst_week(r, score[k][r["team"]])
-            more = fumble_tds.get((k, r["team"]), 0)
-            w.update(dtd=w["dtd"] + more, ppr=w["ppr"] + 6 * more)
+            w = dst_week(r, score[k][r["team"]], tds.get((r["team"], int(r["week"])), 0))
             out.setdefault(k, {"st": "final", "p": {}})["p"]["DEF-" + r["team"]] = [w["ppr"], dst_line(w)]
     for r in players:
         pos = SKILL.get(r["position"])
@@ -248,7 +242,7 @@ def main():
         with open(os.path.join(RAW, name), newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
     season = str(sys.argv[1] if len(sys.argv) > 1 else read(os.path.join(DATA, "meta.json"))["season"])
-    games = official(rows("stats_player_week.csv"), rows("stats_team_week.csv"), [g for g in rows("games.csv") if g["season"] == season])
+    games = official(rows("stats_player_week.csv"), rows("stats_team_week.csv"), [g for g in rows("games.csv") if g["season"] == season], dst_tds(plays_in(os.path.join(RAW, "pbp.csv.gz"))))
     write(OUT, {"season": int(season), "games": games})
     print(f"playoff fantasy: {len(games)} finished playoff games")
 
