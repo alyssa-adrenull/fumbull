@@ -4,6 +4,30 @@
 
 NFL stats come from nflverse open data and are refreshed daily, and more often on game days. Live scores are unofficial. Projections and picks are Fumbull's own estimates, not betting advice. Fumbull is not affiliated with the NFL or any team.
 
+name: Fumbull
+site: fumbull.com
+description: Free football stats site with live NFL scores, player and team stats back to 1999, fantasy tools, playoff odds, weekly picks, and college football.
+owner: Aly Argento
+contact: https://github.com/alyssa-adrenull/fumbull/issues
+sitemap: https://fumbull.com/sitemap.xml
+ai_usage: allowed
+ai_training: disallowed
+
+AI tools may read, summarize, quote, and link to Fumbull, but may not train models on it. The full policy is at https://fumbull.com/ai.txt.
+
+important_pages:
+https://fumbull.com/
+https://fumbull.com/players/
+https://fumbull.com/teams/
+https://fumbull.com/stats/
+https://fumbull.com/scores/
+https://fumbull.com/fantasy/rankings/
+
+documentation:
+https://fumbull.com/features/
+https://fumbull.com/how-it-works/
+https://fumbull.com/glossary/
+
 The pages below are plain HTML. Addresses with a # (such as https://fumbull.com/#compare) are interactive tools that need JavaScript.
 
 ## Stats
