@@ -175,11 +175,13 @@ table{width:100%;border-collapse:collapse;font-size:0.9375rem;font-variant-numer
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-size:0.75rem;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.03em;vertical-align:bottom}
 tbody tr:last-child td{border-bottom:0}
-tbody tr:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+/* The hover tint is an image layer, so it shows on top of a cell's own color (pinned names, your team's row, the sorted column).
+   Cell colors must use background-color; the background shorthand would wipe the tint. */
+tbody tr:hover td{background-image:linear-gradient(color-mix(in srgb,var(--ink) 3%,transparent) 0 100%)}
 th:first-child,td:first-child,.l{text-align:left}
 td a{text-decoration:none;font-weight:600}
 td a:hover{color:var(--accent);text-decoration:underline}
-tr.me td{background:color-mix(in srgb,var(--amber) 16%,var(--card))}
+tr.me td{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}
 tr.tot td{border-top:2px solid var(--line)}
 th button:hover,th button.on{color:var(--ink)}
 th button.on::after{content:" ↓"}th button.on.up::after{content:" ↑"}
@@ -433,7 +435,7 @@ h1 .rk{color:inherit;opacity:.75;font-size:.5em;vertical-align:middle;margin-rig
 td.b{font-weight:700}
 /* stats name search */
 .vh{position:absolute;left:0;top:0;margin:-1px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-tr.hl td{background:color-mix(in srgb,var(--amber) 14%,transparent)}
+tr.hl td{background-color:color-mix(in srgb,var(--amber) 14%,transparent)}
 button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;text-decoration:underline;cursor:pointer}
 [data-theme="dark"] button.link{color:#5FB8C6}
 /* weekly recaps (scripts/build_recaps.py, web/recap.js) */
@@ -461,7 +463,7 @@ button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;te
 .mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 24px;padding:18px 20px}
 .mt-grid h3{margin:0 0 8px}.mt-grid .head{display:flex;justify-content:space-between;align-items:baseline}
 .mt-list{list-style:none;margin:0;padding:0}.mt-list li{padding:6px 0;border-bottom:1px solid var(--line)}
-.mt-div{width:100%}.mt-div tr.me td{font-weight:700;background:color-mix(in srgb,var(--tc) 12%,transparent)}
+.mt-div{width:100%}.mt-div tr.me td{font-weight:700;background-color:color-mix(in srgb,var(--tc) 12%,transparent)}
 .mt-pick{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.mt-pick h2{margin:0 0 4px}.mt-pick p{margin:0}
 .mt-pick select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 /* matchup previews (preview.js) */
@@ -527,9 +529,9 @@ table.ms td{white-space:normal}
 .sth.has-cp .sth-t{padding-right:150px;min-height:1.5em}
 /* Keep the name column in view when a wide table scrolls sideways (all screen sizes). Once the box is scrolled
    sideways (.scrolled, set by stickyhead.js), a ::before strip covers the card's left padding so scrolled columns don't peek out beside the name. */
-.scroll .stk{position:sticky;left:0;background:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
+.scroll .stk{position:sticky;left:0;background-color:var(--card);z-index:1;box-shadow:1px 0 0 var(--line)}
 .scroll.scrolled .stk::before{content:"";position:absolute;top:0;bottom:-1px;left:-24px;width:24px;background:inherit}
-tr.me .stk{background:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk{background:color-mix(in srgb,var(--amber) 14%,var(--card))}
+tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.hl .stk{background-color:color-mix(in srgb,var(--amber) 14%,var(--card))}
 /* head-to-head (web/series.js) */
 /* play-calling tendencies (web/tendencies.js); orange = passes more than average, teal = runs more */
 /* rookie tracker (web/rookies.js) */
@@ -838,7 +840,7 @@ a.cf-go:hover h2{text-decoration:underline}
 .cf-hsub{border-top:1px solid var(--line);padding:12px 0}
 .cf-hsub:first-of-type{border-top:0}
 .cf-hsub[open]>summary{margin-bottom:8px}
-table.cf-stand tr.me td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
+table.cf-stand tr.me td{background-color:color-mix(in srgb,var(--amber) 12%,transparent)}
 .cp-host.cf-hf>summary h2{margin-right:120px}
 .cp-host.cf-hf>details.cp,.card.flush.cp-host.cf-hf>details.cp{right:46px}
 .card.flush.cf-hf:not([open]){padding-bottom:20px}

@@ -33,7 +33,7 @@
 /* ---------- tables ---------- */
 th button{all:unset;cursor:pointer;white-space:normal;min-width:4.5em;display:inline-block;text-align:right;text-transform:none;letter-spacing:0;font-size:0.8125rem}
 th button:focus-visible{outline:3px solid var(--amber)}
-td.srt{font-weight:700;background:color-mix(in srgb,var(--amber) 12%,transparent)}
+td.srt{font-weight:700;background-color:color-mix(in srgb,var(--amber) 12%,transparent)}
 td.wrapc{white-space:normal;min-width:260px;max-width:620px}
 
 /* ---------- controls ---------- */
@@ -559,7 +559,7 @@ ul.cl-l li.bad b{color:var(--bad)}
 .pv-tot{margin:10px 0 0;font-size:1rem}
 /* letter grades (fourth.js, mockdraft.js) */
 .fd-g{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 4px;border-radius:6px;font-weight:800;font-size:.8125rem;color:#fff;background:#6B7A80}.fd-A{background:#2E7D4F}.fd-B{background:#0A8AA0}.fd-C{background:#8A7A2A}.fd-D{background:#C9533A}.fd-F{background:#9B2C1F}
-tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{font-weight:700;color:var(--ink)}.fd-sum{display:grid;gap:6px;padding:0 16px 10px}
+tr.fd-wrong td{background-color:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{font-weight:700;color:var(--ink)}.fd-sum{display:grid;gap:6px;padding:0 16px 10px}
 /* referee crews (refs.js) */
 .rf-bar{display:inline-block;position:relative;width:120px;height:10px;background:var(--bar2);border-radius:5px;vertical-align:middle;overflow:hidden}.rf-bar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mute)}.rf-bar i{position:absolute;top:0;bottom:0}.rf-bar i.up{left:50%;background:#CF8A22}.rf-bar i.dn{right:50%;background:#2FA7BC}.rf-nm{font-size:1rem!important}
 /* rivalries (rivalry.js) */
