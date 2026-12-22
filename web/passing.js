@@ -67,17 +67,25 @@ function shares(yl, d, t, h) {
   const k = sit(d, t), v = L.m.u.map((r, z) => open(z / 3 | 0, yl) ? at(r, yl) * L.m.us[z][k] * (h === '-' ? 1 : L.m.uh[rel(h, z % 3)]) : 0), s = total(v);
   return v.map(x => x / s);
 }
+// His completions on the throws most like this one, whatever the season: the same zone and yard line first, then nearby yard lines, zones, and
+// seasons, until there are 200 (pull.c[0]). 1 step is one distance over, two sides over, 4 seasons away, or about 20 yards of field near midfield.
+// Returns how far he's above or below the league on them, in log-odds, with pull.c[1] average throws mixed in.
+const STEP = 0.05;
+function near(P, G, z) {
+  const me = P.me, b = z / 3 | 0, sd = z % 3, [K, lam] = L.m.pull.c, r = Math.sqrt(G.yl), bins = [];
+  if (!me.p) me.p = me.t.map(t => expit(odds(t.b * 3 + t.sd, t.yl, t.dn, t.tg, t.h) + driftOf(t.y)[t.b])); // what an average quarterback would do on each
+  me.t.forEach((t, i) => {
+    const d = Math.abs(Math.sqrt(t.yl) - r) / 2 + Math.abs(t.b - b) + Math.abs(t.sd - sd) / 2 + (P.all ? 0 : Math.abs(t.y - P.y) / 4) + (P.opp && t.opp !== P.opp ? 1 : 0);
+    const o = bins[d / STEP | 0] ||= [0, 0, 0, 0, 0], p = me.p[i]; o[0]++; o[1] += t.r === 'C'; o[2] += p; o[3] += p * (1 - p); o[4] += t.b === b && t.sd === sd;
+  });
+  let n = 0, c = 0, x = 0, h = 0, same = 0;
+  for (const o of bins) { if (!o) continue; const w = Math.min(1, (K - n) / o[0]); n += o[0] * w; c += o[1] * w; x += o[2] * w; h += o[3] * w; same += o[4] * w; if (n >= K) break; }
+  return { n, c, x, same, s: (c - x) / (h + lam / 4), own: h / (h + lam / 4) };
+}
 function learn(P) { // what this quarterback does differently, from the throws picked
   const key = [P.id, P.all ? 'all' : P.y, P.opp].join();
   if (cache.key === key) return cache;
-  const pull = L.m.pull, base = P.ts.map(t => odds(t.b * 3 + t.sd, t.yl, t.dn, t.tg, t.h) + driftOf(t.y)[t.b]);
-  const step = (lam, group, n) => { // how far his completions are from expected in each group, in log-odds, pulled toward 0
-    const g = Array(n).fill(0), h = Array(n).fill(0);
-    P.ts.forEach((t, i) => { const p = expit(base[i]), k = group(t); g[k] += (t.r === 'C') - p; h[k] += p * (1 - p); });
-    const s = g.map((x, k) => x / (h[k] + lam / 4)); P.ts.forEach((t, i) => { base[i] += s[group(t)]; });
-    return s;
-  };
-  const a = step(pull.c[0], () => 0, 1), b = step(pull.c[1], t => t.b, 6), c = step(pull.c[2], t => t.b * 3 + t.sd, 18);
+  const pull = L.m.pull;
   const got = Array(18).fill(0), want = Array(18).fill(0), rest = B.map(() => [0, 0, 0, 0]), W = P.me ? P.ts.map(t => t.y) : P.ys;
   let ints = 0, xi = 0;
   for (const t of P.ts) {
@@ -89,16 +97,16 @@ function learn(P) { // what this quarterback does differently, from the throws p
   // how passes that fall incomplete split up: the model's shares, with the on target part from the seasons picked, since FTN's standard moves a little
   const cs = P.ys.filter(y => y >= CHARTED), lb = cs.length ? leagueBands(cs) : null;
   const split = L.m.o.map((o, k) => { if (!lb) return o; const d = (lb[k].ot - lb[k].c) / Math.max(1, lb[k].n - lb[k].c - lb[k].i); return o.map((x, i) => i ? x * (1 - d) / (1 - o[0]) : d); });
-  return cache = { key, c: got.map((_, z) => a[0] + b[z / 3 | 0] + c[z] + dr[z / 3 | 0]), u: got.map((n, z) => (n + pull.u) / (want[z] + pull.u)), i: (ints + pull.i) / (xi + pull.i),
+  return cache = { key, dr, u: got.map((n, z) => (n + pull.u) / (want[z] + pull.u)), i: (ints + pull.i) / (xi + pull.i),
     o: rest.map((r, k) => { const n = total(r); return r.map((x, i) => (x + 30 * split[k][i]) / (n + 30)); }) };
 }
 function chances(P, G) { // every zone from this spot: completion, on target, first down, touchdown, interception, and how often he goes there
   const K = learn(P), charted = P.ys.some(y => y >= CHARTED), use = shares(G.yl, G.d, G.t, G.h).map((v, z) => v * K.u[z]), tot = total(use), goal = G.t >= G.yl;
   return use.map((v, z) => {
     const b = z / 3 | 0; if (!open(b, G.yl)) return null;
-    const c = expit(odds(z, G.yl, G.d, G.t, G.h) + K.c[z]), i = Math.min(1 - c, at(L.m.i[z], G.yl) * K.i), left = 1 - c - i, [D, Br, M, A] = K.o[b].map(x => x * left);
+    const own = P.me ? near(P, G, z) : null, c = expit(odds(z, G.yl, G.d, G.t, G.h) + K.dr[b] + (own ? own.s : 0)), i = Math.min(1 - c, at(L.m.i[z], G.yl) * K.i), left = 1 - c - i, [D, Br, M, A] = K.o[b].map(x => x * left);
     const td = c * at(L.m.td[b], G.yl), gain = goal ? 0 : at(L.m.gain[b].map(r => r[Math.min(20, G.t) - 1]), G.yl);
-    return { z, b, sd: z % 3, c, i, D, Br, M, A, left, ot: charted ? (c + D) / (1 - A) : null, td, fd: goal ? td : Math.max(td, c * gain), y: c * Math.min(G.yl, at(L.m.y[b], G.yl)), u: v / tot };
+    return { z, b, sd: z % 3, own, c, i, D, Br, M, A, left, ot: charted ? (c + D) / (1 - A) : null, td, fd: goal ? td : Math.max(td, c * gain), y: c * Math.min(G.yl, at(L.m.y[b], G.yl)), u: v / tot };
   });
 }
 
@@ -141,7 +149,8 @@ function detail(P, G, C, o) {
     <div class="pbar" role="img" aria-label="${esc(parts.map(p => `${p[0]} ${P1(p[1])}`).join(', '))}">${parts.map(p => `<i class="${p[2]}" data-s="flex:${p[1].toFixed(4)}" data-tip="${esc(`${p[0]}: ${P1(p[1])}`)}"></i>`).join('')}</div>
     <ul class="pkey">${parts.map(p => `<li><i class="${p[2]}"></i>${p[0]} <b>${P1(p[1])}</b></li>`).join('')}</ul>
     <div class="tdsplits">${charted ? stat('On target', P1(o.ot), 'not counting throwaways') : ''}${stat(G.t >= G.yl ? 'Touchdown needed' : 'First down', P1(o.fd), `${DOWN[G.d - 1].split(' ')[0]} and ${G.t >= G.yl ? 'goal' : G.t}`)}${stat('Touchdown', P1(o.td))}${stat('Average gain', f1(o.y), 'yards a throw, misses included')}${stat(P.me ? 'He throws here' : 'Thrown here', P1(o.u), 'of passes from this spot')}</div>
-    ${P.me ? `<p class="small mute">What really happened: ${mine.length ? `${done(mine)} of ${mine.length} completed to this zone from anywhere on the field${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when})${near.length ? `, and ${done(near)} of ${near.length} from within 10 yards of here` : ', none of them from within 10 yards of here'}.` : `he hasn't thrown to this zone${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when}), so this is mostly the league average.`}</p>` : ''}`;
+    ${o.own ? `<p class="small"><b>${Math.round(o.own.own * 100)}% his own results.</b> The completion chance comes from his ${Math.round(o.own.n)} nearest throws, ${Math.round(o.own.same)} of them to this zone. He completed ${Math.round(o.own.c)}, and an average quarterback would have completed about ${Math.round(o.own.x)}. The rest is the league average.</p>` : ''}
+    ${P.me ? `<p class="small mute">What really happened: ${mine.length ? `${done(mine)} of ${mine.length} completed to this zone from anywhere on the field${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when})${near.length ? `, and ${done(near)} of ${near.length} from within 10 yards of here` : ', none of them from within 10 yards of here'}.` : `he hasn't thrown to this zone${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when}), so this comes from his throws to the zones around it.`}</p>` : ''}`;
 }
 function fieldBody(P) {
   const G = spot(), C = chances(P, G), ok = C.filter(Boolean), view = viewOf(P), top = (k, l = ok) => l.reduce((a, o) => o[k] > a[k] ? o : a), used = ok.filter(o => o.u >= 0.02), pickd = C[num('z', 0, 17, -1)] || top('u');
@@ -206,7 +215,7 @@ function view() {
     <div class="controls">${select('c', 'Last table shows', SHOW.map(s => [s[0], s[1]]), (SHOW.find(s => s[0] === q().get('c')) || SHOW[0])[0])}</div><div class="stack">
     ${lost ? `<div class="card"><p>That player doesn't have enough throws since 2006 to show, so this is the league average.</p></div>` : ''}
     <div class="card"><h2>${P.me ? `Put ${esc(P.me.name)} on the field` : 'Put a quarterback on the field'}</h2><div id="p-body">${fieldBody(P)}</div>
-      <p class="note">These are estimates. They start from the league's results at that distance, side, field position, down, and distance to go, then move toward ${P.me ? 'his' : 'a quarterback\'s'} own results the more he has thrown. They don't know the receivers, the coverage, or the opponent. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div>
+      <p class="note">These are estimates. ${P.me ? 'Completion chances lean on his own nearest throws: this zone and yard line first, then the ones around it, and other seasons when he needs more. How far completions go after that uses the league\'s results.' : 'They use the league\'s results at that distance, side, field position, down, and distance to go. Pick a quarterback and they lean on his own throws instead.'} They don't know the receivers or the coverage. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div>
     ${byDistance(P)}${byDown(P)}${P.me ? byOpponent(P) : ''}${everyone(P)}
     <p class="note">Regular season passes from nflverse play by play since 2006, when air yards begin. No spikes, two-point tries, or plays wiped out by a penalty. On target, missed, and thrown away since 2022: FTN Data via nflverse, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>.</p></div></div></section>`;
 }
@@ -240,7 +249,8 @@ function drop(e) { // the pointer's place on the field -> where he stands, and t
 }
 let drag = false;
 document.addEventListener('pointerdown', e => { if (here() && e.target.closest('[data-pq]')) { drag = true; e.preventDefault(); } });
-document.addEventListener('pointermove', e => { if (drag && document.getElementById('pf')) repaint(drop(e)); });
+let raf = 0;
+document.addEventListener('pointermove', e => { if (!drag || !document.getElementById('pf')) return; const o = drop(e); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => repaint(o)); });
 for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (drag) setTimeout(() => { drag = false; }); });
 document.addEventListener('click', e => {
   if (!here()) return;

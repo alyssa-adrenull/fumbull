@@ -16,7 +16,7 @@ Writes to web/data/passing/:
     i      interception rate               ch, uh   the same for the hash mark, from FTN's charting (short side, middle, wide side)
     u      share of throws                 o        how passes that aren't caught or picked off split (OUT), since 2022
     gain   chance a completion gains at least 1 to 20 yards. td: chance it scores. y: yards on a completion
-  The page then moves a passer off the league average by how far his own throws are from it, pulled toward average (PULL).
+  The page then moves a passer off the league average by how his own nearest throws compare with it (PULL).
 """
 import csv
 import json
@@ -39,9 +39,11 @@ NB = len(TOPS) + 1
 SIDES = {"left": 0, "middle": 1, "right": 2}
 NODES = [1, 2, 3, 4, 5, 7, 10, 13, 16, 20, 25, 30, 40, 50, 60, 70, 80, 90, 99]  # yards from the end zone the model is worked out at
 OUT = "DBMA"  # incomplete: on target, broken up, missed, thrown away (and X: not charted). C is complete, I is intercepted
-# How many throws' worth of league average go in with a passer's own, for all his throws, then each distance, then each distance and side.
-# The values that best predicted weeks 10 on from weeks 1 to 9, 2016 to 2025 (log loss 0.6039, against 0.6169 for the league rate at each distance).
-PULL = {"c": [300, 600, 400], "u": 30, "i": 25}
+# How the page mixes a passer's own throws with the league. c: his completion chance comes from his 200 nearest throws (see near() in passing.js),
+# with 50 throws' worth of league average, so his results count about 78%. u and i: throws' worth of league average in where he throws, and in his
+# interceptions. Tested on every throw from week 10 on, 2016 to 2025, using only earlier throws (70,783 throws). Log loss: 0.6003 this way, 0.6006 for the
+# league average, 0.5998 with 200 throws' worth of league average, 0.6277 for his raw completion rate on his 50 nearest throws that season.
+PULL = {"c": [200, 50], "u": 30, "i": 25}
 BAND = ["n", "c", "ch", "ot", "s", "y", "td", "i"]  # throws, completions, charted and not thrown away, on target, successes (EPA above zero), yards, TDs, INTs
 ROW = ["id", "name", "page", "team", "n", "air", "cair", "b"]  # air, cair: average length of all throws, and of completions
 DIG = "0123456789abcdefghijklmnopqrstuvwxyz"
