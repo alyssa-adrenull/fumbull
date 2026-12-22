@@ -50,7 +50,7 @@
     ${Os}
   </div></section>
   <section class="sec"><div class="wrap stack">
-    ${u.length>1?`<div class="card"><h2>${o(Ts)} by season</h2>${r.bars(Ms.map(l=>typeof l=="string"?+l||0:l),u.map(l=>"'"+String(l.season).slice(2)),{aria:`${Ts} by season`})}</div>`:""}
+    ${u.length>1?`<div class="card" data-fold="Season chart"><h2>${o(Ts)} by season</h2>${r.bars(Ms.map(l=>typeof l=="string"?+l||0:l),u.map(l=>"'"+String(l.season).slice(2)),{aria:`${Ts} by season`})}</div>`:""}
     ${ws?bs(n,v):`<div class="card flush"><h2>Career stats</h2>
       ${y.length>1?`<div class="tabs">${y.map(l=>`<button data-hccat="${l[0]}" class="${l===S?"on":""}">${o(l[1])}</button>`).join("")}</div>`:""}
       <h3>Regular season</h3>${u.length?Ss(u,m,"Career"):'<p class="mute">No regular season stats.</p>'}
