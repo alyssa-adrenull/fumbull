@@ -59,8 +59,12 @@ function update() {
   box.style.top = t0 + 'px'; box.style.left = w.left + b + 'px';
   box.style.width = (cur.wrap === t ? tr.width : cur.wrap.clientWidth) + 'px';
   box.hidden = false;
-  if (parked) { slot.hidden = false; slot.style.top = t0 + 'px'; slot.style.right = Math.max(0, document.documentElement.clientWidth - (w.left + b + box.offsetWidth)) + 'px'; }
-  box.scrollLeft = cur.wrap.scrollLeft || 0; box.classList.toggle('scrolled', box.scrollLeft > 0);
+  const title = box.querySelector('.sth-t');
+  if (parked) { slot.hidden = false; slot.style.top = t0 + 'px'; slot.style.right = Math.max(0, document.documentElement.clientWidth - (w.left + b + box.offsetWidth)) + 'px';
+    if (title) title.style.paddingRight = slot.offsetWidth + 6 + 'px'; }
+  box.scrollLeft = cur.wrap.scrollLeft || 0;
+  if (title) title.style.left = box.scrollLeft + 'px'; // the title stays put when the table scrolls sideways
+  box.classList.toggle('scrolled', box.scrollLeft > 0);
   // A pinned name column (.stk) sticks at the card's padding edge in the real table; line the copy up with it.
   const rs = t.tHead.rows[0].cells, cs = cur.c.tHead.rows[0].cells;
   for (let i = 0; i < rs.length; i++) if (rs[i].classList.contains('stk')) {
