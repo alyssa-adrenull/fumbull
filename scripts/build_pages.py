@@ -23,9 +23,11 @@ import shutil
 import sys
 import unicodedata
 from collections import defaultdict
+from datetime import date, timedelta
 from pathlib import Path
 
 SITE = "https://fumbull.com"
+REPO = "https://github.com/alyssa-adrenull/fumbull"
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 DATA = WEB / "data"
@@ -158,7 +160,7 @@ FOOTER = """<footer class="foot">
       <a class="mark" href="/#home"><img class="logo" src="/logo.webp" width="34" height="34" alt=""><span class="wm"><span class="name">fumbu<span>ll</span></span><span class="slogan">Never fumble the stats</span></span></a>
       <p>Free NFL stats, analytics, and fantasy tools. <span id="built"></span></p>
       </div>
-      <nav class="foot-nav" aria-label="Footer"><details open><summary class="foot-h">Stats and scores</summary><ul><li><a href="/players/">All players</a></li><li><a href="/teams/">All teams</a></li><li><a href="/stats/">Stat leaders</a></li><li><a href="/standings/">Standings</a></li><li><a href="/#oddstracker">Playoff odds tracker</a></li><li><a href="/#stadiums">Stadium guide</a></li><li><a href="/#winsbyday">Wins by day of the week</a></li><li><a href="/scores/">Scores</a></li><li><a href="/#redzone">Red Zone (live)</a></li><li><a href="/#college-redzone">College Red Zone (live)</a></li><li><a href="/schedule/">NFL schedule</a></li><li><a href="/#college">College football</a></li><li><a href="/#college-recruiting">College recruiting</a></li><li><a href="/#college-awards">College awards</a></li><li><a href="/recap/">Weekly recaps</a></li></ul></details><details open><summary class="foot-h">Fantasy and picks</summary><ul><li><a href="/fantasy/rankings/">Fantasy rankings</a></li><li><a href="/start-sit/">Start or sit</a></li><li><a href="/#mockdraft">Mock draft</a></li><li><a href="/#snaps">Snap count trends</a></li><li><a href="/#contracts">Contract value</a></li><li><a href="/#leaguehistory">Sleeper league history</a></li><li><a href="/compare/">Player comparisons</a></li><li><a href="/#careers">Compare careers</a></li><li><a href="/picks/">Game picks</a></li><li><a href="/#pickem">Pick'em contest</a></li><li><a href="/#trivia">Daily trivia</a></li><li><a href="/#minigames">Mini games</a></li></ul></details><details open><summary class="foot-h">History</summary><ul><li><a href="/history/">Past seasons</a></li><li><a href="/#hof">Hall of Fame</a></li><li><a href="/#superbowls">Super Bowl history</a></li><li><a href="/#franchises">Franchise timelines</a></li><li><a href="/#rivalries">Rivalries</a></li><li><a href="/#coaches">Head coaches</a></li><li><a href="/#draftgrades">Draft report cards</a></li></ul></details><details open><summary class="foot-h">Guides</summary><ul><li><a href="/#ask">Ask Fumbull</a></li><li><a href="/features/">All features</a></li><li><a href="/how-it-works/">How the charts work</a></li><li><a href="/glossary/">Stat glossary</a></li><li><a href="/#install">Install the app</a></li><li><a href="/#embed">Embed a card</a></li><li><button class="link" type="button" data-kbhelp>Keyboard shortcuts</button></li></ul></details><details open><summary class="foot-h">About</summary><ul><li><a href="/#account">Your account</a></li><li><a href="/credits/">Credits</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/terms/">Terms</a></li><li><a href="https://github.com/alyssa-adrenull/fumbull/issues">Report a problem</a></li></ul></details></nav>
+      <nav class="foot-nav" aria-label="Footer"><details open><summary class="foot-h">Stats and scores</summary><ul><li><a href="/players/">All players</a></li><li><a href="/teams/">All teams</a></li><li><a href="/stats/">Stat leaders</a></li><li><a href="/standings/">Standings</a></li><li><a href="/#oddstracker">Playoff odds tracker</a></li><li><a href="/#stadiums">Stadium guide</a></li><li><a href="/#winsbyday">Wins by day of the week</a></li><li><a href="/scores/">Scores</a></li><li><a href="/#redzone">Red Zone (live)</a></li><li><a href="/#college-redzone">College Red Zone (live)</a></li><li><a href="/schedule/">NFL schedule</a></li><li><a href="/#college">College football</a></li><li><a href="/#college-recruiting">College recruiting</a></li><li><a href="/#college-awards">College awards</a></li><li><a href="/recap/">Weekly recaps</a></li></ul></details><details open><summary class="foot-h">Fantasy and picks</summary><ul><li><a href="/fantasy/rankings/">Fantasy rankings</a></li><li><a href="/start-sit/">Start or sit</a></li><li><a href="/#mockdraft">Mock draft</a></li><li><a href="/#snaps">Snap count trends</a></li><li><a href="/#contracts">Contract value</a></li><li><a href="/#leaguehistory">Sleeper league history</a></li><li><a href="/compare/">Player comparisons</a></li><li><a href="/#careers">Compare careers</a></li><li><a href="/picks/">Game picks</a></li><li><a href="/#pickem">Pick'em contest</a></li><li><a href="/#trivia">Daily trivia</a></li><li><a href="/#minigames">Mini games</a></li></ul></details><details open><summary class="foot-h">History</summary><ul><li><a href="/history/">Past seasons</a></li><li><a href="/#hof">Hall of Fame</a></li><li><a href="/#superbowls">Super Bowl history</a></li><li><a href="/#franchises">Franchise timelines</a></li><li><a href="/#rivalries">Rivalries</a></li><li><a href="/#coaches">Head coaches</a></li><li><a href="/#draftgrades">Draft report cards</a></li></ul></details><details open><summary class="foot-h">Guides</summary><ul><li><a href="/#ask">Ask Fumbull</a></li><li><a href="/features/">All features</a></li><li><a href="/how-it-works/">How the charts work</a></li><li><a href="/glossary/">Stat glossary</a></li><li><a href="/#install">Install the app</a></li><li><a href="/#embed">Embed a card</a></li><li><button class="link" type="button" data-kbhelp>Keyboard shortcuts</button></li></ul></details><details open><summary class="foot-h">About</summary><ul><li><a href="/#account">Your account</a></li><li><a href="/credits/">Credits</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/privacy/#cookies">Cookies and GDPR</a></li><li><a href="/terms/">Terms</a></li><li><a href="https://github.com/alyssa-adrenull/fumbull/issues">Report a problem</a></li></ul></details></nav>
     </div>
     <div class="foot-base">
       <div>
@@ -405,6 +407,19 @@ def credits_page():
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(page("Acknowledgements - Fumbull", "The open data and tools Fumbull is built on: nflverse, BALLDONTLIE, CollegeFootballData.com, Sleeper, and more.", "/credits/", body))
 
+def security_txt(today):
+    """web/.well-known/security.txt (RFC 9116): where to report a security problem in private.
+
+    The file must carry an expiry date less than a year away, so the daily build moves it on once a month."""
+    expires = today.replace(day=1) + timedelta(days=330)
+    return f"""# Found a security problem in Fumbull? Please report it in private here.
+Contact: {REPO}/security/advisories/new
+Expires: {expires.isoformat()}T00:00:00Z
+Preferred-Languages: en
+Canonical: {SITE}/.well-known/security.txt
+"""
+
+
 def main():
     meta, teams, cat = load("meta.json"), load("teams.json"), load("catalog.json")
     raw = load("stats.json")
@@ -628,6 +643,9 @@ def main():
     urls += build_schedule(teams, meta, T, load("predictions.json")["games"] if (DATA / "predictions.json").exists() else [])
     import build_shell
     build_shell.main()  # the home page's pre-drawn banner, with today's numbers
+
+    (WEB / ".well-known").mkdir(exist_ok=True)
+    (WEB / ".well-known" / "security.txt").write_text(security_txt(date.today()))
 
     built = meta.get("built", "")[:10]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

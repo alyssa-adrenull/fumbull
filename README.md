@@ -72,7 +72,7 @@ python3 scripts/build_data.py 2026  # teams, players, stats, games, and picks in
 python3 scripts/check_data.py --prev <old data dir>   # sanity checks before anything goes live
 python3 scripts/build_recaps.py     # weekly recaps and share images
 python3 scripts/build_glossary.py   # the stat glossary
-python3 scripts/build_pages.py      # pre-rendered pages and the sitemap
+python3 scripts/build_pages.py      # pre-rendered pages, the sitemap, and security.txt
 python3 scripts/check_csp.py        # fails if a page breaks the security policy
 ```
 
