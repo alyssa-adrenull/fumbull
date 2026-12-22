@@ -21,6 +21,10 @@ Pick'em: one pick (the winner) per regular season game. Games come from web/data
 kickoff (teams.json "ko") or as soon as data/live.json says the game has started, whichever is first. Graded
 from final scores in teams.json, or live.json finals until nflverse catches up. A tie scores nothing.
 
+Survivor pool (web/survivor.js): one team to win each week, never the same team twice, one entry per person per season.
+A loss, a tie, or a week without a pick ends the run. It opens with the 2027 schedule (SV_FIRST) and uses the same
+schedule, locks, and results as pick'em. Nobody else's pick leaves the server before its game locks.
+
 Bracket challenge: one NFL playoff bracket per season. The field and results come from web/data/bracket.json or
 bracket-live.json (scripts/build_bracket.py). The server works out each round's matchups from the picks the way the
 NFL reseeds, refuses picks that don't fit, and locks everything at the first wild card kickoff. Nobody else's picks
@@ -133,6 +137,9 @@ def db():
                                         card TEXT NOT NULL, squares INTEGER NOT NULL DEFAULT 0, lines INTEGER NOT NULL DEFAULT 0,
                                         first INTEGER, done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
       CREATE INDEX IF NOT EXISTS bingo_gid ON bingo (gid);
+      CREATE TABLE IF NOT EXISTS survivor (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                           wk INTEGER NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL,
+                                           PRIMARY KEY (user_id, season, wk), UNIQUE (user_id, season, team));
       CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
                                           owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS members (league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -761,6 +768,161 @@ def pickem_board(h, c, q, b):
     mine = next((r for r in out if r["me"]), None)
     week = sorted([r for r in out if r["wkw"] or r["wkl"]], key=lambda r: (-r["wkw"], r["wkl"], r["name"].lower()))[:25]
     return {"players": len(out), "season": out[:100], "you": mine, "week": week, "wk": wk}
+
+
+# --- survivor pool ---
+SV_FIRST = 2027  # the first season with a pool
+
+
+def sv_field(t=None):
+    """(season, weeks): weeks is {wk: {team: game}}, or empty while there's no season to play. next-schedule.json has next
+    season's games before the rest of the site moves to it; teams.json and live.json win once they have the same game."""
+    t, S = now() if t is None else t, {}
+    for gid, wk, home, away, ko, hs, as_ in (data("next-schedule.json") or {}).get("games", []):
+        S[gid] = {"wk": wk, "home": home, "away": away, "ko": iso(ko or ""), "hs": hs, "as": as_, "st": "scheduled" if hs is None or as_ is None else "final"}
+    for gid, g in schedule().items():
+        if g["st"] != "scheduled" or S.get(gid, g)["st"] == "scheduled":
+            S[gid] = g
+    season = max((int(gid[:4]) for gid in S), default=0)
+    weeks = {}
+    if season >= SV_FIRST:
+        for gid, g in S.items():
+            if g["wk"] and int(gid[:4]) == season:
+                g = {**g, "gid": gid, "locked": locked(g, t), "win": winner(g)}
+                weeks.setdefault(g["wk"], {}).update({g["home"]: g, g["away"]: g})
+    return season, dict(sorted(weeks.items()))
+
+
+def sv_begun(g, t):
+    """Kicked off for sure. A game with no kickoff time yet counts as locked, but must not end anyone's run."""
+    return g["st"] != "scheduled" or (g["ko"] is not None and t >= g["ko"])
+
+
+def sv_run(weeks, picks, t):
+    """One player's run from {wk: team}. It starts at their first pick, and the first loss, tie, or week with no pick
+    ends it. "res" per week: win, loss, tie, missed, void (the game was called off, so the week is safe but earns
+    nothing), or None while it's undecided."""
+    r = {"start": min(picks) if picks else None, "n": 0, "out": None, "why": None, "res": {}}
+    for wk, games in weeks.items():
+        if r["start"] is None or wk < r["start"]:
+            continue
+        team, res = picks.get(wk), None
+        if team is None:
+            if all(sv_begun(g, t) for g in games.values()):
+                res = "missed"
+        elif team not in games:
+            res = "void"
+        elif games[team]["win"]:
+            res = "win" if games[team]["win"] == team else "tie" if games[team]["win"] == "TIE" else "loss"
+        r["res"][wk] = res
+        if res == "win":
+            r["n"] += 1
+        elif res in ("loss", "tie", "missed"):
+            r["out"], r["why"] = wk, res
+            break
+    return r
+
+
+def sv_now(weeks):
+    """The week to show first: the earliest with a game still open for picks, else the last."""
+    return next((wk for wk, gs in weeks.items() if any(not g["locked"] for g in gs.values())), max(weeks, default=0))
+
+
+def survivor_week(h, c, q, b):
+    u, t = h.user(c), now()
+    season, weeks = sv_field(t)
+    if not weeks:
+        return {"open": False, "season": SV_FIRST}
+    wk = int(q["wk"]) if re.fullmatch(r"\d{1,2}", q.get("wk", "")) else 0
+    cur = sv_now(weeks)
+    if wk not in weeks:
+        wk = cur
+    you = None
+    if u:
+        picks = dict(c.execute("SELECT wk, team FROM survivor WHERE user_id=? AND season=?", (u["id"], season)))
+        r = sv_run(weeks, picks, t)
+        rows = []
+        for w in sorted(set(picks) | {w for w, x in r["res"].items() if x}):
+            g = weeks.get(w, {}).get(picks.get(w))
+            rows.append({"wk": w, "team": picks.get(w), "res": r["res"].get(w), "locked": g["locked"] if g else w in r["res"],
+                         "opp": (g["away"] if g["home"] == picks[w] else g["home"]) if g else None, "home": bool(g) and g["home"] == picks[w]})
+        you = {"n": r["n"], "start": r["start"], "out": r["out"], "why": r["why"], "picks": rows}
+    split = dict(c.execute("SELECT team, COUNT(*) FROM survivor WHERE season=? AND wk=? GROUP BY team", (season, wk)))
+    games = sorted({g["gid"]: g for g in weeks[wk].values()}.values(), key=lambda g: (g["ko"] or 0, g["gid"]))
+    return {"open": True, "season": season, "weeks": list(weeks), "wk": wk, "cur": cur, "you": you, "now": t, "games": [
+        {**{k: g[k] for k in ("gid", "home", "away", "ko", "locked", "st", "hs", "as", "win")},
+         "split": {x: split.get(x, 0) for x in (g["home"], g["away"])} if g["locked"] else {}} for g in games]}
+
+
+def survivor_pick(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("survivor:" + str(u["id"]), 60):
+        raise Bad(429, "Slow down a little.")
+    wk, team, t = b.get("wk"), str(b.get("team", "")), now()
+    c.execute("BEGIN IMMEDIATE")  # two taps at once can't both read the old picks
+    season, weeks = sv_field(t)
+    if not weeks:
+        raise Bad(409, "The survivor pool isn't open yet.")
+    if type(wk) is not int or wk not in weeks:
+        raise Bad(404, "Unknown week.")
+    picks = dict(c.execute("SELECT wk, team FROM survivor WHERE user_id=? AND season=?", (u["id"], season)))
+    run, games = sv_run(weeks, picks, t), weeks[wk]
+    fixed = lambda w: picks[w] not in weeks.get(w, {}) or weeks[w][picks[w]]["locked"]
+    if run["out"]:
+        raise Bad(409, f"Your run ended in week {run['out']}.")
+    if wk in picks and fixed(wk):
+        raise Bad(409, "Your pick for that week is locked.")
+    if team:
+        if team not in games:
+            raise Bad(400, "That team doesn't play that week.")
+        if games[team]["locked"]:
+            raise Bad(409, "That game has kicked off, so pick another.")
+        used = next((w for w, x in picks.items() if x == team and w != wk), None)
+        if used is not None:
+            if fixed(used):
+                raise Bad(409, f"You already used that team in week {used}.")
+            c.execute("DELETE FROM survivor WHERE user_id=? AND season=? AND wk=?", (u["id"], season, used))  # planned ahead: it moves here
+        c.execute("""INSERT INTO survivor (user_id, season, wk, team, at) VALUES (?,?,?,?,?)
+                     ON CONFLICT(user_id, season, wk) DO UPDATE SET team=excluded.team, at=excluded.at""", (u["id"], season, wk, team, t))
+    else:
+        c.execute("DELETE FROM survivor WHERE user_id=? AND season=? AND wk=?", (u["id"], season, wk))
+    c.commit()
+    return {"ok": True}
+
+
+def survivor_board(h, c, q, b):
+    """Most weeks survived first, and players still in ahead of players who are out. Picks show once their game locks."""
+    u, lid = league_scope(h, c, q)
+    t, me_id = now(), u and u["id"]
+    season, weeks = sv_field(t)
+    if not weeks:
+        return {"players": 0, "alive": 0, "rows": [], "you": None, "wk": 0, "over": False}
+    where, args = "u.name IS NOT NULL", [season]
+    if lid:
+        where += " AND s.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    names, picks = {}, {}
+    for uid, name, wk, team in c.execute(f"SELECT s.user_id, u.name, s.wk, s.team FROM survivor s JOIN users u ON u.id = s.user_id WHERE s.season=? AND {where}", args):
+        names[uid] = name
+        picks.setdefault(uid, {})[wk] = team
+    if lid:  # league members who haven't picked yet still show
+        names.update(c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)).fetchall())
+    cur, pub, rows = sv_now(weeks), public_ids(c), []
+    for uid, name in names.items():
+        p = picks.get(uid, {})
+        r = sv_run(weeks, p, t)
+        seen = [{"wk": w, "team": p.get(w), "res": x} for w, x in r["res"].items() if w not in p or p[w] not in weeks[w] or weeks[w][p[w]]["locked"]]
+        rows.append({"name": name, "me": uid == me_id, "pub": uid in pub, "n": r["n"], "start": r["start"], "out": r["out"], "why": r["why"],
+                     "in": cur in p, "picks": [x for x in seen if x["team"] or x["res"]]})
+    key = lambda r: (r["start"] is None, -r["n"], r["out"] is not None)
+    rows.sort(key=lambda r: (key(r), r["name"].lower()))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    return {"players": sum(r["start"] is not None for r in rows), "alive": sum(r["start"] is not None and r["out"] is None for r in rows),
+            "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "wk": cur,
+            "over": all(g["st"] == "final" for gs in weeks.values() for g in gs.values())}
 
 
 # --- playoff bracket challenge ---
@@ -1638,6 +1800,7 @@ ROUTES = {
     ("POST", "leagues/create"): league_create, ("POST", "leagues/join"): league_join,
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
+    ("GET", "survivor/week"): survivor_week, ("POST", "survivor/pick"): survivor_pick, ("GET", "survivor/board"): survivor_board,
     ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
     ("GET", "pofantasy"): pf_get, ("POST", "pofantasy/save"): pf_save, ("GET", "pofantasy/board"): pf_board, ("GET", "pofantasy/view"): pf_view,
     ("GET", "bingo/card"): bingo_card, ("POST", "bingo/deal"): bingo_deal, ("GET", "bingo/board"): bingo_board,
