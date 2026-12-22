@@ -7,7 +7,8 @@
 Run by hand once a year, after the Pro Bowl and All-Pro teams are out. nflverse has no honors by season, none at all for
 undrafted players, and nothing before the 1980 draft, so the all-time team builder (build_alltime.py) takes them from here.
 
-Players come from Wikipedia's lists of Pro Bowl players, its All-Pro team articles for 1920 to 1950, and our own Hall of Fame list.
+Players come from Wikipedia's lists of Pro Bowl players, its All-Pro team articles for 1920 to 1950 and since 2018, its Pro Bowl
+articles since 2018, and our own Hall of Fame list.
 Teams, years, and honors come from each player's infobox. Wikipedia text is CC BY-SA 4.0 and is credited on the credits page.
 """
 import json
@@ -25,6 +26,9 @@ OUT = os.path.join(ROOT, "scripts", "facts", "honors.txt")
 API = "https://en.wikipedia.org/w/api.php"
 LISTS = ["List of Pro Bowl players, " + x for x in ("A", "B", "C–F", "G–H", "I–K", "L–M", "N–R", "S–V", "W–Z")]
 OLD = [f"{y} All-Pro Team" for y in range(1920, 1951)]
+# the Pro Bowl lists stopped being kept up around 2021, so newer players come from each season's own teams
+NEW = 2018
+RECENT = [t for y in range(NEW, time.gmtime().tm_year + 1) for t in (f"{y} All-Pro Team", f"{y + 1} Pro Bowl", f"{y + 1} Pro Bowl Games")]
 
 # team name -> today's franchise; clubs that no longer exist are left out
 TEAM = {}
@@ -89,8 +93,9 @@ def hall():
 def fetch():
     path = os.path.join(CACHE, "pages.json")
     lists = {}
-    for i in range(0, len(LISTS + OLD), 10):
-        lists.update(articles((LISTS + OLD)[i:i + 10])[0])
+    pages = LISTS + OLD + RECENT
+    for i in range(0, len(pages), 10):
+        lists.update(articles(pages[i:i + 10])[0])
     dump(os.path.join(CACHE, "lists.json"), {k: v for k, v in lists.items() if k in LISTS})
     names = {h[1] for h in hall() if h[2] == "P"}
     for title, t in lists.items():
@@ -123,7 +128,7 @@ def plain(s):
     s = re.sub(r"<ref.*?(?:/>|</ref>)|<!--.*?-->", "", s, flags=re.S)
     s = re.sub(r"\{\{\s*(?:NFL Year|nfly|NFLy|AFL Year|AFLy|AAFC Year)\s*\|([^{}]*)\}\}", years_tpl, s, flags=re.I)
     s = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", s)
-    s = re.sub(r"&ndash;|–|—|&#8211;|\{\{ndash\}\}|\{\{en dash\}\}", "-", s)
+    s = re.sub(r"&ndash;|–|—|−|‒|&minus;|&#8211;|\{\{ndash\}\}|\{\{en dash\}\}", "-", s)
     return s.replace("&nbsp;", " ").replace("&times;", "×").replace("'''", "").replace("''", "")
 
 
