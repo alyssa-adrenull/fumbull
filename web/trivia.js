@@ -22,6 +22,14 @@ const poolOf = () => pool ||= (() => {
 })();
 const S = Object.assign({ day: 0, g: [], done: false, won: false, played: 0, wins: 0, streak: 0, best: 0, last: 0, dist: [0, 0, 0, 0, 0, 0] }, F.store.get('trivia', {}));
 const save = () => F.store.set('trivia', S);
+// take in progress from another open tab, so this one doesn't show an old puzzle state or save over a finished game
+function syncTabs() {
+  const k = F.store.get('trivia', null); if (!k || k.day < S.day || (k.day === S.day && S.done && !k.done)) return;
+  const before = JSON.stringify(S); Object.assign(S, k);
+  if (JSON.stringify(S) !== before && /^(trivia|minigames)/.test(location.hash.slice(1))) F.route(true);
+}
+addEventListener('storage', e => { if (e.key === 'fumbull.trivia') syncTabs(); });
+addEventListener('pageshow', e => { if (e.persisted) syncTabs(); });
 let practice = null; // { n, g, done, won } for extra puzzles; not counted in stats
 let chal = null; // a friend's challenge from the link #trivia?c=<puzzle>.<guesses or x>: { n, k }
 function readChallenge() {
