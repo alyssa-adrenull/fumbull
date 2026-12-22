@@ -5,14 +5,14 @@
 const view = document.getElementById('view');
 const HEAD = 'section.sec .card > h2, section.sec .card > .head > h2, section.sec .card > .sidelay > .sidem > .head > h2, section.sec details.card > summary > h2, section.sec [data-jnh]'; // data-jnh: a heading a page marks for the list (the home page's cards)
 let targets = [], subs = [], obs;
-// Everything on the page that folds: team page cards (.foldable, app.js foldWide), <details> cards, and the parts
+// Everything on the page that folds: team and player page cards (.foldable, app.js foldWide), <details> cards, and the parts
 // inside them (box score sections, college history's sub-sections). Collapse all / Expand all folds them together.
 const FOLDS = '.foldable, details.card, details[data-jnsub], details.bx-d';
 const folds = () => [...view.querySelectorAll(FOLDS)].filter(el => !el.closest('[hidden], .jn-sec'));
 const isShut = el => el.matches('details') ? !el.open : el.classList.contains('shut');
 function setOpen(el, open) {
   if (isShut(el) !== open) return;
-  if (el.matches('details')) el.open = open; else el.querySelector('.fold-b')?.click(); // the click keeps the team page's remembered folds
+  if (el.matches('details')) el.open = open; else el.querySelector('.fold-b')?.click(); // the click keeps the page's remembered folds
 }
 // the Expand all | Collapse all pill lights the side the page is on: everything open, everything folded, or neither when mixed
 function syncAll() {
@@ -80,7 +80,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-jn],[data-jns]'); if (!b) return;
   const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
   if (el.matches('details') && !el.open) el.open = true;
-  el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded team page card opens when you jump to it
+  el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded card opens when you jump to it
   scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 // a card folded or opened by hand: the button follows
