@@ -67,7 +67,8 @@ function localStats() {
 // one day's games: how many are finished, out of how many count toward a full slate (the calendar and the badge share this)
 function dayCount(n) {
   const need = GAMES.filter(G => n >= (SINCE[G.id] || 1)), done = need.filter(G => rec(G.id).s[n]?.done).length;
-  return { done, of: need.length, full: done === need.length };
+  const full = done === need.length;
+  return { done, of: need.length, full, late: full && need.some(G => rec(G.id).s[n].d > n) }; // late: at least one was finished after its own day
 }
 const HL_STAT = { pyd: 'passing yards', ptd: 'passing touchdowns', ryd: 'rushing yards', rtd: 'rushing touchdowns', yd: 'receiving yards', rec: 'catches', sk: 'sacks', int: 'interceptions' };
 const ACH = { p4k: '4,000-yard passing season', r1k: '1,000-yard rushing season', c1k: '1,000-yard receiving season', td10: '10+ touchdown season (rushing and receiving)', s10: '10+ sack season', i5: '5+ interception season', sb: 'Won a Super Bowl', r1: 'First-round pick' };
@@ -101,6 +102,16 @@ const finalPoints = (ga, gh, a, h) => { let p = Math.max(0, 100 - 2 * (Math.abs(
 const S = F.store.get('mg', {});
 const rec = g => S[g] ||= { s: {}, played: 0, wins: 0, streak: 0, best: 0, last: 0, top: 0 };
 const save = () => { for (const g of Object.keys(S)) { const ks = Object.keys(S[g].s).map(Number).sort((a, b) => b - a); for (const k of ks.slice(30)) delete S[g].s[k]; } F.store.set('mg', S); };
+// A finished game keeps d, the day (as a puzzle number) it was finished on. Results saved before 22 Dec 2026 don't have it, so
+// work it out once from what they do have: r.played counts only games finished on their own day.
+const FIRST_LIVE = 4; // the mini games opened on puzzle 4's day, so 1 to 3 can only have been finished later
+for (const g of Object.keys(S)) {
+  const r = rec(g), done = Object.keys(r.s).map(Number).filter(n => r.s[n].done), old = done.filter(n => r.s[n].d == null); if (!old.length) continue;
+  const dayOf = ms => { const d = new Date(ms); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - START) / 864e5) + 1; };
+  const late = n => n < FIRST_LIVE || (r.s[n].t0 && dayOf(r.s[n].t0) > n), sure = n => r.s[n].sent || (n <= r.last && n > r.last - r.streak);
+  const known = done.filter(n => r.s[n].d === n || (r.s[n].d == null && !late(n) && sure(n))).length;
+  for (const n of old) r.s[n].d = late(n) || (!sure(n) && known >= r.played) ? n + 1 : n; // can't tell: give the day the benefit of the doubt
+}
 const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false }, nameplate: { g: [] } }[g]);
 const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
 const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
@@ -120,7 +131,7 @@ function result(g, n, st) {
 }
 const answerOf = (g, st) => g === 'routes' ? st.p : g === 'scramble' ? st.f.map(i => M.days[pageN()].sc.words[i][0]) : g === 'cointoss' ? st.a : GUESS[g] ? st.g : g === 'rollout' ? st.named : g === 'boxscore' ? { a: st.ga, h: st.gh } : st.a;
 function finish(g, n, st) {
-  st.done = true; if (st.t0 && GBY[g].timed) st.secs = Math.round((Date.now() - st.t0) / 1000);
+  st.done = true; st.d = today(); if (st.t0 && GBY[g].timed) st.secs = Math.round((Date.now() - st.t0) / 1000);
   const [score, won, lab] = result(g, n, st); st.lab = lab;
   if (n === today()) {
     const r = rec(g); r.played++; r.top = Math.max(r.top, score);
@@ -263,18 +274,18 @@ function calCard(g, t) {
     const k = dateN(y, m, i + 1), s2 = r.s[k];
     if (k < 1 || k > t) return `<span class="mg-cd off"><b>${i + 1}</b></span>`;
     const res = resTxt(s2), c = dayCount(k);
-    const all = c.full ? `, full slate: all ${c.of} games finished` : c.done ? `, ${c.done} of ${c.of} games finished` : '';
-    return `<a class="mg-cd${c.full ? ' full' : ''}${k === sel ? ' on' : ''}${s2?.done ? ' done' : ''}${k === t ? ' today' : ''}" href="${link(k, mk(y, m))}" aria-label="${esc(dayDate(k))}, puzzle ${k}${res ? `, ${res.replace('✓ ', 'done: ')}` : ''}${all}"${k === sel ? ' aria-current="date"' : ''}><b>${i + 1}</b><small>${c.full ? '<span class="mg-fs" aria-hidden="true">🗓️</span>' : c.done ? `${c.done} of ${c.of}` : `#${k}`}</small>${s2?.done ? '<i aria-hidden="true">✓</i>' : res ? '<i class="mute" aria-hidden="true">…</i>' : ''}</a>`;
+    const all = c.full ? `, full slate: all ${c.of} games finished${c.late ? ', some on a later day' : ' that day'}` : c.done ? `, ${c.done} of ${c.of} games finished` : '';
+    return `<a class="mg-cd${c.full ? ' full' : ''}${c.late ? ' late' : ''}${k === sel ? ' on' : ''}${s2?.done ? ' done' : ''}${k === t ? ' today' : ''}" href="${link(k, mk(y, m))}" aria-label="${esc(dayDate(k))}, puzzle ${k}${res ? `, ${res.replace('✓ ', 'done: ')}` : ''}${all}"${k === sel ? ' aria-current="date"' : ''}><b>${i + 1}</b><small>${c.full ? '<span class="mg-fs" aria-hidden="true">🗓️</span>' : c.done ? `${c.done} of ${c.of}` : `#${k}`}</small>${s2?.done ? '<i aria-hidden="true">✓</i>' : res ? '<i class="mute" aria-hidden="true">…</i>' : ''}</a>`;
   }).join('');
   const nav = `<div class="mg-calnav">${prevOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m - 1))}" aria-label="Previous month">‹</a>` : '<span></span>'}<b>${esc(title)}</b>${nextOk ? `<a class="btn ghost small" href="${link(sel, mk(y, m + 1))}" aria-label="Next month">›</a>` : '<span></span>'}</div>`;
   // the picked day: this game first, then the others
   const row = G2 => { const s2 = rec(G2.id).s[sel], res = resTxt(s2);
     return `<li class="${G2.id === g ? 'me' : ''}"><a href="#play-${G2.id}?n=${sel}"><span aria-hidden="true">${G2.i}</span> <b>${esc(G2.t)}</b></a><span class="${res ? '' : 'mute'}">${res || 'Not played'}</span><a class="btn ghost small" href="#play-${G2.id}?n=${sel}">${s2?.done ? 'View' : 'Play'}</a></li>`; };
-  const sc = dayCount(sel), sum = sc.full ? `<p class="mg-dsum"><span aria-hidden="true">🗓️</span> Full slate: all ${sc.of} games finished</p>` : sc.done ? `<p class="mg-dsum mute">${sc.done} of ${sc.of} games finished</p>` : '';
+  const sc = dayCount(sel), sum = sc.full ? `<p class="mg-dsum"><span aria-hidden="true">🗓️</span> Full slate: all ${sc.of} games finished${sc.late ? ', some on a later day' : ' that day'}</p>` : sc.done ? `<p class="mg-dsum mute">${sc.done} of ${sc.of} games finished</p>` : '';
   const dayList = `<div class="mg-day"><h3>${esc(dayDate(sel))}: puzzle #${sel}${sel === t ? ' (today)' : ''}</h3>${sum}<ul>${[GBY[g], ...GAMES.filter(x => x.id !== g)].map(row).join('')}</ul>${sel === t ? '' : '<p class="note">Earlier puzzles don\'t count toward your stats, streaks, or leaderboards.</p>'}</div>`;
   const played = Array.from({ length: t }, (_, i) => i + 1).filter(k => r.s[k]?.done).length;
   return `<div class="card"><h2>All puzzles</h2><p class="mute">${t} puzzle${t === 1 ? '' : 's'} so far; you've finished ${played}. Pick a day to play it or see every game from that day.</p>
-    <div class="mg-calw"><div class="mg-cal">${nav}<div class="mg-cgrid">${wd.map(x => `<span class="mg-wd">${esc(x)}</span>`).join('')}${cells}</div><p class="note">✓ means you finished ${esc(GBY[g].t)} that day. Counts like “7 of 9” are all the day's games you've finished, and a gold square with a 🗓️ is a full slate: every one of them.</p></div>${dayList}</div></div>`;
+    <div class="mg-calw"><div class="mg-cal">${nav}<div class="mg-cgrid">${wd.map(x => `<span class="mg-wd">${esc(x)}</span>`).join('')}${cells}</div><p class="note">✓ means you finished that day's ${esc(GBY[g].t)}. Counts like “7 of 9” are all the day's games you've finished. A 🗓️ is a full slate, every one of them: solid gold if you finished them all that day, see-through gold if you came back for some later.</p></div>${dayList}</div></div>`;
 }
 function archiveView(h) {
   const g = h.slice(10), G = GBY[g], t = today(), st = rec(g).s[t];
