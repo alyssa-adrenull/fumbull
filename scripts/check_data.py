@@ -76,6 +76,8 @@ era = load(os.path.join(DATA, "era.json")) or {"y": {}, "top": {}}
 check(len(era["y"]) >= len(done["seasons"]) and era["top"] and all(finite(x) for v in era["y"].values() for x in v[2] if x is not None) and all(len(t) >= 50 for t in era["top"].values()), "era.json: seasons or leaders are missing")
 hall = load(os.path.join(DATA, "halltracker.json")) or {"a": [], "h": []}
 check(len(hall["a"]) >= 60 and len(hall["h"]) >= 80 and all(finite(r[6]) and finite(r[7]) for r in hall["a"]), "halltracker.json: too few players")
+sgm = load(os.path.join(DATA, "scorigami", "scores.json")) or {"n": 0, "s": [], "t": {}}
+check(sgm["n"] >= 18458 and len(sgm["s"]) >= 1103 and sum(s[2] for s in sgm["s"]) == sgm["n"] and len(sgm["t"]) == 32, "scorigami/scores.json: games or scores are missing")
 special = load(os.path.join(DATA, "special", "index.json")) or {"seasons": [], "t": {}}
 check(len(special["seasons"]) >= len(done["seasons"]) and len(special["t"]) == 32 and all(finite(r[1]) for v in special["t"].values() for r in v), "special/index.json: seasons or teams are missing")
 twins = load(os.path.join(DATA, "twins.json")) or {"t": [], "f": []}

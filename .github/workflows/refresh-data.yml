@@ -76,6 +76,7 @@ jobs:
           python3 scripts/build_sotd.py
           python3 scripts/build_coaches.py
           python3 scripts/build_legacy.py
+          python3 scripts/build_scorigami.py
           python3 scripts/build_alltime.py
           python3 scripts/build_era.py
           pip install --quiet numpy

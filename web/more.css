@@ -967,3 +967,16 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 /* team season rosters (roster.js) */
 .rs-s{padding:0 10px;margin:0 0 10px}.rs-g th{padding-left:10px;background-color:var(--soft);color:var(--ink);font-size:.8125rem;padding-top:8px;padding-bottom:8px}.rs-g span{position:sticky;left:10px}
 .rs-x>summary{padding:0 10px;font-weight:600}
+
+/* scorigami (scorigami.js): one hue per result, darker means more often */
+.sg{display:block;width:100%;height:auto}.sg text{font:600 11px var(--display);fill:var(--mute)}.sg [data-sgc]{cursor:pointer}.sg [data-sgc]:hover{stroke:var(--ink);stroke-width:2}
+.sg,.sg-leg{--w:var(--accent);--l:var(--amber)}
+.sg .sg-z{fill:var(--soft);stroke:var(--line);stroke-width:.75}.sg .sg-no{fill:var(--bar2)}
+.sg-w0{fill:color-mix(in srgb,var(--w) 24%,var(--card))}.sg-w1{fill:color-mix(in srgb,var(--w) 42%,var(--card))}.sg-w2{fill:color-mix(in srgb,var(--w) 62%,var(--card))}.sg-w3{fill:color-mix(in srgb,var(--w) 82%,var(--card))}.sg-w4{fill:color-mix(in srgb,var(--w) 78%,var(--ink))}
+.sg-l0{fill:color-mix(in srgb,var(--l) 24%,var(--card))}.sg-l1{fill:color-mix(in srgb,var(--l) 42%,var(--card))}.sg-l2{fill:color-mix(in srgb,var(--l) 62%,var(--card))}.sg-l3{fill:color-mix(in srgb,var(--l) 82%,var(--card))}.sg-l4{fill:color-mix(in srgb,var(--l) 78%,var(--ink))}
+.sg-t0,.sg-t1,.sg-t2,.sg-t3,.sg-t4{fill:var(--tie)}
+.sg .sg-new{stroke:var(--rz);stroke-width:2}.sg .sg-sel{stroke:var(--ink);stroke-width:3}
+.sg-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:.8125rem;color:var(--mute)}.sg-leg span{display:inline-flex;align-items:center;gap:6px}
+.sg-k{width:14px;height:14px;border-radius:3px;box-sizing:border-box}.sg-bz{background:var(--soft);border:1px solid var(--line)}.sg-bno{background:var(--bar2)}.sg-bnew{border:2px solid var(--rz)}.sg-bt3{background:var(--tie)}
+.sg-bw0{background:color-mix(in srgb,var(--w) 24%,var(--card))}.sg-bw1{background:color-mix(in srgb,var(--w) 42%,var(--card))}.sg-bw2{background:color-mix(in srgb,var(--w) 62%,var(--card))}.sg-bw3{background:color-mix(in srgb,var(--w) 82%,var(--card))}.sg-bw4{background:color-mix(in srgb,var(--w) 78%,var(--ink))}
+.sg-bl0{background:color-mix(in srgb,var(--l) 24%,var(--card))}.sg-bl1{background:color-mix(in srgb,var(--l) 42%,var(--card))}.sg-bl2{background:color-mix(in srgb,var(--l) 62%,var(--card))}.sg-bl3{background:color-mix(in srgb,var(--l) 82%,var(--card))}.sg-bl4{background:color-mix(in srgb,var(--l) 78%,var(--ink))}
