@@ -101,7 +101,7 @@
   <div class="card"><h2>Skill players</h2>
     <div class="scroll"><table><thead><tr><th class="l">Player</th><th>Pos</th><th>G</th><th>${Y[A]}</th><th>Per game</th><th>Snap %</th><th>Tgt share</th></tr></thead><tbody>
     ${i.slice(0,20).map(n=>{const d=se(n);return`<tr><td class="l">${st(n)}${pt(n)}</td><td>${h(n.pos)}</td><td>${d.g}</td><td>${P(d.pts)}</td><td>${P(d.ppg)}</td><td>${d.snap?Math.round(d.snap)+"%":"–"}</td><td>${d.ts?rt(d.ts):"–"}</td></tr>`}).join("")}
-    </tbody></table></div></div>${Je(e)}${V("team",e)}
+    </tbody></table></div></div>${V("teamRoster",t,g.meta.season)}${Je(e)}${V("team",e)}
   </div></section>`},ze=function(t){const e=Math.max(7,...t.map(s=>Math.abs(s.pf-s.pa)));return`<div class="card"><h2>Results</h2><div class="strip">${t.map(s=>`<a class="${s.res}" href="${s.href||qt(s.gid)}" data-tip="${ia(s)}: ${s.home?"vs":"at"} ${h(s.opp)}, ${s.pf}-${s.pa}"><span>${s.home?"vs":"@"} ${h(s.opp)}</span><b>${s.pf}-${s.pa}</b></a>`).join("")}</div>
       <h3 class="mt">Margin by game</h3>
       <div class="div">${t.map(s=>{const a=s.pf-s.pa,i=Math.abs(a)/e*100,l=`<i data-s="height:${a?i+"%":"10px"};background:${a>0?"var(--good)":a?"var(--bad)":"var(--tie)"}"></i>`;return`<div class="c" data-tip="${ia(s)} ${s.home?"vs":"at"} ${h(s.opp)}: ${a?(a>0?"+":"")+a:"tie"}"><span class="up">${a>=0?l:""}</span><span class="dn">${a<0?l:""}</span></div>`}).join("")}</div>
