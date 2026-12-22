@@ -166,7 +166,7 @@ const seg = (key, vals, cur, label) => `<div class="seg" role="group" aria-label
 // Team nickname for tight tables: "New York Giants" -> "Giants".
 const nick = name => /Football Team$/.test(name) ? 'Football Team' : name.split(' ').pop();
 const rec = t => `${t.w}-${t.l}${t.t ? '-' + t.t : ''}`;
-const matchTxt = g => g ? `${g.home ? 'vs' : '@'} ${tmb(g.opp, 1)}` : 'Bye';
+const matchTxt = g => g ? `<span class="mt-at">${g.home ? 'vs' : '@'}</span> ${tmb(g.opp, 1)}` : 'Bye';
 const dateTxt = d => { const [y, m, dd] = d.split('-').map(Number); return dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(y, m - 1, dd)); };
 // Kickoff as a date and time in the viewer's own timezone (g.ko is UTC); falls back to the ET game day when there's no time yet.
 // "2027-01-10" + "16:30" in US Eastern -> UTC ISO time (for data that only lists ET kickoffs).
@@ -626,7 +626,7 @@ function fantasyView() {
     } else verdict = `<p class="note">Type two names to get a call. The projection below explains the numbers.</p>`;
     body = `<div class="stack"><div class="card"><h2>Who should I start?</h2>${playerList('flist', D.players.filter(p => p.wk.length >= 2))}
       <div class="vs"><div>${pickerInput('ss-a', 'Player A', D.P[ui.a] ? pLabel(D.P[ui.a]) : '', 'flist', true)}${side(ui.a)}</div><div class="mid">vs</div><div>${pickerInput('ss-b', 'Player B', D.P[ui.b] ? pLabel(D.P[ui.b]) : '', 'flist', true)}${side(ui.b)}</div></div>${verdict}</div>
-    <div><div class="controls">${posSeg}</div>${tfPicker()}<div class="card flush scroll"><h2>Week ${wk} projections: ${ui.fpos}</h2><table><thead><tr><th>#</th><th class="l stk">Player</th><th>Team</th><th class="l">Matchup</th><th>Opp rank</th><th>Last 4</th><th>Proj</th></tr></thead><tbody>
+    <div><div class="controls">${posSeg}</div>${tfPicker()}<div class="card flush scroll"><h2>Week ${wk} projections: ${ui.fpos}</h2><table class="fproj"><thead><tr><th>#</th><th class="l stk">Player</th><th>Team</th><th class="l">Matchup</th><th>Opp rank</th><th>Last 4</th><th>Proj</th></tr></thead><tbody>
     ${proj.map((x, i) => `<tr class="${follow.has(x.p.id) || slMine(x.p) ? 'me' : ''}"><td>${i + 1}</td><td class="l stk">${pLink(x.p)}${injPill(x.p)}${slMine(x.p) ? ' <span class="pill">Mine</span>' : ''}</td><td>${tLink(x.p.team)}</td><td class="l">${matchTxt(x.pr.g)}</td><td class="${x.pr.opp.allowedRank[ui.fpos] > 24 ? 'good' : x.pr.opp.allowedRank[ui.fpos] <= 8 ? 'bad' : ''}">${x.pr.opp.allowedRank[ui.fpos]}</td><td>${f1(lastN(x.p, 4))}</td><td><b>${f1(x.pr.pts)}</b></td></tr>`).join('')}</tbody></table>
     <p class="note">Projection: half the last 4 games, half the season average, nudged up to 15% by how many points the opponent allows to the position. Players ruled out get 0. Opp rank 1 is the toughest defense for the position, 32 the easiest. Season rankings are on the <a href="#players">Players</a> page.</p></div></div></div>`;
   } else if (ui.ftab === 'waivers') {
