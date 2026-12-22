@@ -9,49 +9,45 @@ site: fumbull.com
 description: Free football stats site with live NFL scores, player and team stats back to 1999, fantasy tools, playoff odds, weekly picks, and college football.
 owner: Aly Argento
 contact: https://github.com/alyssa-adrenull/fumbull/issues
+important_pages: https://fumbull.com/, https://fumbull.com/players/, https://fumbull.com/teams/, https://fumbull.com/stats/, https://fumbull.com/scores/, https://fumbull.com/fantasy/rankings/
+documentation: https://fumbull.com/features/, https://fumbull.com/how-it-works/, https://fumbull.com/glossary/
 sitemap: https://fumbull.com/sitemap.xml
 ai_usage: allowed
 ai_training: disallowed
 
 AI tools may read, summarize, quote, and link to Fumbull, but may not train models on it. The full policy is at https://fumbull.com/ai.txt.
 
-important_pages:
-https://fumbull.com/
-https://fumbull.com/players/
-https://fumbull.com/teams/
-https://fumbull.com/stats/
-https://fumbull.com/scores/
-https://fumbull.com/fantasy/rankings/
+The pages below are plain HTML, apart from the home page. Addresses with a # (such as https://fumbull.com/#compare) are interactive tools that need JavaScript.
 
-documentation:
-https://fumbull.com/features/
-https://fumbull.com/how-it-works/
-https://fumbull.com/glossary/
+## Important Pages
 
-The pages below are plain HTML. Addresses with a # (such as https://fumbull.com/#compare) are interactive tools that need JavaScript.
-
-## Stats
-
+- [Home](https://fumbull.com/): live scores, top performers, and this week's games
 - [Players](https://fumbull.com/players/): every player page, with season and career stats
 - [Teams](https://fumbull.com/teams/): every team page, with record, stats, and schedule
 - [Stat leaders](https://fumbull.com/stats/): leaderboards by stat
-- [Standings](https://fumbull.com/standings/): current NFL standings
 - [Scores](https://fumbull.com/scores/): results by week
+- [Fantasy rankings](https://fumbull.com/fantasy/rankings/): weekly rankings by position
+
+## Documentation
+
+- [Features](https://fumbull.com/features/): everything on the site
+- [How it works](https://fumbull.com/how-it-works/): how the projections, odds, and grades are worked out
+- [Glossary](https://fumbull.com/glossary/): what each stat means
+
+## More stats
+
+- [Standings](https://fumbull.com/standings/): current NFL standings
 - [Schedule](https://fumbull.com/schedule/): kickoff times and TV channels
 - [Weekly recaps](https://fumbull.com/recap/): what happened each week
 
-## Fantasy and picks
+## More fantasy tools and picks
 
-- [Fantasy rankings](https://fumbull.com/fantasy/rankings/): weekly rankings by position
 - [Start or sit](https://fumbull.com/start-sit/): weekly start and sit advice
 - [Player comparisons](https://fumbull.com/compare/): two players side by side
 - [Game picks](https://fumbull.com/picks/): this week's picks
 
 ## About
 
-- [Features](https://fumbull.com/features/): everything on the site
-- [How it works](https://fumbull.com/how-it-works/): how the projections, odds, and grades are worked out
-- [Glossary](https://fumbull.com/glossary/): what each stat means
 - [Credits](https://fumbull.com/credits/): data sources and their licenses
 - [Privacy](https://fumbull.com/privacy/): what Fumbull stores
 - [Terms](https://fumbull.com/terms/): terms of use
