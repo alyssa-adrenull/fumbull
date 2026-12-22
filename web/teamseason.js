@@ -108,7 +108,7 @@ function view(h) {
         ${me ? `<div class="card"><h2>Fantasy points allowed per game</h2>${P.allowed(me)}</div>` : ''}
       </div>
     </div>
-    ${me ? P.trends(me) + skillCard(x) : ''}
+    ${me ? P.trends(me) + skillCard(x) : ''}${slot('teamRoster', t.fr, y)}
     <div class="card flush scroll"><h2>Offense</h2><table><thead><tr><th class="l stk">Player</th><th>Pos</th><th>G</th><th>Pass yds</th><th>Pass TD</th><th>Int</th><th>Rush yds</th><th>Rush TD</th><th>Rec</th><th>Rec yds</th><th>Rec TD</th><th>PPR</th></tr></thead><tbody>
       ${skill.map(r => `<tr><td class="l stk">${pl(r)}</td><td>${esc(r[2])}</td><td>${v(r, 'games')}</td><td>${n0(v(r, 'passing_yards'))}</td><td>${v(r, 'passing_tds')}</td><td>${v(r, 'passing_interceptions')}</td><td>${n0(v(r, 'rushing_yards'))}</td><td>${v(r, 'rushing_tds')}</td><td>${v(r, 'receptions')}</td><td>${n0(v(r, 'receiving_yards'))}</td><td>${v(r, 'receiving_tds')}</td><td><b>${F.f1(v(r, 'fantasy_points_ppr'))}</b></td></tr>`).join('')}</tbody></table>
       <p class="note">Regular season. A player is listed with his last team that season.</p></div>

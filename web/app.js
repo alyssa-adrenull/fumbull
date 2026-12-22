@@ -473,7 +473,7 @@ function teamView(id) {
   <div class="card"><h2>Skill players</h2>
     <div class="scroll"><table><thead><tr><th class="l">Player</th><th>Pos</th><th>G</th><th>${FMT[fmt]}</th><th>Per game</th><th>Snap %</th><th>Tgt share</th></tr></thead><tbody>
     ${roster.slice(0, 20).map(p => { const s = seasonLine(p); return `<tr><td class="l">${pLink(p)}${injPill(p)}</td><td>${esc(p.pos)}</td><td>${s.g}</td><td>${f1(s.pts)}</td><td>${f1(s.ppg)}</td><td>${s.snap ? Math.round(s.snap) + '%' : '–'}</td><td>${s.ts ? pct(s.ts) : '–'}</td></tr>`; }).join('')}
-    </tbody></table></div></div>${teamStatBlock(t)}${slot('team', t)}
+    </tbody></table></div></div>${slot('teamRoster', id, D.meta.season)}${teamStatBlock(t)}${slot('team', t)}
   </div></section>`;
 }
 
