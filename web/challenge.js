@@ -164,7 +164,7 @@ function shareCard(p) {
 }
 
 /* ---------- page ---------- */
-const seasonEnd = () => { const [y, m, d] = F.allGames().map(g => g.date).sort().pop().split('-').map(Number); return F.dtf(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(y, m - 1, d)); };
+const seasonEnd = () => { const [y, m, d] = F.allGames().filter(g => g.wk <= 18).map(g => g.date).sort().pop().split('-').map(Number); return F.dtf(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(y, m - 1, d)); };
 function view() {
   const real = field(), lk = locked(), year = S.f?.season || F.D.meta.season;
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff bracket challenge</h1><p>Pick every NFL playoff game, all the way to the Super Bowl champion, and see who knows January best. Free, with private leagues for friends.</p></div></section>`;

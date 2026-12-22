@@ -23,7 +23,7 @@ function card(id) {
   const games = F.allGames().filter(g => g.homeT === id || g.awayT === id).sort((a, b) => a.date.localeCompare(b.date));
   const live = games.find(g => F.liveOf(g)), next = live || games.find(g => g.res == null), last = [...games].reverse().find(g => g.res != null);
   const lastTxt = last ? (() => { const home = last.homeT === id, us = home ? last.pf : last.pa, them = home ? last.pa : last.pf, opp = home ? last.awayT : last.homeT;
-    return `${us > them ? 'Won' : us < them ? 'Lost' : 'Tied'} ${us}-${them} ${home ? 'vs' : 'at'} ${esc(D.T[opp]?.name || opp)} in week ${last.wk}`; })() : '';
+    return `${us > them ? 'Won' : us < them ? 'Lost' : 'Tied'} ${us}-${them} ${home ? 'vs' : 'at'} ${esc(D.T[opp]?.name || opp)} in ${last.wk > 18 ? (last.wk === 22 ? 'the Super Bowl' : 'the ' + F.wkGames(last.wk, 1)) : `week ${last.wk}`}`; })() : '';
   const roster = D.players.filter(p => p.team === id && p.pos !== 'DEF');
   const key = ['QB', 'RB', 'WR', 'TE'].map(pos => roster.filter(p => p.pos === pos).sort((a, b) => F.sum(b.wk, F.pts) - F.sum(a.wk, F.pts))[0]).filter(Boolean);
   const hurt = roster.filter(p => F.injState(p)).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 8);
@@ -32,7 +32,7 @@ function card(id) {
     <div class="mt-band"><div><span class="mt-k">My team</span><h2 data-jnh><a href="#t-${id}">${F.tmb(id)}${esc(t.name)}</a></h2><p>${F.rec(t)} · ${F.ord(t.offEpaRank)} offense, ${F.ord(t.defEpaRank)} defense by EPA${lastTxt ? ` · ${lastTxt}` : ''}</p></div>
       <button class="btn ghost" data-myteam="" title="Stop showing ${esc(t.name)} first">Change team</button></div>
     <div class="mt-grid">
-      <div><div class="head"><h3>${live ? 'Live now' : next ? `Next up, week ${next.wk}` : 'Season over'}</h3>${pv}</div>${next ? `<div class="games">${F.gameCard(next, { implied: true })}</div>` : '<p class="mute">No games left on the schedule.</p>'}</div>
+      <div><div class="head"><h3>${live ? 'Live now' : next ? next.wk > 18 ? `Next up, ${F.wkGames(next.wk, 1)}` : `Next up, week ${next.wk}` : 'Season over'}</h3>${pv}</div>${next ? `<div class="games">${F.gameCard(next, { implied: true })}</div>` : '<p class="mute">No games left on the schedule.</p>'}</div>
       <div><h3>Standing</h3>${divTable(t)}</div>
       <div><h3>Key players</h3>${key.length ? `<ul class="mt-list">${key.map(p => { const pr = F.project(p); return `<li>${F.pLink(p)}${F.injPill(p)} <span class="mute small">${esc(p.pos)} · ${F.f1(F.ppg(p))} pts a game${pr && !pr.bye && !pr.stale ? `, ${F.f1(pr.pts)} projected` : ''}</span></li>`; }).join('')}</ul>` : '<p class="mute">No fantasy players yet.</p>'}</div>
       <div><h3>Injury report</h3>${hurt.length ? `<ul class="mt-list">${hurt.map(p => { const s = F.injState(p); return `<li>${F.pLink(p)} <span class="pill ${s.cls}">${esc(s.label)}</span> <span class="mute small">${esc(p.pos)}${p.inj?.injury ? ', ' + esc(p.inj.injury) : ''}</span></li>`; }).join('')}</ul>` : '<p class="mute">Nobody on the fantasy injury watch.</p>'}</div>

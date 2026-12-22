@@ -55,13 +55,18 @@
     const [ts, live] = await Promise.all([get('teams.json'), get('live.json')]);
     const T = Object.fromEntries((ts || []).map(t => [t.id, t]));
     const [, wk, away, home] = gid.split('_'), H = T[home], A = T[away];
-    const g = H?.games.find(x => x.gid === gid); if (!g || !A) return pastGame(gid);
+    let g = H?.games.find(x => x.gid === gid);
+    if (!g && +wk > 18) { // this season's playoff games are in their own list
+      const r = (await get('po.json') || []).find(x => x[1] === gid);
+      if (r) g = { gid, date: r[2], ...(r[7] != null ? { pf: r[7], pa: r[6], res: 1 } : {}) };
+    }
+    if (!g || !A) return pastGame(gid);
     const L = g.res == null && live?.games?.[gid], on = L && L.st !== 'scheduled' && L.hs != null;
     const hs = g.res != null ? g.pf : on ? L.hs : null, as = g.res != null ? g.pa : on ? L.as : null;
     const st = g.res != null ? 'Final' : on ? (L.st === 'final' ? 'Final' : `<span class="live">● Live</span> ${esc(L.status || '')}`) : `${date(g.date)}${g.time ? ', ' + esc(g.time) : ''}`;
     const row = (t, s, o) => `<div class="ec-row ${s != null && o != null ? (s > o ? 'win' : s < o ? 'lose' : '') : ''}">${tmb(t.id)}<div class="n">${link('t-' + t.id, esc(t.name))}<small>${rec(t)}</small></div><b>${s ?? ''}</b></div>`;
     document.title = `${A.id} at ${H.id} · Fumbull`;
-    el.innerHTML = `<div class="ec-game">${row(A, as, hs)}${row(H, hs, as)}</div><div class="ec-st">Week ${+wk} · ${st}</div>${foot('g-' + gid.replace(/_/g, '-'), 'Game centre')}`;
+    el.innerHTML = `<div class="ec-game">${row(A, as, hs)}${row(H, hs, as)}</div><div class="ec-st">${{ 19: 'Wild card round', 20: 'Divisional round', 21: 'Conference title game', 22: 'Super Bowl' }[+wk] || `Week ${+wk}`} · ${st}</div>${foot('g-' + gid.replace(/_/g, '-'), 'Game centre')}`;
     clearTimeout(timer); if (on && L.st === 'in_progress') timer = setTimeout(() => game(gid), 30000);
   }
 

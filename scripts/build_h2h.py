@@ -46,7 +46,8 @@ def main(season=None):
                              "last": [g[:7] for g in games[-8:][::-1]]}
     # this season's playoff games (scheduled or played), for the bracket on #playoffs
     po = [[r["game_type"], r["game_id"], r["gameday"], r["gametime"], fr(r["away_team"]), fr(r["home_team"]),
-           None if r["away_score"] in ("", "NA") else int(r["away_score"]), None if r["home_score"] in ("", "NA") else int(r["home_score"])]
+           None if r["away_score"] in ("", "NA") else int(r["away_score"]), None if r["home_score"] in ("", "NA") else int(r["home_score"]),
+           *(None if r.get(k) in (None, "", "NA") else float(r[k]) for k in ("spread_line", "total_line"))]  # line: + means the home team is favoured
           for r in rows if r["season"] == season and r["game_type"] in ("WC", "DIV", "CON", "SB")]
     json.dump(po, open(os.path.join(ROOT, "web", "data", "po.json"), "w"), separators=(",", ":"))
     dst = os.path.join(ROOT, "web", "data", "h2h.json")

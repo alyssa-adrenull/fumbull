@@ -11,7 +11,7 @@ const code = (k, v) => `<iframe src="${src(k, v)}" width="380" height="${H[k]}" 
 
 function view() {
   const D = F.D, [k, v] = parse(), ok = !!v && !!label(k, v);
-  const wk = D.meta.nextWeek, games = F.allGames().filter(g => g.wk === wk || g.wk === D.meta.lastWeek).sort((a, b) => b.wk - a.wk || a.date.localeCompare(b.date));
+  const wk = F.curWk(), games = F.allGames().filter(g => g.wk === wk || g.wk === D.meta.lastWeek).sort((a, b) => b.wk - a.wk || a.date.localeCompare(b.date));
   const pl = D.players.filter(p => p.wk.length).sort((a, b) => b.tot - a.tot);
   return `<section class="hero ink"><div class="wrap"><h1>Embed a Fumbull card</h1><p>Put a live player, team, or score card on your blog or site. Pick one, then copy the code. Cards update on their own with every refresh, and scores update live during games.</p></div></section>
   <section class="sec"><div class="wrap grid2">
@@ -19,7 +19,7 @@ function view() {
       <label class="emb-l">Player <input list="emb-pl" data-emb="p" placeholder="Type a name" value="${k === 'p' && ok ? esc(F.D.P[v].name) : ''}" autocomplete="off"></label>
       <datalist id="emb-pl">${pl.map(p => `<option value="${esc(p.name)}">${esc(p.pos)} ${esc(p.team)}</option>`).join('')}</datalist>
       <label class="emb-l">Team <select data-emb="t"><option value="">Pick a team…</option>${[...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}" ${k === 't' && v === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
-      <label class="emb-l">Game <select data-emb="g"><option value="">Pick a game…</option>${games.map(g => `<option value="${g.gid}" ${k === 'g' && v === g.gid ? 'selected' : ''}>Week ${g.wk}: ${esc(g.awayT)} at ${esc(g.homeT)}</option>`).join('')}</select></label>
+      <label class="emb-l">Game <select data-emb="g"><option value="">Pick a game…</option>${games.map(g => `<option value="${g.gid}" ${k === 'g' && v === g.gid ? 'selected' : ''}>${F.wkName(g.wk, 1)}: ${esc(g.awayT)} at ${esc(g.homeT)}</option>`).join('')}</select></label>
       <label class="emb-l">Colours <select data-emb-theme><option value="" ${!S.theme ? 'selected' : ''}>Match the reader's device</option><option value="light" ${S.theme === 'light' ? 'selected' : ''}>Always light</option><option value="dark" ${S.theme === 'dark' ? 'selected' : ''}>Always dark</option></select></label>
       <p class="note">Player cards use ${F.fmt === 'custom' ? 'PPR' : F.FMT[F.fmt]} scoring (change it with Scoring at the top). Free to use on any site; please keep the Fumbull link on the card.</p></div>
     <div class="card"><h2>${ok ? esc(label(k, v)) : 'Preview'}</h2>${ok ? `<iframe class="emb-prev" src="${src(k, v).replace('https://fumbull.com', '')}" width="380" height="${H[k]}" title="Card preview"></iframe>

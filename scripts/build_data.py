@@ -235,7 +235,9 @@ for pos in FPOS:  # rank 1 = toughest matchup (fewest points allowed)
 KEYS = [st["k"] for c in CATALOG for st in c["stats"] if "n" not in st]
 KEYS += [k for k in HIDDEN if k not in KEYS]
 PBP = os.path.join(RAW, "pbp.csv.gz")
-pw, tw, game_ids = pbp.build(PBP, os.path.join(OUT, "games")) if os.path.exists(PBP) else ({}, {}, [])
+# playoff games get their play by play too (week-19.json, the wild card round, to week-22.json, the Super Bowl), but every
+# season stat below stays regular season only
+pw, tw, game_ids = pbp.build(PBP, os.path.join(OUT, "games"), post=True) if os.path.exists(PBP) else ({}, {}, [])
 TEXT = {st["k"] for c in CATALOG for st in c["stats"] if st.get("t") == "text"}
 def stat_vals(src, extra=None):
     out = {}
@@ -252,6 +254,8 @@ def stat_vals(src, extra=None):
 
 allp = {}
 for r in rows("stats_player_week.csv"):
+    if r.get("season_type", "REG") != "REG":
+        continue
     pid, wk = r["player_id"], int(r["week"])
     p = allp.get(pid)
     if not p:
@@ -275,7 +279,7 @@ for t in teams:  # season totals for the team and for its opponents
     t["tot"] = {k: round(sum(num(r.get(k)) for r in own), 2) for k in KEYS if k not in TEXT and k in own[0]}
     t["opp"] = {k: round(sum(num(r.get(k)) for r in opp), 2) for k in KEYS if k not in TEXT and k in own[0]}
     for (team, wk), v in tw.items():
-        if team == t["id"]:
+        if team == t["id"] and wk <= 18:
             for side, d in (("own", t["tot"]), ("opp", t["opp"])):
                 for k, x in v[side].items():
                     d[k] = round(d.get(k, 0) + x, 3)
@@ -300,6 +304,8 @@ dump("predictions.json", predict.run(rows("games.csv"), int(SEASON), os.path.joi
 
 meta = {
     "season": int(SEASON), "lastWeek": last_week, "nextWeek": next_week,
+    # playoff games on the schedule so far: the app only asks for po.json once there are some
+    "playoffs": sum(g["season"] == SEASON and g["game_type"] in ("WC", "DIV", "CON", "SB") for g in rows("games.csv")),
     "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
     "source": "nflverse (nflverse-data and nfldata), CC-BY 4.0 / open data",
     # lets the game-day workflow skip a rebuild when the schedule (scores) hasn't changed

@@ -120,7 +120,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data/live.json` (not in git), which the site re-reads every 15 seconds while a game is on. API keys stay on the server in `/etc/fumbull/`.
 
 - **BALLDONTLIE** gives scores and, on the ALL-STAR plan ($9.99 a month), live player box scores and team stats. The script works out the plan by itself.
-- **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, stadium weather (AccuWeather) for outdoor games, and, from its game summary, the officiating crew and live drives (`web/data/drives/`). The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Scores and stats never come from ESPN.
+- **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, stadium weather (AccuWeather) for outdoor games, and, from its game summary, the officiating crew and live drives (`web/data/drives/`). The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Stats never come from ESPN, and scores only do for playoff games BALLDONTLIE doesn't list.
 - Once nflverse posts a game's final data, that takes over. Picks are graded in the browser from live finals, so they're marked minutes after a game ends.
 
 ### Live college scores
@@ -132,6 +132,8 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, and the scoring format. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends alerts for injury news and big games. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
 
 ### Playoff bracket challenge
+
+Playoff games aren't in `teams.json`, which is regular season only: the app adds them from `po.json` and the bracket files (`F.poSched()` in `app.js`), as weeks 19 to 22, and `live_scores.py` follows them the same way. Past seeds are in `web/data/history/seeds.json` (`scripts/build_seeds.py`).
 
 `scripts/build_bracket.py` reads the playoff seeds, matchups, and results from ESPN's public standings and scoreboard. The daily refresh writes `web/data/bracket.json`, and on the server `live_scores.py` writes `web/data/bracket-live.json` (gitignored) every 10 minutes in January and February and every minute during playoff games; readers use the newer one. Brackets open once every team has played 17 games and the wild card matchups agree with the seeds. `web/challenge.js` draws `#bracket`, and the accounts API (`/api/bracket`) checks, locks, and scores brackets with the same reseeding rules, so a change to the matchup rules has to be made in both.
 

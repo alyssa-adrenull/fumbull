@@ -65,6 +65,7 @@ async function load() {
   const lg = Object.fromEntries(POS.map(p => [p, avg(teams.map(t => t.allowed[p]))]));
   for (const p of players) for (const w of p.wk) Object.defineProperty(w, 'pos', { value: p.pos, enumerable: false, writable: true });
   D = { meta, teams, players, T, P, lg };
+  if (brSeason() || meta.playoffs) await poLoad(); // playoff games: on the schedule from January, kept until the next season starts
   liveLoad();
   $('#built').textContent = builtLine(meta);
 }
@@ -106,6 +107,9 @@ const games = p => p.wk.length;
 const ppg = p => sum(p.wk, pts) / Math.max(1, games(p));
 const lastN = (p, n) => avg(p.wk.slice(-n).map(pts));
 const nextGame = team => D.T[team]?.games.find(g => g.wk === D.meta.nextWeek);
+// a team's game in one week, playoff rounds included
+const teamGame = (team, wk) => { if (wk <= 18) return D.T[team]?.games.find(g => g.wk === wk);
+  const g = poSched().find(x => x.wk === wk && (x.a === team || x.h === team)); return g && { wk, opp: g.a === team ? g.h : g.a, home: g.h === team, gid: g.gid, date: g.day }; };
 const injState = p => {
   const i = p.inj; if (!i) return null;
   if (i.status) return { label: i.status, cls: /out|ir/i.test(i.status) ? 'out' : 'q', note: i.injury };
@@ -118,14 +122,14 @@ const injState = p => {
 // points the opponent allows to the position compared with the league, capped at plus or minus 15%.
 // The same formula, week by week, powers the trade calculator (rosValue). Injuries only zero out next week.
 function project(p, wk = D.meta.nextWeek, ros = false) {
-  const g = D.T[p.team]?.games.find(x => x.wk === wk);
+  const g = teamGame(p.team, wk);
   if (!g) return { bye: true, pts: 0, wk };
   if (!ros && D.meta.lastWeek - p.wk[p.wk.length - 1].wk > 2) return { stale: true, pts: 0, g, wk };
   const base = 0.5 * lastN(p, 4) + 0.5 * ppg(p);
   const opp = D.T[g.opp];
   const m = Math.min(1.15, Math.max(0.85, opp.allowed[p.pos] / D.lg[p.pos]));
   const st = injState(p);
-  const risk = wk === D.meta.nextWeek && st && st.cls === 'out' ? 0 : 1;
+  const risk = (wk === D.meta.nextWeek || wk > 18) && st && st.cls === 'out' ? 0 : 1;
   return { pts: base * m * risk, base, m, g, opp, st, wk };
 }
 const usage = (w, k) => w.filter(x => x[k] != null);
@@ -190,9 +194,9 @@ function hrows(items, max) {
 
 /* ---------- views ---------- */
 function home() {
-  const m = D.meta;
+  const m = D.meta, cw = curWk(), over = m.lastWeek >= 18;
   const lead = [...D.teams].sort((a, b) => (b.w - b.l) - (a.w - a.l) || (b.pf - b.pa) - (a.pf - a.pa))[0];
-  const slate = allGames().filter(g => g.wk === m.nextWeek).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
+  const slate = allGames().filter(g => g.wk === cw).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
   // The hero follows the current week: once its first game (usually Thursday night) is played,
   // it talks about that week so far; before then it looks back at the last finished week.
   const weekOf = w => D.players.map(p => ({ p, w: p.wk.find(x => x.wk === w) })).filter(x => x.w).sort((a, b) => pts(b.w) - pts(a.w));
@@ -202,13 +206,13 @@ function home() {
   const star1 = weekPts[0];
   const left = slate.length - played;
   const crumb = !now ? `week ${wk} is in the books` : sofar ? `week ${wk} is under way, ${played} of ${slate.length} games played` : `week ${wk} is in the books`;
-  const slateTxt = !now ? `Week ${m.nextWeek} has ${slate.length} games on the slate.` : sofar ? `${left} more ${left === 1 ? 'game' : 'games'} to go this week.` : '';
+  const slateTxt = over ? (cw < 19 || !left ? '' : cw === 22 ? 'The Super Bowl is next.' : `${left} ${wkGames(cw, left)} to go.`) : !now ? `Week ${m.nextWeek} has ${slate.length} games on the slate.` : sofar ? `${left} more ${left === 1 ? 'game' : 'games'} to go this week.` : '';
   const mine = D.players.filter(p => follow.has(p.id));
   const bestOff = [...D.teams].sort((a, b) => b.offEpa - a.offEpa)[0];
   return `
   <section class="hero"><div class="wrap">
     <span class="crumb">${m.season} season · ${crumb}</span>
-    <h1>${esc(lead.name)} lead the league at <span class="nw">${rec(lead)}</span></h1>
+    <h1>${esc(lead.name)} ${over ? 'finished with the best record,' : 'lead the league at'} <span class="nw">${rec(lead)}</span></h1>
     <p>Week ${wk}'s top fantasy score ${sofar ? 'so far is' : 'was'} ${esc(star1.p.name)} with ${f1(pts(star1.w))} ${FMT[fmt]} points. ${slateTxt}</p>
     <div class="figs">
       <div class="fig"><b>${f1(pts(star1.w))}</b><span>Top score in week ${wk}${sofar ? ' so far' : ''}</span><small>${esc(star1.p.name)}, ${esc(star1.p.pos)}</small></div>
@@ -219,12 +223,12 @@ function home() {
   </div></section>
   <section class="sec"><div class="wrap stack">
     ${slot('home')}
-    <div data-jnsec><div class="head"><h2 data-jnh>Week ${m.nextWeek} games</h2><a class="more" href="#picks">All picks</a></div>
+    <div data-jnsec><div class="head"><h2 data-jnh>${cw > 18 ? cap(wkGames(cw)) : `Week ${cw} games`}</h2><a class="more" href="#picks">All picks</a></div>
       <div class="games rail">${slate.map(g => gameCard(g, { implied: true })).join('')}</div>
-      <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. Picks come from the Fumbull model.</p></div>
+      <p class="note">Points are the implied team totals from the betting line in the nflverse schedule. ${cw > 18 ? 'Fumbull\'s picks cover the regular season only.' : 'Picks come from the Fumbull model.'}</p></div>
     ${follow.size ? alertsCard() : ''}
     <div class="grid2">
-      <div class="card"><h2>Your players</h2>${mine.length ? `<div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">Week ${m.nextWeek}</th><th>Proj</th><th>Last 3</th></tr></thead><tbody>${mine.map(p => { const pr = project(p), lv = liveOfPlayer(p.id); return `<tr><td class="l">${pLink(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span>${injPill(p)}</td><td class="l">${matchTxt(pr.g)}</td><td>${lv ? `<b class="live" title="Live ${FMT[fmt]} points">${f1(livePts(lv.s))}</b> <span class="small live">live</span>` : pr.bye || pr.stale ? '–' : f1(pr.pts)}</td><td>${f1(lastN(p, 3))}</td></tr>`; }).join('')}</tbody></table></div>`
+      <div class="card"><h2>Your players</h2>${mine.length ? `<div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">${wkName(cw)}</th><th>Proj</th><th>Last 3</th></tr></thead><tbody>${mine.map(p => { const pr = project(p, cw), lv = liveOfPlayer(p.id); return `<tr><td class="l">${pLink(p)} <span class="mute small">${esc(p.pos)} ${esc(p.team)}</span>${injPill(p)}</td><td class="l">${matchTxt(pr.g)}</td><td>${lv ? `<b class="live" title="Live ${FMT[fmt]} points">${f1(livePts(lv.s))}</b> <span class="small live">live</span>` : pr.bye || pr.stale ? '–' : f1(pr.pts)}</td><td>${f1(lastN(p, 3))}</td></tr>`; }).join('')}</tbody></table></div>`
         : empty('No players followed yet', 'Tap ☆ Follow on any player page. They show up here with their next matchup, projection, and injury news, and you get alerts when something changes.', '<a class="btn" href="#players">Browse players</a>')}</div>
       <div class="card"><h2>Week ${wk} top performers${sofar ? ' so far' : ''}</h2><div class="tops">${POS.map(pos => { const b = weekPts.filter(x => x.p.pos === pos).slice(0, 3); return `<div><h3>${pos}</h3>${hrows(b.map(x => ({ label: pLink(x.p), v: pts(x.w) })), pts(weekPts[0].w))}</div>`; }).join('')}</div></div>
     </div>
@@ -839,7 +843,43 @@ const GC = {}; let PR = null;
 const gHash = gid => (+gid.slice(0, 4) < D.meta.season ? '#hg-' : '#g-') + gid.replace(/_/g, '-'); // past seasons' games have their own page (history.js)
 const gLoad = async gid => { const wk = String(+gid.split('_')[1]).padStart(2, '0'); const all = await fetch(`data/games/week-${wk}.json`).then(r => r.ok ? r.json() : {}).catch(() => ({})); Object.assign(GC, all); if (!(gid in GC)) GC[gid] = null; };
 const prLoad = async () => PR ??= await fetch('data/predictions.json').then(r => r.json());
-const allGames = () => { const seen = {}; D.teams.forEach(t => t.games.forEach(g => { if (!seen[g.gid]) seen[g.gid] = g.home ? { ...g, homeT: t.id, awayT: g.opp } : { ...g, homeT: g.opp, awayT: t.id, pf: g.pa, pa: g.pf, spread: g.spread != null ? -g.spread : null }; })); return Object.values(seen); };
+const allGames = () => { const seen = {}; D.teams.forEach(t => t.games.forEach(g => { if (!seen[g.gid]) seen[g.gid] = g.home ? { ...g, homeT: t.id, awayT: g.opp } : { ...g, homeT: g.opp, awayT: t.id, pf: g.pa, pa: g.pf, spread: g.spread != null ? -g.spread : null }; })); return [...Object.values(seen), ...poSched().filter(g => g.day).map(g => ({ wk: g.wk, gid: g.gid, rd: g.rd, date: g.day, ko: g.ko, homeT: g.h, awayT: g.a, spread: g.spread, total: g.total,
+  ...(g.nfl || (g.st === 'final' && !LIVE[g.gid]) ? { pf: g.hs, pa: g.as, res: g.hs > g.as ? 'W' : 'L' } : {}) }))]; };
+
+/* ---------- playoff games ----------
+   teams.json is the regular season only. Playoff games come from two lists, matched by nflverse game id: data/po.json
+   (nflverse: lines, and final scores the morning after) and the bracket challenge's field (F.brField, from ESPN: the
+   next round's matchups and kickoff times sooner). Weeks 19 to 22 are the four rounds, as nflverse numbers them. */
+const PO_WK = { WC: 19, DIV: 20, CON: 21, SB: 22 };
+const PO_NAME = { 19: 'Wild card round', 20: 'Divisional round', 21: 'Conference title games', 22: 'Super Bowl' };
+const wkName = (w, one) => one && w === 21 ? 'Conference title game' : PO_NAME[w] || `Week ${w}`; // one: for a single game
+const wkGames = (w, n = 2) => w === 22 ? 'Super Bowl' : `${{ 19: 'wild card', 20: 'divisional round', 21: 'conference title' }[w]} ${n === 1 ? 'game' : 'games'}`;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+let poL = [], poAt = 0, bfWait = null;
+const poSched = () => poL;
+const brSeason = () => { const y = (D?.meta.season || new Date().getFullYear() - 1) + 1, t = Date.now(); return t > Date.UTC(y, 0, 2) && t < Date.UTC(y, 1, 20); };
+const freshJSON = n => fetch('data/' + n, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+// The bracket challenge's field and results (scripts/build_bracket.py), the copy built last. The server's own copy only
+// exists in January and February, so it's only asked for then.
+const brField = fresh => (!fresh && bfWait) || (bfWait = Promise.all([freshJSON('bracket.json'), brSeason() ? freshJSON('bracket-live.json') : null])
+  .then(L => L.filter(b => b && (!D || b.season === D.meta.season)).sort((a, b) => b.built.localeCompare(a.built))[0] || null));
+async function poLoad(fresh) {
+  poAt = Date.now();
+  const [rows, b] = await Promise.all([freshJSON('po.json'), brField(fresh)]), M = {};
+  for (const [rd, gid, day, time, a, h, as, hs, spread, total] of rows || [])
+    if (+gid.slice(0, 4) === D.meta.season) M[gid] = { gid, rd, wk: PO_WK[rd], a, h, day, ko: day && time ? etKo(day, time) : null, as, hs, st: hs != null ? 'final' : 'scheduled', win: hs == null ? null : hs > as ? h : a, spread: spread ?? null, total: total ?? null, nfl: hs != null };
+  for (const g of b?.set ? b.games : []) {
+    const x = M[g.gid];
+    if (!x) M[g.gid] = { ...g, wk: PO_WK[g.rd], spread: null, total: null };
+    else if (!x.nfl) Object.assign(x, { ko: g.ko || x.ko, day: g.day || x.day, as: g.as, hs: g.hs, st: g.st, win: g.win });
+  }
+  const next = Object.values(M).sort((a, b) => a.wk - b.wk || (a.ko || a.day || '').localeCompare(b.ko || b.day || '')), changed = JSON.stringify(next) !== JSON.stringify(poL);
+  if (rows || b) poL = next; // a failed fetch keeps what's there
+  return changed;
+}
+// The week the site is on: the first playoff round with a game left once the regular season is over, else the usual week.
+const curWk = () => { if (D.meta.lastWeek < 18 || !poL.length) return D.meta.nextWeek;
+  const P = allGames().filter(g => g.wk > 18), left = P.filter(g => g.res == null).map(g => g.wk); return left.length ? Math.min(...left) : Math.max(18, ...P.map(g => g.wk)); };
 // Picks are graded by the data build once nflverse posts the final, which can lag by hours. Until then a final
 // score from data/live.json grades the pick in the browser, with predict.py's rules. The locked pick never changes.
 const gradeLive = p => { const L = p && p.hs == null && LIVE[p.gid]; if (!L || L.st !== 'final' || L.hs == null || L.as == null) return p;
@@ -902,13 +942,15 @@ async function liveLoad() {
   liveLoad.n = 0;
   const next = j.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
   LIVE = next;
-  if (changed && /^#?(home|games|picks|g-|redzone)/.test(location.hash || '#home')) route(true);
+  if (changed && /^#?(home|games|picks|playoffs|g-|redzone)/.test(location.hash || '#home')) route(true);
 }
 // Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
 setInterval(() => {
   if (!D || document.hidden) return;
   const now = new Date(), days = [etDay(now), etDay(new Date(now - 864e5))];
-  if (D.teams.some(t => t.games.some(g => g.res == null && days.includes(g.date)))) liveLoad();
+  if (allGames().some(g => g.res == null && days.includes(g.date))) liveLoad();
+  // the next round's games and times, every 10 minutes during the playoffs
+  if (brSeason() && now - poAt > 6e5) poLoad(true).then(ch => { if (ch && /^#?(home|games|playoffs|redzone)/.test(location.hash || '#home')) route(true); });
 }, 15000);
 
 // One card for a game everywhere it appears (home slate, games list, picks). g comes from allGames().
@@ -943,14 +985,14 @@ function gameCard(g, { implied } = {}) {
 }
 
 function gamesView() {
-  const wk = ui.gwk || (allGames().some(g => g.wk === D.meta.nextWeek) ? D.meta.nextWeek : D.meta.lastWeek); // open on the current week
+  const cur = curWk(), wk = ui.gwk || (allGames().some(g => g.wk === cur) ? cur : D.meta.lastWeek); // open on the current week
   const list = allGames().filter(g => g.wk === wk && (tfOk(g.homeT) || tfOk(g.awayT))).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date));
-  const weeks = Array.from({ length: 18 }, (_, i) => i + 1);
-  return `<section class="hero ink"><div class="wrap"><h1>Games, week ${wk}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p>${FB.pages.some(x => x.id === 'redzone') ? `<p><a class="btn" href="#redzone">${Object.values(LIVE).some(L => L.st === 'in_progress') ? '<span class="live">●</span> ' : ''}Red Zone: watch every live game</a></p>` : ''}</div></section>
+  const weeks = [...Array.from({ length: 18 }, (_, i) => i + 1), ...new Set(poL.map(g => g.wk))], short = { 19: 'WC', 20: 'Div', 21: 'Conf', 22: 'SB' };
+  return `<section class="hero ink"><div class="wrap"><h1>Games, ${wk === 22 ? 'Super Bowl' : wkName(wk).toLowerCase()}</h1><p>Every game with its drive chart, win probability swings, and full play by play. Upcoming games show the line and the Fumbull pick.</p>${FB.pages.some(x => x.id === 'redzone') ? `<p><a class="btn" href="#redzone">${Object.values(LIVE).some(L => L.st === 'in_progress') ? '<span class="live">●</span> ' : ''}Red Zone: watch every live game</a></p>` : ''}</div></section>
   <section class="sec"><div class="wrap">${slot('gamesTop', wk)}
-    <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === D.meta.nextWeek ? ' next' : ''}" aria-pressed="${w === wk}" title="Week ${w}">${w}</button>`).join('')}</div></div>
+    <div class="controls"><div class="weeks" role="group" aria-label="Week">${weeks.map(w => `<button data-gwk="${w}" class="${w === wk ? 'on' : ''}${w === cur ? ' next' : ''}${w > 18 ? ' wide' : ''}" aria-pressed="${w === wk}" title="${wkName(w)}">${short[w] || w}</button>`).join('')}</div></div>
     ${tfPicker()}${slot('games', wk)}
-    ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? 'That team has a bye this week, or pick another week above.' : 'Pick another week above.')}
+    ${list.length ? `<div class="games">${list.map(g => gameCard(g)).join('')}</div>` : empty(tfOn() ? 'No games for this pick' : 'No games this week', tfOn() ? (wk > 18 ? 'That team has no game this round. Pick another week.' : 'That team has a bye this week, or pick another week above.') : 'Pick another week above.')}
   </div></section>`;
 }
 
@@ -972,7 +1014,7 @@ function gameView(gid) {
       ${L.st !== 'final' && L.wx ? `<p class="wx-line">${wxTxt(L.wx, true)} <span class="small">at the stadium now, from AccuWeather via ESPN</span></p>` : ''}
       <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-      ${liveScore}<h1>${tmb(A)}${esc(D.T[A].name)} at ${tmb(H)}${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>Week ${meta.wk}, ${dateTxt(meta.date)}. ${!L && LIVE[gid]?.wx ? `Forecast at kickoff: ${esc(wxLong(LIVE[gid].wx))}. ` : ''}${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
+      ${liveScore}<h1>${tmb(A)}${esc(D.T[A].name)} ${meta.wk === 22 ? 'vs.' : 'at'} ${tmb(H)}${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>${wkName(meta.wk, 1)}, ${dateTxt(meta.date)}. ${!L && LIVE[gid]?.wx ? `Forecast at kickoff: ${esc(wxLong(LIVE[gid].wx))}. ` : ''}${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
     </div></section>
     ${L ? slot('gameLive', gid, L, A, H) + liveBox(L, A, H) : ''}
@@ -983,7 +1025,7 @@ function gameView(gid) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
     <div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${winner === A ? '' : winner ? 'lose' : 'tie'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${winner === H ? '' : winner ? 'lose' : 'tie'}">${g.hs}</b></div></div>
-    <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${x.replay}
+    <p>${wkName(g.week, 1)}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${x.replay}
   ${x.flow}
   ${x.drives}
   ${x.big}
@@ -1542,7 +1584,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   lineChart: (...a) => lineChart(...a), redraw: () => { drawScatter(); drawWP(); drawCharts(); }, divBars: (...a) => divBars(...a), pct: n => pct(n), collegeCard: id => collegeCard(id), flowSummary: g => flowSummary(g), draftCard: (id, c) => draftCard(id, c),
   teamParts: { results: g => teamResults(g), allowed: t => teamAllowed(t), trends: t => teamTrends(t), stats: (t, teams, cats) => teamStatBlock(t, teams, cats) },
   // shared helpers for add-on pages (myteam.js, preview.js, draftkit.js)
-  get PR() { return PR; }, prLoad, pickOf, allGames, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, pickTxt, gameParts: (g, A, H, nm) => gameParts(g, A, H, nm), addGames: gs => Object.assign(GC, gs), liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
+  get PR() { return PR; }, prLoad, pickOf, allGames, poSched, poLoad, brSeason, brField, curWk, wkName, wkGames, teamGame, gameCard, wxTxt, gHash, dateTxt, koTxt, etKo, lineTxt, pickTxt, gameParts: (g, A, H, nm) => gameParts(g, A, H, nm), addGames: gs => Object.assign(GC, gs), liveOf, liveTxt, redZone, injState, injPill, pLink, project, pts, ppg, rec, ord, sum, avg, nextGame, share: sd => openShare(sd), cardKit: { frame: (...a) => cardFrame(...a), fit: (...a) => fitFont(...a), badge: (...a) => badge(...a), get SC() { return SC; }, get RUB() { return RUB; }, get INT() { return INT; } }, poRun: () => poRun(), poPct: (x, n) => poPct(x, n), get LIVE() { return LIVE; }, nm, shortName,
   dtf, etDay, slug, pips, zodiac, ageOn, isBday, bornDate, bornFacts,
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, custTot, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },

@@ -10,22 +10,28 @@ const F = window.Fumbull, { esc } = F;
 const SD = 13.5, GAME = 3600;
 const phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
   const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+// Overtime periods: 10 minutes, or 15 in the playoffs (weeks 19 to 22).
+let OT = 600;
+const otOf = gid => +gid.split('_')[1] > 18 ? 900 : 600;
 // Home win chance with `el` seconds played and the home team ahead by `diff`. Overtime counts as a sliver of time left.
 function wp(diff, el, pre) {
-  const left = el >= GAME ? Math.max(0, 600 - (el - GAME) % 600) * 0.25 : GAME - el, r = left / GAME;
+  const left = el >= GAME ? Math.max(0, OT - (el - GAME) % OT) * 0.25 : GAME - el, r = left / GAME;
   if (r <= 0) return diff > 0 ? 1 : diff < 0 ? 0 : 0.5;
   return phi((diff + pre * r) / (SD * Math.sqrt(r)));
 }
 const clockTxt = el => {
-  if (el >= GAME) { const s = 600 - (el - GAME) % 600; return `OT ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  if (el >= GAME) { const s = OT - (el - GAME) % OT; return `OT ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   const q = Math.min(4, Math.floor(el / 900) + 1), s = q * 900 - el;
   return `Q${q} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+// Playoff games have no Fumbull pick, so the betting line stands in for the pregame margin.
+const lineOf = gid => F.poSched().find(g => g.gid === gid)?.spread || 0;
 // What the browser has seen, for a server that doesn't send a trail yet.
 const seen = {};
 
 function card(gid, L, A, H) {
-  const p = F.pickOf(gid), pre = p ? p.pred : 0;
+  OT = otOf(gid);
+  const p = F.pickOf(gid), pre = p ? p.pred : lineOf(gid);
   let tr = L.tr?.length ? L.tr.slice() : null;
   if (!tr && L.el != null) { const s = seen[gid] ||= []; const last = s[s.length - 1]; if (!last || last[1] !== L.as || last[2] !== L.hs || L.el - last[0] >= 60) s.push([L.el, L.as, L.hs]); tr = s.slice(); }
   if (!tr?.length) return L.st === 'in_progress' ? `<section class="sec"><div class="wrap"><div class="card"><h2>Live win probability</h2><p class="mute">The chart starts once the game clock shows up in the live feed.${p ? ` Before kick-off: ${esc(H)} ${Math.round(p.wp * 100)}%, ${esc(A)} ${Math.round((1 - p.wp) * 100)}%.` : ''}</p></div></div></section>` : '';
@@ -61,8 +67,8 @@ function card(gid, L, A, H) {
     <div class="kv">${fig(H, now)}${fig(A, 1 - now)}${big ? `<div><span>Biggest swing</span><b>${big.w1 > big.w0 ? '+' : '−'}${Math.round(Math.abs(big.w1 - big.w0) * 100)} for ${esc(H)}</b><small>${esc(kind(big.pts))}, ${esc(big.who)}, ${esc(clockTxt(big.t))}</small></div>` : ''}</div>
     ${chart}
     ${sw.length ? `<details class="lctab"><summary>Every score and its swing</summary><div class="scroll"><table><thead><tr><th class="l">Clock</th><th class="l">Score</th><th class="l">Play</th><th>${esc(H)} before</th><th>${esc(H)} after</th></tr></thead><tbody>${sw.slice().reverse().map(x => `<tr><td class="l">${esc(clockTxt(x.t))}</td><td class="l">${esc(x.sc)}</td><td class="l">${esc(kind(x.pts))}, ${esc(x.who)}</td><td>${Math.round(x.w0 * 100)}%</td><td><b class="${x.w1 > x.w0 ? 'good' : 'bad'}">${Math.round(x.w1 * 100)}%</b></td></tr>`).join('')}</tbody></table></div></details>` : ''}
-    <p class="note">Updates with every score and as the clock runs, every 15 seconds. ${goat ? 'The latest point also counts down, distance, and field position. ' : 'It knows the score, the clock, and the pregame pick, but not who has the ball or where, so it moves on scores rather than on every play. '}Before kick-off it starts from Fumbull's pick (${esc(H)} ${p ? Math.round(p.wp * 100) + '%' : '50%'}). Once nflverse posts the play by play, usually the next morning, this page switches to the full play-by-play chart. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div></div></section>`;
+    <p class="note">Updates with every score and as the clock runs, every 15 seconds. ${goat ? 'The latest point also counts down, distance, and field position. ' : `It knows the score, the clock, and the pregame ${p ? 'pick' : 'line'}, but not who has the ball or where, so it moves on scores rather than on every play. `}Before kick-off it starts from ${p ? `Fumbull's pick (${esc(H)} ${Math.round(p.wp * 100)}%)` : pre ? `the betting line (${esc(H)} ${Math.round(wp(0, 0, pre) * 100)}%)` : 'an even game'}. Once nflverse posts the play by play, usually the next morning, this page switches to the full play-by-play chart. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div></div></section>`;
 }
 (F.slots.gameLive ||= []).push(card);
-F.liveWP = (L, gid) => { const p = F.pickOf(gid); return L?.el != null ? wp(L.hs - L.as, L.el, p ? p.pred : 0) : null; };
+F.liveWP = (L, gid) => { const p = F.pickOf(gid); OT = otOf(gid); return L?.el != null ? wp(L.hs - L.as, L.el, p ? p.pred : lineOf(gid)) : null; };
 }

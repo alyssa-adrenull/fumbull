@@ -2,7 +2,8 @@
 
   {"season": 2026, "built": "...Z", "set": true, "seeds": {"AFC": [7 team ids, 1 seed first], "NFC": [...]},
    "lock": "2027-01-16T21:30:00Z",
-   "tba": false, "games": [{"rd": "WC"|"DIV"|"CON"|"SB", "a", "h", "ko", "as", "hs", "st": "scheduled"|"live"|"final", "win"}]}
+   "tba": false, "games": [{"gid": "2026_19_LA_CAR", "rd": "WC"|"DIV"|"CON"|"SB", "a", "h", "day": "2027-01-16" (US Eastern),
+   "ko", "as", "hs", "st": "scheduled"|"live"|"final", "win"}]}
 
 Seeds come from ESPN's public standings and games from its public scoreboard (both unofficial). "set" turns true,
 and brackets open, only once every team has played 17 games AND the six wild card games on the scoreboard are
@@ -21,6 +22,7 @@ import os
 import sys
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 from live_scores import ABBR  # ESPN team ids -> nflverse ids
 
@@ -29,6 +31,7 @@ OUT, LIVE, TRIED = (os.path.join(DATA, n) for n in ("bracket.json", "bracket-liv
 # one of these answers 403 to some hosts; both serve the same JSON
 HOSTS = ["https://site.web.api.espn.com", "https://site.api.espn.com"]
 ROUNDS = (("WC", 1), ("DIV", 2), ("CON", 3), ("SB", 4), ("SB", 5))  # ESPN's postseason weeks: 4 is usually the Pro Bowl, skipped below
+WEEK = {"WC": 19, "DIV": 20, "CON": 21, "SB": 22}  # nflverse's week numbers, used in its game ids
 PAIRS = ((1, 6), (2, 5), (3, 4))
 UTC = dt.timezone.utc
 
@@ -89,7 +92,8 @@ def scoreboard(season):
             st = {"in": "live", "post": "final"}.get(state, "scheduled")
             if st == "final" and not any(c.get("winner") for c in side.values()):
                 st = "scheduled"  # postponed or called off: ESPN says "post" with no winner
-            g = {"rd": rd, "a": a, "h": h, "ko": stamp(ko) if timed else None, "as": None, "hs": None, "st": st, "win": None}
+            g = {"rd": rd, "a": a, "h": h, "day": ko.astimezone(ZoneInfo("America/New_York")).date().isoformat(),
+                 "ko": stamp(ko) if timed else None, "as": None, "hs": None, "st": st, "win": None}
             if st != "scheduled":
                 g["as"], g["hs"] = int(side["away"]["score"]), int(side["home"]["score"])
             if st == "final":
@@ -112,6 +116,34 @@ def read(path):
         return None
 
 
+def po_rows(season):
+    """nflverse's own list of this season's playoff games (web/data/po.json, from build_h2h.py)."""
+    return [r for r in read(os.path.join(DATA, "po.json")) or [] if r[1].startswith(f"{season}_")]
+
+
+def name(season, games):
+    """Adds each game's nflverse id, and nflverse's home and away (they can differ from ESPN's in the Super Bowl)."""
+    known = {frozenset(r[4:6]): r for r in po_rows(season)}
+    for g in games:
+        r = known.get(frozenset((g["a"], g["h"])))
+        if r and r[5] != g["h"]:
+            g.update(a=g["h"], h=g["a"])
+            g.update({"as": g["hs"], "hs": g["as"]})
+        g["gid"] = r[1] if r else f"{season}_{WEEK[g['rd']]}_{g['a']}_{g['h']}"
+    return games
+
+
+def playoff_games(season):
+    """Every playoff game known so far, for live_scores.py: [{"gid", "wk", "day", "a", "h", "st", "as", "hs"}]."""
+    out = {g["gid"]: {**g, "wk": WEEK[g["rd"]]} for g in name(season, (latest(season) or {}).get("games", []))}
+    for rd, gid, day, _, a, h, as_, hs, *_ in po_rows(season):
+        g = out.setdefault(gid, {"gid": gid, "wk": WEEK[rd], "a": a, "h": h, "st": "scheduled", "as": None, "hs": None})
+        g["day"] = day or g.get("day")
+        if hs is not None:  # nflverse has the final
+            g.update({"st": "final", "as": as_, "hs": hs, "done": True})
+    return list(out.values())
+
+
 def latest(season):
     """The newest good copy for this season, or None."""
     return max((b for b in map(read, (OUT, LIVE)) if b and b.get("season") == season), key=lambda b: b["built"], default=None)
@@ -126,7 +158,7 @@ def build(season):
         seeds, done = standings(season)
         ok = done and matches(seeds, games)
     return {"season": season, "built": stamp(dt.datetime.now(UTC)), "set": ok, "seeds": seeds if ok else None,
-            "lock": stamp(lock) if lock else (old or {}).get("lock"), "tba": tba, "games": games if ok else []}
+            "lock": stamp(lock) if lock else (old or {}).get("lock"), "tba": tba, "games": name(season, games) if ok else []}
 
 
 def save(b, path):
