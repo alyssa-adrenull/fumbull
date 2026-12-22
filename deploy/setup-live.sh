@@ -58,7 +58,7 @@ systemctl enable --now fumbull-live.timer
 echo "Testing the key with one request now..."
 set -a; . "$ENVF"; set +a
 if sudo -u fumbull --preserve-env=BDL_API_KEY python3 "$DIR/scripts/live_scores.py" --force; then
-  echo "Live scores are on. https://fumbull.com/data/live.json updates every 15 seconds (30 on the free plan) on game days."
+  echo "Live scores are on. Scores on https://fumbull.com update every 15 seconds (30 on the free plan) on game days."
 else
   echo "The test request failed (see above). Check the key, then run: sudo NEW_KEY=1 bash $DIR/deploy/setup-live.sh"
 fi

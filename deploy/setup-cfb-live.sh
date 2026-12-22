@@ -62,7 +62,7 @@ systemctl enable --now fumbull-cfb-live.timer
 echo "Testing the key with one request now..."
 set -a; . "$ENVF"; set +a
 if sudo -u fumbull --preserve-env=CFBD_API_KEY python3 "$DIR/scripts/cfb_live.py" --force; then
-  echo "Live college scores are on. https://fumbull.com/data/cfb/live.json updates every 15 seconds while FBS games are on."
+  echo "Live college scores are on. College scores on https://fumbull.com update every 15 seconds while FBS games are on."
 else
   echo "The test request failed (see above). Check the key, then run: sudo NEW_KEY=1 bash $DIR/deploy/setup-cfb-live.sh"
 fi

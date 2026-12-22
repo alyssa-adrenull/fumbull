@@ -1,0 +1,52 @@
+# Makes fumbull.com harder to scrape. setup-antiscrape.sh copies this to /etc/caddy/ and imports it inside the
+# fumbull.com block. After changing it, run that script again.
+# User agents and referrers can be faked, so this stops simple bots; fail2ban (jail.conf) stops fast ones.
+
+# 1. AI training crawlers that robots.txt already turns away, and tools that copy whole sites.
+#    Search engines, AI search, and link previews (facebookexternalhit) aren't listed. Keep the crawlers in step
+#    with web/robots.txt; Google-Extended and Applebot-Extended are robots.txt-only names, so they can't be here.
+@badbot {
+	header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|meta-externalagent|FacebookBot|Amazonbot|CCBot|Bytespider|cohere-training-data-crawler|MistralAI-Training|DeepSeekBot|GrokBot|xAI-Grok|AI2Bot|KimiBot|MoonshotBot|Hunyuan|PanguBot|Timpibot|Webzio-Extended|omgili|img2dataset|HTTrack|Scrapy|Wget|WebCopier|WebZIP|SiteSucker|WebStripper|Offline.Explorer|Teleport.Pro)
+	not path /robots.txt /ai.txt /llms.txt /llm.txt /.well-known/*
+}
+handle @badbot {
+	header Cache-Control "no-store"
+	respond "Automated copying of Fumbull isn't allowed. See https://fumbull.com/robots.txt" 403
+}
+
+# 2. Stats files are for Fumbull's own pages. Browsers say where a request comes from in Sec-Fetch-Site (older
+#    ones only send Referer). Search engines need the files to draw the pages, so they're let through.
+@dataoutside {
+	path /data/*
+	not header Sec-Fetch-Site same-origin
+	not header Referer https://fumbull.com/*
+	not header_regexp User-Agent (?i)(Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|bingbot|BingPreview|DuckDuckBot|Applebot|YandexBot)
+}
+handle @dataoutside {
+	header Cache-Control "no-store"
+	respond "Fumbull's stats files only load inside Fumbull's own pages: https://fumbull.com/" 403
+}
+
+# 3. A short list of page and stats file requests for fail2ban to count. It's kept in memory (/run), never on
+#    disk, and emptied every 30 minutes. Live files that pages reload all game long don't count.
+@uncounted {
+	not path / */ *.html /data/*
+}
+skip_log @uncounted
+@live path /data/live.json /data/cfb/live.json /data/drives/* /embed/* /api/* /push/*
+skip_log @live
+log {
+	output file /run/fumbull-antiscrape/access.log {
+		roll_size 20MiB
+		roll_keep 1
+	}
+	format filter {
+		wrap json
+		fields {
+			request>headers delete
+			request>tls delete
+			resp_headers delete
+			user_id delete
+		}
+	}
+}
