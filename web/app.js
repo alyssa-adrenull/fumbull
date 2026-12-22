@@ -239,7 +239,7 @@ function playersView() {
     .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker, and team defense (D/ST). Click a name for weekly splits, usage, efficiency, and every stat.</p><p class="mt pl-links"><a class="btn" href="#news"><span class="bi" aria-hidden="true">📰</span>Player news</a> <a class="btn" href="#trends">Trends: who's up and down vs past seasons</a> <a class="btn on" href="#minigames"><span class="bi" aria-hidden="true">🎮</span>Mini games: nine daily games</a> <a class="btn" href="#trivia"><span class="bi" aria-hidden="true">🏈</span>Daily trivia: guess the player</a> <a class="btn" href="#milestones"><span class="bi" aria-hidden="true">🏆</span>Records and milestones</a> <a class="btn" href="#rookies"><span class="bi" aria-hidden="true">🌱</span>Rookie tracker</a> <a class="btn" href="#awards"><span class="bi" aria-hidden="true">🏅</span>Awards race</a> <a class="btn" href="#agecurves"><span class="bi" aria-hidden="true">📈</span>Age curves</a> <a class="btn" href="#drafthits"><span class="bi" aria-hidden="true">🎯</span>Draft pick hit rates</a> <a class="btn" href="#rookieclasses"><span class="bi" aria-hidden="true">🎓</span>Rookie class comparisons</a> <a class="btn" href="#careers"><span class="bi" aria-hidden="true">📊</span>Compare careers</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker, and team defense (D/ST). Click a name for weekly splits, usage, efficiency, and every stat.</p><p class="mt pl-links"><a class="btn" href="#news"><span class="bi" aria-hidden="true">📰</span>Player news</a> <a class="btn" href="#trends">Trends: who's up and down vs past seasons</a> <a class="btn on" href="#minigames"><span class="bi" aria-hidden="true">🎮</span>Mini games: nine daily games</a> <a class="btn" href="#trivia"><span class="bi" aria-hidden="true">🏈</span>Daily trivia: guess the player</a> <a class="btn" href="#milestones"><span class="bi" aria-hidden="true">🏆</span>Records and milestones</a> <a class="btn" href="#numbers"><span class="bi" aria-hidden="true">🎽</span>Jersey numbers</a> <a class="btn" href="#rookies"><span class="bi" aria-hidden="true">🌱</span>Rookie tracker</a> <a class="btn" href="#awards"><span class="bi" aria-hidden="true">🏅</span>Awards race</a> <a class="btn" href="#agecurves"><span class="bi" aria-hidden="true">📈</span>Age curves</a> <a class="btn" href="#drafthits"><span class="bi" aria-hidden="true">🎯</span>Draft pick hit rates</a> <a class="btn" href="#rookieclasses"><span class="bi" aria-hidden="true">🎓</span>Rookie class comparisons</a> <a class="btn" href="#careers"><span class="bi" aria-hidden="true">📊</span>Compare careers</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
@@ -271,7 +271,7 @@ function bornFacts(born, { age = true } = {}) {
 // Shared header for every player page (fantasy positions and everyone else).
 function playerHero(p, { crumb, follow: canFollow, figs = '' }) {
   const t = D.T[p.team], fp = D.P[p.id], st = fp ? injState(fp) : null, inj = fp?.inj || {};
-  const facts = [`${esc(p.pos)}${p.jersey ? ' #' + esc(p.jersey) : ''}, <a href="#t-${esc(p.team)}">${tmb(p.team)}${esc(t?.name || p.team)}</a>`,
+  const facts = [`${esc(p.pos)}${p.jersey ? ` <a href="#number-${esc(p.jersey)}">#${esc(p.jersey)}</a>` : ''}, <a href="#t-${esc(p.team)}">${tmb(p.team)}${esc(t?.name || p.team)}</a>`,
     ...(p.born ? bornFacts(p.born) : [p.age && `Age ${esc(p.age)}`]), p.ht && `${Math.floor(p.ht / 12)}′${p.ht % 12}″, ${esc(p.wt)} lb`, p.college && esc(p.college), p.draft && esc(p.draft)].filter(Boolean);
   return `<section class="hero"><div class="wrap">
     <a class="crumb" href="${crumb[0]}">← ${crumb[1]}</a>
@@ -1334,7 +1334,7 @@ const PAGES = [['home', 'Home', 'front page today'], ['games', 'Games', 'scores 
   ['history', 'History', 'seasons since 1999 past champions'], ['college', 'College football', 'ncaa cfb'], ['playoffs', 'Playoff odds', 'playoff picture simulator seeds bracket'], ['trends', 'Trends', 'risers fallers breakout'],
   ['glossary', 'Stat glossary', 'definitions what is epa cpoe'], ['support', 'Support Fumbull', 'donate ko-fi'], ['recap', 'Weekly recap', 'review summary'], ['trade', 'Trade calculator', 'trade value']];
 function searchResults(q0) {
-  const raw = String(q0 || '').trim().toLowerCase(), q = normQ(q0); if (q.length < 2) return [];
+  const raw = String(q0 || '').trim().toLowerCase(), q = normQ(q0); if (q.length < 2 && !/^\d$/.test(q)) return []; // one digit is a jersey number
   const out = new Map(), add = (score, r) => { if (score > 0 && !(out.get(r.href)?.score >= score)) out.set(r.href, { ...r, score }); };
   for (const t of D.teams) {
     const nick = normQ(t.name.split(' ').pop()), al = (TEAM_ALIAS[t.id] || '').split(' ').filter(Boolean);

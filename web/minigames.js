@@ -1,4 +1,4 @@
-/* Mini games (#minigames, #play-<game>?n=<puzzle>): nine daily football games, the same puzzles for everyone.
+/* Mini games (#minigames, #play-<game>?n=<puzzle>): ten daily football games, the same puzzles for everyone.
    - #play-cointoss    Coin toss: which of two players had more of a stat in a season? Keep the streak going.
    - #play-lineup      Lineup matchup: one season's stat line, blurred; every miss clears more of it.
    - #play-rollout     Roster rollout: name as many players from one team season as you can in two minutes.
@@ -8,6 +8,7 @@
    - #play-routes      Routes: draw one line through every square of the field, hitting the numbers in order.
    - #play-scramble    Scramble: player and team names wind through a letter grid; find them all.
    - #play-laundry  Laundry: name five teams (NFL and college) from their Fumbull badges, drawn one part at a time.
+   - #play-nameplate  Nameplate: name the player from every number they wore, one jersey per number and team.
    Puzzles come from data/minigames/days/<n>.json (scripts/build_minigames.py; #1 is 17 Dec 2026, like daily
    trivia) and player facts from data/minigames/players.json (history 1999 on). Progress and stats are saved in this
    browser (fumbull.mg). Signed-in players (account.js, optional) send each finished daily game to the accounts
@@ -26,8 +27,9 @@ const GAMES = [
   { id: 'gridiron', t: 'Gridiron', i: '#️⃣', b: 'Fill a 3x3 grid with players who fit both their row and their column.' },
   { id: 'routes', t: 'Routes', i: '↪️', b: 'Draw one route through every square of the field, hitting the numbers in order.', timed: 1 },
   { id: 'scramble', t: 'Scramble', i: '🔤', b: 'Player and team names wind through a grid of letters. Find them all.', timed: 1, solve: 1 },
-  { id: 'laundry', t: 'Laundry', i: '🧺', b: 'Name the team from its badge: the background color, then the slant and stripes, then the letters.' }];
-const LN_SINCE = 6; // Laundry's first day: a full slate before it needs only the first eight games
+  { id: 'laundry', t: 'Laundry', i: '🧺', b: 'Name the team from its badge: the background color, then the slant and stripes, then the letters.' },
+  { id: 'nameplate', t: 'Nameplate', i: '🎽', b: 'Every number a player wore, with the name missing. Who is it?', solve: 1 }];
+const SINCE = { laundry: 6, nameplate: 7 }; // games added later: a full slate before a game's first day doesn't need it
 const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 F.mgGames = GAMES; // names and icons for profiles
 // badges: worked out from each game's best streak, best score, and days played, plus days with every game played.
@@ -46,6 +48,7 @@ const BADGES = [
   ['quickroute', '↪️', 'Quick route', 'Routes in under a minute', x => topOf(x, 'routes') >= 3540],
   ['fastbreak', '🔤', 'Fast break', 'Scramble in under two minutes', x => topOf(x, 'scramble') >= 3480],
   ['colorfast', '🧺', 'Colorfast', '12 of 15 points in Laundry', x => topOf(x, 'laundry') >= 12],
+  ['jerseyknow', '🎽', 'By the numbers', 'Nameplate in one guess', x => topOf(x, 'nameplate') >= 6],
   ['utility', '🧩', 'Utility player', 'Played eight different games', x => GAMES.filter(G => x.games[G.id]?.days).length >= 8],
   ['fullslate', '🗓️', 'Full slate', 'Every game on one day', x => (x.slate || 0) >= 1],
 ];
@@ -63,7 +66,7 @@ function localStats() {
 }
 // one day's games: how many are finished, out of how many count toward a full slate (the calendar and the badge share this)
 function dayCount(n) {
-  const need = GAMES.filter(G => G.id !== 'laundry' || n >= LN_SINCE), done = need.filter(G => rec(G.id).s[n]?.done).length;
+  const need = GAMES.filter(G => n >= (SINCE[G.id] || 1)), done = need.filter(G => rec(G.id).s[n]?.done).length;
   return { done, of: need.length, full: done === need.length };
 }
 const HL_STAT = { pyd: 'passing yards', ptd: 'passing touchdowns', ryd: 'rushing yards', rtd: 'rushing touchdowns', yd: 'receiving yards', rec: 'catches', sk: 'sacks', int: 'interceptions' };
@@ -72,6 +75,7 @@ const OLD = { OAK: 'Oakland Raiders', SD: 'San Diego Chargers', STL: 'St. Louis 
 const FRN = { STL: 'LA', SD: 'LAC', OAK: 'LV' };
 const tName = id => OLD[id] || F.D?.T?.[id]?.name || id;
 const ROSTER_SECS = 120, MAXG = 6;
+const GUESS = { lineup: d => d.gp[0], journeyman: d => d.cp[0], nameplate: d => d.np[0] }; // games with one mystery player: who it is
 
 /* ---------- data ---------- */
 const M = { P: null, last: 0, days: {}, box: {}, list: null, sh: undefined, cg: {} };
@@ -97,7 +101,7 @@ const finalPoints = (ga, gh, a, h) => { let p = Math.max(0, 100 - 2 * (Math.abs(
 const S = F.store.get('mg', {});
 const rec = g => S[g] ||= { s: {}, played: 0, wins: 0, streak: 0, best: 0, last: 0, top: 0 };
 const save = () => { for (const g of Object.keys(S)) { const ks = Object.keys(S[g].s).map(Number).sort((a, b) => b - a); for (const k of ks.slice(30)) delete S[g].s[k]; } F.store.set('mg', S); };
-const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false } }[g]);
+const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false }, nameplate: { g: [] } }[g]);
 const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
 const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
 const pageGame = () => { const m = /^play-([a-z]+)/.exec(location.hash.slice(1)); return m && GBY[m[1]] ? m[1] : null; };
@@ -107,14 +111,14 @@ const pageN = () => { const n = +q().get('n'); return n >= 1 && n <= today() ? n
 function result(g, n, st) {
   const d = M.days[n];
   if (g === 'cointoss') { const s = st.a.filter((x, i) => x === hlRight(d.hl[i])).length; return [s, 1, `${s} in a row`]; }
-  if (g === 'lineup' || g === 'journeyman') { const ans = g === 'lineup' ? d.gp[0] : d.cp[0], won = st.g.at(-1) === ans; return [won ? 7 - st.g.length : 0, +won, `${won ? st.g.length : 'X'}/${MAXG}`]; }
+  if (GUESS[g]) { const ans = GUESS[g](d), won = st.g.at(-1) === ans; return [won ? 7 - st.g.length : 0, +won, `${won ? st.g.length : 'X'}/${MAXG}`]; }
   if (g === 'rollout') { const s = st.named.length; return [s, 1, `${s} of ${d.rs[3]}`]; }
   if (g === 'boxscore') { const p = finalPoints(st.ga, st.gh, d.fs[6], d.fs[7]); return [p, 1, `${p} points`]; }
   if (g === 'laundry') { const s = d.cg.reduce((x, t, i) => x + cgPts(t, st.a[i] || []), 0); return [s, 1, `${s}/${d.cg.length * CG_STEPS}`]; }
   if (GBY[g].timed) { if (st.gave) return [0, 0, 'Revealed']; const t = st.secs || 0; return [Math.max(1, 3600 - t), 1, clock(t)]; }
   if (g === 'gridiron') { const s = gridCells(d).filter((c, i) => st.a[i] && fits(st.a[i], c[0]) && fits(st.a[i], c[1])).length; return [s, 1, `${s}/9`]; }
 }
-const answerOf = (g, st) => g === 'routes' ? st.p : g === 'scramble' ? st.f.map(i => M.days[pageN()].sc.words[i][0]) : g === 'cointoss' ? st.a : g === 'lineup' || g === 'journeyman' ? st.g : g === 'rollout' ? st.named : g === 'boxscore' ? { a: st.ga, h: st.gh } : st.a;
+const answerOf = (g, st) => g === 'routes' ? st.p : g === 'scramble' ? st.f.map(i => M.days[pageN()].sc.words[i][0]) : g === 'cointoss' ? st.a : GUESS[g] ? st.g : g === 'rollout' ? st.named : g === 'boxscore' ? { a: st.ga, h: st.gh } : st.a;
 function finish(g, n, st) {
   st.done = true; if (st.t0 && GBY[g].timed) st.secs = Math.round((Date.now() - st.t0) / 1000);
   const [score, won, lab] = result(g, n, st); st.lab = lab;
@@ -131,7 +135,7 @@ const LB = { data: {}, busy: {}, lg: F.store.get('acctLg', '') };
 const A = () => F.account;
 async function send(g, n, st, quiet) {
   if (!A()?.named() || st.sent || st.gave) return;
-  if ((g === 'lineup' || g === 'journeyman') && !st.g.length) { st.sent = 1; st.why = 'you gave up before making a guess.'; save(); return; }
+  if (GUESS[g] && !st.g.length) { st.sent = 1; st.why = 'you gave up before making a guess.'; save(); return; }
   try { await A().api('games/result', { game: g, n, a: answerOf(g, st) }); st.sent = 1; }
   catch (e) { if (e.code === 400 || e.code === 404) { st.sent = 1; st.why = e.message; } else if (!quiet) console.warn('game result not saved', e.message); }
   save(); delete LB.data[g]; topStale(g); if (pageGame() === g) F.route(true);
@@ -173,7 +177,7 @@ const pLink = id => `<a href="#c-${esc(id)}">${esc(M.P[id]?.[0] || id)}</a>`;
 function shareText(g, n, st) {
   const d = M.days[n], head = `Fumbull ${GBY[g].t} #${n}`, link = `fumbull.com/#play-${g}`;
   if (g === 'cointoss') return `${head}\n🔥 ${st.lab}\n${link}`;
-  if (g === 'lineup' || g === 'journeyman') { const ans = g === 'lineup' ? d.gp[0] : d.cp[0]; return `${head} ${st.lab}\n${st.g.map(x => x === ans ? '🟩' : '⬛').join('')}\n${link}`; }
+  if (GUESS[g]) { const ans = GUESS[g](d); return `${head} ${st.lab}\n${st.g.map(x => x === ans ? '🟩' : '⬛').join('')}\n${link}`; }
   if (g === 'rollout') return `${head}\n${d.rs[1]} ${tName(d.rs[0])}: ${st.lab} in 2:00\n${link}`;
   if (g === 'boxscore') return `${head}\n🎯 ${st.lab}\n${link}`;
   if (g === 'routes') return `${head}\n🏈 Every square in ${st.lab}\n${link}`;
@@ -299,15 +303,16 @@ function page(g, n, inner, st) {
 }
 const HOW = {
   cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go. When the run ends, you see every pair you called and which player you picked.',
-  lineup: 'The stat line is one regular season since 1999. You start with the position, the season, games played, and the first stat; each miss clears two more, and the team comes last. Six guesses.',
+  lineup: 'The stat line is one regular season since 1999. You start with the position, the season, games played, and the first stat; each miss clears two more, then the jersey number, and the team comes last. Six guesses.',
   rollout: 'Any player with a regular-season game for that team that season counts (from 1999 on, players are listed with the team they finished the season with). Wrong names don\'t cost anything. The clock keeps running if you leave the page.',
-  journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft, then initials. Seasons since 1999 only. Six guesses.',
+  journeyman: 'Teams are listed in order, a team twice if the player came back. Each miss adds a clue: position, years, college, draft with the number worn for each team, then initials. Seasons since 1999 only. Six guesses.',
   boxscore: 'Passing, rushing, and receiving for both teams, without the kicking. 100 points for the exact score, minus 2 for every point you miss by on either side, and halved if you pick the wrong winner.',
   gridiron: 'Pick a square, then name a player who fits its row and its column. One try per square, and each player once. Teams count any season since 1999, this season included (one game counts), and moved teams count as today\'s team. Stat seasons are regular seasons since 1999, this one too.'
 };
 HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right), or tap squares one at a time. Drag back to undo a step, or tap a square on your route to cut it back to there. Numbers have to come in order, and the route must cover every square and end on the last number. Fastest time wins.';
-HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, and stats there), then its initials. Fastest time wins.';
+HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, stats there, and jersey number), then its initials. Fastest time wins.';
 HOW.laundry = 'Five team badges a day: three NFL and two college (from the SEC, Big Ten, Big 12, ACC, and Notre Dame). Each starts as only its background color. A miss, or Show more, adds the slant and stripes, and the next adds the letters. You get one guess at each step: 3 points on the color alone, 2 with the slant and stripes, and 1 with the letters, for 15 in all. Plenty of teams share a color, so naming a look-alike (a team whose badge looks the same with what\'s showing so far) is free: you guess again without losing a point.';
+HOW.nameplate = 'One jersey for each number the player wore for each team since 1999, in order, with the name left off. You start with the numbers and the position; each miss adds a clue: the years, the jersey colors, the teams, the college, then the initials. Six guesses.';
 const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
@@ -344,24 +349,38 @@ function guessForm(st, what) {
   return st.done ? '' : `<div class="mg-form">${acBox('Start typing a name', `Your guess (${st.g.length + 1} of ${MAXG})`)}<button class="btn ghost" type="button" data-mggive="1">Give up</button></div>${msgP()}<p class="note">${what}</p>`;
 }
 function guessView(n, d, st) {
-  const [id, yr, team, pos, line] = d.gp, misses = st.done ? 99 : st.g.length, all = line.length;
-  // reveal order: the season, games, and the first stat to start, then two more stats a miss, PPR points, and the team last
-  const order = [0, 1, ...line.map((_, k) => k).filter(k => k > 1 && k < all - 2), all - 2, all - 1];
-  const vis = new Set(order.slice(0, misses >= 5 ? all : Math.min(all - 1, 3 + 2 * misses)));
-  const cells = line.map(([k, v], j) => `<div class="mg-cell"><span>${esc(k)}</span>${vis.has(j) ? `<b>${esc(k === 'Season' ? String(v) : typeof v === 'number' ? (Number.isInteger(v) ? n0(v) : F.f1(v)) : tName(v))}</b>` : '<b class="mg-blur" aria-label="hidden">8888</b>'}</div>`).join('');
+  const [id, yr, team, pos, line0] = d.gp, no = F.numbersOf.text(id, team, yr);
+  const line = no ? [...line0.slice(0, -1), ['Jersey number', no], line0.at(-1)] : line0, misses = st.done ? 99 : st.g.length, all = line.length;
+  // reveal order: the season, games, and the first stat to start, then two more a miss: stats, PPR points, the jersey number, and the team last
+  const vis = new Set(line.map((_, k) => k).slice(0, misses >= 5 ? all : Math.min(all - 1, 3 + 2 * misses)));
+  const cells = line.map(([k, v], j) => `<div class="mg-cell"><span>${esc(k)}</span>${vis.has(j) ? `<b>${esc(k === 'Season' ? String(v) : typeof v === 'number' ? (Number.isInteger(v) ? n0(v) : F.f1(v)) : k === 'Team' ? tName(v) : v)}</b>` : '<b class="mg-blur" aria-label="hidden">8888</b>'}</div>`).join('');
   const top = `<div class="card"><h2>Mystery ${esc(pos)}: one season</h2><div class="mg-line">${cells}</div></div>`;
   if (st.done) return top + doneCard('lineup', n, st, `<p>It was ${pLink(id)} in ${yr} with the ${esc(tName(team))}.</p>${guessList(st, id)}`);
   return top + `<div class="card">${guessForm(st, 'Pick a name from the list. Anyone who played since 1999 can be guessed.')}${guessList(st, id)}</div>`;
 }
 function pathView(n, d, st) {
   const [id, college, draft] = d.cp, p = M.P[id], misses = st.done ? 99 : st.g.length;
-  const chips = p[2].map(s => `<li><b>${esc(tName(s[0]))}</b>${misses >= 2 ? `<span>${s[1] === s[2] ? s[1] : `${s[1]}-${s[2]}`}</span>` : ''}</li>`).join('');
+  const chips = p[2].map(s => `<li><b>${esc(tName(s[0]))}</b>${misses >= 2 ? `<span>${s[1] === s[2] ? s[1] : `${s[1]}-${s[2]}`}${misses >= 4 && F.numbersOf.text(id, s[0], s[1], s[2]) ? ` · ${F.numbersOf.text(id, s[0], s[1], s[2])}` : ''}</span>` : ''}</li>`).join('');
   const ini = p[0].split(/\s+/).map(w => w[0]).join('. ') + '.';
-  const clues = [['Position', p[1]], ['Years', 'Shown on each team'], ['College', college || 'Unknown'], ['Draft', draft || 'Undrafted'], ['Initials', ini]];
+  const clues = [['Position', p[1]], ['Years', 'Shown on each team'], ['College', college || 'Unknown'], ['Draft and numbers', `${draft || 'Undrafted'}. Jersey numbers are on each team`], ['Initials', ini]];
   const cl = `<ol class="tv-clues">${clues.map(([h, v], j) => `<li class="${misses > j ? '' : 'locked'}"><b>${h}</b><span>${misses > j ? esc(v) : `Unlocks after ${j + 1} miss${j ? 'es' : ''}`}</span></li>`).join('')}</ol>`;
   const top = `<div class="card"><h2>The career path</h2><ol class="mg-path">${chips}</ol></div>`;
   if (st.done) return top + `<div class="grid2">${doneCard('journeyman', n, st, `<p>It was ${pLink(id)} (${esc(p[1])}, ${span(p)}).</p>${guessList(st, id)}`)}<div class="card"><h2>Clues</h2>${cl}</div></div>`;
   return top + `<div class="grid2"><div class="card">${guessForm(st, 'Pick a name from the list.')}${guessList(st, id)}</div><div class="card"><h2>Clues</h2>${cl}</div></div>`;
+}
+
+/* ---------- Nameplate: the numbers a player wore, with the name missing ---------- */
+function plateView(n, d, st) {
+  const [id, worn, college] = d.np, p = M.P[id], misses = st.done ? 99 : st.g.length, last = p[0].replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, '').split(' ').slice(1).join(' ') || p[0];
+  const yrs = s => s[2] === s[3] ? s[2] : `${s[2]}-${s[3]}`;
+  const shirts = worn.map(s => `<li>${F.jersey(s[0], misses >= 2 ? s[1] : null, st.done ? last : '?')}${misses >= 3 ? `<b>${esc(tName(s[1]))}</b>` : ''}${misses >= 1 ? `<span>${yrs(s)}</span>` : ''}</li>`).join('');
+  const ini = p[0].split(/\s+/).map(w => w[0]).join('. ') + '.';
+  const clues = [['Years', 'Shown under each jersey'], ['Colors', 'Each jersey is in its team\'s colors'], ['Teams', 'Shown under each jersey'], ['College', college || 'Unknown'], ['Initials', ini]];
+  const cl = `<ol class="tv-clues">${clues.map(([h, v], j) => `<li class="${misses > j ? '' : 'locked'}"><b>${h}</b><span>${misses > j ? esc(v) : `Unlocks after ${j + 1} miss${j ? 'es' : ''}`}</span></li>`).join('')}</ol>`;
+  const nums = new Set(worn.map(s => s[0])).size;
+  const top = `<div class="card"><h2>Mystery ${esc(p[1])}: ${nums === 1 ? 'one number' : `${nums} numbers`}${worn.length > 1 ? `, ${worn.length} jerseys` : ''}</h2><ol class="np-shirts">${shirts}</ol></div>`;
+  if (st.done) return top + `<div class="grid2">${doneCard('nameplate', n, st, `<p>It was ${pLink(id)} (${esc(p[1])}, ${span(p)}).</p>${guessList(st, id)}`)}<div class="card"><h2>Clues</h2>${cl}</div></div>`;
+  return top + `<div class="grid2"><div class="card">${guessForm(st, 'Pick a name from the list. Numbers count from 1999 on, for players at any position.')}${guessList(st, id)}</div><div class="card"><h2>Clues</h2>${cl}</div></div>`;
 }
 
 /* ---------- Name the roster ---------- */
@@ -535,14 +554,14 @@ function scrHints(S2, st, col) {
   const H = M.sh?.[S2.team] || {}, lv = st.h || {};
   const rows = S2.words.map((w, i) => {
     const got = st.f.includes(i), open = got || st.done, k = open ? 1 : lv[i] || 0, nick = w[2] === S2.theme, p = H[w[2]];
-    const what = nick ? 'The team\'s nickname' : p ? `${esc(p[0])}, ${esc(p[1])}${p[2] ? `: ${esc(p[2])}` : ''}` : 'A player';
+    const what = nick ? 'The team\'s nickname' : p ? `${esc(p[0])}${p[3] ? ` ${esc(p[3])}` : ''}, ${esc(p[1])}${p[2] ? `: ${esc(p[2])}` : ''}` : 'A player';
     const ini = nick ? `${w[0][0]}.` : w[2].split(/\s+/).map(x => x[0]).join('. ') + '.';
     // a found name shows as its word in the board's colour, with who it is; hidden ones show their length and the hint buttons
     const head = open ? `<b class="mg-chip ${got ? `f${col[i]}` : 'miss'}">${esc(w[0])}</b>` : `<b>${w[0].length} letters</b>`;
     const info = open ? `${nick ? '' : `${esc(w[2])}. `}${what}` : `${k >= 1 ? what : ''}${k >= 2 ? `. Initials ${esc(ini)}` : ''}${k < 2 ? `<button class="btn ghost small" type="button" data-mghint="${i}">${k ? 'Show initials' : 'Hint'}</button>` : ''}`;
     return `<li class="${got ? 'got' : ''}">${head}<span>${info}</span></li>`;
   }).join('');
-  return `<h3>Names</h3><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Tap Hint for a hidden name\'s position, years with this team, and stats there (regular seasons through last season), then its initials. Hints don\'t change your time, but the clock keeps running.</p>'}`;
+  return `<h3>Names</h3><ul class="mg-hints">${rows}</ul>${st.done ? '' : '<p class="note">Tap Hint for a hidden name\'s position, years with this team, stats there, and jersey number (regular seasons through last season), then its initials. Hints don\'t change your time, but the clock keeps running.</p>'}`;
 }
 let sel = [];
 function drawScr() {
@@ -586,11 +605,11 @@ document.addEventListener('pointermove', e => {
 addEventListener('pointerup', () => { if (drag?.k === 'sl' && drag.moved) scrSubmit(); drag = null; });
 addEventListener('pointercancel', () => { drag = null; });
 
-const VIEWS = { cointoss: hiloView, lineup: guessView, rollout: rosterView, journeyman: pathView, boxscore: scoreView, gridiron: gridView, routes: routesView, scramble: scrambleView, laundry: colorView };
+const VIEWS = { cointoss: hiloView, lineup: guessView, rollout: rosterView, journeyman: pathView, boxscore: scoreView, gridiron: gridView, routes: routesView, scramble: scrambleView, laundry: colorView, nameplate: plateView };
 
 function gameView(h) {
   const g = h.slice(5), n = pageN(), d = M.days[n];
-  if (!M.P || !d || (g === 'laundry' && !d.cg)) return page(g, n, F.empty('This puzzle isn\'t ready', 'The game files haven\'t been built yet. Try again later.'), {});
+  if (!M.P || !d || (g === 'laundry' && !d.cg) || (g === 'nameplate' && !d.np)) return page(g, n, F.empty('This puzzle isn\'t ready', 'The game files haven\'t been built yet. Try again later.'), {});
   const st = stateOf(g, n);
   const html = page(g, n, VIEWS[g](n, d, st), st);
   if ((g === 'rollout' || GBY[g].timed) && st.t0 && !st.done) setTimeout(() => { startTick(); if (g === 'routes') drawRoutes(); if (g === 'scramble') drawScr(); });
@@ -604,7 +623,7 @@ function hubView() {
     + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play')
     + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play');
   const played = GAMES.filter(G => rec(G.id).s[n]?.done).length;
-  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Nine quick football games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Mini games</h1><p>Ten quick football games and daily trivia, with new puzzles every day at midnight, the same for everyone, plus weekly pick'em. Play without an account; <a href="#account">sign in</a> (optional) for leaderboards, private league boards, and streaks that follow you.</p></div></section>
     <section class="sec"><div class="wrap stack"><p class="mute">Today, puzzle #${n}: you've played ${played} of ${GAMES.length}${tv?.done ? ' plus trivia' : ''}.</p><div class="mg-hub">${cards}</div>
     <p class="note">The stats games use regular seasons since 1999 from nflverse. Laundry uses Fumbull's own team badges. Earlier puzzles are on each game's page.</p>
     ${(() => { const mine = badgesOf(localStats()); return `<div class="card"><h2>Badges</h2><p class="mute">${mine.length} of ${BADGES.length} earned in this browser. Streaks and best scores count puzzles played on their own day. Badges show on your <a href="#account">profile</a> if you make one.</p>${badgeList(mine, true)}</div>`; })()}</div></section>`;
@@ -615,6 +634,7 @@ function need(h) {
   if (g === 'scramble') w.push(loadSh());
   if (g === 'laundry') w.push(F.cfb.C.teams || F.cfb.C.err ? null : F.cfb.load()); // college names and badge colors
   const ws = w.filter(Boolean);
+  if ((g === 'lineup' || g === 'journeyman') && M.days[n]) { const b = F.numbersOf.load(GUESS[g](M.days[n])); if (b) ws.push(b); } // the jersey number clue
   if (g === 'boxscore' && M.days[n]?.fs) { const b = loadBox(M.days[n].fs); if (b) ws.push(b); }
   return ws.length ? Promise.all(ws).then(() => g === 'boxscore' && M.days[n]?.fs ? loadBox(M.days[n].fs) : null) : null;
 }
@@ -649,9 +669,9 @@ function pick(id) {
   const g = pageGame(), n = pageN(), d = M.days[n], st = g && stateOf(g, n); if (!st || st.done) return;
   sugs = [];
   if (g === 'laundry') { if (!cgGuess(id, n, d, st)) return clearIn(); }
-  else if (g === 'lineup' || g === 'journeyman') {
+  else if (GUESS[g]) {
     if (st.g.includes(id)) return say('You already guessed that player.');
-    st.g.push(id); const ans = g === 'lineup' ? d.gp[0] : d.cp[0];
+    st.g.push(id); const ans = GUESS[g](d);
     if (id === ans || st.g.length >= MAXG) finish(g, n, st); else save();
   } else if (g === 'rollout') {
     if (!left(st)) return;
@@ -724,8 +744,8 @@ document.addEventListener('change', e => {
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 
 F.pages.push({ id: 'minigames', match: h => h === 'minigames', nav: 'play', need, view: hubView });
-F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry)$/.test(h), nav: 'play', view: archiveView });
-F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry)$/.test(h), nav: 'play', need, view: gameView });
-(F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, Scramble, and Laundry. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
-F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|laundry|color|colour|badge|logo|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Nine daily football games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
+F.pages.push({ id: 'mgarchive', match: h => /^minigames-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate)$/.test(h), nav: 'play', view: archiveView });
+F.pages.push({ id: 'play', match: h => /^play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate)$/.test(h), nav: 'play', need, view: gameView });
+(F.slots.home ||= []).push(() => GAMES.every(G => rec(G.id).s[today()]?.done) ? '' : `<a class="card tv-home" href="#minigames"><b>Mini games</b><span>Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron, Routes, Scramble, Laundry, and Nameplate. New puzzles every day.</span><span class="tv-go">Play</span></a>`);
+F.search.push(q => /game|play|coin|toss|higher|lower|lineup|guess|roster|rollout|journeyman|career path|box score|final score|grid|route|scramble|laundry|nameplate|jersey|number|color|colour|badge|logo|word|puzzle|quiz/.test(q) ? [{ href: '#minigames', l: 'Mini games', s: 'Ten daily football games, plus trivia' }, ...GAMES.filter(G => fold(G.t).includes(q) || q.length > 3 && G.b.toLowerCase().includes(q)).map(G => ({ href: `#play-${G.id}`, l: G.t, s: G.b }))] : []);
 }

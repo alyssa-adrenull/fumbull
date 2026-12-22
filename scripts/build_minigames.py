@@ -27,6 +27,8 @@ page and the accounts server both read them). Each day:
   cg    Laundry: five team badges to name, [["nfl", team id] or ["cfb", college team id as text], ...], each with two
         more lists: the teams in that league that look the same with only the background color showing, and
         with the slant and stripes too. Naming one of those is a free guess
+  np    Nameplate: [id, [[number, team, from, to], ...], college], every number the player wore since 1999, in order
+Jersey numbers come from web/data/numbers/ (scripts/build_numbers.py, which runs first).
 """
 import csv
 import datetime as dt
@@ -127,6 +129,17 @@ def badge_colors():
         nfl = {t: (c, d) for t, c, d in re.findall(r"\.tmb-([A-Z]+)\{--c:(#[0-9a-fA-F]{6});--d:(#[0-9a-fA-F]{6})", f.read())}
     cfb = {str(t["id"]): (t["color"], t["alt"]) for t in load(os.path.join(DATA, "cfb", "teams.json")) if t.get("color") and t.get("alt")}
     return {"nfl": nfl, "cfb": cfb}
+
+
+def jerseys():
+    """({id: [[number, team, from, to], ...]}, {id: score}) from build_numbers.py; a player's score adds up all their numbers."""
+    worn, score = {}, {}
+    for path in glob.glob(os.path.join(DATA, "numbers", "p", "*.json")):
+        worn.update(load(path))
+    for n in range(100):
+        for r in load(os.path.join(DATA, "numbers", f"{n}.json"))["p"]:
+            score[r[0]] = score.get(r[0], 0) + r[4]
+    return worn, score
 
 
 def main():
@@ -425,6 +438,11 @@ def main():
             parts.append((0, f"{f(t['games'])} games"))
         return ", ".join(x[1] for x in sorted(parts, key=lambda x: -x[0])[:2])
 
+    worn, fame = jerseys()
+
+    def numbers_for(pid, team):
+        return ", ".join(f"#{n}" for n in dict.fromkeys(s[0] for s in worn.get(pid, []) if FR.get(s[1], s[1]) == team))
+
     hints = {}
     for team in sorted(franchise_name):
         h, n_ = {}, 0
@@ -433,7 +451,7 @@ def main():
             if not runs or not ppr.get(pid):
                 continue
             yrs = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
-            h[P[pid][0]] = [P[pid][1], yrs, stat_line(pid, team)]
+            h[P[pid][0]] = [P[pid][1], yrs, stat_line(pid, team), numbers_for(pid, team)]
             n_ += 1
             if n_ >= 60:
                 break
@@ -482,6 +500,21 @@ def main():
         day = load(path)
         if "cg" not in day:
             dump(path, {**day, "cg": out})
+
+    # Nameplate: one of the 450 best players (by the number pages' score) with three or more seasons, nobody again within
+    # 300 days, and never that day's Lineup matchup or Journeyman answer. Added to files from before the game existed.
+    line_pos = {"C", "G", "T", "OT", "OG", "OL", "LS", "K", "P"}
+    np_pool = [p for p in sorted(fame, key=lambda p: (-fame[p], p)) if p in info and p in worn and P[p][1] not in line_pos and len(seasons[p]) >= 3][:450]
+    used = []
+    for n in range(1, need + 1):
+        path = os.path.join(OUT, "days", f"{n}.json")
+        day = load(path)
+        if "np" not in day:
+            skip = {*used[-300:], day["gp"][0], day["cp"][0]}
+            pid = random.Random(7919 * n + 18).choice([p for p in np_pool if p not in skip])
+            day["np"] = [pid, worn[pid], info[pid][0]]
+            dump(path, day)
+        used.append(day["np"][0])
     print(f"minigames: {len(P)} players, {need - have} new days, {need} in all")
 
 
