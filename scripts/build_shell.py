@@ -76,7 +76,8 @@ def hero(meta, teams, players):
     left = len(slate) - played
     crumb = (f"week {wk} is in the books" if not now else
              f"week {wk} is under way, {played} of {len(slate)} games played" if sofar else f"week {wk} is in the books")
-    slate_txt = (f"Week {meta['nextWeek']} has {len(slate)} games on the slate." if not now else
+    over = meta["lastWeek"] >= 18  # the app adds the playoff games left
+    slate_txt = ("" if over else f"Week {meta['nextWeek']} has {len(slate)} games on the slate." if not now else
                  f"{left} more {'game' if left == 1 else 'games'} to go this week." if sofar else "")
     best = sorted(teams, key=lambda t: -t["offEpa"])[0]
     diff = lead["pf"] - lead["pa"]
@@ -84,7 +85,7 @@ def hero(meta, teams, players):
     s = " so far" if sofar else ""
     return f"""<section class="hero" data-shell><div class="wrap">
     <span class="crumb">{meta['season']} season · {crumb}</span>
-    <h1>{esc(lead['name'])} lead the league at <span class="nw">{rec(lead)}</span></h1>
+    <h1>{esc(lead['name'])} {"finished with the best record," if over else "lead the league at"} <span class="nw">{rec(lead)}</span></h1>
     <p>Week {wk}'s top fantasy score {'so far is' if sofar else 'was'} {esc(sp['name'])} with {f1(pts(sw))} PPR points. {slate_txt}</p>
     <div class="figs">
       <div class="fig"><b>{f1(pts(sw))}</b><span>Top score in week {wk}{s}</span><small>{esc(sp['name'])}, {esc(sp['pos'])}</small></div>

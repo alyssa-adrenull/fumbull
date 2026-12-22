@@ -21,6 +21,11 @@ Pick'em: one pick (the winner) per regular season game. Games come from web/data
 kickoff (teams.json "ko") or as soon as data/live.json says the game has started, whichever is first. Graded
 from final scores in teams.json, or live.json finals until nflverse catches up. A tie scores nothing.
 
+Bracket challenge: one NFL playoff bracket per season. The field and results come from web/data/bracket.json or
+bracket-live.json (scripts/build_bracket.py). The server works out each round's matchups from the picks the way the
+NFL reseeds, refuses picks that don't fit, and locks everything at the first wild card kickoff. Nobody else's picks
+leave the server before that. Points are for the team, not the matchup: 1, 2, 4, and 8 by round.
+
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
 browser reads the roster and record from Sleeper's public API).
@@ -43,6 +48,7 @@ Every SQL query uses ? placeholders.
 """
 import datetime as dt
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -111,6 +117,8 @@ def db():
       CREATE TABLE IF NOT EXISTS mail_log (at INTEGER NOT NULL, ip TEXT NOT NULL, email TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS picks (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, gid TEXT NOT NULL,
                                         team TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
+      CREATE TABLE IF NOT EXISTS brackets (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                           picks TEXT NOT NULL, tb INTEGER, at INTEGER NOT NULL, PRIMARY KEY (user_id, season));
       CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
                                           owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS members (league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -741,6 +749,183 @@ def pickem_board(h, c, q, b):
     return {"players": len(out), "season": out[:100], "you": mine, "week": week, "wk": wk}
 
 
+# --- playoff bracket challenge ---
+BR_PTS = {"WC": 1, "DIV": 2, "CON": 4, "SB": 8}
+
+
+def br_field():
+    """The newest copy of this season's field, or an empty one that isn't set."""
+    season = (data("meta.json") or {}).get("season")
+    got = [b for b in (data("bracket.json"), data("bracket-live.json")) if b and b.get("season") == season]
+    return max(got, key=lambda b: b["built"]) if got else {"season": season, "set": False, "seeds": None, "lock": None, "games": []}
+
+
+def br_locked(B, t=None):
+    ko = iso(B["lock"] or "")
+    return (ko is not None and (now() if t is None else t) >= ko) or any(g["st"] != "scheduled" for g in B["games"])
+
+
+def br_matchups(seeds, picks):
+    """{round: [(team, team), ...]} for the picks so far, reseeding after the wild card round: the 1 seed gets the
+    lowest seed left. A round's games appear once the picks before them settle who's in it (same as web/challenge.js)."""
+    out, champs = {"WC": [], "DIV": [], "CON": [], "SB": []}, []
+    for c in ("AFC", "NFC"):
+        s = seeds[c]
+        out["WC"] += [(s[1], s[6]), (s[2], s[5]), (s[3], s[4])]
+        left = [t for t in s[1:] if t in picks["WC"]]  # in seed order
+        if len(left) != 3:
+            continue
+        div = [(s[0], left[2]), (left[0], left[1])]
+        out["DIV"] += div
+        won = [t for t in s if t in picks["DIV"] and any(t in m for m in div)]
+        if len(won) != 2:
+            continue
+        out["CON"].append(tuple(won))
+        champs += [t for t in won if t in picks["CON"]]
+    if len(champs) == 2:
+        out["SB"].append(tuple(champs))
+    return out
+
+
+def br_check(seeds, p):
+    """The picks as {round: [teams]}, or Bad if they aren't a possible bracket (unfinished is fine)."""
+    if not isinstance(p, dict) or not all(isinstance(p.get(r, []), list) and all(isinstance(t, str) for t in p.get(r, [])) for r in BR_PTS):
+        raise Bad(400, "bad picks")
+    p = {r: p.get(r, []) for r in BR_PTS}
+    M = br_matchups(seeds, p)
+    for r, ts in p.items():
+        if len(ts) != len(set(ts)) or any(sum(t in m for t in ts) > 1 for m in M[r]) or any(not any(t in m for m in M[r]) for t in ts):
+            raise Bad(400, "Those picks don't fit together. Reload the page and try again.")
+    return p
+
+
+def br_wins(B):
+    return {r: {g["win"] for g in B["games"] if g["rd"] == r and g["win"]} for r in BR_PTS}
+
+
+def br_score(p, W):
+    return sum(BR_PTS[r] * len(W[r] & set(p[r])) for r in BR_PTS)
+
+
+def br_outcomes(seeds, W):
+    """Every way each conference can still finish, as [(wild card winners, divisional winners, champion), ...]."""
+    out = []
+    for c in ("AFC", "NFC"):
+        s, res = seeds[c], []
+        ways = lambda games, won: itertools.product(*[[t for t in g if t in won] or list(g) for g in games])
+        for wc in ways([(s[1], s[6]), (s[2], s[5]), (s[3], s[4])], W["WC"]):
+            left = sorted(wc, key=s.index)
+            for dv in ways([(s[0], left[2]), (left[0], left[1])], W["DIV"]):
+                for (champ,) in ways([dv], W["CON"]):
+                    res.append((set(wc), set(dv), champ))
+        out.append(res)
+    return out
+
+
+def br_best(p, outs, W):
+    """The most points these picks can still finish with."""
+    sb = p["SB"][0] if p["SB"] else None
+    if W["SB"]:
+        return br_score(p, W)
+    total, bonus = 0, 0
+    for res in outs:
+        top = with_sb = 0
+        for wc, dv, champ in res:
+            v = len(wc & set(p["WC"])) + 2 * len(dv & set(p["DIV"])) + 4 * (champ in p["CON"])
+            top = max(top, v)
+            if champ == sb:
+                with_sb = max(with_sb, v + 8)
+        total += top
+        bonus = max(bonus, with_sb - top)
+    return total + bonus
+
+
+def br_final_total(B):
+    g = next((g for g in B["games"] if g["rd"] == "SB" and g["win"]), None)
+    return g["as"] + g["hs"] if g else None
+
+
+def bracket_get(h, c, q, b):
+    u, B = h.user(c), br_field()
+    lock, mine, champs, n = B["set"] and br_locked(B), None, {}, 0
+    if u:
+        r = c.execute("SELECT picks, tb, at FROM brackets WHERE user_id=? AND season=?", (u["id"], B["season"])).fetchone()
+        mine = {"picks": json.loads(r[0]), "tb": r[1], "at": r[2]} if r else None
+    if lock:  # how everyone picked, only once brackets are locked
+        for (raw,) in c.execute("SELECT picks FROM brackets WHERE season=?", (B["season"],)):
+            n += 1
+            for t in json.loads(raw)["SB"]:
+                champs[t] = champs.get(t, 0) + 1
+    return {"field": B, "locked": lock, "mine": mine, "champs": champs, "brackets": n, "now": now()}
+
+
+def bracket_save(h, c, q, b):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("bracket:" + str(u["id"]), 60):
+        raise Bad(429, "Slow down a little.")
+    B = br_field()
+    if not B["set"]:
+        raise Bad(409, "Brackets open once all 14 playoff teams are set.")
+    if br_locked(B):
+        raise Bad(409, "The playoffs have started, so brackets are locked.")
+    p, tb = br_check(B["seeds"], b.get("picks")), b.get("tb")
+    if tb is not None and (type(tb) is not int or not 0 <= tb <= 200):
+        raise Bad(400, "The tiebreaker is total points in the Super Bowl, 0 to 200.")
+    if any(p.values()) or tb is not None:
+        c.execute("""INSERT INTO brackets (user_id, season, picks, tb, at) VALUES (?,?,?,?,?)
+                     ON CONFLICT(user_id, season) DO UPDATE SET picks=excluded.picks, tb=excluded.tb, at=excluded.at""",
+                  (u["id"], B["season"], json.dumps(p, separators=(",", ":")), tb, now()))
+    else:
+        c.execute("DELETE FROM brackets WHERE user_id=? AND season=?", (u["id"], B["season"]))
+    c.commit()
+    return {"ok": True}
+
+
+def bracket_board(h, c, q, b):
+    """Before the lock: who has a bracket in, and how finished it is. After: points, best possible finish, and champion pick."""
+    u, lid = league_scope(h, c, q)
+    B, me_id = br_field(), u and u["id"]
+    lock, total = B["set"] and br_locked(B), br_final_total(B)
+    sql, args = "SELECT b.user_id, u.name, b.picks, b.tb FROM brackets b JOIN users u ON u.id = b.user_id WHERE b.season=? AND u.name IS NOT NULL", [B["season"]]
+    if lid:
+        sql += " AND b.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    W, pub, rows = br_wins(B), public_ids(c), []
+    outs = br_outcomes(B["seeds"], W) if lock else None
+    for uid, name, raw, tb in c.execute(sql, args).fetchall():
+        p = json.loads(raw)
+        r = {"name": name, "me": uid == me_id, "pub": uid in pub, "done": sum(len(v) for v in p.values())}
+        if lock:
+            r.update(pts=br_score(p, W), best=br_best(p, outs, W), champ=p["SB"][0] if p["SB"] else None, tb=tb,
+                     right={k: len(W[k] & set(p[k])) for k in BR_PTS},
+                     off=None if total is None else abs(tb - total) if tb is not None else 999)
+        rows.append(r)
+    if lid:  # league members without a bracket still show
+        have = {r["name"] for r in rows}
+        rows += [{"name": n, "me": uid == me_id, "pub": uid in pub, "done": 0, **({"pts": 0, "best": 0, "champ": None, "tb": None,
+                  "right": dict.fromkeys(BR_PTS, 0), "off": None if total is None else 999} if lock else {})} for uid, n in
+                 c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)) if n not in have]
+    key = (lambda r: (-r["pts"], r["off"] or 0)) if lock else (lambda r: -r["done"])
+    rows.sort(key=lambda r: (key(r), r["name"].lower()))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    return {"players": len(rows), "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "locked": lock, "total": total}
+
+
+def bracket_view(h, c, q, b):
+    """Someone's bracket by display name, only after brackets lock."""
+    B, name = br_field(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    if not (B["set"] and br_locked(B)):
+        raise Bad(403, "Other people's brackets open once the playoffs start.")
+    r = c.execute("SELECT u.name, b.picks, b.tb FROM brackets b JOIN users u ON u.id = b.user_id WHERE b.season=? AND u.name=?", (B["season"], name)).fetchone()
+    if not r:
+        raise Bad(404, "No bracket with that name.")
+    p = json.loads(r[1])
+    return {"name": r[0], "picks": p, "tb": r[2], "pts": br_score(p, br_wins(B)), "best": br_best(p, br_outcomes(B["seeds"], br_wins(B)), br_wins(B))}
+
+
 # --- trivia ---
 def streaks(won_ns, today_n):
     """(current, best) runs of consecutive puzzles won. Today's unplayed puzzle doesn't break the run."""
@@ -1180,6 +1365,7 @@ ROUTES = {
     ("POST", "leagues/create"): league_create, ("POST", "leagues/join"): league_join,
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
+    ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
     ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},

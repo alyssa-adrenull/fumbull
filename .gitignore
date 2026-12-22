@@ -6,6 +6,7 @@ __pycache__/
 .env
 .env.*
 web/data/live.json
+web/data/bracket-live.json
 web/data/.live.*
 web/data/.live-state.json
 web/data/cfb/live.json

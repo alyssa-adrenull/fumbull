@@ -3,7 +3,9 @@
 
 The server runs this every 15 seconds (deploy/setup-live.sh installs a systemd timer).
 It only calls the API on game days: when a game in web/data/teams.json is dated
-today or yesterday (US Eastern), so late games past midnight are covered.
+today or yesterday (US Eastern), so late games past midnight are covered. Playoff games come from
+build_bracket.py's field instead (teams.json only has the regular season), with ESPN's score for any
+playoff game BALLDONTLIE doesn't list.
 
 Free plan (5 requests a minute): scores every 30 seconds, 2 requests a minute.
 ALL-STAR plan (60 a minute): scores plus player box scores every 15 seconds, about
@@ -79,9 +81,9 @@ FIELDS = {
 ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
-def game_clock(g, status):
+def game_clock(g, status, ot=600):
     """Quarter and seconds left in it, from the game's own fields when it has them, else from the status text
-    ("2nd 8:42", "Q3 - 05:21", "Halftime", "End of 1st", "OT 3:00"). None when the game hasn't started or is final."""
+    ("2nd 8:42", "Q3 - 05:21", "Halftime", "End of 1st", "OT 3:00"). None when the game hasn't started or is final. Overtime is 10 minutes a period, or 15 in the playoffs (ot)."""
     st = (status or "").lower()
     if (g.get("status_state") or "") != "in_progress":
         return None
@@ -98,13 +100,13 @@ def game_clock(g, status):
     if re.search(r"\bend\b", st):
         return q, 0
     m = re.search(r"(\d{1,2}):(\d{2})", str(clk) or "") or re.search(r"(\d{1,2}):(\d{2})", st)
-    full = 600 if q > 4 else 900
+    full = ot if q > 4 else 900
     left = min(full, int(m.group(1)) * 60 + int(m.group(2))) if m else full
     return q, left
 
 
-def elapsed(q, left):
-    return (q - 1) * 900 + 900 - left if q <= 4 else 3600 + (q - 5) * 600 + 600 - left
+def elapsed(q, left, ot=600):
+    return (q - 1) * 900 + 900 - left if q <= 4 else 3600 + (q - 5) * ot + ot - left
 
 
 def log(msg):
@@ -268,7 +270,7 @@ def espn_ytg(pos, spot, team_fix=lambda a: a):
 def fetch_espn(team_fix):
     """Extras from ESPN's public scoreboard that BALLDONTLIE's ALL-STAR plan lacks, by frozenset({away, home}):
     "tv" (national TV channel) for every game, and for live games "sit": {pos, rz, dd, spot, ytg, to: [away, home]
-    timeouts left, plays: [latest play]}. Unofficial feed: returns {} on any error, and leaves out a field it can't read."""
+    timeouts left, plays: [latest play]}, and "score": {st, status, period, clock, side: {team: [score, [by quarter]]}}. Unofficial feed: returns {} on any error, and leaves out a field it can't read."""
     body = None
     for url in ESPN:  # first address that answers
         try:
@@ -293,7 +295,13 @@ def fetch_espn(team_fix):
             if "home" not in side or "away" not in side:
                 continue
             info = {"eid": ev.get("id")}
-            stype = (comp.get("status") or ev.get("status") or {}).get("type") or {}
+            state = comp.get("status") or ev.get("status") or {}
+            stype = state.get("type") or {}
+            info["score"] = {"st": {"in": "in_progress", "post": "final"}.get(stype.get("state"), "scheduled"),
+                             "status": stype.get("shortDetail") or "", "period": state.get("period"), "clock": state.get("displayClock"),
+                             "side": {team_fix((c.get("team") or {}).get("abbreviation") or ""): [
+                                 int(c["score"]) if str(c.get("score") or "").isdigit() else None,
+                                 [int(q["value"]) for q in c.get("linescores") or [] if q.get("value") is not None]] for c in comp.get("competitors") or []}}
             if stype.get("name") == "STATUS_HALFTIME":
                 info["brk"] = "half"
             elif stype.get("name") == "STATUS_END_PERIOD":
@@ -346,9 +354,18 @@ def main():
     meta = json.load(open(os.path.join(DATA, "meta.json")))
     teams = json.load(open(os.path.join(DATA, "teams.json")))
     now = dt.datetime.now(ZoneInfo("America/New_York"))
+    post = []
+    if now.month <= 2:  # the playoff field, for the bracket challenge and for live playoff games (teams.json has none)
+        try:
+            from build_bracket import playoff_games, tick
+            tick(meta["season"])
+            post = playoff_games(meta["season"])
+        except Exception as e:  # never in the way of live scores
+            log(f"bracket: {e}")
     days = {now.date().isoformat(), (now.date() - dt.timedelta(days=1)).isoformat()}
     today = [g for t in teams for g in t["games"] if g["date"] in days and g.get("res") is None]
-    if not today and not force:
+    post_today = [] if today else [g for g in post if g.get("day") in days and not g.get("done")]
+    if not today and not post_today and not force:
         return 0  # no game day: no API call
     if not key:
         log("BDL_API_KEY is not set; skipping.")
@@ -362,32 +379,29 @@ def main():
 
     season, wk = meta["season"], meta["nextWeek"]
     team_fix = lambda a: ABBR.get(a, a)
+    ask, ot = [("seasons[]", season), ("weeks[]", wk), ("per_page", 100)], 600
+    if post_today:  # the whole postseason is 13 games: ask for all of it and keep this round's
+        wk = max(g["wk"] for g in post_today)
+        ask, ot = [("seasons[]", season), ("season_types[]", 3), ("per_page", 100)], 900
+        pairs = {frozenset((g["a"], g["h"])): g["gid"] for g in post if g["wk"] == wk}
     try:
-        body = get("games", [("seasons[]", season), ("weeks[]", wk), ("per_page", 100)], key)
+        body = get("games", ask, key)
     except Exception as e:  # keep the last good file on any error
         log(f"BALLDONTLIE games request failed: {e}")
-        return 1
+        if not post_today or not isinstance(e, urllib.error.HTTPError) or e.code not in (400, 401, 403, 404, 422):
+            return 1
+        body = {}  # it won't answer for the playoffs: use ESPN's scores
     state["last_call"] = t0
     gids = week_games(teams, season, wk)
     out, gid_of = {}, {}
-    for g in body.get("data", []):
-        h, a = team_fix(g["home_team"]["abbreviation"]), team_fix(g["visitor_team"]["abbreviation"])
-        gid = gids.get(h) or gids.get(a)
-        if not gid:
-            log(f"No nflverse game for {a} at {h} in week {wk}")
-            continue
-        flip = not gid.endswith("_" + h)  # nflverse lists the home team last
-        qs = lambda side: [g.get(f"{side}_team_q{i}") for i in (1, 2, 3, 4)] + ([g[f"{side}_team_ot"]] if g.get(f"{side}_team_ot") else [])
-        hs, as_, hq, aq = g.get("home_team_score"), g.get("visitor_team_score"), qs("home"), qs("visitor")
-        if flip:
-            hs, as_, hq, aq = as_, hs, aq, hq
-        st = g.get("status_state") or "unknown"
-        out[gid] = {"st": st, "status": g.get("status") or "", "hs": hs, "as": as_, "hq": hq, "aq": aq}
-        clock = game_clock(g, out[gid]["status"])
+
+    def add(gid, st, status, as_, hs, aq, hq, clock):
+        """One game's score, with its trail through the game for the win probability chart."""
+        out[gid] = {"st": st, "status": status, "hs": hs, "as": as_, "hq": hq, "aq": aq}
         trail = state.setdefault("trail", {}).setdefault(gid, [])
         if clock and hs is not None and as_ is not None:
             q, left = clock
-            el = elapsed(q, left)
+            el = elapsed(q, left, ot)
             out[gid].update(q=q, left=left, el=el)
             last = trail[-1] if trail else None
             # a point when the score changes, or every game minute
@@ -400,8 +414,39 @@ def main():
             trail.append([max(3600, trail[-1][0]), as_, hs])
         if trail:
             out[gid]["tr"] = trail
+
+    for g in body.get("data", []):
+        h, a = team_fix(g["home_team"]["abbreviation"]), team_fix(g["visitor_team"]["abbreviation"])
+        if post_today:
+            gid = pairs.get(frozenset((h, a))) if g.get("postseason") else None
+            if not gid:
+                continue  # another round
+        else:
+            gid = gids.get(h) or gids.get(a)
+        if not gid:
+            log(f"No nflverse game for {a} at {h} in week {wk}")
+            continue
+        flip = not gid.endswith("_" + h)  # nflverse lists the home team last
+        qs = lambda side: [g.get(f"{side}_team_q{i}") for i in (1, 2, 3, 4)] + ([g[f"{side}_team_ot"]] if g.get(f"{side}_team_ot") else [])
+        hs, as_, hq, aq = g.get("home_team_score"), g.get("visitor_team_score"), qs("home"), qs("visitor")
+        if flip:
+            hs, as_, hq, aq = as_, hs, aq, hq
+        st = g.get("status_state") or "unknown"
+        status = g.get("status") or ""
+        add(gid, st, status, as_, hs, aq, hq, game_clock(g, status, ot))
         if st in ("in_progress", "final"):
             gid_of[g["id"]] = gid
+    espn = None
+    if post_today and any(g["gid"] not in out for g in post if g["wk"] == wk):
+        espn = fetch_espn(team_fix)
+        for g in post:
+            x = (espn.get(frozenset((g["a"], g["h"]))) or {}).get("score") if g["wk"] == wk and g["gid"] not in out else None
+            if not x or x["st"] != "scheduled" and any(x["side"][t][0] is None for t in (g["a"], g["h"])):
+                continue
+            on = x["st"] != "scheduled"
+            (as_, aq), (hs, hq) = ((x["side"][t] if on else (None, [])) for t in (g["a"], g["h"]))
+            add(g["gid"], x["st"], x["status"], as_, hs, aq, hq,
+                game_clock({"status_state": x["st"], "period": x["period"], "clock": x["clock"]}, x["status"], ot))
 
     # Player box scores need the ALL-STAR plan. Final games keep theirs until nflverse posts the full data.
     if plan == "allstar" and gid_of:
@@ -454,7 +499,7 @@ def main():
     # last drive chart.
     dr_t, dr_done = state.setdefault("dr_t", {}), set(state.get("dr_done", []))
     if any(g["st"] != "final" or gid not in dr_done for gid, g in out.items()):
-        espn = fetch_espn(team_fix)
+        espn = fetch_espn(team_fix) if espn is None else espn
         offs, tried, gusts = state.setdefault("off", {}), state.setdefault("off_try", {}), state.setdefault("gust", {})
         for gid, g in out.items():
             parts = gid.split("_")  # nflverse ids: season_week_AWAY_HOME (either order matches, for neutral sites)

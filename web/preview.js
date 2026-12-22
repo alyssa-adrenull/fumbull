@@ -58,7 +58,7 @@ function players(id, opp, wk) {
   const rows = list.map(p => { const pr = F.project(p, wk), r = to.allowedRank[p.pos];
     const tag = r >= 25 ? `<span class="pill good" title="${esc(opp)} allow the ${F.ord(33 - r)} most points to ${p.pos}s">Good matchup</span>` : r <= 8 ? `<span class="pill out" title="${esc(opp)} are the ${F.ord(r)} toughest on ${p.pos}s">Tough matchup</span>` : '';
     return `<tr><td class="l">${F.pLink(p)}${F.injPill(p)}</td><td>${esc(p.pos)}</td><td>${F.f1(F.ppg(p))}</td><td><b>${pr && !pr.bye && !pr.stale ? F.f1(pr.pts) : '–'}</b></td><td class="l">${tag}</td></tr>`; }).join('');
-  return `<div class="card flush scroll"><h2>${F.tmb(id)}${esc(D.T[id].name)}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Per game</th><th>Week ${wk} proj</th><th class="l">Matchup</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">No fantasy players.</td></tr>'}</tbody></table></div>`;
+  return `<div class="card flush scroll"><h2>${F.tmb(id)}${esc(D.T[id].name)}</h2><table><thead><tr><th class="l">Player</th><th>Pos</th><th>Per game</th><th>${wk > 18 ? 'Projection' : `Week ${wk} proj`}</th><th class="l">Matchup</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">No fantasy players.</td></tr>'}</tbody></table></div>`;
 }
 
 function angles(A, H, wk) {
@@ -87,6 +87,7 @@ function injuries(id) {
 
 function meetings(gid, A, H) {
   const m = H2H?.[gid], esc = F.esc;
+  if (H2H && !m) return ''; // a matchup set since the last data update
   if (!m || !m.n) return `<div class="card"><h2>Last meetings</h2><p class="mute">These teams haven't met since ${H2H ? 1999 : '…'}.</p></div>`;
   const lead = m.rec[A] === m.rec[H] ? `The series is level at ${m.rec[A]}-${m.rec[H]}` : m.rec[A] > m.rec[H] ? `${esc(A)} lead the series ${m.rec[A]}-${m.rec[H]}` : `${esc(H)} lead the series ${m.rec[H]}-${m.rec[A]}`;
   return `<div class="card flush scroll"><h2>Last meetings</h2><p class="sub mute small">${lead}${m.rec.tie ? ` with ${m.rec.tie} tie${m.rec.tie > 1 ? 's' : ''}` : ''} since ${m.first}, playoffs included (${m.n} games).</p>
@@ -102,8 +103,8 @@ function previewView(h) {
   const imp = g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null;
   const done = g.res != null;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
-    <p class="pv-k">Matchup preview · week ${wk} · ${F.dateTxt(g.date)}</p>
-    <h1>${F.tmb(A)}${esc(ta.name)} at ${F.tmb(H)}${esc(th.name)}</h1>
+    <p class="pv-k">Matchup preview · ${wk > 18 ? F.wkName(wk, 1) : `week ${wk}`} · ${F.dateTxt(g.date)}</p>
+    <h1>${F.tmb(A)}${esc(ta.name)} ${wk === 22 ? 'vs.' : 'at'} ${F.tmb(H)}${esc(th.name)}</h1>
     <p class="pv-recs">${esc(A)} ${F.rec(ta)} · ${esc(H)} ${F.rec(th)}</p>
     <p>${g.spread != null ? `${esc(F.lineTxt(g))}, total ${g.total}. ` : ''}${p ? `Fumbull picks ${esc(p.pick)} by ${F.f1(Math.abs(p.pred))}.` : ''}${L || done ? ` <a href="${F.gHash(gid)}">${done ? 'Final score and game centre' : 'Live now: open the game centre'}</a>` : ''}</p>
     <div class="figs">

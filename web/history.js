@@ -36,6 +36,8 @@ const hui = { hcat: 'fantasy_points_ppr', scat: 'fantasy', spos: 'ALL', ssort: n
 
 async function loadSeasons() { H.seasons ||= await get('seasons.json'); }
 async function loadSeason(y) { await loadSeasons(); [H.season[y], H.weeks[y]] = await Promise.all([H.season[y] || get(`season-${y}.json`), H.weeks[y] || get(`weeks-${y}.json`).catch(() => null)]); }
+F.histSeason = y => H.season[y] && H.weeks[y] !== undefined ? [H.season[y], H.weeks[y]] : null; // for the past playoff brackets (bracket.js)
+F.histSeasonLoad = loadSeason;
 async function loadIndex() { H.index ||= await get('index.json'); return H.index; }
 // players from before 1999 (scripts/build_pre1999.py): bios, totals, and pre-1999 lines; optional, so a missing file is fine
 const NOLEG = { players: {} };
@@ -95,7 +97,8 @@ function seasonView(y) {
       const ts = S.teams.filter(t => t.div === d).sort((a, b) => pct(b) - pct(a) || (b.pf - b.pa) - (a.pf - a.pa));
       return `<div class="card stand-card"><h3>${esc(d)}</h3><table class="stand"><thead><tr><th>Team</th><th>W-L</th><th>Diff</th></tr></thead><tbody>${ts.map(t => `<tr><td><a href="#ts-${esc(t.id)}-${y}" title="${esc(t.name)}, ${y} season">${F.tmb(t.id)}${esc(/Football Team$/.test(t.name) ? 'Football Team' : t.name.split(' ').pop())}</a>${t.po != null ? `<br><span class="small ${t.po === 'Won Super Bowl' ? 'good' : 'mute'}">${t.po ? esc(t.po) : 'Playoffs'}</span>` : ''}</td><td>${rec(t)}</td><td class="${t.pf > t.pa ? 'good' : 'bad'}">${t.pf - t.pa > 0 ? '+' : ''}${t.pf - t.pa}</td></tr>`).join('')}</tbody></table></div>`;
     }).join('')}</div></div>
-    ${po.length ? `<div class="card"><h2>Playoffs</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
+    ${F.pastBracket?.(y, S, H.weeks[y]) || ''}
+    ${po.length ? `<div class="card"><h2>Playoff games</h2><div class="hpo">${po.map(([rd, gs]) => `<div><h3>${RD[rd]}</h3>${gs.map(game).join('')}</div>`).join('')}</div></div>` : ''}
   </div></section>`;
 }
 
