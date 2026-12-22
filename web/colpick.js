@@ -12,7 +12,7 @@ let n = 0;
 
 function setup(t) {
   t.dataset.cp = '1';
-  const head = t.tHead; if (!head || head.rows.length !== 1 || t.closest('.lctab, .sth')) return;
+  const head = t.tHead; if (!head || head.rows.length !== 1 || t.closest('.lctab, .sth, .nocp')) return;
   const ths = [...head.rows[0].cells];
   if (ths.length < 6 || ths.some(c => c.colSpan > 1) || t.tBodies[0]?.rows.length < 3) return;
   if ([...t.tBodies[0].rows].some(r => r.cells.length !== ths.length)) return; // merged cells: leave alone

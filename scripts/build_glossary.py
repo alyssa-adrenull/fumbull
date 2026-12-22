@@ -85,6 +85,13 @@ TERMS = [
      "0 is average, +3 or more is very good and +5 is elite. A negative CPOE on a short-throwing QB is a warning sign.",
      "A QB completes 64% of his passes, but on his throws an average quarterback would complete 60%. His CPOE is +4.0.",
      ["CPOE", "Completion % over expected"]),
+    ("on-target", "On target rate", "passing",
+     "The share of a quarterback's passes that were catchable, whether or not they were caught.",
+     "Completion percentage blames the quarterback for drops. On target rate doesn't: it counts every pass a receiver could have caught. Throwaways are "
+     "left out, and passes knocked away by a defender don't count as on target. FTN's charters judge every pass, starting in 2022. League average is about 75%, "
+     "and it falls quickly with distance: about 81% on throws of 0 to 10 yards and 50% on throws of 21 to 30.",
+     "A quarterback throws 30 passes: 20 are caught, 3 are dropped, 2 are thrown away, and 5 miss. He was on target on 23 of 28, or 82%.",
+     ["On target", "On target %", "On target chance"]),
     ("proe", "PROE (pass rate over expected)", "advanced",
      "How much more often a team passes than an average team would in the same situations.",
      "Teams pass more when they're behind, on third and long, and late in halves, so raw pass rate mostly reflects game script. "
