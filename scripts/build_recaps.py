@@ -323,7 +323,7 @@ def render(r, T, app):
     cards = []
     for g in r["games"]:
         def side(tid, pts, won):
-            return f'<div class="rc-side{" won" if won else ""}"><span>{tlink(tid)}</span><b>{pts}</b></div>'
+            return f'<div class="rc-side{" won" if won else " tied" if g["hs"] == g["as"] else ""}"><span>{tlink(tid)}</span><b>{pts}</b></div>'
         line = ""
         if g["spread"]:
             line = f'{e(g["fav"])} −{abs(g["spread"]):g}'

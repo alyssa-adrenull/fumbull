@@ -927,13 +927,13 @@ function wxTxt(wx, long) {
 function gameCard(g, { implied } = {}) {
   const L = liveOf(g);
   if (L) g = { ...g, pf: L.hs, pa: L.as };
-  const done = g.res != null || !!L, p = pickOf(g.gid), fin = g.res != null || L?.st === 'final', hw = fin && g.pf > g.pa, aw = fin && g.pa > g.pf;
+  const done = g.res != null || !!L, p = pickOf(g.gid), fin = g.res != null || L?.st === 'final', hw = fin && g.pf > g.pa, aw = fin && g.pa > g.pf, tied = fin && g.pf === g.pa;
   const imp = implied && !done && g.total != null && g.spread != null ? [(g.total - g.spread) / 2, (g.total + g.spread) / 2] : null; // away, home
-  const side = (id, score, won, i) => `<div class="row${fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${tmb(id)}${esc(nick(D.T[id].name))}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
+  const side = (id, score, won, i) => `<div class="row${tied ? ' tied' : fin && !won ? ' lost' : ''}"><span>${i ? '<i class="at">@</i>' : ''}<b>${tmb(id)}${esc(nick(D.T[id].name))}</b> <span class="mute small">${rec(D.T[id])}</span></span><span class="${done ? 'sc' : 'mute small'}">${done ? score : imp ? f1(imp[i]) + ' pts' : ''}</span></div>`;
   const rz = L && redZone(L), on = rz ? `<span class="live rz-tag">● ${esc(rz)} in the red zone</span>` : '<span class="live">● Live</span>';
   const foot = L && L.st !== 'final' ? (p ? `<span>Pick ${esc(p.pick)}</span>${L.st === 'in_progress' ? on : ''}` : (L.st === 'in_progress' ? on : ''))
     : done
-    ? (p ? `<span>Pick ${esc(p.pick)}</span>${p.win == null ? (p.hs != null ? '<span class="mute">Tie</span>' : '') : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : '')
+    ? (p ? `<span>Pick ${esc(p.pick)}</span>${tied ? '<span class="tie">Tie</span>' : p.win == null ? '' : `<span class="${p.win ? 'good' : 'bad'}">${p.win ? '✓ Right' : '✗ Wrong'}</span>`}` : tied ? '<span class="tie">Tie</span>' : '')
     : `<span>${esc(lineTxt(g))}${g.total ? ` · O/U ${g.total}` : ''}</span>${p ? `<span>Pick <b>${esc(p.pick)}</b> ${Math.round(Math.max(p.wp, 1 - p.wp) * 100)}%</span>` : ''}`;
   const tv = !fin && LIVE[g.gid]?.tv, wx = !fin && LIVE[g.gid]?.wx; // national TV channel and outdoor weather on game day (ESPN's scoreboard)
   const href = !done && FB.pages.some(x => x.id === 'preview') ? '#preview-' + g.gid.replace(/_/g, '-') : gHash(g.gid); // upcoming games open the matchup preview
@@ -968,7 +968,7 @@ function gameView(gid) {
     const L = liveOf(meta);
     // each team's points by quarter under its own score (OT as a fifth when played)
     const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
-    const liveScore = L ? `<div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${L.st === 'final' && L.as < L.hs ? 'lose' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${L.st === 'final' && L.hs < L.as ? 'lose' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
+    const liveScore = L ? `<div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${L.st !== 'final' ? '' : L.as < L.hs ? 'lose' : L.as === L.hs ? 'tie' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${L.st !== 'final' ? '' : L.hs < L.as ? 'lose' : L.as === L.hs ? 'tie' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
       ${L.st !== 'final' && L.wx ? `<p class="wx-line">${wxTxt(L.wx, true)} <span class="small">at the stadium now, from AccuWeather via ESPN</span></p>` : ''}
       <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
@@ -982,7 +982,7 @@ function gameView(gid) {
   const winner = g.hs > g.as ? H : g.as > g.hs ? A : null, x = gameParts(g, A, H, id => D.T[id].name);
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
     <h1 class="vh">${esc(D.T[A].name)} ${g.as}, ${esc(D.T[H].name)} ${g.hs}: final</h1>
-    <div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${winner === A ? '' : 'lose'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${winner === H ? '' : 'lose'}">${g.hs}</b></div></div>
+    <div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${winner === A ? '' : winner ? 'lose' : 'tie'}">${g.as}</b></div><span>Final${g.plays.some(x => x[0] > 4) ? ' (OT)' : ''}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${winner === H ? '' : winner ? 'lose' : 'tie'}">${g.hs}</b></div></div>
     <p>Week ${g.week}, ${dateTxt(g.date)}${g.stadium ? ', ' + esc(g.stadium) : ''}. ${pickLine}</p>${(x => x ? `<div class="acts">${x}</div>` : '')(slot('gameActs', gid))}</div></section>${x.replay}
   ${x.flow}
   ${x.drives}

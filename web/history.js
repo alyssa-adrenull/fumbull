@@ -80,7 +80,7 @@ function seasonView(y) {
   const RD = { WC: 'Wild card', DIV: 'Divisional round', CON: 'Conference title games', SB: 'Super Bowl' };
   const po = Object.keys(RD).map(rd => [rd, S.playoffs.filter(g => g.rd === rd)]).filter(x => x[1].length);
   const gidOf = g => { for (const w of H.weeks[y]?.weeks || []) { const x = w.games.find(z => z.a === g.a && z.h === g.h && w.kind !== 'REG'); if (x) return x.gid; } return null; };
-  const game = g => { const aw = g.as > g.hs, id = gidOf(g); return `<div class="hg"><span class="${aw ? 'win' : ''}">${tl(g.a)} ${g.as}</span><span class="mute">@</span><span class="${aw ? '' : 'win'}">${tl(g.h)} ${g.hs}</span>${g.ot ? '<span class="mute small">OT</span>' : ''}${id ? ` <a class="small" href="${gidHash(id)}">Game page</a>` : ''}</div>`; };
+  const game = g => { const aw = g.as > g.hs, tie = g.as === g.hs, id = gidOf(g); return `<div class="hg${tie ? ' tied' : ''}"><span class="${aw ? 'win' : ''}">${tl(g.a)} ${g.as}</span><span class="mute">@</span><span class="${aw || tie ? '' : 'win'}">${tl(g.h)} ${g.hs}</span>${g.ot ? '<span class="mute small">OT</span>' : ''}${id ? ` <a class="small" href="${gidHash(id)}">Game page</a>` : ''}</div>`; };
   return `<section class="hero ink"><div class="wrap">
     <a class="crumb" href="#history">← All seasons</a>
     <h1>${y} NFL season</h1>
@@ -118,7 +118,7 @@ function weekCard(y) {
   const list = W.weeks, cur = list.find(w => w.wk === hui.wk[y]) || list[0], i = list.indexOf(cur);
   const label = w => w.kind === 'REG' ? String(w.wk) : RDS[w.kind] || w.kind;
   const title = cur.kind === 'REG' ? `Week ${cur.wk}` : RDL[cur.kind] || cur.kind;
-  const game = g => { const aw = g.as > g.hs; return `<a class="hgc glink" href="${gidHash(g.gid)}"><div class="${aw ? 'win' : ''}">${F.tmb(g.a, 1)}<b>${g.as}</b></div><div class="${aw ? '' : 'win'}">${F.tmb(g.h, 1)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</a>`; };
+  const game = g => { const aw = g.as > g.hs, tie = g.as === g.hs; return `<a class="hgc glink${tie ? ' tied' : ''}" href="${gidHash(g.gid)}"><div class="${aw ? 'win' : ''}">${F.tmb(g.a, 1)}<b>${g.as}</b></div><div class="${aw || tie ? '' : 'win'}">${F.tmb(g.h, 1)}<b>${g.hs}</b></div>${g.ot ? '<small class="mute">OT</small>' : ''}</a>`; };
   const top = cur.top.map(r => ({ r, v: toObj(W.cols, r.slice(5)) })).map(x => ({ ...x, p: fpts(x.v) })).sort((a, b) => b.p - a.p).slice(0, 12);
   return `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-hwk="${list[i - 1]?.wk ?? ''}" ${i ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-hwk="${list[i + 1]?.wk ?? ''}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
@@ -279,7 +279,7 @@ function pastGameView(gid) {
   const S = H.season[y], T = Object.fromEntries((S?.teams || []).map(t => [t.id, t])), nm = id => T[id]?.name || id;
   const P = H.pbp[wkKey(y, w)]?.[gid], x = P && F.gameParts(P, g.a, g.h, nm); // three games have no play by play
   const pick = P?.pick && F.pickTxt({ kind: 'backtest', pick: P.pick[0], pred: P.pick[1], win: P.pick[2] == null ? null : !!P.pick[2] });
-  const aw = g.as > g.hs, rec = t => t ? `${t.w}-${t.l}${t.t ? '-' + t.t : ''}` : '–';
+  const aw = g.as > g.hs, tie = g.as === g.hs, rec = t => t ? `${t.w}-${t.l}${t.t ? '-' + t.t : ''}` : '–';
   const round = w.kind === 'REG' ? `Week ${w.wk}` : RDL[w.kind] === 'Conference title games' ? 'Conference title game' : RDL[w.kind] || w.kind;
   const day = g.day ? new Date(g.day + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '';
   const sp = g.sp != null ? +g.sp : null, margin = g.hs - g.as;
@@ -298,7 +298,7 @@ function pastGameView(gid) {
       ${list.map(({ r, v }) => `<tr><td class="l"><a href="#c-${esc(r[0])}">${F.nm(r[1])}</a> <span class="mute small">${esc(r[2])}</span></td><td class="l">${esc(r[3])}</td>${cols.map(c => `<td>${esc(String(typeof c[1] === 'function' ? c[1](v) : v[c[1]]))}</td>`).join('')}</tr>`).join('')}</tbody></table></details>` : ''; }).join('') : '';
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#s-${y}">← ${y} season</a>
     <h1 class="vh">${esc(nm(g.a))} ${g.as}, ${esc(nm(g.h))} ${g.hs}: final</h1>
-    <div class="score"><div><a href="#ts-${esc(g.a)}-${y}">${F.tmb(g.a)}${esc(nm(g.a))}</a><b class="${aw ? '' : 'lose'}">${g.as}</b></div><span>Final${g.ot || P?.plays.some(p => p[0] > 4) ? ' (OT)' : ''}</span><div><a href="#ts-${esc(g.h)}-${y}">${F.tmb(g.h)}${esc(nm(g.h))}</a><b class="${aw ? 'lose' : ''}">${g.hs}</b></div></div>
+    <div class="score"><div><a href="#ts-${esc(g.a)}-${y}">${F.tmb(g.a)}${esc(nm(g.a))}</a><b class="${tie ? 'tie' : aw ? '' : 'lose'}">${g.as}</b></div><span>Final${g.ot || P?.plays.some(p => p[0] > 4) ? ' (OT)' : ''}</span><div><a href="#ts-${esc(g.h)}-${y}">${F.tmb(g.h)}${esc(nm(g.h))}</a><b class="${tie ? 'tie' : aw ? 'lose' : ''}">${g.hs}</b></div></div>
     <p>${esc(round)}, ${y} season${day ? `, ${esc(day)}` : ''}${g.stad ? `, ${esc(g.stad)}` : ''}.${pick ? ' ' + pick : ''}</p>
     <div class="acts"><a class="btn sm" href="#ts-${esc(g.a)}-${y}">${esc(nm(g.a))}${/s$/.test(nm(g.a)) ? '’' : '’s'} ${y}</a><a class="btn sm" href="#ts-${esc(g.h)}-${y}">${esc(nm(g.h))}${/s$/.test(nm(g.h)) ? '’' : '’s'} ${y}</a>${F.pages.some(p => p.id === 'h2h') ? `<a class="btn sm" href="#h2h-${esc(F.FR[g.a] || g.a)}-${esc(F.FR[g.h] || g.h)}">Head to head</a>` : ''}${P && g.ref && F.refBtn ? F.refBtn(y, g.ref, P.fl[0] + P.fl[1]) : ''}${F.embedBtn ? F.embedBtn('g', gid) : ''}</div></div></section>
   ${x ? x.replay + x.flow + x.drives + x.big : ''}

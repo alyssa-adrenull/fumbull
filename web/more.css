@@ -132,6 +132,7 @@ table.h2h td.mid .lab{display:block;font-size:0.8125rem;color:var(--mute);white-
 .hpo h3{margin-top:0}
 .hg{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .hg .win{font-weight:700}
+.hg.tied>span:not(.mute),.hgc.tied b{color:var(--tie-ink)}
 
 /* phone alerts (web/push.js) */
 
@@ -247,7 +248,7 @@ a.chip:hover{border-color:var(--accent)}
 .rc-side{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--mute)}
 .rc-side a{text-decoration:none;font-weight:600}
 .rc-side b{font:700 1.25rem/1.3 var(--display);font-variant-numeric:tabular-nums}
-.rc-side.won{color:var(--ink)}
+.rc-side.won,.rc-side.tied{color:var(--ink)}.rc-side.tied b{color:var(--tie-ink)}
 .rc-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:0.75rem;color:var(--mute);margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 .rc-meta .good,.rc-meta .bad{font-weight:600}
 .rc-go{font-size:0.75rem;margin-top:4px}
@@ -563,7 +564,7 @@ tr.fd-wrong td{background:color-mix(in srgb,var(--bad) 7%,transparent)}.fd-best{
 .rf-bar{display:inline-block;position:relative;width:120px;height:10px;background:var(--bar2);border-radius:5px;vertical-align:middle;overflow:hidden}.rf-bar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mute)}.rf-bar i{position:absolute;top:0;bottom:0}.rf-bar i.up{left:50%;background:#CF8A22}.rf-bar i.dn{right:50%;background:#2FA7BC}.rf-nm{font-size:1rem!important}
 /* rivalries (rivalry.js) */
 .rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rv-card{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);text-decoration:none}.rv-card:hover{border-color:var(--accent)}.rv-card b{font:800 1.0625rem/1.2 var(--display)}
-.rv-dec{display:grid;grid-template-columns:52px 1fr 70px 64px;gap:8px;align-items:center;font-size:.875rem;margin:4px 0}.rv-track{display:flex;height:14px;background:var(--bar2);border-radius:4px;overflow:hidden}.rv-track i,.rv-key{display:block}.rv-track .a,.rv-key.a{background:#2FA7BC}.rv-track .b,.rv-key.b{background:#CF8A22}.rv-track .t{background:var(--mute)}.rv-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:0}.rv-key:first-child{margin-left:0}
+.rv-dec{display:grid;grid-template-columns:52px 1fr 70px 64px;gap:8px;align-items:center;font-size:.875rem;margin:4px 0}.rv-track{display:flex;height:14px;background:var(--bar2);border-radius:4px;overflow:hidden}.rv-track i,.rv-key{display:block}.rv-track .a,.rv-key.a{background:#2FA7BC}.rv-track .b,.rv-key.b{background:#CF8A22}.rv-key.t{background:var(--tie)}.rv-track .t{background:var(--tie)}.rv-key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:0}.rv-key:first-child{margin-left:0}
 .rv-pairs{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.rv-mgs{overflow-x:auto}.rv-mg{display:flex;height:200px;background:linear-gradient(var(--mute),var(--mute)) 0 50%/100% 1px no-repeat}.rv-mg span{flex:1;min-width:0;position:relative}.rv-mg span:hover{background:var(--soft)}.rv-mg i{position:absolute;left:50%;translate:-50%;width:max(2px,calc(100% - 2px));max-width:24px}.rv-mg .a{bottom:50%;background:#2FA7BC;border-radius:3px 3px 0 0}.rv-mg .b{top:50%;background:#CF8A22;border-radius:0 0 3px 3px}.rv-mg .t{top:48.5%;background:var(--tie)}.rv-mgx{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mute);margin-top:4px}
 .rv-classic{margin:0;padding-left:22px;display:grid;gap:10px}.rv-classic li small{display:block;color:var(--mute)}
 /* mock draft (mockdraft.js) */
@@ -671,6 +672,7 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .pk-team:not([disabled]):hover{border-color:var(--ink)}.pk-team[disabled]{cursor:default}
 .pk-team.on{border-color:var(--amber-fill);background:color-mix(in srgb,var(--amber-fill) 12%,var(--card))}
 .pk-team.good{border-color:var(--good)}.pk-team.good i{color:var(--good)}.pk-team.bad{border-color:var(--bad)}.pk-team.bad i{color:var(--bad)}
+.pk-team.tied em{color:var(--tie-ink)}.pk-team.tied.on{border-color:var(--tie)}
 .pk-team.won b::after{content:" W";font-size:.75rem;color:var(--good)}
 .pk-sum{margin:0}
 /* mini games (minigames.js) */

@@ -56,7 +56,7 @@ function gameBox(g) {
   const winner = f || real;
   const btn = id => { const on = winner === id, flipped = f === id && g.done;
     return `<button class="${on ? 'on' : ''}${flipped ? ' wiflip' : ''}" data-wipick="${esc(key(g))}|${esc(id)}" aria-pressed="${on}">${esc(id)}${on ? ' ✓' : ''}</button>`; };
-  const info = g.done ? `${esc(g.a)} ${g.as}, ${esc(g.h)} ${g.hs}${tie ? ' (tie)' : ''}` : `${F.dateTxt(g.date)} · ${esc(g.h)} ${Math.round(g.ph * 100)}%`;
+  const info = g.done ? `${esc(g.a)} ${g.as}, ${esc(g.h)} ${g.hs}${tie ? ' <span class="tie">(tie)</span>' : ''}` : `${F.dateTxt(g.date)} · ${esc(g.h)} ${Math.round(g.ph * 100)}%`;
   const tag = g.done ? (f ? `<span class="pill q">Flipped</span>` : '<span class="mute small">Final</span>') : (f ? '<span class="pill">Picked</span>' : '');
   return `<div class="wf${f ? ' wion' : ''}"><span class="small">${info} ${tag}</span><div class="seg">${btn(g.a)}<span class="mute">at</span>${btn(g.h)}</div></div>`;
 }

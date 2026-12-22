@@ -58,7 +58,7 @@ function gameCard(g) {
   const L = liveOf(g), hp = L ? L.hp : g.hp, ap = L ? L.ap : g.ap, fin = g.done || L?.st === 'completed', has = hp != null && (fin || L);
   const T = C.live?.games?.[g.id], tv = !fin && T?.tv, wx = !fin && T?.wx && F.wxTxt ? F.wxTxt(T.wx) : '', on = L?.st === 'in_progress', rz = on && rzSide(L), [A, H] = sides(g), my = myTeam();
   const side = (id, name, pts, won, home) => { const t = C.T[id], k = home ? 'h' : 'a';
-    return `<div class="row${fin && !won ? ' lost' : ''}"><span>${home && !g.neutral ? '<i class="at">@</i>' : ''}<b>${tPlain(id, name)}</b>${id === my ? ' <span class="cf-mine" title="My team">★</span>' : ''}${on && L.sit?.pos === k && !L.brk ? ' <span class="tk-ball" title="Has the ball">🏈</span>' : ''}${on ? toDots(L, home ? 1 : 0) : ''} <span class="mute small">${t ? recTxt(t) : 'FCS'}</span></span><span class="${has ? 'sc' : 'mute small'}">${has ? pts : ''}</span></div>`; };
+    return `<div class="row${fin && has && hp === ap ? ' tied' : fin && !won ? ' lost' : ''}"><span>${home && !g.neutral ? '<i class="at">@</i>' : ''}<b>${tPlain(id, name)}</b>${id === my ? ' <span class="cf-mine" title="My team">★</span>' : ''}${on && L.sit?.pos === k && !L.brk ? ' <span class="tk-ball" title="Has the ball">🏈</span>' : ''}${on ? toDots(L, home ? 1 : 0) : ''} <span class="mute small">${t ? recTxt(t) : 'FCS'}</span></span><span class="${has ? 'sc' : 'mute small'}">${has ? pts : ''}</span></div>`; };
   const status = L ? `<span class="live">● ${esc(liveTxt(L))}</span>` : g.done ? 'Final' : esc(when(g));
   const bt = on ? ballTxt(g, L) : '';
   return `<a class="game glink${rz ? ' rz' : ''}" href="#college-g-${g.id}"${rz ? ` title="${esc(rz === 'a' ? A : H)} is inside the opponent’s 20"` : ''}><div class="when">${status}${tv ? ` · <span class="tv">${esc(tv)}</span>` : ''}${wx ? ' · ' + wx : ''}${g.notes ? ` · ${esc(g.notes)}` : ''}</div>
@@ -117,7 +117,7 @@ function gamePage(id, past) {
   const ql = (L && (T?.al?.length || T?.hl?.length)) ? [T.al, T.hl] : [g.al, g.hl];
   const qs = arr => arr?.length ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${ordQ(i + 1)}</small>${x}</span>`).join('')}</div>` : '';
   const winner = fin ? (hp > ap ? 'h' : ap > hp ? 'a' : '') : '';
-  const score = has ? `<div class="score"><div>${tl(g.a, g.an)}<b class="${winner === 'h' ? 'lose' : ''}">${ap}</b>${qs(ql[0])}</div><span>${L && !fin ? esc(liveTxt(L)) : 'Final' + ((ql[0]?.length || 0) > 4 ? ' (OT)' : '')}</span><div>${tl(g.h, g.hn)}<b class="${winner === 'a' ? 'lose' : ''}">${hp}</b>${qs(ql[1])}</div></div>` : '';
+  const score = has ? `<div class="score"><div>${tl(g.a, g.an)}<b class="${winner === 'h' ? 'lose' : fin && !winner ? 'tie' : ''}">${ap}</b>${qs(ql[0])}</div><span>${L && !fin ? esc(liveTxt(L)) : 'Final' + ((ql[0]?.length || 0) > 4 ? ' (OT)' : '')}</span><div>${tl(g.h, g.hn)}<b class="${winner === 'a' ? 'lose' : fin && !winner ? 'tie' : ''}">${hp}</b>${qs(ql[1])}</div></div>` : '';
   const ta = C.T[g.a], th = C.T[g.h], my = myTeam();
   const mine = my === g.a || my === g.h ? `<p><span class="pill">★ My team plays</span></p>` : '';
   const hero = `<section class="hero ink"><div class="wrap">${past ? `<a class="crumb" href="#college-history-${past.y}">← ${past.y} season</a>` : '<a class="crumb" href="#college-scores">← College games</a>'}
@@ -616,9 +616,9 @@ function historySeason(y) {
   const hw = H.wk[y] && wks.includes(H.wk[y]) ? H.wk[y] : wks[0], wi = wks.indexOf(hw);
   const wkGames = all.filter(x => (x[1] ? 'bowls' : String(x[0])) === hw).sort((a, b) => (!!T[b[2]] + !!T[b[3]]) - (!!T[a[2]] + !!T[a[3]]));
   const confs_ = [...new Set(d.teams.map(t => t[3]).filter(Boolean))].sort();
-  const hgc = x => { const aw = x[5] > x[4], k = `${nmOf(x[2], x[6])} ${nmOf(x[3], x[7])}`.toLowerCase(), cf = [T[x[2]]?.[3], T[x[3]]?.[3]].filter(Boolean).join('|');
+  const hgc = x => { const aw = x[5] > x[4], tie = x[5] != null && x[5] === x[4], k = `${nmOf(x[2], x[6])} ${nmOf(x[3], x[7])}`.toLowerCase(), cf = [T[x[2]]?.[3], T[x[3]]?.[3]].filter(Boolean).join('|');
     const tag = x[9] ? 'a' : 'div', href = x[9] ? ` href="#college-history-${y}-g-${x[9]}"` : '', nmT = x[9] ? (id, nm) => tmb(id) + esc(nmOf(id, nm)) : tl; // a card that links holds no links of its own
-    return `<${tag} class="hgc${x[9] ? ' glink' : ''}"${href} data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${nmT(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw ? '' : 'win'}">${nmT(x[2], x[6])}<b>${x[4]}</b></div></${tag}>`; };
+    return `<${tag} class="hgc${x[9] ? ' glink' : ''}${tie ? ' tied' : ''}"${href} data-k="${esc(k)}" data-cf="${esc(cf)}"><div class="${aw ? 'win' : ''}">${nmT(x[3], x[7])}<b>${x[5]}</b></div><div class="${aw || tie ? '' : 'win'}">${nmT(x[2], x[6])}<b>${x[4]}</b></div></${tag}>`; };
   const weekCard = wks.length ? `<div class="card" id="hweek"><div class="head"><h2>${y} week by week</h2>
       <div class="acts"><button class="btn sm" data-cfhwk="${wks[wi - 1] ?? ''}" ${wi ? '' : 'disabled'} aria-label="Previous week">←</button><button class="btn sm" data-cfhwk="${wks[wi + 1] ?? ''}" ${wi < wks.length - 1 ? '' : 'disabled'} aria-label="Next week">→</button></div></div>
     <div class="controls"><label class="tfsearch"><input id="cf-hq" type="search" placeholder="Find a team" aria-label="Find a team in this week's scores" value="${esc(H.q || '')}" autocomplete="off"></label>
@@ -745,7 +745,7 @@ function teamView(id) {
   const played = gs.filter(g => g.done), r = apRank(id);
   const me = g => g.h === id ? [g.hp, g.ap, g.a, g.an, g.neutral ? 'vs' : 'vs'] : [g.ap, g.hp, g.h, g.hn, g.neutral ? 'vs' : '@'];
   const sched = `<div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Result</th><th class="l">Notes</th></tr></thead><tbody>
-    ${gs.map(g => { const [pf, pa, o, on, at] = me(g), L = liveOf(g); const res = g.done ? `<b class="${pf > pa ? 'good' : 'bad'}">${pf > pa ? 'W' : pf < pa ? 'L' : 'T'}</b> ${pf}-${pa}` : L ? `<span class="live">● ${g.h === id ? L.hp : L.ap}-${g.h === id ? L.ap : L.hp}, ${esc(liveTxt(L))}</span>` : '<span class="mute">–</span>';
+    ${gs.map(g => { const [pf, pa, o, on, at] = me(g), L = liveOf(g); const res = g.done ? `<b class="${pf > pa ? 'good' : pf < pa ? 'bad' : 'tie'}">${pf > pa ? 'W' : pf < pa ? 'L' : 'T'}</b> ${pf}-${pa}` : L ? `<span class="live">● ${g.h === id ? L.hp : L.ap}-${g.h === id ? L.ap : L.hp}, ${esc(liveTxt(L))}</span>` : '<span class="mute">–</span>';
       return `<tr><td class="l">${esc(when(g).split(',').slice(0, 2).join(','))}</td><td class="l">${at === '@' ? '@ ' : ''}${tName(o, on)}${g.conf ? ' <span class="mute small">conf</span>' : ''}</td><td>${res}</td><td class="l mute small">${esc(g.notes || '')}</td></tr>`; }).join('')}</tbody></table></div>`;
   const chart = played.length >= 2 ? F.lineChart({ aria: `${t.school} points scored and allowed by game`, xName: 'Game', x: played.map((g, i) => String(i + 1)), tipX: i => { const [, , o, on] = me(played[i]); return `${(C.T[o]?.school || on)} (${new Date(played[i].date).toLocaleDateString(undefined, { ...ET, month: 'short', day: 'numeric' })})`; },
     yMin: 0, fmt: v => String(Math.round(v)), series: [{ name: 'Scored', vals: played.map(g => me(g)[0]) }, { name: 'Allowed', vals: played.map(g => me(g)[1]) }] }) : '';

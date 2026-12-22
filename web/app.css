@@ -275,6 +275,7 @@ a.glink:hover{border-color:var(--accent)}
 .game .when{font-size:0.8125rem;color:var(--mute);margin-bottom:3px}
 .game .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .game .row.lost{color:var(--mute)}
+.game .row.tied .sc{color:var(--tie-ink)}
 .game .row .sc{font:700 1.125rem var(--display);font-variant-numeric:tabular-nums}
 .game .at{font-style:normal;color:var(--mute);margin-right:4px;font-size:0.875rem}
 .gfoot{display:flex;justify-content:space-between;gap:8px;font-size:0.8125rem;color:var(--mute);border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
@@ -301,6 +302,7 @@ a.glink:hover{border-color:var(--accent)}
 .score .qs{display:flex;flex-direction:row;gap:10px;font-size:0.8125rem;color:#C3D6D9;font-variant-numeric:tabular-nums}.score .qs span{display:flex;flex-direction:column;align-items:center;gap:1px}.score .qs small{font-size:0.6875rem;opacity:.75}
 .score b{font:800 clamp(3rem,8vw,4.75rem)/1 var(--display);color:var(--cream);font-variant-numeric:tabular-nums}
 .score b.lose{color:#7D7A73}
+.score b.tie{color:var(--tie)}
 .score>span{color:var(--amber-hero);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:0.8125rem;padding-bottom:12px}
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-left:6px}
 @media(max-width:600px){.score{gap:10px}.score b{font-size:3rem}.score a{font-size:0.875rem;line-height:1.25}}

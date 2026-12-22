@@ -92,7 +92,7 @@ function meetings(gid, A, H) {
   return `<div class="card flush scroll"><h2>Last meetings</h2><p class="sub mute small">${lead}${m.rec.tie ? ` with ${m.rec.tie} tie${m.rec.tie > 1 ? 's' : ''}` : ''} since ${m.first}, playoffs included (${m.n} games).</p>
     <table><thead><tr><th class="l">Season</th><th class="l">Game</th><th class="l">Result</th></tr></thead><tbody>${m.last.map(([s, type, wk, a, h, as, hs]) => {
       const win = as > hs ? a : hs > as ? h : null;
-      return `<tr><td class="l"><a href="#s-${s}">${s}</a></td><td class="l">${type === 'REG' ? `Week ${wk}` : RD[type] || type}</td><td class="l">${esc(a)} ${as}, <span class="mute">@</span> ${esc(h)} ${hs}${win ? ` <span class="mute small">(${esc(win)} won)</span>` : ' <span class="mute small">(tie)</span>'}</td></tr>`; }).join('')}</tbody></table><p class="note"><a href="#h2h-${esc(A)}-${esc(H)}">Full series history, records, and best games</a></p></div>`;
+      return `<tr><td class="l"><a href="#s-${s}">${s}</a></td><td class="l">${type === 'REG' ? `Week ${wk}` : RD[type] || type}</td><td class="l">${esc(a)} ${as}, <span class="mute">@</span> ${esc(h)} ${hs}${win ? ` <span class="mute small">(${esc(win)} won)</span>` : ' <span class="tie small">(tie)</span>'}</td></tr>`; }).join('')}</tbody></table><p class="note"><a href="#h2h-${esc(A)}-${esc(H)}">Full series history, records, and best games</a></p></div>`;
 }
 
 function previewView(h) {
