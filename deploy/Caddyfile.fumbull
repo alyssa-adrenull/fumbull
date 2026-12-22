@@ -2,6 +2,8 @@
 # If fumbull.com is already in that file, copy this block over the old one by hand, then run
 #   sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && sudo systemctl reload caddy
 fumbull.com {
+	# Scraping protection, once setup-antiscrape.sh has put it there (does nothing until then).
+	import /etc/caddy/fumbull-antiscrape*.caddy
 	reverse_proxy /push/* 127.0.0.1:8797
 	reverse_proxy /api/* 127.0.0.1:8809
 	root * /opt/fumbull/web

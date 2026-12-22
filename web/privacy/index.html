@@ -97,7 +97,7 @@
 
 <div class="card" id="our-server">
   <h2>Our server</h2>
-  <p>Fumbull runs on a DigitalOcean server. To send you a page, the server sees your IP address and the address of the page you asked for, like any website. Fumbull's own server setup doesn't turn on access logs for fumbull.com. The alerts and accounts services keep recent IP addresses in memory only, to limit abuse. The only IP data written to disk is the hashed form described under Accounts, deleted after 2 days.</p>
+  <p>Fumbull runs on a DigitalOcean server. To send you a page, the server sees your IP address and the address of the page you asked for, like any website. To stop scrapers from copying the site, the server keeps a short list of page and stats file requests (IP address, time, and address opened) in memory only, and empties it every 30 minutes. An IP address that opens more than 500 of them in 10 minutes is blocked for an hour, and the server keeps a record of that block for a few weeks. The list isn't used for anything else. The alerts and accounts services also keep recent IP addresses in memory only, to limit abuse. The only other IP data written to disk is the hashed form described under Accounts, deleted after 2 days.</p>
 </div>
 
 <div class="card" id="other-services-your-browser-talks-to">
