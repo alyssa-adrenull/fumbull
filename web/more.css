@@ -818,3 +818,28 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .nm-old{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px 18px;--jw:64px}
 .nm-old li{display:flex;gap:12px;align-items:center}.nm-old small{display:block}.nm-old div{min-width:0}
 .nm-best~.card{margin-bottom:18px}
+/* greatest games (moments.js) */
+.gg-l{list-style:none;margin:0;padding:0}
+.gg{display:grid;grid-template-columns:2.2rem minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.gg:first-child{border-top:0}
+.gg-n{font:700 1rem/1.7 var(--display);color:var(--mute)}
+.gg-m p{margin:2px 0 0}
+.gg-s{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ink);text-decoration:none;font:500 1.0625rem/1.4 var(--display);min-height:28px}
+.gg-s:hover{text-decoration:underline}
+.gg-s>span{display:inline-flex;align-items:center;gap:5px}
+.gg-s b{font-weight:500}.gg-s .win b{font-weight:800}
+.gg-p{color:var(--mute);overflow-wrap:anywhere}
+.gg-v{text-align:right}
+.gg-v b{display:block;font:700 1.5rem/1.2 var(--display);font-variant-numeric:tabular-nums}
+.gg-v span{font-size:.75rem;color:var(--mute)}
+.gg-c{display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:16px 28px;align-items:center}
+.gg-big b{display:block;font:700 2.75rem/1.1 var(--display)}
+.gg-big span{display:block;font-weight:600}
+.gg-bars{display:grid;gap:8px}
+.gg-bars>div{display:grid;grid-template-columns:7rem minmax(0,1fr) 5.5rem;gap:10px;align-items:center;font-size:.875rem}
+.gg-bars i{display:block;height:10px;border-radius:5px;background:var(--bar2);overflow:hidden}
+.gg-bars i b{display:block;height:100%;border-radius:5px;background:var(--bar)}
+.gg-bars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+@media(max-width:600px){.gg{grid-template-columns:1.7rem minmax(0,1fr) auto;gap:4px 8px}.gg-c{grid-template-columns:1fr}.gg-bars>div{grid-template-columns:6rem minmax(0,1fr) 4.8rem}}
+.gg-how td.wrapc{min-width:0}.gg-how td{vertical-align:top}
+.kv div small span{display:inline;font-size:inherit}.kv div small .good{color:var(--good)}.kv div small .bad{color:var(--bad)}

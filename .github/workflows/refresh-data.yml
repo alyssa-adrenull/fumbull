@@ -57,6 +57,8 @@ jobs:
           python3 scripts/build_sos.py
           python3 scripts/build_finder.py
           python3 scripts/build_dayofweek.py
+          python3 scripts/build_vs.py
+          python3 scripts/build_moments.py
           python3 scripts/build_teamhist.py
           python3 scripts/build_teamseasons.py
           python3 scripts/build_values.py
