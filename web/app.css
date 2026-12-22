@@ -883,7 +883,8 @@ table.cf-stand tr.me td{background-color:color-mix(in srgb,var(--amber) 12%,tran
 .tmb[aria-hidden]{margin-right:calc(var(--h)*.34)}
 .tmb.n4{font-size:calc(var(--h)*.41)}
 .tk-row .tmb{--h:24px}
-.fproj .mt-at{display:inline-block;width:1.5em;text-align:center}
+.fproj .mt-at{display:inline-block;width:1.5em;text-align:center;margin:0 6px 0 -10px}
+@media(max-width:600px){.fproj .mt-at{margin:0 3px 0 -7px}}
 h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
 /* parts left out, for games: plain = main colour only (no slant or stripes), blank = no letters */
 .tmb.plain{--d:transparent!important}.tmb.blank{color:transparent}
