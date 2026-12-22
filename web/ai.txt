@@ -1,7 +1,23 @@
-# ai.txt for https://fumbull.com
-# AI tools may read Fumbull's pages, the same rule as https://fumbull.com/robots.txt
-# A guide to the site: https://fumbull.com/llms.txt
-# Much of the data belongs to its sources, whose licenses are listed at https://fumbull.com/credits/
+# ai.txt: how AI tools may use https://fumbull.com
+# The same open rule as https://fumbull.com/robots.txt. If you change one, change the other.
+
+name: Fumbull
+domain: fumbull.com
+description: Free football stats site with live NFL scores, player and team stats back to 1999, fantasy tools, playoff odds, weekly picks, and college football.
+contact: https://github.com/alyssa-adrenull/fumbull/issues
+sitemap: https://fumbull.com/sitemap.xml
+llms: https://fumbull.com/llms.txt
+
+# Policy
+ai_crawling: allowed
+ai_summarization: allowed
+ai_training: allowed
+
+# Much of the data belongs to its sources, and their licenses still apply: https://fumbull.com/credits/
+
+# Agents: every AI agent is allowed, and none are blocked
+allowed_agents: *
+blocked_agents: none
 
 User-Agent: *
 Allow: /
