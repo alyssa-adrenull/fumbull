@@ -22,7 +22,7 @@ FEATURES = [
         ("Game centre", "/#games", "Box score, win probability chart, game flow, drive chart, biggest plays, a play-by-play replay field you can step through, and the full play by play. Every NFL game since 1999 has one, playoffs included: open it from its season in History."),
         ("Matchup previews", "/#games", "For upcoming games: head-to-head history, both teams' form, key players, and the pick."),
         ("Weekly recaps", "/recap/", "A write-up of every week with the best performances and a share image."),
-        ("Playoff picture and simulator", "/#playoffs", "Current seeds, each team's playoff odds from 5,000 simulated seasons, and what each team needs."),
+        ("Playoff picture and simulator", "/#playoffs", "Current seeds, each team's playoff odds from 5,000 simulated seasons, and what each team needs. Open it from the Playoffs and Super Bowl button on the Games page."),
         ("What if? season simulator", "/#whatif", "Flip the result of any game this season, even ones already played, or pick future winners, and see every team's playoff odds and seeds change. Share a scenario by link."),
         ("Playoff odds tracker", "/#oddstracker", "Every team's playoff, division, and No. 1 seed chances charted week by week, from before week 1 to now, with each point replaying the season with only what was known then. Chart up to three teams, see the whole league as a week-by-week heat table, and the biggest climbs, falls, and one-week swings with the result behind them. Each team page shows its own line once the tracker has been opened."),
         ("Playoff clinch tracker", "/#clinch", "What each team needs this week to clinch a playoff spot, its division, or the No. 1 seed, and what would knock it out."),

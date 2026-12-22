@@ -215,7 +215,7 @@ addEventListener('hashchange', () => { S.view = null; S.msg = ''; if (!here()) S
 // During games, new results every minute while the page is open
 setInterval(() => { if (here() && !document.hidden && locked() && !S.view && S.f.games.some(g => g.st !== 'final' && g.ko && new Date(g.ko) <= new Date())) load().then(redraw); }, 60000);
 
-F.pages.push({ id: 'bracket', match: h => h === 'bracket', nav: 'games', need, view });
+F.pages.push({ id: 'bracket', match: h => h === 'bracket', nav: 'play', need, view });
 const promo = () => `<a class="card tv-home" href="#bracket"><b>🏆 Playoff bracket challenge</b><span>${field() ? `Pick every playoff game before ${esc(lockTxt())}.` : 'Pick the whole NFL playoff bracket. Practice on today\'s projected seeds until the field is set.'} Free, with private leagues for friends.</span><span class="tv-go">${field() ? 'Fill in your bracket' : 'Practice'}</span></a>`;
 // Games page from now on, and the home page while brackets are open
 (F.slots.gamesTop ||= []).push(() => locked() ? '' : promo());

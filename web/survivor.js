@@ -136,7 +136,7 @@ addEventListener('hashchange', () => { S.msg = ''; if (!here()) { S.who = null; 
 // While games are on, new results every minute
 setInterval(() => { if (here() && !document.hidden && S.w?.open && S.w.games.some(g => g.st === 'live' || (g.st !== 'final' && g.ko && g.ko * 1000 <= Date.now()))) reload().then(redraw); }, 60000);
 
-F.pages.push({ id: 'survivor', match: h => h === 'survivor', nav: 'games', need, view });
+F.pages.push({ id: 'survivor', match: h => h === 'survivor', nav: 'play', need, view });
 (F.slots.gamesTop ||= []).push(() => F.D.meta.season >= 2027 ? '<a class="card tv-home" href="#survivor"><b>🛟 Survivor pool</b><span>Pick one team to win each week, never the same team twice. One loss and you\'re out. Free, with private leagues for friends.</span><span class="tv-go">Make your pick</span></a>' : '');
 F.search.push(q => /surviv|knockout|eliminat|last (one|man) standing|\bpool/.test(q) ? [{ href: '#survivor', l: 'Survivor pool', s: 'One team a week, never the same team twice, with private leagues' }] : []);
 }
