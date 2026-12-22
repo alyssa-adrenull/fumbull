@@ -133,6 +133,10 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 
 Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, and the scoring format. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends alerts for injury news and big games. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
 
+### Survivor pool
+
+`web/survivor.js` draws `#survivor`, and the accounts API (`/api/survivor/`) holds the rules, picks, and standings. It opens by itself once there's a schedule for 2027 or later: `build_data.py` writes next season's games to `web/data/next-schedule.json` as soon as nflverse lists them, and the API uses that file until `teams.json` has the same games. One entry per person per season, using the same private leagues as pick'em.
+
 ### Playoff bracket challenge
 
 Playoff games aren't in `teams.json`, which is regular season only: the app adds them from `po.json` and the bracket files (`F.poSched()` in `app.js`), as weeks 19 to 22, and `live_scores.py` follows them the same way. Past seeds are in `web/data/history/seeds.json` (`scripts/build_seeds.py`).
