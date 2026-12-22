@@ -255,7 +255,6 @@ def gather(season):
     for name, pos, born, teams, ap, ap2, pb in honors_rows():
         low = pos.lower()
         g = WIKI.get(low) or GROUP.get(pos.split(",")[0].upper()) or (pos.upper() if pos.upper() in SLOTS else None)
-        ys = set().union(*teams.values())
         c = [i for i in by_name[key(name)] if born and P[i].born == born] or by_born.get((born, key(re.sub(r" (Jr\.|Sr\.|II|III|IV|V)$", "", name).split()[-1])), [])
         if not c:
             # birthdays disagree for some (Walter Payton): the same name on the same team in the same years will do
