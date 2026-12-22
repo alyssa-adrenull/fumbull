@@ -131,10 +131,10 @@ function gameCard(g, me) {
   const ko = g.ko ? new Date(g.ko * 1000) : null, open = me && !g.locked && !(ko && ko <= new Date());
   const model = F.pickOf?.(g.gid), split = g.split || {}, tot = Object.values(split).reduce((a, b) => a + b, 0);
   const side = t => {
-    const picked = g.mine === t, right = g.win && g.win !== 'TIE' && picked && g.win === t, wrong = g.win && picked && g.win !== t;
+    const picked = g.mine === t, right = g.win && g.win !== 'TIE' && picked && g.win === t, tie = g.win === 'TIE', wrong = g.win && !tie && picked && g.win !== t;
     const sc = g.hs != null ? (t === g.home ? g.hs : g.as) : null, share = tot ? Math.round((split[t] || 0) / tot * 100) : null;
-    return `<button class="pk-team${picked ? ' on' : ''}${right ? ' good' : ''}${wrong ? ' bad' : ''}${g.win === t ? ' won' : ''}" ${open ? `data-pkpick="${esc(g.gid)}" data-pkteam="${esc(t)}"` : 'disabled'} aria-pressed="${picked}">
-      <b>${esc(t)}</b><span>${esc(tname(t))}</span>${sc != null ? `<em>${sc}</em>` : ''}${share != null ? `<small>${share}% picked</small>` : ''}${picked ? `<i aria-hidden="true">${right ? '✓' : wrong ? '✗' : '●'}</i>` : ''}</button>`;
+    return `<button class="pk-team${picked ? ' on' : ''}${right ? ' good' : ''}${wrong ? ' bad' : ''}${tie ? ' tied' : ''}${g.win === t ? ' won' : ''}" ${open ? `data-pkpick="${esc(g.gid)}" data-pkteam="${esc(t)}"` : 'disabled'} aria-pressed="${picked}">
+      <b>${esc(t)}</b><span>${esc(tname(t))}</span>${sc != null ? `<em>${sc}</em>` : ''}${share != null ? `<small>${share}% picked</small>` : ''}${picked ? `<i aria-hidden="true">${right ? '✓' : wrong ? '✗' : tie ? '=' : '●'}</i>` : ''}</button>`;
   };
   const status = g.st === 'final' ? 'Final' : g.locked ? (g.st === 'live' ? 'Live, picks locked' : 'Locked') : ko ? `Locks ${F.koTxt({ ko: ko.toISOString() })}` : '';
   return `<div class="card pk-game" data-gid="${esc(g.gid)}"><div class="pk-top"><span class="mute small">${esc(status)}</span>${model?.pick ? `<span class="mute small" title="Fumbull's model pick, from the Picks page">🐂 Model: ${esc(model.pick)}</span>` : ''}</div>
