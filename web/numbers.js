@@ -3,13 +3,13 @@
    (daily refresh). Also shared with the mini games and trivia: F.jersey draws a jersey, F.numbersOf reads a player's numbers. */
 {
 const F = window.Fumbull, { esc, n0 } = F;
-const X = { index: null, now: null, n: {}, p: {} };
+const X = { index: null, now: null, n: {}, p: {}, old: {} };
 const OLD = { OAK: 'Oakland Raiders', SD: 'San Diego Chargers', STL: 'St. Louis Rams' };
 const fr = t => F.FR[t] || t;
 const tName = t => OLD[t] || F.D?.T?.[t]?.name || t;
 const S = { n: null, team: 'ALL', pos: 'ALL', sort: 'best', now: false, all: false };
 const loadIndex = () => X.index ? null : F.getJSON('numbers/index.json').then(d => { X.index = d || { n: {} }; });
-const loadN = n => X.n[n] ? null : F.getJSON(`numbers/${n}.json`).then(d => { X.n[n] = d?.p || []; });
+const loadN = n => X.n[n] ? null : F.getJSON(`numbers/${n}.json`).then(d => { X.n[n] = d?.p || []; X.old[n] = d?.old || []; });
 const shardKey = id => String(F.shardOf(id)).padStart(2, '0');
 const loadP = id => { const k = shardKey(id); return X.p[k] ? null : F.getJSON(`numbers/p/${k}.json`).then(d => { X.p[k] = d || {}; }); };
 const wornBy = id => X.p[shardKey(id)]?.[id] || [];
@@ -20,7 +20,7 @@ F.numbersOf = { load: loadP, text: (id, team, from, to = from) => [...new Set(wo
 F.jersey = (num, team, name = '') => {
   const nm = String(name).toUpperCase(), plate = !nm ? '' : nm === '?' ? '<rect class="jy-p" x="31" y="25" width="38" height="9" rx="1.5"/>'
     : `<text class="jy-n" x="50" y="33"${nm.length > 7 ? ' textLength="42" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nm)}</text>`;
-  return `<svg class="jy${team ? ` tmb-${esc(fr(team))}` : ''}" viewBox="0 0 100 100" role="img" aria-label="Number ${num}${team ? `, ${esc(tName(team))}` : ''}"><path class="jy-b" d="M34 8 L8 21 L2 46 L20 51 L23 42 V94 H77 V42 L80 51 L98 46 L92 21 L66 8 Q50 19 34 8 Z"/><path class="jy-s" d="M4.4 36 L22.5 41 L21.4 46 L3.2 41 Z M95.6 36 L77.5 41 L78.6 46 L96.8 41 Z M34 8 Q50 19 66 8 L62.5 6.5 Q50 14 37.5 6.5 Z"/>${plate}<text class="jy-t" x="50" y="${nm ? 74 : 69}">${num}</text></svg>`;
+  return `<svg class="jy${team ? ` tmb-${esc(fr(team))}` : ''}" viewBox="0 0 100 100" role="img" aria-label="Number ${num}${team ? `, ${esc(tName(team))}` : ''}"><path class="jy-b" d="M34 8 L8 21 L2 46 L20 51 L23 42 V94 H77 V42 L80 51 L98 46 L92 21 L66 8 Q50 19 34 8 Z"/><path class="jy-s" d="M4.4 36 L22.5 41 L21.4 46 L3.2 41 Z M95.6 36 L77.5 41 L78.6 46 L96.8 41 Z M34 8 Q50 19 66 8 L62.5 6.5 Q50 14 37.5 6.5 Z"/>${plate}<text class="jy-t" x="50" y="${nm ? 70 : 65}">${num}</text></svg>`;
 };
 const yrs = (a, b) => a === b ? `${a}` : b === X.index?.last ? `${a}-now` : `${a}-${b}`;
 const who = (id, name, page) => page ? `<a href="#${F.D?.P?.[id] || F.SX?.byId?.[id] ? 'p' : 'c'}-${esc(id)}">${esc(name)}</a>` : esc(name);
@@ -33,7 +33,7 @@ function hub() {
     <p class="mt"><a class="btn" href="#play-nameplate"><span class="bi" aria-hidden="true">🎽</span>Play Nameplate: guess the player from their numbers</a></p></div></section>
     <section class="sec"><div class="wrap stack"><div class="nm-hub">${cards}</div>${how()}</div></section>`;
 }
-const how = () => `<p class="note">From nflverse's rosters, ${X.index.first} on; earlier seasons have no jersey numbers in any source Fumbull uses, so careers from before then only count from ${X.index.first}. The ranking adds up each season worn in the number, measured against that year's top players at the position, plus Hall of Fame, All-Pro, and Pro Bowl honors. <a href="/how-it-works/">How it works</a></p>`;
+const how = () => `<p class="note">From nflverse's rosters, ${X.index.first} on; earlier careers only count from ${X.index.first}, and each number's page lists legends from before then. The ranking adds up each season worn in the number, measured against that year's top players at the position, plus Hall of Fame, All-Pro, and Pro Bowl honors. <a href="/how-it-works/">How it works</a></p>`;
 
 /* ---------- one number ---------- */
 const POSG = [['ALL', 'All'], ['QB', 'QB'], ['RB', 'RB'], ['WR', 'WR'], ['TE', 'TE'], ['OL', 'O-line'], ['DL', 'D-line'], ['LB', 'LB'], ['DB', 'DB'], ['ST', 'Kicking']];
@@ -54,7 +54,7 @@ function view(h) {
   const body = shown.map(r => `<tr><td>${rank.get(r[0])}</td><td class="l stk">${who(r[0], r[1], r[7])} <span class="mute small">${esc(r[2])}</span></td><td class="l">${r[3].map(s => `<span class="nm-st">${F.tmb(s[0], 1)} ${yrs(s[1], s[2])}</span>`).join(' ')}</td><td>${r[5]}</td><td class="l">${honors(r[6]) || '<span class="mute">–</span>'}</td><td>${F.f1(r[4])}</td></tr>`).join('');
   const nav = `<p class="mt">${n > 0 ? `<a class="btn" href="#number-${n - 1}">‹ #${n - 1}</a> ` : ''}${n < 99 ? `<a class="btn" href="#number-${n + 1}">#${n + 1} ›</a> ` : ''}<a class="btn" href="#numbers">All numbers</a></p>`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#numbers">← Jersey numbers</a><h1>Number ${n}</h1><p>${n0(P.length)} players have worn #${n} since ${X.index.first}${n === 0 ? ' (the NFL brought 0 back in 2021, and Fumbull has it from 2023 on)' : ''}, and ${P.filter(isNow).length} of them this season.</p>${nav}</div></section>
-    <section class="sec"><div class="wrap stack"><div class="nm-best">${best}</div></div>
+    <section class="sec"><div class="wrap stack"><div class="nm-best">${best}</div>${legends(n)}</div>
     <div class="wrap stack mt">
       <div class="controls"><label class="small">Team <select id="nm-team">${opts(teams, S.team)}</select></label></div>
       <div class="controls">${F.seg('nmpos', POSG, S.pos, 'Position')}</div>
@@ -63,6 +63,13 @@ function view(h) {
       <div class="card flush scroll"><h2>${t ? `Everyone who wore #${n} for the ${esc(t)}` : `Everyone who wore #${n}`}</h2>${total ? `<table><thead><tr><th>#</th><th class="l stk">Player</th><th class="l">Worn for</th><th>Seasons</th><th class="l">Career honors</th><th>Score</th></tr></thead><tbody>${body}</tbody></table>` : '<p class="mute">Nobody matches those filters.</p>'}</div>
       ${total > shown.length ? `<p><button class="btn" data-nmall="1">Show all ${total}</button></p>` : ''}
       ${how()}</div></section>`;
+}
+
+// Hall of Famers from before the rosters start, and every team that has retired the number
+function legends(n) {
+  const L = X.old[n]; if (!L.length) return '';
+  const rows = L.map(([id, name, pos, teams, years, ret, hof]) => `<li>${F.jersey(n, ret || (hof === 2 ? null : teams[0]), name.replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, '').split(' ').slice(1).join(' ') || name)}<div><b>${id ? `<a href="#c-${esc(id)}">${esc(name)}</a>` : esc(name)}</b><small>${[pos, teams.map(tName).join(', '), years].filter(Boolean).map(esc).join(', ')}</small>${ret ? `<small class="good">Retired by the ${esc(tName(ret).split(' ').pop())}</small>` : ''}${hof ? `<small class="mute">Hall of Fame${hof === 2 ? '. One of several numbers worn' : ''}</small>` : ''}</div></li>`).join('');
+  return `<div class="card"><h2>Legends and retired numbers</h2><ul class="nm-old">${rows}</ul><p class="note">Hall of Famers who wore #${n} before ${X.index.first}, and everyone a team retired it for. A gray jersey is one of several numbers a player wore. Numbers, and years with the team that retired one, are from Wikipedia (CC BY-SA). This list isn't part of the ranking.</p></div>`;
 }
 
 /* ---------- a player's numbers ---------- */

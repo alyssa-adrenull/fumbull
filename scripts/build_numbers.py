@@ -8,12 +8,13 @@ A finished season missing from data/numbers.json (right after a season ends) is 
 Source: nflverse rosters. Weekly rosters since 2002 show number changes and trades inside a season; 1999 to 2001
 only have one roster a season. A number counts when the player was on the active roster (or inactive on game day)
 wearing it; a season spent on injured reserve only extends a number already worn for that team. Before 2023 nobody could wear 0, so a 0 from then means the number is unknown.
-nflverse has no numbers for seasons before 1999.
+nflverse has no numbers for seasons before 1999, so legends and retired numbers come from scripts/facts/numbers.txt.
 
 Writes data/numbers.json (committed; finished seasons only, one row per player, season, team, and number) and,
 from it, web/data/numbers/:
   index.json   {"first", "last", "n": {number: [players, wearing it now, [the top 3 as [id, name, pos, page]]]}}
-  <n>.json     {"p": [[id, name, pos, [[team, from, to], ...], score, seasons, honors, page], ...]} best first
+  <n>.json     {"p": [[id, name, pos, [[team, from, to], ...], score, seasons, honors, page], ...]} best first,
+                "old": [[id or "", name, pos, teams, years, team that retired it or "", hall of fame], ...]} legends and retired numbers
   now.json     {team: {number: [[id, name, pos, page], ...]}} this season's rosters, for the header search
   p/<xx>.json  {id: [[number, team, from, to], ...]} by player, split into 64 files like history/careers/
 "page" is 1 when the player has a page on Fumbull. Team ids are as they were that season (OAK, SD, STL).
@@ -197,6 +198,17 @@ def hall():
     return {key(m[1]): (m[0], set(m[4])) for m in load(os.path.join(DATA, "legacy", "hof.json"))["m"] if m[2] == "P"}, key
 
 
+def legends():
+    """{number: [[id or "", name, pos, teams, years, retired by, hall of fame], ...]} from scripts/facts/numbers.txt."""
+    out = defaultdict(list)
+    with open(os.path.join(ROOT, "scripts", "facts", "numbers.txt")) as fh:
+        for line in fh:
+            if line.strip() and not line.startswith("#"):
+                n, name, pos, teams, years, retired, hof, pid = line.rstrip("\n").split("|")
+                out[int(n)].append([pid, name, pos, teams.split(), years, retired, int(hof or 0)])
+    return out
+
+
 def main():
     season = load(os.path.join(DATA, "meta.json"))["season"]
     store = load(STORE) if os.path.exists(STORE) else {}
@@ -263,11 +275,11 @@ def main():
             cur[r[4]] += 1
     dump(os.path.join(OUT, "now.json"), {t: dict(sorted(v.items())) for t, v in sorted(now.items())})
 
-    index = {}
+    index, old = {}, legends()
     for n in range(100):
         ps = sorted(byn[n], key=lambda r: (-r[4], -r[5], r[1]))
         index[n] = [len(ps), cur[n], [[r[0], r[1], r[2], r[7]] for r in ps[:3]]]
-        dump(os.path.join(OUT, f"{n}.json"), {"p": ps})
+        dump(os.path.join(OUT, f"{n}.json"), {"p": ps, "old": old[n]})
     dump(os.path.join(OUT, "index.json"), {"first": FIRST, "last": season, "n": index})
     sh = defaultdict(dict)
     for pid, st in stints.items():
