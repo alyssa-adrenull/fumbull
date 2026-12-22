@@ -30,6 +30,10 @@ bracket-live.json (scripts/build_bracket.py). The server works out each round's 
 NFL reseeds, refuses picks that don't fit, and locks everything at the first wild card kickoff. Nobody else's picks
 leave the server before that. Points are for the team, not the matchup: 1, 2, 4, and 8 by round.
 
+Playoff fantasy (web/pofantasy.js): a nine-player lineup for each playoff round, and nobody can use a player twice. Games come
+from the bracket's field. Each player locks at their own game's kickoff, and nobody else sees the pick before that. Points come
+from web/data/pofantasy.json and pofantasy-live.json (scripts/playoff_fantasy.py).
+
 Bingo (web/bingo.js): one leaderboard card per person per game, dealt here from web/data/bingo-bank.json so nobody can
 choose their squares. It can be swapped until kickoff. live_scores.py marks squares in web/data/bingo/<game id>.json,
 and the server scores every card from that file: first to a bingo by the game clock, then most squares.
@@ -127,6 +131,8 @@ def db():
                                         team TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
       CREATE TABLE IF NOT EXISTS brackets (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
                                            picks TEXT NOT NULL, tb INTEGER, at INTEGER NOT NULL, PRIMARY KEY (user_id, season));
+      CREATE TABLE IF NOT EXISTS pofantasy (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                            rd TEXT NOT NULL, lineup TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, season, rd));
       CREATE TABLE IF NOT EXISTS bingo (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, gid TEXT NOT NULL,
                                         card TEXT NOT NULL, squares INTEGER NOT NULL DEFAULT 0, lines INTEGER NOT NULL DEFAULT 0,
                                         first INTEGER, done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
@@ -1096,6 +1102,136 @@ def bracket_view(h, c, q, b):
     return {"name": r[0], "picks": p, "tb": r[2], "pts": br_score(p, br_wins(B)), "best": br_best(p, br_outcomes(B["seeds"], br_wins(B)), br_wins(B))}
 
 
+# --- playoff fantasy ---
+PF_WEEK = {"WC": 19, "DIV": 20, "CON": 21, "SB": 22}
+PF_SLOTS = {"QB": ("QB",), "RB1": ("RB",), "RB2": ("RB",), "WR1": ("WR",), "WR2": ("WR",), "TE": ("TE",), "FLEX": ("RB", "WR", "TE"),
+            "K": ("K",), "DEF": ("DEF",)}  # same as web/pofantasy.js
+
+
+def pf_games(B):
+    """{round: {team: game}} for every playoff game with both teams known. A game with no kickoff time yet locks at 1 PM ET."""
+    out, live, t = {}, (data("live.json") or {}).get("games", {}), now()
+    for g in B["games"] if B["set"] else []:
+        ko, st = iso(g["ko"] or f"{g['day']}T18:00:00Z"), g["st"]
+        L = (live.get(g.get("gid")) or {}).get("st")
+        st = "final" if "final" in (st, L) else "live" if "live" in (st, "live" if L == "in_progress" else "") else "scheduled"
+        row = {"a": g["a"], "h": g["h"], "ko": g["ko"], "day": g["day"], "st": st, "locked": st != "scheduled" or t >= ko}
+        out.setdefault(g["rd"], {}).update({g["a"]: row, g["h"]: row})
+    return out
+
+
+def pf_points(season):
+    """{(round, player id): [points, stat line]}. nflverse's numbers win over the live ones, game by game."""
+    games = {}
+    for name in ("pofantasy-live.json", "pofantasy.json"):
+        d = data(name) or {}
+        if d.get("season") == season:
+            games.update(d["games"])
+    rds = {str(w): r for r, w in PF_WEEK.items()}
+    return {(rds[k.split("_")[0]], pid): v for k, g in games.items() if k.split("_")[0] in rds for pid, v in g["p"].items()}
+
+
+def pf_players():
+    return {p["id"]: p for p in data("players.json") or []}
+
+
+def pf_lineups(c, uid, season):
+    return {rd: json.loads(raw) for rd, raw in c.execute("SELECT rd, lineup FROM pofantasy WHERE user_id=? AND season=?", (uid, season))}
+
+
+def pf_locked(pid, rd, G, P):
+    g = G.get(rd, {}).get((P.get(pid) or {}).get("team"))
+    return not g or g["locked"]  # a player whose game can't be found stays put
+
+
+def pf_get(h, c, q, b):
+    u, B = h.user(c), br_field()
+    G, mine = pf_games(B), pf_lineups(c, u["id"], B["season"]) if u else {}
+    pts = pf_points(B["season"])
+    return {"season": B["season"], "set": B["set"], "lock": B["lock"], "mine": mine,
+            "rounds": {r: list({g["a"]: g for g in G[r].values()}.values()) for r in PF_WEEK if r in G},
+            "pts": {r: {pid: pts[r, pid] for pid in L.values() if (r, pid) in pts} for r, L in mine.items()}}
+
+
+def pf_save(h, c, q, b):
+    """Replace one round's lineup: {"rd", "lineup": {slot: player id}}. Players whose games have started can't move."""
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("pofantasy:" + str(u["id"]), 60):
+        raise Bad(429, "Slow down a little.")
+    B, P = br_field(), pf_players()
+    G, rd, new = pf_games(B), str(b.get("rd", "")), b.get("lineup")
+    if rd not in G:
+        raise Bad(409, "That round isn't open yet.")
+    if not isinstance(new, dict) or not all(s in PF_SLOTS and isinstance(p, str) for s, p in new.items()) or len(set(new.values())) != len(new):
+        raise Bad(400, "bad lineup")
+    c.execute("BEGIN IMMEDIATE")  # two tabs saving at once can't use a player twice
+    rounds = pf_lineups(c, u["id"], B["season"])
+    old = rounds.pop(rd, {})
+    used = {pid for L in rounds.values() for pid in L.values()}
+    for slot, pid in old.items():
+        if new.get(slot) != pid and pf_locked(pid, rd, G, P):
+            raise Bad(409, f"{(P.get(pid) or {}).get('name', 'That player')}'s game has started, so that spot is locked.")
+    for slot, pid in new.items():
+        if old.get(slot) == pid:
+            continue
+        p = P.get(pid)
+        if not p or p["pos"] not in PF_SLOTS[slot]:
+            raise Bad(400, "That player doesn't fit that spot.")
+        if p["team"] not in G[rd]:
+            raise Bad(409, f"{p['name']} doesn't play this round.")
+        if G[rd][p["team"]]["locked"]:
+            raise Bad(409, f"{p['name']}'s game has started.")
+        if pid in used:
+            raise Bad(409, f"You already used {p['name']} in another round.")
+    if new:
+        c.execute("""INSERT INTO pofantasy (user_id, season, rd, lineup, at) VALUES (?,?,?,?,?)
+                     ON CONFLICT(user_id, season, rd) DO UPDATE SET lineup=excluded.lineup, at=excluded.at""",
+                  (u["id"], B["season"], rd, json.dumps(new, separators=(",", ":")), now()))
+    else:
+        c.execute("DELETE FROM pofantasy WHERE user_id=? AND season=? AND rd=?", (u["id"], B["season"], rd))
+    c.commit()
+    return {"ok": True}
+
+
+def pf_board(h, c, q, b):
+    """Total points and points by round. "left" is how many of the players picked still have a game to finish."""
+    u, lid = league_scope(h, c, q)
+    B, P, me_id, pub = br_field(), pf_players(), u and u["id"], public_ids(c)
+    G, pts, rows = pf_games(B), pf_points(B["season"]), {}
+    sql, args = "SELECT f.user_id, u.name, f.rd, f.lineup FROM pofantasy f JOIN users u ON u.id = f.user_id WHERE f.season=? AND u.name IS NOT NULL", [B["season"]]
+    if lid:
+        sql += " AND f.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    new = lambda uid, name: {"name": name, "me": uid == me_id, "pub": uid in pub, "pts": 0, "rds": {}, "left": 0}
+    for uid, name, rd, raw in c.execute(sql, args):
+        r, L = rows.setdefault(uid, new(uid, name)), json.loads(raw)
+        r["rds"][rd] = round(sum(pts.get((rd, pid), [0])[0] for pid in L.values()), 1)
+        r["pts"] = round(r["pts"] + r["rds"][rd], 1)
+        r["left"] += sum((G.get(rd, {}).get((P.get(pid) or {}).get("team")) or {}).get("st") in ("scheduled", "live") for pid in L.values())
+    if lid:  # league members without a lineup still show
+        for uid, name in c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)):
+            rows.setdefault(uid, new(uid, name))
+    out = sorted(rows.values(), key=lambda r: (-r["pts"], r["name"].lower()))
+    for i, r in enumerate(out):
+        r["rank"] = i + 1 if i == 0 or r["pts"] != out[i - 1]["pts"] else out[i - 1]["rank"]
+    return {"players": len(out), "rows": out[:100], "you": next((r for r in out if r["me"]), None),
+            "started": any(g["locked"] for T in G.values() for g in T.values())}
+
+
+def pf_view(h, c, q, b):
+    """Someone's lineups by display name. A player shows once their game has started; until then only the spot does (null)."""
+    B, P, name = br_field(), pf_players(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    r = c.execute("SELECT id, name FROM users WHERE name=?", (name,)).fetchone()
+    L = pf_lineups(c, r[0], B["season"]) if r else {}
+    if not L:
+        raise Bad(404, "No lineup with that name.")
+    G, pts = pf_games(B), pf_points(B["season"])
+    return {"name": r[1], "lineups": {rd: {s: pid if pf_locked(pid, rd, G, P) else None for s, pid in x.items()} for rd, x in L.items()},
+            "pts": {rd: {pid: pts[rd, pid] for pid in x.values() if (rd, pid) in pts} for rd, x in L.items()}}
+
+
 # --- bingo ---
 BG_MIX = (14, 7, 3)  # easy, medium, and hard squares on a card (web/bingo.js deals party cards with nearly the same mix)
 BG_LINES = [[r * 5 + c for c in range(5)] for r in range(5)] + [[r * 5 + c for r in range(5)] for c in range(5)] + [[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]
@@ -1666,6 +1802,7 @@ ROUTES = {
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
     ("GET", "survivor/week"): survivor_week, ("POST", "survivor/pick"): survivor_pick, ("GET", "survivor/board"): survivor_board,
     ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
+    ("GET", "pofantasy"): pf_get, ("POST", "pofantasy/save"): pf_save, ("GET", "pofantasy/board"): pf_board, ("GET", "pofantasy/view"): pf_view,
     ("GET", "bingo/card"): bingo_card, ("POST", "bingo/deal"): bingo_deal, ("GET", "bingo/board"): bingo_board,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
     ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,

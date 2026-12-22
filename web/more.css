@@ -673,6 +673,16 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .bc-stat{margin:0 0 12px}.pk-sum+.bc{margin-top:16px}.bc-tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600;margin-top:16px}
 .bc-tb input{width:90px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 .bc-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+/* playoff fantasy (pofantasy.js) */
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.pk-sum+.bc-stat{margin-top:14px}
+.pf-s{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-content:start;min-height:92px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;min-width:0;box-sizing:border-box}
+.pf-s>*{grid-column:1}.pf-s .pf-k{font-size:.75rem;font-weight:700;color:var(--mute)}.pf-s b{overflow-wrap:anywhere}.pf-s small{color:var(--mute);font-size:.8125rem;line-height:1.35}
+.pf-s em{font:800 1.0625rem var(--display);font-style:normal;font-variant-numeric:tabular-nums}.pf-s em .mute{font:600 .8125rem var(--body,inherit)}
+.pf-s.none{border-style:dashed;border-width:2px;cursor:pointer}div.pf-s.none{cursor:default}button.pf-s.none:hover,.pf-s.sel{border-color:var(--amber-fill)}.pf-s.sel{background-color:color-mix(in srgb,var(--amber-fill) 10%,var(--card))}
+.pf-s.lk{background-color:var(--soft)}
+.pf-s .pf-x,.pf-s .pf-lv{position:absolute;top:4px;right:4px}.pf-s .pf-lv{top:10px;right:12px;font-size:.75rem}
+.pf-x{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;cursor:pointer}.pf-x:hover{color:var(--bad);background-color:var(--soft)}
 .pk-games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .pk-game{padding:12px;margin:0}.pk-top{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .pk-teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch}.pk-at{align-self:center;color:var(--mute);font-weight:700}
