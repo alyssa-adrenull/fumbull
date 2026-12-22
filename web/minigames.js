@@ -113,6 +113,20 @@ for (const g of Object.keys(S)) {
   const known = done.filter(n => r.s[n].d === n || (r.s[n].d == null && !late(n) && sure(n))).length;
   for (const n of old) r.s[n].d = late(n) || (!sure(n) && known >= r.played) ? n + 1 : n; // can't tell: give the day the benefit of the doubt
 }
+// Every open tab holds its own copy of S, so take in what another tab saved. Otherwise this tab keeps showing "Play" for a
+// game finished there, and its next save would erase that result. A finished game always beats an unfinished one.
+function syncTabs() {
+  const kept = F.store.get('mg', {}), before = JSON.stringify(S);
+  for (const G of GAMES) {
+    const k = kept[G.id]; if (!k) continue;
+    const r = rec(G.id);
+    for (const n of Object.keys(k.s)) { const a = r.s[n], b = k.s[n]; if (!a?.done) r.s[n] = b; else if (b.sent) { a.sent = b.sent; if (b.why) a.why = b.why; } }
+    if (k.played >= r.played) for (const f of ['played', 'wins', 'streak', 'best', 'last', 'top']) r[f] = k[f];
+  }
+  if (JSON.stringify(S) !== before && /^(minigames|play-)/.test(location.hash.slice(1))) F.route(true);
+}
+addEventListener('storage', e => { if (e.key === 'fumbull.mg') syncTabs(); });
+addEventListener('pageshow', e => { if (e.persisted) syncTabs(); }); // back button: a page kept in memory misses storage events
 const stateOf = (g, n) => rec(g).s[n] ||= ({ cointoss: { a: [], show: false }, lineup: { g: [] }, journeyman: { g: [] }, rollout: { named: [], miss: 0, t0: 0 }, boxscore: {}, gridiron: { a: Array(9).fill(''), sel: 0 }, routes: { p: [], t0: 0 }, scramble: { f: [], t0: 0 }, laundry: { a: [[]], show: false }, nameplate: { g: [] } }[g]);
 const streakNow = r => r.last >= today() - 1 ? r.streak : 0;
 const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
