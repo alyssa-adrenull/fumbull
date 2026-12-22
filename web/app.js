@@ -943,7 +943,7 @@ async function liveLoad() {
   liveLoad.n = 0;
   const next = j.games || {}, changed = JSON.stringify(next) !== JSON.stringify(LIVE);
   LIVE = next;
-  if (changed && /^#?(home|games|picks|playoffs|g-|redzone|bingo)/.test(location.hash || '#home')) route(true);
+  if (changed && /^#?(home|games|picks|playoffs|g-|redzone|bingo|scorigami)/.test(location.hash || '#home')) route(true);
 }
 // Re-check every 15 seconds on game days (a game dated today or yesterday that isn't final yet), while the tab is visible.
 setInterval(() => {

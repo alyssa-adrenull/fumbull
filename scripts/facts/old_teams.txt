@@ -1,0 +1,112 @@
+# Teams that no longer exist, by their code in FiveThirtyEight's game file: "code|name", and
+# "code@year|name" from the season a team changed it. Public facts compiled by Fumbull.
+# AAFC teams that folded are here too. The merged wartime teams also count for each of today's teams in them (third field).
+ABU|All-Buffalo
+AKR|Akron Pros
+AKR@1926|Akron Indians
+ATN|All-Tonawanda
+BBA|Buffalo Bisons (AAFC)
+BBA@1947|Buffalo Bills (AAFC)
+BCL|Baltimore Colts (first team)
+BDA|Brooklyn Dodgers (AAFC)
+BFF|Buffalo All-Americans
+BFF@1924|Buffalo Bisons
+BFF@1926|Buffalo Rangers
+BFF@1927|Buffalo Bisons
+BKN|Brooklyn Dodgers
+BKN@1944|Brooklyn Tigers
+BRL|Brooklyn Lions
+BYK|Boston Yanks
+CBD|Canton Bulldogs
+CCL|Cincinnati Celts
+CHB|Chicago Boosters
+CHL|Champaign Legion
+CHT|Chicago Tigers
+CIB|Cleveland Indians
+CIB@1924|Cleveland Bulldogs
+CLI|Cleveland Indians
+CLP|Cleveland Panthers
+CNC|Cincinnati Celts
+COL|Columbus Panhandles
+COL@1923|Columbus Tigers
+CRA|Chicago Rockets
+CRA@1949|Chicago Hornets
+CRP|Card-Pitt|ARI PIT
+CST|Chicago Stayms
+CTI|Cleveland Tigers
+CTI@1921|Cleveland Indians
+CWP|Columbus Wagner Pirates
+DAY|Dayton Triangles
+DHR|Detroit Heralds
+DPN|Detroit Panthers
+DTI|Detroit Tigers
+DTM|Detroit Maroons
+DTX|Dallas Texans (1952)
+DUL|Duluth Kelleys
+DUL@1926|Duluth Eskimos
+DWL|Detroit Wolverines
+ECG|Evansville Crimson Giants
+ELY|Elyria Athletics
+FTP|Fort Porter
+FTW|Fort Wayne Friars
+FYJ|Frankford Yellow Jackets
+GAR|Gary Elks
+GUN|St. Louis Gunners
+HAM|Hammond Pros
+HRT|Hartford Blues
+KCB|Kansas City Blues
+KCB@1925|Kansas City Cowboys
+KEN|Kenosha Maroons
+KEW|Kewanee Walworths
+LAB|Los Angeles Buccaneers
+LAN|Lansing Oldsmobile
+LDA|Los Angeles Dons
+LOG|Logan Square
+LOU|Louisville Brecks
+LOU@1926|Louisville Colonels
+MCK|McKeesport Olympics
+MIL|Milwaukee Badgers
+MNM|Minneapolis Marines
+MNN|Minneapolis Marines
+MNN@1929|Minneapolis Red Jackets
+MSA|Miami Seahawks
+MUN|Muncie Flyers
+MUT|Moline Universal Tractors
+NAA|New York Yankees (AAFC)
+NG1|New York Brickley Giants
+NYA|New York Yankees (1927)
+NYY|New York Bulldogs
+NYY@1950|New York Yanks
+OOR|Oorang Indians
+PRV|Providence Steam Roller
+PTB|Pottsville Maroons
+PTB@1929|Boston Bulldogs
+PTQ|Pitcairn Quakers
+PUL|Pullman Thorns
+RAC|Racine Legion
+RAC@1926|Racine Tornadoes
+RCH|Rochester Jeffersons
+RCK|Rockford A.C.
+RED|Cincinnati Reds
+RIC|Richmond A.C.
+RII|Rock Island Independents
+ROS|Rochester Scalpers
+SEN|Washington Senators
+SIS|Staten Island Stapletons
+SLA|St. Louis All-Stars
+STG|Phil-Pitt "Steagles"|PHI PIT
+STP|St. Paul Ideals
+SYR|Syracuse Stars
+THO|Thorn Tornadoes
+TLM|Toledo Maroons
+TOL|Toledo Maroons
+TON|Tonawanda Kardex
+TOR|Orange Tornadoes
+TOR@1930|Newark Tornadoes
+UAP|Union AA of Phoenixville
+UTI|Utica Knights
+WBU|West Buffalo
+WGC|Washington Glee Club
+WHE|Wheeling Stogies
+WJA|Washington & Jefferson
+ZAN|Zanesville Mark Grays
