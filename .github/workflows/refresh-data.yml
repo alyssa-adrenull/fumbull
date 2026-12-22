@@ -61,6 +61,8 @@ jobs:
           python3 scripts/build_moments.py
           python3 scripts/build_teamhist.py
           python3 scripts/build_teamseasons.py
+          python3 scripts/build_special.py
+          python3 scripts/build_twins.py
           python3 scripts/build_values.py
           python3 scripts/build_injuries.py
           python3 scripts/build_news.py
