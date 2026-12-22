@@ -235,7 +235,7 @@ addEventListener('hashchange', () => { S.view = null; S.msg = ''; if (!here()) S
 // While games are on, new points every minute; also catches kickoffs, which lock players
 setInterval(() => { if (here() && !document.hidden && S.loaded && S.real && !S.view && !S.q && Date.now() - S.at > 55000 && Object.values(S.rounds).flat().some(g => g.st !== 'final' && koOf(g) <= new Date())) load().then(redraw); }, 60000);
 
-F.pages.push({ id: 'playoff-fantasy', match: h => h === 'playoff-fantasy', nav: 'games', need, view });
+F.pages.push({ id: 'playoff-fantasy', match: h => h === 'playoff-fantasy', nav: 'play', need, view });
 // The bracket field says when it's time to promote it: on the Playoff picture page now, and at home between rounds
 let field = null;
 const nextOpen = () => field?.set && field.games.some(g => g.st === 'scheduled' && koOf(g) > new Date());

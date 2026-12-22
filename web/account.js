@@ -278,7 +278,7 @@ F.pages.push({ id: 'account', match: h => h === 'account', nav: '', need: () => 
 F.pages.push({ id: 'signin', match: h => h === 'signin', nav: '', need: signinNeed, view: signinView });
 // a card at the top of the Games page so pick'em is easy to find (signed in or not)
 (F.slots.gamesTop ||= []).push(wk => { myPicksLoad(wk); return `<a class="card tv-home" href="#pickem"><b>🏆 Pick'em</b><span>Pick the winner of every week ${wk} game. Free, with a season leaderboard and private leagues for friends.</span><span class="tv-go">${signedIn() ? 'Make your picks' : 'Play'}</span></a>`; });
-F.pages.push({ id: 'pickem', match: h => h === 'pickem', nav: 'games', need: pickemNeed, view: pickemView });
+F.pages.push({ id: 'pickem', match: h => h === 'pickem', nav: 'play', need: pickemNeed, view: pickemView });
 F.search.push(q => [
   ...(/pick.?em|pickem|contest|leaderboard|tipping|confidence/.test(q) ? [{ href: '#pickem', l: 'Pick\'em', s: 'Pick every winner, leaderboards and private leagues' }] : []),
   ...(/account|sign ?in|log ?in|login|profile|league code|join/.test(q) ? [{ href: '#account', l: 'Your account', s: 'Optional sign-in for pick\'em, trivia, and mini game leaderboards' }] : [])
