@@ -21,7 +21,6 @@ Writes web/data/alltime/:
 """
 import csv
 import glob
-import json
 import os
 import re
 import sys
@@ -308,7 +307,7 @@ def worth(p):
     out, honored = {}, p.hof or p.ap or p.ap2 or p.pb
     for t, ys in p.on.items():
         vals, basis = [], Counter()
-        for y, wk in ys.items():
+        for y in ys:
             most = max(p.on, key=lambda q, y=y: (p.on[q].get(y, 0), len(p.on[q])))  # a traded player's honors go to one team
             mine = most == t
             up = (AP if y in p.ap else AP2 if y in p.ap2 else 0) + (PB if y in p.pb else 0) if mine else 0
