@@ -110,15 +110,16 @@ function view(h) {
 }
 
 // Game centre card: both teams' fourth downs in this game.
-(F.slots.gameReplay ||= []).push(g => {
+(F.slots.gameReplay ||= []).push((g, A, H) => {
   const gid = g?.gid || g?.id; if (!gid) return '';
   const s = +gid.slice(0, 4); if (!IDX) { loadIdx(); return ''; }
   if (!IDX.seasons.includes(s)) return '';
   if (!SEA[s]) { loadSeason(s); return ''; }
   const d = SEA[s], gm = d.games[gid]; if (!gm) return '';
-  const plays = rowsOf(d).filter(p => p.gid === gid);
+  const was = t => [A, H].find(x => (F.FR[x] || x) === t) || t; // grades go by today's teams, a past game page by that season's (OAK, not LV)
+  const plays = rowsOf(d).filter(p => p.gid === gid).map(p => ({ ...p, team: was(p.team) }));
   const teams = Object.keys(gm).filter(k => k !== '_');
-  return `<section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Fourth down calls</h2><div class="fd-sum">${teams.map(t => `<span>${badge(gGrade(gm[t][3]))} <b>${esc(t)}</b>, <a href="#coach4-${slug(gm[t][0])}">${esc(gm[t][0])}</a>: ${gm[t][1]} fourth down${gm[t][1] === 1 ? '' : 's'}, ${gm[t][2]} wrong, ${gm[t][3].toFixed(2)} expected points given away</span>`).join('')}</div>
+  return `<section class="sec"><div class="wrap"><div class="card flush scroll"><h2>Fourth down calls</h2><div class="fd-sum">${teams.map(t => `<span>${badge(gGrade(gm[t][3]))} <b>${esc(was(t))}</b>, <a href="#coach4-${slug(gm[t][0])}">${esc(gm[t][0])}</a>: ${gm[t][1]} fourth down${gm[t][1] === 1 ? '' : 's'}, ${gm[t][2]} wrong, ${gm[t][3].toFixed(2)} expected points given away</span>`).join('')}</div>
     <table>${playHead(false)}<tbody>${plays.map(p => playRow(d, p, false)).join('')}</tbody></table><p class="note">Graded on the call, not the result. Overtime, the last five minutes, and lopsided moments aren't graded.${s < (IDX.early || 2016) ? ' Grades this far back are rougher, since the model is tuned on recent seasons.' : ''} <a href="#fourth-${s}">All coaches</a>.</p></div></div></section>`;
 });
 // Team page card: this season's coach grade.

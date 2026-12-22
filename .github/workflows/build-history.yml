@@ -64,6 +64,8 @@ jobs:
         run: |
           curl -sSfL -o raw/draft_picks.csv https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv
           python3 scripts/build_teamseasons.py --all
+      - name: Past game pages (play by play for every game; only seasons that don't have files yet, about 8 MB each)
+        run: python3 scripts/build_pastgames.py
       - name: Check it
         run: |
           python3 - <<'PY'
@@ -79,7 +81,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth web/data/teamseasons
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth web/data/teamseasons web/data/pastgames
           if git diff --cached --quiet; then
             echo "No changes."
           else
