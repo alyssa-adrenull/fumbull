@@ -150,7 +150,7 @@ function pairView(A, B) {
   <section class="sec"><div class="wrap">
     <div class="controls">${F.seg('rvshow', [['all', 'All games'], ['reg', 'Regular season'], ['po', 'Playoffs']], S.show, 'Games')}<label class="small">Decade <select data-rvdec><option value="">All decades</option>${decs.map(d => `<option value="${d}" ${String(d) === S.dec ? 'selected' : ''}>${d}s</option>`).join('')}</select></label></div>
     <div class="stack">
-      <div class="grid2"><div class="card"><h2>Decade by decade</h2><p class="small mute"><span class="rv-key a"></span>${esc(nick(A))} wins <span class="rv-key b"></span>${esc(nick(B))} wins</p>${decRows}</div>
+      <div class="grid2"><div class="card"><h2>Decade by decade</h2><p class="small mute"><span class="rv-key a"></span>${esc(nick(A))} wins <span class="rv-key b"></span>${esc(nick(B))} wins${s.t ? ' <span class="rv-key t"></span>Ties' : ''}</p>${decRows}</div>
       <div class="card"><h2>Streaks and big wins</h2><div class="kv">${st ? `<div><span>Current streak</span><b>${esc(nick(st.t))} ${st.n}</b><small>since ${st.from[1]}</small></div>` : ''}${longTxt(A)}${longTxt(B)}${bigTxt(A)}${bigTxt(B)}<div><span>First meeting</span><b>${all[0][1]}</b><small>${scoreTxt(all[0])}</small></div><div><span>Last meeting</span><b>${all[all.length - 1][1]}</b><small>${scoreTxt(all[all.length - 1])}</small></div></div></div></div>
       ${plots}
       ${cl.length ? `<div class="card"><h2>Classic games</h2><ol class="rv-classic">${cl.map(({ g, why }) => `<li><b>${g[1]}${g[6] ? `, ${RD[g[6]]}` : ''}: ${esc(scoreTxt(g))}</b> <span class="mute">${dt(g[0])}, ${esc(where(g))}</span>${(w => w.length ? `<small>${esc(w.join(', '))}</small>` : '')(why.filter(w => w !== RD[g[6]]))}</li>`).join('')}</ol></div>` : ''}

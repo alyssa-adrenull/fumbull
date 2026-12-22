@@ -129,7 +129,7 @@ def build(teams, meta, T, preds=None):
             if side:
                 us, them = (g["hs"], g["as"]) if side == g["home"] else (g["as"], g["hs"])
                 wl = "W" if us > them else "L" if us < them else "T"
-                return f'<a href="{g["path"]}"><b class="{ {"W": "good", "L": "bad", "T": ""}[wl] }">{wl}</b> {us}-{them}</a>'
+                return f'<a href="{g["path"]}"><b class="{ {"W": "good", "L": "bad", "T": "tie"}[wl] }">{wl}</b> {us}-{them}</a>'
             return f'<a href="{g["path"]}">{nick(g["away"])} {g["as"]}, {nick(g["home"])} {g["hs"]}</a>'
         pk = PR.get(g["gid"])
         if pk:
