@@ -307,7 +307,7 @@ function archiveView(h) {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames">← Mini games</a><h1>${G.i} ${esc(G.t)}</h1><p>${esc(G.b)} A new puzzle every day at midnight, the same for everyone.</p>
     <div class="controls"><a class="btn on" href="#play-${g}">${st?.done ? `Today's puzzle: ✓ ${esc(st.lab)}` : `Play today's puzzle (#${t})`}</a></div></div></section>
     <section class="sec"><div class="wrap stack" data-jnall="1">${calCard(g, t)}
-    ${topCard(g)}<div class="grid2">${statsCard(g)}${howCard(g)}</div></div></section>`;
+    <div class="grid2">${statsCard(g)}${howCard(g)}</div>${topCard(g)}</div></section>`;
 }
 /* ---------- weekly recap (#minigames-week?w=<puzzle number of its Monday>): a new one every Monday, with a share card.
    Weeks run Monday to Sunday. Days follow the calendar's gold rule; best results and streaks only count puzzles played on
