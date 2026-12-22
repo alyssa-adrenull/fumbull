@@ -73,6 +73,7 @@ jobs:
           python3 scripts/build_sotd.py
           python3 scripts/build_coaches.py
           python3 scripts/build_legacy.py
+          python3 scripts/build_alltime.py
           python3 scripts/build_draftgrades.py
           python3 scripts/build_birthdays.py
       - name: Check the new data (fails the run, so nothing broken is committed)
@@ -85,7 +86,9 @@ jobs:
       - name: TV channels for the schedule pages (ESPN's public scoreboard; keeps the old list if it fails)
         run: python3 scripts/fetch_tv.py "${{ inputs.season || '2026' }}" || true
       - name: Pre-render player and team pages and the sitemap
-        run: python3 scripts/build_pages.py
+        run: |
+          python3 scripts/build_pages.py
+          python3 scripts/sync_footer.py
       - name: Check the security policy still allows the pages' inline script
         run: python3 scripts/check_csp.py
       - name: Commit if anything changed
