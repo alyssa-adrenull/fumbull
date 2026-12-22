@@ -66,6 +66,8 @@ for x in done["seasons"]:  # past season team pages
         check(len(ts["t"]) == len(x["teams"]), f"teamseasons/{x['season']}.json: {len(ts['t'])} teams, expected {len(x['teams'])}")
         check(all(finite(t["oe"]) and len(t["own"]) == len(t["opp"]) == len(ts["keys"]) and t["sk"] and t["po"] for t in ts["t"].values()), f"teamseasons/{x['season']}.json: a team is missing numbers")
 
+allt = load(os.path.join(DATA, "alltime", "index.json")) or {"teams": {}}
+check(len(allt["teams"]) == 32 and all(v[0] >= 70 and v[1] >= 150 for v in allt["teams"].values()), "alltime/index.json: a franchise is missing players")
 drama = [load(os.path.join(DATA, "greatest", f"{x}.json")) or {"g": []} for x in ("past", "now")]
 check(len(drama[0]["g"]) >= 7000 and all(len(g) == 14 and finite(g[11]) for d in drama for g in d["g"]), "greatest/: games are missing or broken")
 clutch = load(os.path.join(DATA, "clutch", "career.json")) or {"a": {}}
