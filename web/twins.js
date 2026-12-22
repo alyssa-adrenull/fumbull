@@ -81,6 +81,7 @@ function teamView(me, by) {
   const up = later.filter(t => wp(t.x.next) > wp(t.x)).length;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#twins${me.y !== T.years[0] ? '?y=' + me.y : ''}">← Every team</a><p class="pv-k">Season twins, ${me.y}${soFar(me.y)}</p><h1>${F.tmb(me.code)}${esc(me.name)}</h1>
     <p>The closest match for ${me.y === T.now?.season ? 'this' : 'the ' + me.y} ${esc(me.name)} team (${rec(me)}) is the ${ten[0].x.y} ${esc(ten[0].x.name)}${ten[0].x.coach ? `, coached by ${esc(ten[0].x.coach)}` : ''}${ten[0].x.qb ? `, with ${esc(ten[0].x.qb)} at quarterback` : ''}. They went ${rec(ten[0].x)} and ${ten[0].x.po ? esc(ten[0].x.po[0].toLowerCase() + ten[0].x.po.slice(1)).replace(/(lost|won) /, '$1 the ') : 'missed the playoffs'}.</p>
+    <p class="mt pl-links"><a class="btn on" href="#t-${esc(me.id)}">${esc(F.D.T[me.id].name)} team page</a> <a class="btn" href="#ts-${esc(me.id)}-${me.y}">${me.y} season page</a></p>
     <div class="figs"><div class="fig"><b>${made.length} of 10</b><span>Twins that made the playoffs</span></div><div class="fig"><b>${sb.length} of 10</b><span>Reached the Super Bowl</span><small>${won.length} won it</small></div>
       <div class="fig"><b>${F.f1(w17 * 17)}</b><span>Average wins</span><small>over 17 games</small></div><div class="fig"><b>${later.length ? F.f1(n17 * 17) : '–'}</b><span>Average wins a year later</span><small>${later.length ? `${up} of ${later.length} got better` : 'no season after yet'}</small></div></div></div></section>
   <section class="sec"><div class="wrap">${controls(me.y, by, me.id)}<div class="stack">
@@ -89,7 +90,7 @@ function teamView(me, by) {
       <p class="note">Quarterback is whoever threw the most passes, and coach is whoever coached the most games. ${over(me) ? '' : "This is a look back, not a prediction: the picks and playoff odds pages use a rating model instead. "}Wins and playoff results aren't used to find twins.</p></div>
     <div class="card" id="tw-vs"><h2>Side by side with the ${pick.x.y} ${esc(pick.x.name)}</h2><p class="tw-key"><span><b class="a"></b>${me.y} ${esc(me.name)}</span><span><b class="b"></b>${pick.x.y} ${esc(pick.x.name)}</span></p>${versus(me, pick.x)}</div>
     <div class="card"><h2>The opposite</h2><p>The season that played least like this one is the ${season(far.x)} (${rec(far.x)}, ${esc(end(far.x.po).toLowerCase().replace('super bowl', 'Super Bowl'))}). Match: ${pct(far.m)}.</p></div>
-    ${how()}<p class="note"><a href="#${me.y === F.D.meta.season ? 't-' + esc(me.id) : `ts-${esc(me.id)}-${me.y}`}">Back to the ${esc(me.name)} page</a></p>
+    ${how()}
   </div></div></section>`;
 }
 const match = h => h.split('?')[0] === 'twins' || /^twins-[a-z]{2,3}$/i.test(h.split('?')[0]);
