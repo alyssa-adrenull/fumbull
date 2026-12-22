@@ -1,5 +1,6 @@
 # Found a security problem in Fumbull? Please report it in private here.
 Contact: https://github.com/alyssa-adrenull/fumbull/security/advisories/new
+Policy: https://github.com/alyssa-adrenull/fumbull/security/policy
 Expires: 2027-10-27T00:00:00Z
 Preferred-Languages: en
 Canonical: https://fumbull.com/.well-known/security.txt
