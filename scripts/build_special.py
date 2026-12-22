@@ -251,13 +251,18 @@ def build(y, path):
     return f"special {y}: {len(T)} teams, {len(plays)} big plays, {os.path.getsize(dst) // 1024} KB"
 
 
-def past(y):
+def past_path(y):
+    """A finished season's play by play, downloaded once. Also used by build_analytics.py."""
     path = os.path.join(RAW, "past", f"play_by_play_{y}.csv.gz")
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         urllib.request.urlretrieve(URL.format(y), path + ".part")
         os.replace(path + ".part", path)
-    return build(y, path)
+    return path
+
+
+def past(y):
+    return build(y, past_path(y))
 
 
 def main():

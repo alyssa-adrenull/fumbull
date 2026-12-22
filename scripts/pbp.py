@@ -77,11 +77,11 @@ def build(path, out_dir=None, name="week-{:02d}.json", edit=None, post=False):
             if not scrim or not pos:
                 continue
             de = r["defteam"] if "defteam" in r else (home if pos == away else away)
-            succ, epa, yds = f(r["success"]), f(r["epa"]), f(r["yards_gained"])
+            succ, epa, yds, wpa = f(r["success"]), f(r["epa"]), f(r["yards_gained"]), f(r["wpa"]) if f(r["down"]) else 0  # no two-point tries in WPA
             down, yl = int(f(r["down"])), f(r["yardline_100"])
             is_pass = r["qb_dropback"] == "1"
             stats = {
-                "pbp_plays": 1, "pbp_succ": succ, "pbp_epa": epa,
+                "pbp_plays": 1, "pbp_succ": succ, "pbp_epa": epa, "pbp_wpa": wpa,
                 "pbp_db": 1 if is_pass else 0, "pbp_db_succ": succ if is_pass else 0,
                 "pbp_rush": 0 if is_pass else 1, "pbp_rush_succ": 0 if is_pass else succ,
                 "pbp_early": 1 if down in (1, 2) else 0, "pbp_early_pass": 1 if down in (1, 2) and is_pass else 0,
@@ -98,19 +98,21 @@ def build(path, out_dir=None, name="week-{:02d}.json", edit=None, post=False):
             box[pos]["yds"] += yds
             # players
             rusher, recv, passer = r["rusher_player_id"], r["receiver_player_id"], r["passer_player_id"]
+            if is_pass and r["qb_scramble"] == "1":
+                passer = passer or rusher  # nflverse only names the runner on a scramble
             if passer and is_pass:
                 p = pw[(passer, week)]
-                p["pbp_db"] += 1; p["pbp_db_succ"] += succ
+                p["pbp_db"] += 1; p["pbp_db_succ"] += succ; p["pbp_wpa"] += wpa
                 if r["qb_scramble"] == "1":
                     p["pbp_scramble"] += 1; p["pbp_scramble_yds"] += yds
             if rusher and not is_pass:
                 p = pw[(rusher, week)]
-                p["pbp_rush"] += 1; p["pbp_rush_succ"] += succ
+                p["pbp_rush"] += 1; p["pbp_rush_succ"] += succ; p["pbp_wpa"] += wpa
                 if yl and yl <= 20: p["pbp_rz_car"] += 1
                 if yl and yl <= 5: p["pbp_gl_car"] += 1
             if recv:
                 p = pw[(recv, week)]
-                p["pbp_tgt"] += 1; p["pbp_tgt_succ"] += succ
+                p["pbp_tgt"] += 1; p["pbp_tgt_succ"] += succ; p["pbp_wpa"] += wpa
                 if yl and yl <= 20: p["pbp_rz_tgt"] += 1
                 if yl and yl <= 10: p["pbp_ez_tgt"] += 1 if f(r["air_yards"]) >= yl else 0
                 if r["xyac_mean_yardage"] and r["complete_pass"] == "1":

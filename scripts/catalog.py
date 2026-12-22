@@ -25,7 +25,7 @@ CATALOG = [
     S("passing_air_yards", "Air yards"), S("passing_yards_after_catch", "Yards after catch"),
     S("passing_first_downs", "Passing first downs"),
     S("passing_epa", "Passing EPA", d=1), R("epa_db", "EPA per dropback", L("passing_epa"), L("attempts", "sacks_suffered"), d=2),
-    S("passing_cpoe", "CPOE", a="w", by="attempts", d=1),
+    S("passing_cpoe", "CPOE", a="w", by="attempts", d=1), R("pass_adot", "Avg intended air yards", L("passing_air_yards"), L("attempts"), d=1),
     R("pacr", "PACR (yards per air yard)", L("passing_yards"), L("passing_air_yards"), d=2),
     S("passing_2pt_conversions", "2-pt conversions"),
     S("passing_10", "Completions 10+ yds"), S("passing_16", "Completions 16+ yds"),
@@ -102,7 +102,7 @@ CATALOG = [
   ]},
   {"id": "advanced", "label": "Advanced", "stats": [
     R("succ_rate", "Success rate", L("pbp_succ"), L("pbp_plays"), pct=1, d=1),
-    R("epa_play", "EPA per play", L("pbp_epa"), L("pbp_plays"), d=2),
+    R("epa_play", "EPA per play", L("pbp_epa"), L("pbp_plays"), d=2), S("pbp_wpa", "Win probability added", d=2),
     R("db_succ", "Dropback success rate", L("pbp_db_succ"), L("pbp_db"), pct=1, d=1),
     R("rush_succ", "Rush success rate", L("pbp_rush_succ"), L("pbp_rush"), pct=1, d=1),
     R("tgt_succ", "Target success rate", L("pbp_tgt_succ"), L("pbp_tgt"), pct=1, d=1),
