@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from catalog import CATALOG, HIDDEN  # noqa: E402
-from fantasy import FPOS, GROUP, SKILL, dst_week, kicker_week, num  # noqa: E402
+from fantasy import FPOS, GROUP, SKILL, dst_tds, dst_week, kicker_week, num  # noqa: E402
 import pbp  # noqa: E402
 import predict  # noqa: E402
 
@@ -161,6 +161,8 @@ for r in rows("stats_team_week.csv"):
 # ---------- team defenses (D/ST) as fantasy "players" ----------
 # Scoring is in fantasy.py. Ids are "DEF-<team>"; Sleeper uses the team code (LAR for the Rams).
 SLEEPER_TEAM = {"LA": "LAR"}
+PBP = os.path.join(RAW, "pbp.csv.gz")
+tds = dst_tds(pbp.plays_in(PBP)) if os.path.exists(PBP) else {}
 
 for t, (name, _, _) in TEAMS.items():
     wks = []
@@ -170,7 +172,7 @@ for t, (name, _, _) in TEAMS.items():
         home, wk = g["home_team"] == t, int(g["week"])
         opp, pa = (g["away_team"], num(g["away_score"])) if home else (g["home_team"], num(g["home_score"]))
         r = tstats[t].get(wk, {})
-        w = {"wk": wk, "opp": opp, **dst_week(r, pa)}
+        w = {"wk": wk, "opp": opp, **dst_week(r, pa, tds.get((t, wk), 0))}
         pts = w["ppr"]
         wks.append({k: v for k, v in w.items() if v not in (0, None) or k in ("wk", "opp", "ppr", "half", "std", "pa")})
         allowed[opp]["DEF"] += pts
@@ -234,7 +236,6 @@ for pos in FPOS:  # rank 1 = toughest matchup (fewest points allowed)
 # ---------- every stat, every player (lazy-loaded by the app) ----------
 KEYS = [st["k"] for c in CATALOG for st in c["stats"] if "n" not in st]
 KEYS += [k for k in HIDDEN if k not in KEYS]
-PBP = os.path.join(RAW, "pbp.csv.gz")
 # playoff games get their play by play too (week-19.json, the wild card round, to week-22.json, the Super Bowl), but every
 # season stat below stays regular season only
 pw, tw, game_ids = pbp.build(PBP, os.path.join(OUT, "games"), post=True) if os.path.exists(PBP) else ({}, {}, [])
