@@ -47,7 +47,9 @@ live_scores.py, see scripts/superbowl.py), with web/data/superbowl-hand.json on 
 
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
-browser reads the roster and record from Sleeper's public API).
+browser reads the roster and record from Sleeper's public API). The trophy case on a profile has every season's results
+and trophies. Results that need a season's schedule or playoff field are copied to the trophies table while that season's
+files are still here (tc_save), so they stay after the site moves on to the next season.
 
 Trivia: the browser sends the finished daily puzzle's guesses. The server works out the puzzle's answer the
 same way web/trivia.js does (from data/history/index.json) and checks the guesses, so only real finishes count.
@@ -171,6 +173,8 @@ def db():
       CREATE INDEX IF NOT EXISTS games_gn ON games (game, n);
       CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, cfg TEXT NOT NULL,
                                            updated INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS trophies (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                           game TEXT NOT NULL, d TEXT NOT NULL, PRIMARY KEY (user_id, season, game));
       CREATE INDEX IF NOT EXISTS picks_gid ON picks (gid);
       CREATE INDEX IF NOT EXISTS members_user ON members (user_id);
       CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
@@ -588,6 +592,7 @@ def me_payload(c, uid):
 
 def me(h, c, q, b):
     u = h.user(c)
+    tc_save(c, 900)  # every page load comes through here, so each season's last results get saved
     return me_payload(c, u["id"]) if u else {"user": None}
 
 
@@ -1963,8 +1968,209 @@ def games_top(h, c, q, b):
     return {"game": game, "period": period, "from": max(1, today - 6) if period == "week" else 1, "to": today, "rows": out, "players": len(rows)}
 
 
+# --- trophy case ---
+def tc_place(rows, key):
+    """Rank rows like the boards do and add "of" (players) and "beat" (whether anyone finished behind)."""
+    rows = ranked(rows, key)
+    last = rows[-1]["rank"] if rows else 0
+    for r in rows:
+        r["of"], r["beat"] = len(rows), r["rank"] < last
+    return rows
+
+
+def tc_pickem(c):
+    """Season record and place, plus the finished weeks each player won ("weeks"), alone or tied."""
+    S, wks, open_wks = schedule(), {}, set()
+    for g in S.values():
+        if winner(g) is None:
+            open_wks.add(g["wk"])
+    for uid, name, gid, team in c.execute("SELECT p.user_id, u.name, p.gid, p.team FROM picks p JOIN users u ON u.id = p.user_id WHERE u.name IS NOT NULL"):
+        w = winner(S[gid]) if gid in S else None
+        if w not in (None, "TIE"):
+            r = wks.setdefault(S[gid]["wk"], {}).setdefault(uid, {"uid": uid, "name": name, "w": 0, "l": 0})
+            r["w" if w == team else "l"] += 1
+    won = {}
+    for wk, rows in sorted(wks.items()):
+        if wk not in open_wks:
+            for r in tc_place(rows.values(), lambda r: (-r["w"], r["l"])):
+                if r["rank"] == 1 and r["beat"]:
+                    won.setdefault(r["uid"], []).append(wk)
+    rows = tc_place(pickem_records(c, S), lambda r: (-r["w"], r["l"]))
+    return max((int(gid[:4]) for gid in S), default=0), not open_wks, {
+        r["uid"]: {**{k: r[k] for k in ("w", "l", "t", "rank", "of", "beat")}, "weeks": won.get(r["uid"], [])} for r in rows if r["w"] or r["l"] or r["t"]}
+
+
+def tc_survivor(c):
+    t = now()
+    season, weeks = sv_field(t)
+    picks, names = {}, {}
+    for uid, name, wk, team in c.execute("SELECT s.user_id, u.name, s.wk, s.team FROM survivor s JOIN users u ON u.id = s.user_id WHERE s.season=? AND u.name IS NOT NULL", (season,)):
+        picks.setdefault(uid, {})[wk], names[uid] = team, name
+    rows = [{"uid": uid, "name": names[uid], **sv_run(weeks, p, t)} for uid, p in picks.items()] if weeks else []
+    rows = tc_place(rows, lambda r: (-r["n"], r["out"] is not None))
+    return season, all(g["st"] == "final" for gs in weeks.values() for g in gs.values()), {
+        r["uid"]: {k: r[k] for k in ("n", "out", "rank", "of", "beat")} for r in rows if any(r["res"].values())}
+
+
+def tc_bracket(c):
+    B = br_field()
+    if not (B["set"] and br_locked(B)):
+        return B["season"], False, {}
+    W, total, rows = br_wins(B), br_final_total(B), []
+    for uid, name, raw, tb in c.execute("SELECT b.user_id, u.name, b.picks, b.tb FROM brackets b JOIN users u ON u.id = b.user_id WHERE b.season=? AND u.name IS NOT NULL", (B["season"],)):
+        p = json.loads(raw)
+        champ = p["SB"][0] if p["SB"] else None
+        rows.append({"uid": uid, "name": name, "pts": br_score(p, W), "champ": champ, "hit": champ in W["SB"],
+                     "off": 0 if total is None else abs(tb - total) if tb is not None else 999})
+    return B["season"], bool(W["SB"]), {r["uid"]: {k: r[k] for k in ("pts", "champ", "hit", "rank", "of", "beat")} for r in tc_place(rows, lambda r: (-r["pts"], r["off"]))}
+
+
+def tc_pofantasy(c):
+    B = br_field()
+    G, pts, rows = pf_games(B), pf_points(B["season"]), {}
+    if not any(g["locked"] for T in G.values() for g in T.values()):
+        return B["season"], False, {}
+    for uid, name, rd, raw in c.execute("SELECT f.user_id, u.name, f.rd, f.lineup FROM pofantasy f JOIN users u ON u.id = f.user_id WHERE f.season=? AND u.name IS NOT NULL", (B["season"],)):
+        r = rows.setdefault(uid, {"uid": uid, "name": name, "pts": 0})
+        r["pts"] = round(r["pts"] + round(sum(pts.get((rd, pid), [0])[0] for pid in json.loads(raw).values()), 1), 1)
+    return B["season"], bool(br_wins(B)["SB"]), {r["uid"]: {k: r[k] for k in ("pts", "rank", "of", "beat")} for r in tc_place(rows.values(), lambda r: -r["pts"])}
+
+
+def tc_props(c):
+    sb, rows = sb_state(), []
+    if not sb["locked"]:
+        return sb["season"], False, {}
+    total = sum(sb["score"]) if sb["st"] == "final" and sb["score"] else None
+    for uid, name, raw, tb in c.execute("SELECT p.user_id, u.name, p.picks, p.tb FROM props p JOIN users u ON u.id = p.user_id WHERE p.season=? AND u.name IS NOT NULL", (sb["season"],)):
+        p = json.loads(raw)
+        rows.append({"uid": uid, "name": name, "pts": pr_right(sb, p), "done": len(p), "off": 0 if total is None else abs(tb - total) if tb is not None else 999})
+    return sb["season"], sb["st"] == "final", {r["uid"]: {k: r[k] for k in ("pts", "done", "rank", "of", "beat")} for r in tc_place(rows, lambda r: (-r["pts"], r["off"]))}
+
+
+def tc_squares(c):
+    """Squares held and quarters won on every grid with at least two people on it. Squares for guests don't count."""
+    sb, out = sb_state(), {}
+    if not sb["locked"]:
+        return sb["season"], False, {}
+    for gid, afc, nfc in c.execute("SELECT id, afc, nfc FROM sq_grids WHERE season=? AND afc IS NOT NULL", (sb["season"],)).fetchall():
+        held = {i: (uid, guest) for i, uid, guest in c.execute("SELECT i, user_id, guest FROM sq_squares WHERE grid_id=?", (gid,))}
+        if len(set(held.values())) < 2:
+            continue
+        for uid, guest in held.values():
+            if not guest:
+                out.setdefault(uid, {"squares": 0, "won": 0})["squares"] += 1
+        for a, n in sb["q"]:
+            uid, guest = held.get(nfc.index(str(n % 10)) * 10 + afc.index(str(a % 10)), (None, None))
+            if uid and not guest:
+                out[uid]["won"] += 1
+    return sb["season"], sb["st"] == "final", out
+
+
+TC_SAVED = {"pickem": tc_pickem, "survivor": tc_survivor, "bracket": tc_bracket, "pofantasy": tc_pofantasy, "props": tc_props, "squares": tc_squares}
+_tc = {"at": 0, "last": {}}
+_tc_lock = threading.Lock()
+
+
+def tc_save(c, every):
+    """Bring the trophies table up to date, at most once every so many seconds. A season's rows are only replaced while its
+    files still have results, so they stay for good once the site moves on. One game's trouble never stops the rest."""
+    if now() - _tc["at"] < every or not _tc_lock.acquire(blocking=False):
+        return
+    try:
+        _tc["at"] = now()
+        for game, fn in TC_SAVED.items():
+            try:
+                season, over, rows = fn(c)
+                new = {uid: json.dumps({**d, "over": over}, separators=(",", ":")) for uid, d in rows.items()}
+                if not new or _tc["last"].get(game) == (season, new):
+                    continue
+                with c:
+                    c.execute("DELETE FROM trophies WHERE season=? AND game=?", (season, game))
+                    c.executemany("INSERT INTO trophies (user_id, season, game, d) VALUES (?,?,?,?)", [(uid, season, game, d) for uid, d in new.items()])
+                _tc["last"][game] = (season, new)
+            except Exception as e:  # noqa: BLE001 (a bad data file must not break sign-in or profiles)
+                log(f"trophies: {game}: {type(e).__name__}: {e}")
+    finally:
+        _tc_lock.release()
+
+
+def tc_bingo(c, uid):
+    """{season: line} from the cards, which are kept for good. "first" counts finished games where they had the first bingo."""
+    out = {}
+    for season in [int(s) for (s,) in c.execute("SELECT DISTINCT substr(gid, 1, 4) FROM bingo WHERE user_id=?", (uid,))]:
+        rows, games = {}, {}
+        for i, name, gid, sq, ln, first, done in c.execute("""SELECT b.user_id, u.name, b.gid, b.squares, b.lines, b.first, b.done FROM bingo b JOIN users u ON u.id = b.user_id
+                                                              WHERE u.name IS NOT NULL AND substr(b.gid, 1, 4)=? AND (b.done=1 OR b.squares > 0)""", (str(season),)):
+            r = rows.setdefault(i, {"uid": i, "name": name, "games": 0, "won": 0, "squares": 0})
+            r["games"] += 1
+            r["won"] += ln > 0
+            r["squares"] += sq
+            if done:
+                games.setdefault(gid, []).append((first is None, first or 0, i))
+        me = next((r for r in tc_place(rows.values(), lambda r: (-r["won"], -r["squares"])) if r["uid"] == uid), None)
+        if me:
+            firsts = 0
+            for cards in games.values():
+                best = min(x[:2] for x in cards)
+                firsts += not best[0] and (*best, uid) in cards and any(x[:2] > best for x in cards)
+            out[season] = {**{k: me[k] for k in ("games", "won", "squares", "rank", "of", "beat")}, "first": firsts}
+    return out
+
+
+def tc_season(n):
+    """The season a daily puzzle belongs to: March through February."""
+    d = TRIVIA_START + dt.timedelta(days=n - 1)
+    return d.year if d.month >= 3 else d.year - 1
+
+
+def tc_daily(c, uid, trivia, games):
+    """{season: {game: line}} for the daily puzzles. "top" counts days they finished first with someone behind them, once
+    the day is closed to new results everywhere."""
+    found, today, out = [], trivia_today(), {}
+    if trivia:
+        found += [("trivia", *r) for r in c.execute("""SELECT n, won, won=1 AND NOT EXISTS (SELECT 1 FROM trivia x WHERE x.n = t.n AND x.won=1 AND x.guesses < t.guesses)
+                       AND EXISTS (SELECT 1 FROM trivia x WHERE x.n = t.n AND (x.won=0 OR x.guesses > t.guesses)) FROM trivia t WHERE user_id=?""", (uid,))]
+    if games:
+        found += c.execute("""SELECT game, n, won, NOT EXISTS (SELECT 1 FROM games x WHERE x.game = g.game AND x.n = g.n AND x.score > g.score)
+                       AND EXISTS (SELECT 1 FROM games x WHERE x.game = g.game AND x.n = g.n AND x.score < g.score) FROM games g WHERE user_id=?""", (uid,)).fetchall()
+    for game, n, won, top in found:
+        r = out.setdefault(tc_season(n), {}).setdefault(game, {"days": 0, "ns": [], "top": 0})
+        r["days"] += 1
+        if won:
+            r["ns"].append(n)
+        r["top"] += bool(top) and n < today - 1
+    for lines in out.values():
+        for r in lines.values():
+            r["best"] = streaks(r.pop("ns"), today)[1]
+    return out
+
+
+def trophy_case(c, uid, cfg):
+    """[{"season", "games": {game: line}, "daily": {game: line}}], newest first. A line gets "cup" (1, 2, or 3) for a top
+    three finish once that game is over, as long as someone finished behind them. Parts hidden on the profile stay out."""
+    bg_settle(c)
+    tc_save(c, 60)
+    cur, by = (data("meta.json") or {}).get("season") or 0, {}
+    add = lambda season: by.setdefault(season, {"season": season, "games": {}, "daily": {}})
+    for season, game, d in c.execute("SELECT season, game, d FROM trophies WHERE user_id=?", (uid,)):
+        if game != "pickem" or cfg["pickem"]:
+            add(season)["games"][game] = json.loads(d)
+    sb_over = sb_state()["st"] == "final"
+    for season, line in tc_bingo(c, uid).items():
+        add(season)["games"]["bingo"] = {**line, "over": sb_over}
+    for season, lines in tc_daily(c, uid, cfg["trivia"], cfg["games"]).items():
+        add(season)["daily"] = lines
+    for s in by.values():
+        for line in s["games"].values():
+            line["over"] = line["over"] or s["season"] < cur
+            if line["over"] and line.pop("beat", False) and line["rank"] <= 3:
+                line["cup"] = line["rank"]
+            line.pop("beat", None)
+    return sorted(by.values(), key=lambda s: -s["season"])
+
+
 # --- profiles ---
-PROFILE_DEFAULT = {"public": False, "trivia": True, "pickem": True, "games": True, "nfl": "", "cfb": 0, "sleeper": None, "bio": ""}
+PROFILE_DEFAULT = {"public": False, "trivia": True, "pickem": True, "games": True, "trophies": True, "nfl": "", "cfb": 0, "sleeper": None, "bio": ""}
 
 
 def profile_cfg(c, uid):
@@ -1990,7 +2196,7 @@ def set_profile(h, c, q, b):
     if len(bio) > 160:
         raise Bad(400, "Keep the bio to 160 characters.")
     cfg = {"public": b.get("public") is True, "trivia": b.get("trivia") is not False, "pickem": b.get("pickem") is not False,
-           "games": b.get("games") is not False, "nfl": nfl, "cfb": cfb, "sleeper": sl, "bio": bio}
+           "games": b.get("games") is not False, "trophies": b.get("trophies") is not False, "nfl": nfl, "cfb": cfb, "sleeper": sl, "bio": bio}
     c.execute("INSERT INTO profiles (user_id, cfg, updated) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET cfg=excluded.cfg, updated=excluded.updated",
               (u["id"], json.dumps(cfg), now()))
     c.commit()
@@ -2042,6 +2248,8 @@ def profile(h, c, q, b):
             for n, _w in res:
                 days.setdefault(n, set()).add(g)
         out["slate"] = sum(1 for n, gs in days.items() if all(g in gs or n < MG_FIRST.get(g, 1) for g in MG_GAMES))
+    if cfg["trophies"]:
+        out["trophies"] = trophy_case(c, row[0], cfg)
     return out
 
 
