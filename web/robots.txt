@@ -1,4 +1,36 @@
+# Everyone may read Fumbull, including search engines and AI search tools.
 User-agent: *
 Allow: /
+
+# Except to train AI models. The first name is the shared "no AI training" signal
+# (draft-kelley-aipref-training-preference-signal); the rest are the companies' own training crawlers.
+# Keep this in step with /ai.txt.
+User-agent: __usage_ai-training
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: FacebookBot
+User-agent: Amazonbot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: cohere-training-data-crawler
+User-agent: MistralAI-Training
+User-agent: DeepSeekBot
+User-agent: GrokBot
+User-agent: xAI-Grok
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: KimiBot
+User-agent: MoonshotBot
+User-agent: Hunyuan
+User-agent: PanguBot
+User-agent: Timpibot
+User-agent: Webzio-Extended
+User-agent: omgili
+User-agent: img2dataset
+Disallow: /
 
 Sitemap: https://fumbull.com/sitemap.xml
