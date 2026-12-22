@@ -51,7 +51,8 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import bingo
-from espn_common import drives, weather
+import superbowl
+from espn_common import ABBR, drives, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
@@ -80,7 +81,6 @@ FIELDS = {
     "punts": "punts", "punt_yards": "puyd",
 }
 # BALLDONTLIE abbreviations that differ from nflverse's.
-ABBR = {"LAR": "LA", "WSH": "WAS", "JAC": "JAX", "LVR": "LV", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
 def game_clock(g, status, ot=600):
@@ -529,6 +529,11 @@ def main():
                     except Exception as e:  # never in the way of live scores
                         log(f"bingo: {e}")
                         over = True
+                    if parts[1] == "22":  # the Super Bowl: the prop sheet's answers and the squares' quarter scores
+                        try:
+                            over = superbowl.save(gid, summ) and over
+                        except Exception as e:
+                            log(f"superbowl: {e}")
                     if g["st"] == "final" and (over or not summ.get("drives")):  # else ESPN hasn't caught up: ask again
                         dr_done.add(gid)
                     wx = weather((summ.get("gameInfo") or {}).get("weather"))

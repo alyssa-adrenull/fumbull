@@ -34,6 +34,13 @@ Bingo (web/bingo.js): one leaderboard card per person per game, dealt here from 
 choose their squares. It can be swapped until kickoff. live_scores.py marks squares in web/data/bingo/<game id>.json,
 and the server scores every card from that file: first to a bingo by the game clock, then most squares.
 
+Super Bowl squares (web/squares.js): a 10 by 10 grid anyone with an account can start and share by link. Whoever has
+the link can see it; claiming squares takes an account, and the person who started it can also put in names for friends
+without one. The digits are drawn here, at random, when the owner asks or once the game kicks off, and never change.
+Prop sheet (web/props.js): one set of picks per person per season. The questions come from
+web/data/superbowl-props.json, and lock at kickoff. Both are scored from web/data/superbowl-live.json (written by
+live_scores.py, see scripts/superbowl.py), with web/data/superbowl-hand.json on top.
+
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
 browser reads the roster and record from Sleeper's public API).
@@ -134,6 +141,14 @@ def db():
       CREATE TABLE IF NOT EXISTS survivor (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
                                            wk INTEGER NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL,
                                            PRIMARY KEY (user_id, season, wk), UNIQUE (user_id, season, team));
+      CREATE TABLE IF NOT EXISTS sq_grids (id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, season INTEGER NOT NULL, name TEXT NOT NULL,
+                                           owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, max INTEGER NOT NULL,
+                                           afc TEXT, nfc TEXT, created INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sq_squares (grid_id INTEGER NOT NULL REFERENCES sq_grids(id) ON DELETE CASCADE, i INTEGER NOT NULL,
+                                             user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, guest TEXT, PRIMARY KEY (grid_id, i));
+      CREATE INDEX IF NOT EXISTS sq_squares_user ON sq_squares (user_id);
+      CREATE TABLE IF NOT EXISTS props (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
+                                        picks TEXT NOT NULL, tb INTEGER, at INTEGER NOT NULL, PRIMARY KEY (user_id, season));
       CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
                                           owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS members (league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -562,6 +577,10 @@ def delete_user(c, uid):
             c.execute("UPDATE leagues SET owner=? WHERE id=?", (nxt[0], lid))
         else:
             c.execute("DELETE FROM leagues WHERE id=?", (lid,))
+    for (gid,) in c.execute("SELECT id FROM sq_grids WHERE owner=?", (uid,)).fetchall():  # the same for squares grids
+        nxt = c.execute("SELECT user_id FROM sq_squares WHERE grid_id=? AND user_id<>? ORDER BY rowid LIMIT 1", (gid, uid)).fetchone()
+        if nxt:
+            c.execute("UPDATE sq_grids SET owner=? WHERE id=?", (nxt[0], gid))
     c.execute("DELETE FROM users WHERE id=?", (uid,))  # picks, trivia, sessions, memberships cascade
     c.commit()
 
@@ -1094,6 +1113,263 @@ def bracket_view(h, c, q, b):
         raise Bad(404, "No bracket with that name.")
     p = json.loads(r[1])
     return {"name": r[0], "picks": p, "tb": r[2], "pts": br_score(p, br_wins(B)), "best": br_best(p, br_outcomes(B["seeds"], br_wins(B)), br_wins(B))}
+
+
+# --- Super Bowl squares and prop sheet ---
+SQ_GRIDS = 10  # grids one person can run each season
+SQ_GUEST = re.compile(r"^[^\W_][\w .'-]{0,19}$")
+
+
+def sb_state(season=None):
+    """The Super Bowl as far as it's known: {"season", "a", "h", "ko", "st", "score", "q", "res", "set", "locked"}."""
+    B = br_field()
+    season = season or B["season"]
+    out = {"season": season, "a": None, "h": None, "ko": None, "st": "scheduled", "score": None, "q": [], "res": {}}
+    g = next((g for g in B["games"] if g["rd"] == "SB"), None) if B["season"] == season else None
+    if g:
+        out.update(a=g["a"], h=g["h"], ko=iso(g.get("ko") or ""), st=g["st"])
+        if g["st"] != "scheduled":
+            out["score"] = [g["as"], g["hs"]]
+    L = data("superbowl-live.json")
+    if L and L.get("season") == season:
+        out.update(a=L["a"], h=L["h"], score=L["score"], q=L["q"], res=dict(L["res"]))
+        out["st"] = "final" if L["st"] == "final" else "live"
+    hand = (data("superbowl-hand.json") or {}).get(str(season)) or {}
+    out["res"].update(hand.get("res") or {})
+    out["q"] = hand.get("q") or out["q"]
+    out["set"] = bool(out["a"] and out["h"])
+    out["locked"] = season < B["season"] or out["st"] != "scheduled" or (out["ko"] is not None and now() >= out["ko"])
+    conf = {t["id"]: t["conf"] for t in data("teams.json") or []}
+    if out["set"] and conf.get(out["a"]) == "NFC":  # always the AFC team first, whoever is listed at home
+        flip = lambda x: x and x[::-1]
+        out.update(a=out["h"], h=out["a"], score=flip(out["score"]), q=[flip(x) for x in out["q"]])
+    out["afc"], out["nfc"] = out.pop("a"), out.pop("h")
+    return out
+
+
+def sq_grid(c, code):
+    code = re.sub(r"[^A-Z0-9]", "", str(code).upper())
+    r = c.execute("SELECT id, code, season, name, owner, max, afc, nfc FROM sq_grids WHERE code=?", (code,)).fetchone()
+    if not r:
+        raise Bad(404, "No squares grid has that link. Check it with whoever sent it.")
+    return dict(zip(("id", "code", "season", "name", "owner", "max", "afc", "nfc"), r))
+
+
+def sq_draw(c, g):
+    """Give the grid its digits, once: whoever gets there first wins."""
+    rnd, d = secrets.SystemRandom(), list("0123456789")
+    pick = lambda: "".join(rnd.sample(d, 10))
+    c.execute("UPDATE sq_grids SET afc=?, nfc=? WHERE id=? AND afc IS NULL", (pick(), pick(), g["id"]))
+    c.commit()
+    g["afc"], g["nfc"] = c.execute("SELECT afc, nfc FROM sq_grids WHERE id=?", (g["id"],)).fetchone()
+
+
+def sq_payload(c, g, u):
+    sb = sb_state(g["season"])
+    if sb["locked"] and not g["afc"]:
+        sq_draw(c, g)
+    names, squares = [], [None] * 100  # squares hold an index into names
+    seen = {}
+    for i, uid, guest, name in c.execute("SELECT s.i, s.user_id, s.guest, u.name FROM sq_squares s LEFT JOIN users u ON u.id = s.user_id WHERE s.grid_id=? ORDER BY s.i", (g["id"],)):
+        k = (uid, guest)
+        if k not in seen:
+            seen[k] = len(names)
+            names.append({"name": guest or name or "Player", **({"guest": True} if guest else {}), **({"me": True} if u and uid == u["id"] else {})})
+        squares[i] = seen[k]
+    owner = c.execute("SELECT name FROM users WHERE id=?", (g["owner"],)).fetchone()
+    return {"code": g["code"], "name": g["name"], "season": g["season"], "max": g["max"], "host": owner[0] if owner else None,
+            "owner": bool(u and u["id"] == g["owner"]), "afc": g["afc"], "nfc": g["nfc"], "names": names, "squares": squares, "sb": sb}
+
+
+def need_named(h, c):
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    return u
+
+
+def sq_change(h, c, b, owner=False):
+    """(user, grid) for a change to a grid that can still change."""
+    u = need_named(h, c)
+    if limited("squares:" + str(u["id"]), 90):
+        raise Bad(429, "Slow down a little.")
+    g = sq_grid(c, b.get("code", ""))
+    if owner and g["owner"] != u["id"]:
+        raise Bad(403, "Only the person who started this grid can do that.")
+    if g["afc"]:
+        raise Bad(409, "The numbers are drawn, so the squares are locked.")
+    if sb_state(g["season"])["locked"]:
+        raise Bad(409, "The Super Bowl has started, so the squares are locked.")
+    return u, g
+
+
+def squares_get(h, c, q, b):
+    return sq_payload(c, sq_grid(c, q.get("code", "")), h.user(c))
+
+
+def squares_mine(h, c, q, b):
+    """The grids this person runs or has a square in, this season."""
+    u, season = h.need_user(c), br_field()["season"]
+    rows = c.execute("""SELECT g.code, g.name, g.owner = ?, g.afc IS NOT NULL, (SELECT COUNT(*) FROM sq_squares s WHERE s.grid_id = g.id),
+                               (SELECT COUNT(*) FROM sq_squares s WHERE s.grid_id = g.id AND s.user_id = ?) AS mine
+                        FROM sq_grids g WHERE g.season = ? AND (g.owner = ? OR mine > 0) ORDER BY g.created DESC""", (u["id"], u["id"], season, u["id"])).fetchall()
+    return {"grids": [{"code": r[0], "name": r[1], "owner": bool(r[2]), "drawn": bool(r[3]), "taken": r[4], "mine": r[5]} for r in rows]}
+
+
+def squares_create(h, c, q, b):
+    u = need_named(h, c)
+    name, cap, season = re.sub(r"\s+", " ", str(b.get("name", "")).strip()), b.get("max"), br_field()["season"]
+    if not 3 <= len(name) <= 40 or not re.fullmatch(r"[\w .,'&!?#()-]+", name):
+        raise Bad(400, "Grid names are 3 to 40 letters, numbers, spaces, and simple punctuation.")
+    if type(cap) is not int or not 1 <= cap <= 100:
+        raise Bad(400, "Squares per person is a number from 1 to 100.")
+    if sb_state(season)["locked"]:
+        raise Bad(409, "This season's Super Bowl has started. New grids open next season.")
+    if c.execute("SELECT COUNT(*) FROM sq_grids WHERE owner=? AND season=?", (u["id"], season)).fetchone()[0] >= SQ_GRIDS:
+        raise Bad(400, f"You can run up to {SQ_GRIDS} grids a season.")
+    code = "".join(secrets.choice(CODE_ABC) for _ in range(10))
+    c.execute("INSERT INTO sq_grids (code, season, name, owner, max, created) VALUES (?,?,?,?,?,?)", (code, season, name, u["id"], cap, now()))
+    c.commit()
+    return {"code": code}
+
+
+def squares_pick(h, c, q, b):
+    """Claim a free square or let one go. The owner can claim for a guest by name, and clear anyone's square."""
+    u, g = sq_change(h, c, b)
+    i, guest, boss = b.get("i"), re.sub(r"\s+", " ", str(b.get("guest") or "").strip()), g["owner"] == u["id"]
+    if type(i) is not int or not 0 <= i <= 99:
+        raise Bad(400, "Pick a square on the grid.")
+    if b.get("on") is not True:
+        r = c.execute("SELECT user_id FROM sq_squares WHERE grid_id=? AND i=?", (g["id"], i)).fetchone()
+        if r and not boss and r[0] != u["id"]:
+            raise Bad(403, "That square is someone else's.")
+        c.execute("DELETE FROM sq_squares WHERE grid_id=? AND i=?" + ("" if boss else " AND user_id=?"), (g["id"], i) if boss else (g["id"], i, u["id"]))
+        c.commit()
+        return sq_payload(c, g, u)
+    if guest:
+        if not boss:
+            raise Bad(403, "Only the person who started this grid can add names.")
+        if not SQ_GUEST.match(guest):
+            raise Bad(400, "Names are up to 20 letters, numbers, spaces, dots, and dashes.")
+    row = (None, guest) if guest else (u["id"], None)
+    if not c.execute("INSERT INTO sq_squares (grid_id, i, user_id, guest) VALUES (?,?,?,?) ON CONFLICT DO NOTHING", (g["id"], i, *row)).rowcount:
+        raise Bad(409, "Someone just took that square. Pick another.")
+    if c.execute("SELECT COUNT(*) FROM sq_squares WHERE grid_id=? AND user_id IS ? AND guest IS ?", (g["id"], *row)).fetchone()[0] > g["max"]:
+        c.rollback()
+        raise Bad(409, f"This grid allows {g['max']} square{'s' if g['max'] > 1 else ''} per person.")
+    c.commit()
+    return sq_payload(c, g, u)
+
+
+def squares_fill(h, c, q, b):
+    """Deal the empty squares at random, as evenly as possible, to everyone already on the grid."""
+    u, g = sq_change(h, c, b, owner=True)
+    rnd, taken = secrets.SystemRandom(), set()
+    have = {}
+    for i, uid, guest in c.execute("SELECT i, user_id, guest FROM sq_squares WHERE grid_id=?", (g["id"],)):
+        taken.add(i)
+        have[uid, guest] = have.get((uid, guest), 0) + 1
+    if not have:
+        raise Bad(409, "Nobody is on the grid yet.")
+    free = [i for i in range(100) if i not in taken]
+    rnd.shuffle(free)
+    for i in free:
+        low = min(have.values())
+        k = rnd.choice([p for p, n in have.items() if n == low])
+        have[k] += 1
+        c.execute("INSERT INTO sq_squares (grid_id, i, user_id, guest) VALUES (?,?,?,?) ON CONFLICT DO NOTHING", (g["id"], i, *k))
+    c.commit()
+    return sq_payload(c, g, u)
+
+
+def squares_draw(h, c, q, b):
+    u, g = sq_change(h, c, b, owner=True)
+    sq_draw(c, g)
+    return sq_payload(c, g, u)
+
+
+def squares_delete(h, c, q, b):
+    u, g = h.need_user(c), sq_grid(c, b.get("code", ""))
+    if g["owner"] != u["id"]:
+        raise Bad(403, "Only the person who started this grid can delete it.")
+    c.execute("DELETE FROM sq_grids WHERE id=?", (g["id"],))
+    c.commit()
+    return {"ok": True}
+
+
+def pr_right(sb, picks):
+    return sum(k in sb["res"] and v in sb["res"][k] for k, v in picks.items())
+
+
+def props_get(h, c, q, b):
+    u, sb, mine, split, n = h.user(c), sb_state(), None, {}, 0
+    if u:
+        r = c.execute("SELECT picks, tb FROM props WHERE user_id=? AND season=?", (u["id"], sb["season"])).fetchone()
+        mine = {"picks": json.loads(r[0]), "tb": r[1]} if r else None
+    if sb["locked"]:  # how everyone picked, only once the sheets are locked
+        for (raw,) in c.execute("SELECT picks FROM props WHERE season=?", (sb["season"],)):
+            n += 1
+            for k, v in json.loads(raw).items():
+                split.setdefault(k, {})[v] = split.get(k, {}).get(v, 0) + 1
+    return {"sb": sb, "mine": mine, "split": split, "sheets": n}
+
+
+def props_save(h, c, q, b):
+    u, sb, p, tb = need_named(h, c), sb_state(), b.get("picks"), b.get("tb")
+    if limited("props:" + str(u["id"]), 90):
+        raise Bad(429, "Slow down a little.")
+    if sb["locked"]:
+        raise Bad(409, "The Super Bowl has started, so prop sheets are locked.")
+    if not sb["set"]:
+        raise Bad(409, "Prop sheets open once both Super Bowl teams are known.")
+    ok = {x["id"]: {a["id"] for a in x["a"]} for x in (data("superbowl-props.json") or {"props": []})["props"]}
+    if not isinstance(p, dict) or not all(isinstance(v, str) and v in ok.get(k, ()) for k, v in p.items()):
+        raise Bad(400, "Those picks don't match the sheet. Reload the page and try again.")
+    if tb is not None and (type(tb) is not int or not 0 <= tb <= 200):
+        raise Bad(400, "The tiebreaker is total points in the Super Bowl, 0 to 200.")
+    if p or tb is not None:
+        c.execute("""INSERT INTO props (user_id, season, picks, tb, at) VALUES (?,?,?,?,?)
+                     ON CONFLICT(user_id, season) DO UPDATE SET picks=excluded.picks, tb=excluded.tb, at=excluded.at""",
+                  (u["id"], sb["season"], json.dumps(p, separators=(",", ":")), tb, now()))
+    else:
+        c.execute("DELETE FROM props WHERE user_id=? AND season=?", (u["id"], sb["season"]))
+    c.commit()
+    return {"ok": True}
+
+
+def props_board(h, c, q, b):
+    """Before kickoff: who has a sheet in. After: right answers, then the closest tiebreaker once the game is over."""
+    u, lid = league_scope(h, c, q)
+    sb, me_id, pub = sb_state(), u and u["id"], public_ids(c)
+    total = sum(sb["score"]) if sb["st"] == "final" and sb["score"] else None
+    sql, args = "SELECT p.user_id, u.name, p.picks, p.tb FROM props p JOIN users u ON u.id = p.user_id WHERE p.season=? AND u.name IS NOT NULL", [sb["season"]]
+    if lid:
+        sql += " AND p.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    rows = []
+    for uid, name, raw, tb in c.execute(sql, args):
+        p = json.loads(raw)
+        r = {"name": name, "me": uid == me_id, "pub": uid in pub, "done": len(p)}
+        if sb["locked"]:
+            r.update(pts=pr_right(sb, p), tb=tb, off=None if total is None else abs(tb - total) if tb is not None else 999)
+        rows.append(r)
+    key = (lambda r: (-r["pts"], r["off"] or 0)) if sb["locked"] else (lambda r: -r["done"])
+    rows.sort(key=lambda r: (key(r), r["name"].lower()))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    return {"players": len(rows), "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "locked": sb["locked"], "total": total}
+
+
+def props_view(h, c, q, b):
+    """Someone's sheet by display name, only after kickoff."""
+    sb, name = sb_state(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    if not sb["locked"]:
+        raise Bad(403, "Other people's sheets open at kickoff.")
+    r = c.execute("SELECT u.name, p.picks, p.tb FROM props p JOIN users u ON u.id = p.user_id WHERE p.season=? AND u.name=?", (sb["season"], name)).fetchone()
+    if not r:
+        raise Bad(404, "No prop sheet with that name.")
+    p = json.loads(r[1])
+    return {"name": r[0], "picks": p, "tb": r[2], "pts": pr_right(sb, p)}
 
 
 # --- bingo ---
@@ -1667,6 +1943,9 @@ ROUTES = {
     ("GET", "survivor/week"): survivor_week, ("POST", "survivor/pick"): survivor_pick, ("GET", "survivor/board"): survivor_board,
     ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
     ("GET", "bingo/card"): bingo_card, ("POST", "bingo/deal"): bingo_deal, ("GET", "bingo/board"): bingo_board,
+    ("GET", "squares"): squares_get, ("GET", "squares/mine"): squares_mine, ("POST", "squares/create"): squares_create, ("POST", "squares/pick"): squares_pick,
+    ("POST", "squares/fill"): squares_fill, ("POST", "squares/draw"): squares_draw, ("POST", "squares/delete"): squares_delete,
+    ("GET", "props"): props_get, ("POST", "props/save"): props_save, ("GET", "props/board"): props_board, ("GET", "props/view"): props_view,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
     ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
