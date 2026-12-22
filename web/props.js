@@ -53,7 +53,7 @@ const need = () => !S.loaded || S.who !== (A.me?.user?.name || '') ? S.busy ||= 
 function question(x, i, p, can) {
   const res = sb().res[x.id], split = S.d?.split?.[x.id], picked = split ? Object.values(split).reduce((a, b) => a + b, 0) : 0;
   const ans = x.a.map(o => { const on = p[x.id] === o.id, right = res?.includes(o.id), t = esc(label(o.t));
-    const sub = picked ? `${Math.round((split[o.id] || 0) / picked * 100)}% picked` : o.n != null ? `${o.n} of ${S.bank.games}` : '';
+    const sub = picked ? `${Math.round((split[o.id] || 0) / picked * 100)}% picked` : o.n != null ? `${(o.t.match(/\{([AN]FC)\}/) || ['', ''])[1]} ${o.n} of ${S.bank.games}`.trim() : '';
     const cls = `pr-a${on ? ' on' : ''}${right ? ' good' : ''}${res && on && !right ? ' bad' : ''}`, mark = right ? '✓' : res && on ? '✗' : on ? '●' : '';
     const inner = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}<i aria-hidden="true">${mark}</i>`, say = right ? on ? ', your pick, right' : ', the right answer' : res && on ? ', your pick, wrong' : on ? ', your pick' : '';
     return can ? `<button type="button" class="${cls}" data-prq="${esc(x.id)}" data-pra="${esc(o.id)}" aria-pressed="${on}">${inner}</button>` : `<div class="${cls}">${inner}${say ? `<span class="vh">${say}</span>` : ''}</div>`; }).join('');
@@ -99,7 +99,7 @@ function view() {
   const stat = can ? `<div class="card"><p class="bc-stat"><b>${n} of ${N} picked</b> <span class="mute small" id="pr-save" role="status">${esc(S.save)}</span></p><p>You can change any pick until <b>${esc(lockTxt())}</b>.</p>
       <label class="bc-tb">Tiebreaker: total points in the game <input id="pr-tb" type="number" inputmode="numeric" min="0" max="200" value="${S.tb ?? ''}" placeholder="47"></label><div class="bc-acts">${n ? '<button class="btn" data-prshare="1">Share sheet</button><button class="btn ghost" data-prclear="1">Clear picks</button>' : ''}</div></div>`
     : s.locked && S.d?.mine ? `<div class="card"><div class="kv pk-sum"><div><span>Right so far</span><b>${right(S.p)} of ${settled()}</b></div><div><span>Still to come</span><b>${N - settled()}</b></div>${me ? `<div><span>Rank</span><b>${me.rank} of ${S.board.players}</b></div>` : ''}<div><span>Tiebreaker</span><b>${S.tb ?? '–'}</b></div></div><div class="bc-acts"><button class="btn" data-prshare="1">Share sheet</button></div></div>` : '';
-  const note = `<p class="note">${S.d?.sheets ? '"% picked" counts every sheet on Fumbull.' : `The small numbers show how many of the ${S.bank.games} Super Bowls since the ${S.bank.from} season each answer was right for. When two quarters tie for the most points, both count.`} Most answers are marked during the game or right after it. The MVP, coin toss, and Gatorade color are added by hand once the game is over.</p>`;
+  const note = `<p class="note">${S.d?.sheets ? '"% picked" counts every sheet on Fumbull.' : `The small numbers show how many of the ${S.bank.games} Super Bowls since the ${S.bank.from} season each answer was right for. For a team, that counts every team from its conference. When two quarters tie for the most points, both count.`} Most answers are marked during the game or right after it. The MVP, coin toss, and Gatorade color are added by hand once the game is over.</p>`;
   return `${hero}<section class="sec"><div class="wrap">${controls}<div class="stack">${S.msg ? `<p class="ac-ok" role="status">${esc(S.msg)}</p>` : ''}${intro}${stat}${s.locked ? board() : ''}${sheet(S.p, can)}${note}${s.locked ? '' : board()}</div></div></section>`;
 }
 
