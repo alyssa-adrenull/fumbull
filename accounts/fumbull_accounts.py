@@ -26,6 +26,10 @@ bracket-live.json (scripts/build_bracket.py). The server works out each round's 
 NFL reseeds, refuses picks that don't fit, and locks everything at the first wild card kickoff. Nobody else's picks
 leave the server before that. Points are for the team, not the matchup: 1, 2, 4, and 8 by round.
 
+Bingo (web/bingo.js): one leaderboard card per person per game, dealt here from web/data/bingo-bank.json so nobody can
+choose their squares. It can be swapped until kickoff. live_scores.py marks squares in web/data/bingo/<game id>.json,
+and the server scores every card from that file: first to a bingo by the game clock, then most squares.
+
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
 browser reads the roster and record from Sleeper's public API).
@@ -119,6 +123,10 @@ def db():
                                         team TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
       CREATE TABLE IF NOT EXISTS brackets (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, season INTEGER NOT NULL,
                                            picks TEXT NOT NULL, tb INTEGER, at INTEGER NOT NULL, PRIMARY KEY (user_id, season));
+      CREATE TABLE IF NOT EXISTS bingo (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, gid TEXT NOT NULL,
+                                        card TEXT NOT NULL, squares INTEGER NOT NULL DEFAULT 0, lines INTEGER NOT NULL DEFAULT 0,
+                                        first INTEGER, done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
+      CREATE INDEX IF NOT EXISTS bingo_gid ON bingo (gid);
       CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL,
                                           owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS members (league_id INTEGER NOT NULL REFERENCES leagues(id) ON DELETE CASCADE,
@@ -926,6 +934,135 @@ def bracket_view(h, c, q, b):
     return {"name": r[0], "picks": p, "tb": r[2], "pts": br_score(p, br_wins(B)), "best": br_best(p, br_outcomes(B["seeds"], br_wins(B)), br_wins(B))}
 
 
+# --- bingo ---
+BG_MIX = (14, 7, 3)  # easy, medium, and hard squares on a card (web/bingo.js deals party cards with nearly the same mix)
+BG_LINES = [[r * 5 + c for c in range(5)] for r in range(5)] + [[r * 5 + c for r in range(5)] for c in range(5)] + [[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]
+BG_AHEAD = 8 * 86400  # cards open this long before kickoff
+
+
+def bg_game(gid):
+    """One game this season, playoffs included, or None."""
+    g = schedule().get(gid)
+    if g:
+        return g
+    x = next((x for x in br_field()["games"] if x.get("gid") == gid), None)
+    if not x:
+        return None
+    st = ((data("live.json") or {}).get("games", {}).get(gid) or {}).get("st")
+    st = "final" if "final" in (st, x["st"]) else "live" if st == "in_progress" else "scheduled"
+    return {"home": x["h"], "away": x["a"], "ko": iso(x.get("ko") or ""), "st": st}
+
+
+def bg_deal():
+    """24 random squares around the free one ("" in the middle): never two from the same family."""
+    bank = (data("bingo-bank.json") or {}).get("auto")
+    if not bank:
+        raise Bad(503, "Bingo isn't ready yet. Try again in a few minutes.")
+    pool = [(x["id"] + t, x["f"] + t, x["k"]) for x in bank if x["o"] > 0 for t in ((".a", ".h") if x.get("team") else ("",))]
+    rnd = secrets.SystemRandom()
+    rnd.shuffle(pool)
+    need, out, seen = list(BG_MIX), [], set()
+    for sid, fam, k in pool:
+        if need[k] and fam not in seen:
+            seen.add(fam)
+            need[k] -= 1
+            out.append(sid)
+    rnd.shuffle(out)
+    return out[:12] + [""] + out[12:]
+
+
+def bg_score(card, hit):
+    """(squares marked, lines finished, game seconds at the first bingo or None)."""
+    at = [0 if sid == "" else hit[sid][0] if sid in hit else None for sid in card]
+    done = [max(at[i] for i in line) for line in BG_LINES if all(at[i] is not None for i in line)]
+    return sum(a is not None for a in at) - 1, len(done), min(done) if done else None
+
+
+def bg_settle(c, gid=None):
+    """Score every card that can still change: one game's, or all of them."""
+    sql, args = "SELECT user_id, gid, card, squares, lines, first FROM bingo WHERE done=0", []
+    if gid:
+        sql += " AND gid=?"
+        args.append(gid)
+    dirty = False
+    for uid, g, card, *old in c.execute(sql, args).fetchall():
+        f = data(f"bingo/{g}.json")
+        if not f:
+            continue
+        new, final = bg_score(json.loads(card), f["hit"]), f["st"] == "final"
+        if list(new) != old or final:
+            c.execute("UPDATE bingo SET squares=?, lines=?, first=?, done=? WHERE user_id=? AND gid=?", (*new, int(final), uid, g))
+            dirty = True
+    if dirty:
+        c.commit()
+
+
+def bingo_card(h, c, q, b):
+    u = h.need_user(c)
+    r = c.execute("SELECT card FROM bingo WHERE user_id=? AND gid=?", (u["id"], q.get("gid", ""))).fetchone()
+    return {"card": json.loads(r[0]) if r else None}
+
+
+def bingo_deal(h, c, q, b):
+    """Deal this account's leaderboard card for a game. With again=true, swap it for a new one, only before kickoff."""
+    u = h.need_user(c)
+    if not u["name"]:
+        raise Bad(400, "Pick a display name first.")
+    if limited("bingo:" + str(u["id"]), 60):
+        raise Bad(429, "Slow down a little.")
+    gid = str(b.get("gid", ""))
+    g = bg_game(gid) if GID.match(gid) else None
+    if not g:
+        raise Bad(404, "Unknown game.")
+    started = g["st"] != "scheduled" or (g["ko"] is not None and now() >= g["ko"])
+    r = c.execute("SELECT card FROM bingo WHERE user_id=? AND gid=?", (u["id"], gid)).fetchone()
+    if r and b.get("again") is not True:
+        return {"card": json.loads(r[0])}
+    if r and started:
+        raise Bad(409, "The game has started, so leaderboard cards are locked.")
+    if g["st"] == "final":
+        raise Bad(409, "That game is over.")
+    if g["ko"] is not None and g["ko"] - now() > BG_AHEAD:
+        raise Bad(409, "Cards for that game open about a week before kickoff.")
+    card = bg_deal()
+    c.execute("INSERT INTO bingo (user_id, gid, card, at) VALUES (?,?,?,?) ON CONFLICT(user_id, gid) DO UPDATE SET card=excluded.card, at=excluded.at",
+              (u["id"], gid, json.dumps(card, separators=(",", ":")), now()))
+    c.commit()
+    return {"card": card}
+
+
+def bingo_board(h, c, q, b):
+    """One game's board (first bingo by the game clock, then most squares), or the season's with no gid (most bingo
+    games, then most squares)."""
+    u, lid = league_scope(h, c, q)
+    gid, me_id, pub = q.get("gid", ""), u and u["id"], public_ids(c)
+    if gid and not GID.match(gid):
+        raise Bad(404, "Unknown game.")
+    bg_settle(c, gid or None)
+    where, args = "u.name IS NOT NULL", []
+    if lid:
+        where += " AND b.user_id IN (SELECT user_id FROM members WHERE league_id=?)"
+        args.append(lid)
+    if gid:
+        found = c.execute(f"SELECT b.user_id, u.name, b.squares, b.lines, b.first FROM bingo b JOIN users u ON u.id = b.user_id WHERE {where} AND b.gid=?", (*args, gid))
+        rows = [{"uid": i, "name": n, "squares": sq, "lines": ln, "first": f} for i, n, sq, ln, f in found]
+        key = lambda r: (r["first"] is None, r["first"] or 0, -r["squares"])
+    else:
+        season = str((data("meta.json") or {}).get("season"))
+        found = c.execute(f"""SELECT b.user_id, u.name, COUNT(*), SUM(b.lines > 0), SUM(b.squares), SUM(b.lines) FROM bingo b JOIN users u ON u.id = b.user_id
+                              WHERE {where} AND substr(b.gid, 1, 4)=? AND (b.done=1 OR b.squares > 0) GROUP BY b.user_id""", (*args, season))
+        rows = [{"uid": i, "name": n, "games": k, "won": w, "squares": sq, "lines": ln} for i, n, k, w, sq, ln in found]
+        key = lambda r: (-r["won"], -r["squares"])
+    rows.sort(key=lambda r: (key(r), r["name"].lower()))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+        uid = r["uid"]
+        r["me"], r["pub"] = uid == me_id, uid in pub
+    for r in rows:
+        del r["uid"]
+    return {"players": len(rows), "rows": rows[:50], "you": next((r for r in rows if r["me"]), None)}
+
+
 # --- trivia ---
 def streaks(won_ns, today_n):
     """(current, best) runs of consecutive puzzles won. Today's unplayed puzzle doesn't break the run."""
@@ -1366,6 +1503,7 @@ ROUTES = {
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
     ("GET", "bracket"): bracket_get, ("POST", "bracket/save"): bracket_save, ("GET", "bracket/board"): bracket_board, ("GET", "bracket/view"): bracket_view,
+    ("GET", "bingo/card"): bingo_card, ("POST", "bingo/deal"): bingo_deal, ("GET", "bingo/board"): bingo_board,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
     ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
