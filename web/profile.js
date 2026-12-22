@@ -1,6 +1,6 @@
 /* Public profiles (#u-<display name>) and the profile settings card on #account (account.js).
    Off until the owner makes it public. The owner picks what shows: daily trivia streak, pick'em record and rank,
-   NFL and college My team, a short bio, and their Sleeper fantasy team. For Sleeper only the league and user ids
+   mini games, a trophy case with every season's results, NFL and college My team, a short bio, and their Sleeper fantasy team. For Sleeper only the league and user ids
    are saved; the visitor's browser reads the team name, record, and roster from Sleeper's public API.
    Share: a brag card image (canvas, like the other share cards) and the profile link. */
 {
@@ -57,6 +57,55 @@ function fanCard(d) {
     <div class="grid2 pf-roster"><div><h3>Starters</h3><ul class="pf-list">${f.starters.map(row).join('') || '<li class="mute">No lineup set</li>'}</ul></div><div><h3>Bench</h3><ul class="pf-list">${bench.map(row).join('') || '<li class="mute">Empty</li>'}</ul></div></div>
     <p class="note">From Sleeper, read live by your browser.</p></div>`;
 }
+
+/* ---------- trophy case: trophies and results by season (trophy_case() on the server) ---------- */
+const TC = { // each season-long game: icon, name, page, and its result in words
+  pickem: ['🏈', 'Pick\'em', 'pickem', x => F.wlt(x.w, x.l, x.t)],
+  survivor: ['🛟', 'Survivor pool', 'survivor', x => `${many(x.n, 'week')} survived${x.out ? `, out in week ${x.out}` : ''}`],
+  bracket: ['🗂️', 'Playoff bracket', 'bracket', x => `${many(x.pts, 'point')}${x.champ ? `, picked the ${F.nick(x.champ)}` : ''}`],
+  pofantasy: ['🏟️', 'Playoff fantasy', 'playoff-fantasy', x => `${F.f1(x.pts)} points`],
+  props: ['📋', 'Super Bowl prop sheet', 'props', x => `${x.pts} of ${x.done} right`],
+  squares: ['🔢', 'Super Bowl squares', 'squares', x => `${many(x.squares, 'square')}, ${many(x.won, 'quarter')} won`],
+  bingo: ['🎱', 'Football bingo', 'bingo', x => `${many(x.won, 'bingo')} in ${many(x.games, 'game')}`],
+};
+const many = (n, w, ws) => `${n} ${n === 1 ? w : ws || `${w}s`}`;
+const andList = a => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a.at(-1)}`;
+const CUPS = { 1: ['gold', '1st place'], 2: ['silver', '2nd place'], 3: ['bronze', '3rd place'] };
+const dailyGame = id => id === 'trivia' ? { i: '🧠', t: 'Daily trivia' } : (F.mgGames || []).find(g => g.id === id) || { i: '🎮', t: id };
+/* [color, icon, title, what it was for, how many times] for every trophy in one season */
+function trophies(s) {
+  const G = s.games, out = [];
+  for (const k in TC) if (G[k]?.cup) out.push([CUPS[G[k].cup][0], TC[k][0], CUPS[G[k].cup][1], TC[k][1], 1]);
+  out.sort((a, b) => a[2].localeCompare(b[2]));
+  if (G.bracket?.hit) out.push(['teal', '🏆', 'Called the champion', `Picked the ${F.nick(G.bracket.champ)}`, 1]);
+  if (G.pickem?.weeks.length) out.push(['teal', '🏈', 'Pick\'em week winner', `Week${G.pickem.weeks.length > 1 ? 's' : ''} ${andList(G.pickem.weeks)}`, G.pickem.weeks.length]);
+  if (G.bingo?.first) out.push(['teal', '🎱', 'First to bingo', many(G.bingo.first, 'game'), G.bingo.first]);
+  if (G.squares?.won) out.push(['teal', '🔢', 'Winning square', `${many(G.squares.won, 'quarter')} of the Super Bowl`, G.squares.won]);
+  for (const [id, x] of Object.entries(s.daily)) if (x.top) out.push(['teal', dailyGame(id).i, 'Best of the day', dailyGame(id).t, x.top]);
+  return out;
+}
+const trophyCount = d => (d.trophies || []).reduce((n, s) => n + trophies(s).reduce((a, t) => a + t[4], 0), 0);
+const cupSVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="h" d="M17 12H6c0 13 5 20 14 21M47 12h11c0 13-5 20-14 21"/><path d="M15 6h34v14c0 12-7 20-17 20S15 32 15 20z"/><path d="M28 39h8v9h-8z"/><path d="M19 48h26v8H19z"/></svg>`;
+function trophyCase(d) {
+  const all = d.trophies; // not sent when it's switched off
+  if (!all || (!all.length && !d.own)) return '';
+  const n = trophyCount(d);
+  const season = (s, i) => {
+    const T = trophies(s), k = T.reduce((a, t) => a + t[4], 0);
+    const shelf = T.length ? `<ul class="tc-shelf">${T.map(([c, icon, t, sub, x]) => `<li class="tc-${c}"><span class="tc-cup">${cupSVG}<i aria-hidden="true">${icon}</i>${x > 1 ? `<em>×${x}</em>` : ''}</span><b>${esc(t)}</b><small>${esc(sub)}</small></li>`).join('')}</ul>`
+      : `<p class="mute">No trophies ${s.season === all[0].season ? 'yet' : 'this season'}.</p>`;
+    const rows = Object.keys(TC).filter(g => s.games[g]).map(g => { const x = s.games[g], [icon, t, page, say] = TC[g];
+      return `<tr><td class="l"><a href="#${page}">${icon} ${esc(t)}</a></td><td class="l">${esc(say(x))}</td><td class="l">${x.rank ? `${F.ord(x.rank)} of ${x.of}${x.over ? '' : ' so far'}` : '–'}</td></tr>`; });
+    for (const [id, x] of Object.entries(s.daily)) { const g = dailyGame(id);
+      rows.push(`<tr><td class="l"><a href="#${id === 'trivia' ? 'trivia' : `minigames-${esc(id)}`}">${g.i} ${esc(g.t)}</a></td><td class="l">${many(x.days, 'day')}, best streak ${x.best}</td><td class="l">${x.top ? `Best on ${many(x.top, 'day')}` : '–'}</td></tr>`); }
+    return `<details class="tc-season"${i ? '' : ' open'}><summary><b>${s.season} season</b><span class="mute">${k ? many(k, 'trophy', 'trophies') : 'No trophies'}</span></summary>${shelf}
+      <div class="scroll"><table><thead><tr><th class="l">Game</th><th class="l">Result</th><th class="l">Place</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></details>`;
+  };
+  return `<div class="card tc" id="trophy-case"><div class="head"><h2>Trophy case</h2>${n ? `<b class="tc-n">🏆 ${n}</b>` : ''}</div>
+    ${all.map(season).join('') || '<p>Your results for the whole season go here once you play: <a href="#pickem">pick\'em</a>, the <a href="#bracket">playoff bracket</a>, <a href="#bingo">bingo</a>, the <a href="#minigames">mini games</a>, and more.</p>'}
+    <p class="note">Gold, silver, and bronze cups are for a top three finish once a season-long game is over. Teal cups are for winning a pick'em week, having the best result of the day in a daily game, being first to a bingo, winning a quarter in Super Bowl squares, or calling the champion in the bracket. Finishing first only counts with someone behind you. A season runs from March through February.</p></div>`;
+}
+
 function view(h) {
   const name = nameOf(h);
   if (P.busy || P.name !== name) return F.loadingHTML('Loading profile…');
@@ -78,7 +127,7 @@ function view(h) {
   const mg = d.games?.length ? `<div class="card flush scroll"><h2>Mini games</h2><table><thead><tr><th class="l">Game</th><th>Streak</th><th>Best streak</th><th>Days</th><th>This week</th><th>All time</th></tr></thead><tbody>${d.games.map(x => `<tr><td class="l"><a href="#minigames-${esc(x.game)}">${GN[x.game] ? `${GN[x.game].i} ${esc(GN[x.game].t)}` : esc(x.game)}</a></td><td>${x.cur ? `${x.cur} 🔥` : 0}</td><td>${x.best}</td><td>${x.days}</td><td>${place(x.week)}</td><td>${place(x.all)}</td></tr>`).join('')}</tbody></table><p class="note">Places are on each game's leaderboard. <a href="#minigames">Play the mini games</a></p></div>` : '';
   const bx = d.games && F.mgBadges ? F.mgBadges({ games: Object.fromEntries(d.games.map(x => [x.game, x])), slate: d.slate }) : [];
   const badges = bx.length ? `<div class="card"><h2>Badges</h2>${F.mgBadgeList(bx)}<p class="note">Earned in the <a href="#minigames">mini games</a>.</p></div>` : '';
-  const body = [own, `<div class="grid2">${trivia}${pick}</div>`, badges, mg, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
+  const body = [own, trophyCase(d), `<div class="grid2">${trivia}${pick}</div>`, badges, mg, teams, fanCard(d)].filter(x => x && x !== '<div class="grid2"></div>').join('');
   return `${hero}<section class="sec"><div class="wrap stack">${body || '<p class="mute">Nothing shared yet.</p>'}</div></section>`;
 }
 
@@ -87,6 +136,8 @@ function bragCard(d) {
   const K = F.cardKit, f = d.sleeper && P.fan[`${d.sleeper.lid}|${d.sleeper.uid}`], T = d.nfl && F.D.T[d.nfl], C = d.cfb && cfbT?.[d.cfb];
   const lines = [];
   if (d.trivia) lines.push([`${d.trivia.cur}-day trivia streak`, `Best ${d.trivia.best} · ${d.trivia.wins} solved`]);
+  const nt = trophyCount(d);
+  if (nt) lines.push([many(nt, 'trophy', 'trophies'), 'In the trophy case']);
   const nb = d.games && F.mgBadges ? F.mgBadges({ games: Object.fromEntries(d.games.map(x => [x.game, x])), slate: d.slate }).length : 0;
   if (nb) lines.push([`${nb} mini game badge${nb === 1 ? '' : 's'}`, 'Earned on Fumbull']);
   const topMg = (d.games || []).filter(x => x.cur).sort((a, b) => b.cur - a.cur)[0];
@@ -125,6 +176,7 @@ function bragCard(d) {
       <label class="ac-check"><input type="checkbox" id="pf-trivia"${p.trivia ? ' checked' : ''}> Show my daily trivia streak</label>
       <label class="ac-check"><input type="checkbox" id="pf-pickem"${p.pickem ? ' checked' : ''}> Show my pick'em record and rank</label>
       <label class="ac-check"><input type="checkbox" id="pf-games"${p.games !== false ? ' checked' : ''}> Show my mini game streaks and leaderboard places</label>
+      <label class="ac-check"><input type="checkbox" id="pf-trophies"${p.trophies !== false ? ' checked' : ''}> Show my trophy case <span class="mute small">(season results and trophies from every game, minus the ones you hide above)</span></label>
       <div class="grid2"><label class="small">NFL team <select id="pf-nfl"><option value="">None</option>${nflOpts}</select>${myN && myN !== p.nfl ? `<button class="link" type="button" data-pfuse="nfl" data-v="${myN}">Use My team (${esc(myN)})</button>` : ''}</label>
       <label class="small">College team <select id="pf-cfb"><option value="0">None</option>${cfbT ? Object.values(cfbT).sort((a, b) => a.school.localeCompare(b.school)).map(t => `<option value="${t.id}"${t.id === p.cfb ? ' selected' : ''}>${esc(t.school)}${t.mascot ? ` ${esc(t.mascot)}` : ''}</option>`).join('') : p.cfb ? `<option value="${p.cfb}" selected>${esc(cfbName(p.cfb))}</option>` : ''}</select>${myC && myC !== p.cfb && cfbT?.[myC] ? `<button class="link" type="button" data-pfuse="cfb" data-v="${myC}">Use my college team (${esc(cfbName(myC))})</button>` : ''}</label></div>
       <label class="ac-check"><input type="checkbox" id="pf-sl"${slOn ? ' checked' : ''}${!sl && !slOn ? ' disabled' : ''}> Show my Sleeper fantasy team, record, and roster
@@ -140,7 +192,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const g = id => document.getElementById(id), me = F.account.me, sl = F.SL;
   const keepSl = g('pf-sl').checked ? (sl ? { lid: String(sl.lid), uid: String(sl.uid) } : me.profile.sleeper) : null;
-  const body = { public: g('pf-public').checked, trivia: g('pf-trivia').checked, pickem: g('pf-pickem').checked, games: g('pf-games').checked, nfl: g('pf-nfl').value, cfb: +g('pf-cfb').value || 0, sleeper: keepSl, bio: g('pf-bio').value };
+  const body = { public: g('pf-public').checked, trivia: g('pf-trivia').checked, pickem: g('pf-pickem').checked, games: g('pf-games').checked, trophies: g('pf-trophies').checked, nfl: g('pf-nfl').value, cfb: +g('pf-cfb').value || 0, sleeper: keepSl, bio: g('pf-bio').value };
   const m = g('pf-emsg');
   try { F.account.set(await F.account.api('me/profile', body)); P.name = ''; F.route(true); setTimeout(() => { const n = document.getElementById('pf-emsg'); if (n) n.textContent = 'Saved.'; }); }
   catch (err) { if (m) m.textContent = err.message; }
