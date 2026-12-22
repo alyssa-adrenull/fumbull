@@ -49,6 +49,7 @@ jobs:
           python3 scripts/build_rookies.py
           python3 scripts/build_weather.py
           python3 scripts/build_stadiums.py
+          python3 scripts/build_numbers.py
           python3 scripts/build_minigames.py
           python3 scripts/build_defense.py
           python3 scripts/build_needs.py
@@ -91,7 +92,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # everything the build writes under web/ (new page types like start-sit, matchup, and compare were missed before,
           # and the leftover changes made "git pull --rebase" fail on 2026-12-19); web/data/live.json and friends are gitignored
-          git add -A web data/team_seasons.json
+          git add -A web data/team_seasons.json data/numbers.json
           if git diff --cached --quiet; then
             echo "No data changes."
           else

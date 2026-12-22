@@ -35,7 +35,7 @@ function readChallenge() {
 const load = async () => {
   T.index ||= await get('index.json');
   const st = cur(), k = String(shardOf(st.target[0])).padStart(2, '0');
-  T.shard[k] ||= await get(`careers/${k}.json`);
+  [T.shard[k]] = await Promise.all([T.shard[k] || get(`careers/${k}.json`), F.numbersOf?.load(cur().target[0])]); // and the numbers they wore, for the last hint
 };
 const need = () => { readChallenge(); if (T.index) { const k = String(shardOf(cur().target[0])).padStart(2, '0'); if (T.shard[k]) return null; } return T.busy ||= load().finally(() => { T.busy = null; }); };
 
@@ -85,6 +85,7 @@ function line(pos, get) {
 function clues(t, c) {
   const P = c.P, yrs = P.s.map(r => r[0]), first = Math.min(...yrs), last = Math.max(...yrs);
   const teams = [...new Set(P.s.map(r => r[1]))], b = c.best, initials = P.name.split(/\s+/).map(w => w[0]).join('. ') + '.';
+  const worn = F.numbersOf?.text(t[0]) || '';
   const ht = P.ht ? `${Math.floor(P.ht / 12)}'${P.ht % 12}"` : '';
   return [
     ['Position and era', `${P.pos}, ${P.active ? `playing since ${first}` : `played ${first === last ? first : `${first} to ${last}`}`} (${new Set(yrs).size} season${new Set(yrs).size === 1 ? '' : 's'}${first === 1999 ? ', counting from 1999' : ''}${P.active ? ', still active' : ''})`],
@@ -92,7 +93,7 @@ function clues(t, c) {
     ['Best season', `${b[0]} with ${esc(b[1])}: ${line(P.pos, k => b[c.ix[k]] || 0)}, ${F.f1(b[c.ix.fantasy_points_ppr])} PPR points`],
     ['Teams', teams.map(esc).join(', ')],
     ['College and draft', `${esc(P.college || 'Unknown college')}${P.draft ? `, drafted ${esc(P.draft)}` : ', undrafted'}`],
-    ['Last hint', `${ht}${ht && P.wt ? ', ' : ''}${P.wt ? P.wt + ' lb' : ''}. Initials ${esc(initials)}`]
+    ['Last hint', `${ht}${ht && P.wt ? ', ' : ''}${P.wt ? P.wt + ' lb' : ''}${worn ? `, wore ${worn}` : ''}. Initials ${esc(initials)}`]
   ];
 }
 const span = r => r[7] ? `${r[3]}-now` : `${r[3]}-${r[4]}`;

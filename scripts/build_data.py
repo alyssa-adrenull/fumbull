@@ -62,6 +62,8 @@ next_week = min((int(g["week"]) for g in games if g["result"] == ""), default=la
 
 # ---------- players ----------
 bio = {p["gsis_id"]: p for p in rows("players.csv")}
+# this season's roster has newer jersey numbers than players.csv, which is blank for about 600 veterans
+jersey = {r["gsis_id"]: r["jersey_number"] for r in rows("roster.csv") if r["gsis_id"] and r["jersey_number"]}
 ref_to_gsis = {p["pfr_id"]: p["gsis_id"] for p in bio.values() if p["pfr_id"]}
 
 snaps, snaps_all = {}, {}
@@ -134,7 +136,7 @@ for r in rows("stats_player_week.csv"):
             "id": pid, "name": r["player_display_name"], "pos": pos, "team": r["team"],
             "age": age, "born": (b.get("birth_date") or "")[:10] or None, "ht": b.get("height") or None, "wt": b.get("weight") or None,
             "college": b.get("college_name") or None, "draft": draft if b else None,
-            "jersey": b.get("jersey_number") or None, "exp": b.get("years_of_experience") or None, "wk": [],
+            "jersey": jersey.get(pid) or b.get("jersey_number") or None, "exp": b.get("years_of_experience") or None, "wk": [],
         }
     p["team"] = r["team"] if wk >= max((x["wk"] for x in p["wk"]), default=0) else p["team"]
     p["wk"].append(w)
@@ -258,7 +260,7 @@ for r in rows("stats_player_week.csv"):
                          "grp": GROUP.get(r["position"] or b.get("position"), "Other"), "team": r["team"],
                          "born": (b.get("birth_date") or "")[:10] or None,
                          "ht": b.get("height") or None, "wt": b.get("weight") or None, "college": b.get("college_name") or None,
-                         "jersey": b.get("jersey_number") or None, "wk": []}
+                         "jersey": jersey.get(pid) or b.get("jersey_number") or None, "wk": []}
     p["team"] = r["team"]
     p["wk"].append([wk, r["opponent_team"], stat_vals(r, {**snaps_all.get((pid, wk), {}), **pw.get((pid, wk), {})})])
 for p in allp.values():

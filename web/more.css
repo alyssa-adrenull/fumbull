@@ -798,3 +798,17 @@ a.hgc{display:block;color:inherit;text-decoration:none}a.hgc:hover,a.hgc:focus-v
 .cg-list{list-style:none;margin:8px 0 14px;padding:0;display:grid}.cg-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .cg-list li:first-child{border-top:0}.cg-list .tmb{--h:36px;margin:0}.cg-list small{display:block;color:var(--mute)}.cg-list em{font-style:normal;font-weight:700}
 .cg-close{max-width:560px;margin:10px auto 0;padding:10px 14px;border-radius:10px;border:1px solid var(--amber-fill);background:color-mix(in srgb,var(--amber-fill) 12%,var(--card))}.mg-guesses .cg-free{font-weight:600}
+
+/* jersey numbers (numbers.js) and Nameplate: a jersey in the team's badge colors, gray without a team */
+.jy{display:block;width:var(--jw,84px);height:auto;flex:none;font-family:var(--display);font-weight:800;text-anchor:middle}
+.jy-b{fill:var(--c,#66747c);stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:1.2}.jy-s{fill:var(--d,#a9b4ba)}
+.jy-t,.jy-n{fill:var(--i,#fff)}.jy .jy-t{font:800 42px var(--display)}.jy .jy-n{font:700 9px var(--display)}.jy-p{fill:#fff;opacity:.3;stroke:#fff;stroke-dasharray:3 2}
+.np-shirts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:18px 22px;--jw:clamp(96px,24vw,132px)}
+.np-shirts li{display:grid;justify-items:center;gap:3px;text-align:center;max-width:150px}.np-shirts li span{color:var(--mute);font-size:.8125rem}.np-shirts li b{font-size:.875rem}
+.np-shirts.sm{--jw:78px;gap:14px 18px}.np-shirts a{display:grid;justify-items:center;gap:3px}
+.nm-hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.nm-card{--jw:64px;display:flex;gap:12px;align-items:center;padding:12px 14px;color:var(--ink);text-decoration:none}.nm-card span{min-width:0}.nm-card b,.nm-card small{display:block}
+.nm-best{margin-bottom:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.nm-top{display:flex;gap:14px;align-items:center;--jw:104px}.nm-top>div{display:grid;gap:2px;min-width:0}.nm-top b{font-size:1.125rem}.nm-top span{font-size:.875rem}
+.nm-st{white-space:nowrap;display:inline-block;margin-right:8px}
+@media(forced-colors:active){.jy{forced-color-adjust:none}}

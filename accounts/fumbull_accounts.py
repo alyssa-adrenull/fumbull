@@ -30,7 +30,7 @@ same way web/trivia.js does (from data/history/index.json) and checks the guesse
 The first result for each puzzle is kept.
 
 Mini games (web/minigames.js): Coin toss, Lineup matchup, Roster rollout, Journeyman, Box score, Gridiron,
-Routes, Scramble, and Laundry. Each day's puzzles are in web/data/minigames/days/<n>.json (scripts/build_minigames.py), and the
+Routes, Scramble, Laundry, and Nameplate. Each day's puzzles are in web/data/minigames/days/<n>.json (scripts/build_minigames.py), and the
 server scores what the browser sends against that file and minigames/players.json, so only real results count.
 Roster rollout has a two-minute clock: the browser calls games/start when the clock starts, and a result
 more than two minutes (plus a little for slow networks) after that doesn't count. Routes and Scramble are timed from the same games/start call. The first result for each
@@ -817,9 +817,9 @@ def trivia_board(h, c, q, b):
 
 
 # --- mini games ---
-MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble", "laundry")
-MG_FIRST = {"laundry": 6}  # a game added later: its first puzzle that counts toward a full slate
-MG_SOLVE = ("lineup", "journeyman", "scramble")  # streaks count days solved; for the rest, days played
+MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble", "laundry", "nameplate")
+MG_FIRST = {"laundry": 6, "nameplate": 7}  # games added later: each one's first puzzle that counts toward a full slate
+MG_SOLVE = ("lineup", "journeyman", "scramble", "nameplate")  # streaks count days solved; for the rest, days played
 ROSTER_SECS, ROSTER_GRACE = 120, 20
 
 
@@ -867,6 +867,10 @@ def mg_score(game, n, a, start):
         return mg_guesses(a, day["gp"][0], P)
     if game == "journeyman":
         return mg_guesses(a, day["cp"][0], P)
+    if game == "nameplate":
+        if not day.get("np"):
+            raise Bad(503, "Game data isn't ready yet.")
+        return mg_guesses(a, day["np"][0], P)
     if game == "rollout":
         if start is None:
             raise Bad(400, "The clock wasn't started while you were signed in, so this one can't go on the board.")
