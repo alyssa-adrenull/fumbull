@@ -33,13 +33,15 @@ Fumbull has a second side for college football (FBS). The **NFL | College** togg
 - **Picks** (`#college-picks`): a pick and win chance for every FBS game from Fumbull's college ratings, with the season's track record.
 - **History** (`#college-history`): every season since 1978 (stat leaders from 2004) with week-by-week scores, the final AP Top 25, standings, bowls, and a page for every game.
 - **Playoff** (`#college-playoff`): the 12-team College Football Playoff bracket.
+- **Jersey numbers** (`#college-numbers`, `#college-number-<n>`): every FBS player who wore each number since 2006 (complete from 2009), ranked, and the numbers schools have retired. Before 2026 a number only counts at a player's last school, because the source keeps one number per player.
 - **Recruiting** (`#college-recruiting`): the incoming freshmen. Team class rankings, every ranked high school recruit with stars, rating, hometown, and commitment, a signing day calendar counting down to the early signing period (December) and National Signing Day (February), and the latest commitments and flips, for the class signing now and the five before it. Rankings are the 247Sports Composite, through CollegeFootballData.com.
 
-The code is `web/league.js` (the toggle and the college menus), `web/cfb.js` (most college pages, plus `F.cfb` for the others), and `web/cfbrecruit.js` (recruiting). The data is in `web/data/cfb/`:
+The code is `web/league.js` (the toggle and the college menus), `web/cfb.js` (most college pages, plus `F.cfb` for the others), `web/cfbrecruit.js` (recruiting), and `web/cfbnumbers.js` (jersey numbers). The data is in `web/data/cfb/`:
 
 | Script | Writes | Run by |
 | --- | --- | --- |
 | `scripts/build_cfb.py` | `teams.json`, `games.json`, `players.json`, and `meta.json` for this season | `cfb-data.yml` |
+| `scripts/build_cfb_numbers.py` | `numbers/` (from the rosters `build_cfb.py` fetches, `data/cfb_numbers.json`, and `scripts/facts/cfb_numbers.txt`) | `cfb-data.yml` |
 | `scripts/build_cfb_recruiting.py` | `recruiting/` (classes, team points, player profile lookups, and signing dates) | `cfb-recruiting.yml` |
 | `scripts/build_cfb_history.py` | `history/` (past seasons) | `cfb-history.yml` |
 | `scripts/cfb_live.py` and `scripts/cfb_box.py` | `live.json` and `box/` (not in git) | The droplet, every 15 seconds while a game is on |

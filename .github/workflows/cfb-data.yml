@@ -42,6 +42,9 @@ jobs:
           CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
           SEASON: ${{ inputs.season }}
         run: python3 scripts/build_cfb.py $SEASON
+      - name: College jersey numbers (no API calls)
+        if: inputs.part != 'recruiting' && inputs.season == ''
+        run: python3 scripts/build_cfb_numbers.py
       - name: Recruiting classes and signing day
         if: inputs.part == 'recruiting'
         env:
@@ -51,7 +54,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/cfb 2>/dev/null || true
+          git add web/data/cfb data/cfb_numbers.json data/cfb_roster.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No changes."
           else
