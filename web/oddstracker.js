@@ -8,8 +8,8 @@
 const F = window.Fumbull, { esc } = F;
 const N = 1000; // simulations per week; the #playoffs page uses 5,000 for today's odds
 let R = null, key = '', busy = false, prog = 0;
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const setQ = o => { const p = q(); for (const [k, v] of Object.entries(o)) v == null || v === '' ? p.delete(k) : p.set(k, v); location.hash = '#oddstracker' + (p.toString() ? '?' + p : ''); };
+const q = F.hashQ;
+const setQ = o => { location.hash = F.hashWith('oddstracker', o); };
 const SHOW = { po: 'Make the playoffs', div: 'Win the division', top: 'No. 1 seed' };
 const phi = x => 0.5 * (1 + Math.sign(x) * Math.sqrt(1 - Math.exp(-2 * x * x / Math.PI))); // close to the normal CDF (within 0.003)
 const buildKey = () => { const D = F.D; return D.meta.built + '|' + D.teams.map(t => t.w + t.l + t.t).join(''); };
@@ -56,7 +56,7 @@ function get(onDone) {
 }
 const pctTxt = x => { const p = x / N * 100; return x >= N ? '100%' : x <= 0 ? '0%' : p < 1 ? '<1%' : p > 99 ? '>99%' : Math.round(p) + '%'; };
 const labels = () => [...Array(R.W + 1).keys()].map(w => w === 0 ? 'Start' : w === R.W && R.partial ? `Wk ${w}*` : `Wk ${w}`);
-const recTxt = r => `${r[0]}-${r[1]}${r[2] ? '-' + r[2] : ''}`;
+const recTxt = r => F.wlt(...r);
 
 function chosen() {
   const D = F.D, ids = (q().get('t') || '').split(',').filter(id => D.T[id]).slice(0, 3);

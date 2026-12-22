@@ -8,9 +8,9 @@
 {
 const F = window.Fumbull, { esc } = F, A = F.account;
 const S = { w: null, board: null, wk: 0, lg: F.store.get('acctLg', ''), err: '', msg: '', busy: null, who: null, saving: false };
-const here = () => location.hash.slice(1).split('?')[0] === 'survivor';
+const here = () => F.page() === 'survivor';
 const redraw = () => { if (here()) F.route(true); };
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 const me = () => A.me?.user?.name || '';
 const WHY = { loss: 'lost', tie: 'tied', missed: 'no pick' };
 const MARK = { win: '✓', loss: '✗', tie: '=', missed: '✗', void: '–' };
@@ -27,7 +27,7 @@ async function load() {
 }
 const reload = () => S.busy ||= load().finally(() => { S.busy = null; });
 function need() {
-  const j = new URLSearchParams(location.hash.split('?')[1] || '').get('join'); if (j) F.store.set('acctJoin', j);
+  const j = F.hashQ().get('join'); if (j) F.store.set('acctJoin', j);
   const pre = [A.ensure(), F.PR ? null : F.prLoad()].filter(Boolean);
   if (pre.length) return Promise.all(pre).then(need);
   if (F.store.get('acctJoin', '') && A.named()) return A.join().then(lg => { if (lg) S.lg = lg; S.msg = A.msg; return reload(); });

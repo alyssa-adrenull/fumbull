@@ -26,13 +26,13 @@ const sgn = x => F.sgn(x, 1), P = (a, b, d = 0) => b ? (a / b * 100).toFixed(d) 
 const sumK = (o, k) => [0, 1, 2, 3, 4].reduce((s, i) => s + o[k + i], 0);
 const made = o => sumK(o, 'm'), tried = o => sumK(o, 'a');
 const gross = o => o.pn - o.xpu; // punts that got off
-const name = id => F.D.T[id]?.name || id;
+const name = F.teamName;
 const plink = o => o.id && (F.D.P[o.id] || o.page) ? `<a href="#${F.D.P[o.id] ? 'p' : 'c'}-${esc(o.id)}">${F.nm(o.name)}</a>` : esc(o.name || '');
 const tone = v => v >= 0.05 ? 'good' : v <= -0.05 ? 'bad' : '';
 const tint = (v, max) => { const a = Math.min(1, Math.abs(v) / max) * 42; return a < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${v > 0 ? '--c0' : '--c1'}) ${a.toFixed(0)}%, transparent)"`; };
 const rankOf = (d, id, val, low) => { const x = val(d.t[id]); return 1 + Object.values(d.t).filter(o => low ? val(o) < x : val(o) > x).length; };
-const q = () => new URLSearchParams(location.hash.split('?')[1] || '');
-const page = () => location.hash.slice(1).split('?')[0];
+const q = F.hashQ;
+const { page } = F;
 const yearOf = () => { const y = +q().get('y'); return IX?.seasons.includes(y) ? y : IX?.seasons[0]; };
 const href = (id, y) => `#special${id ? '-' + id : ''}${y && y !== IX?.seasons[0] ? '?y=' + y : ''}`;
 function setQ(o) {

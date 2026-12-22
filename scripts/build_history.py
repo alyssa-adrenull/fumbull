@@ -43,7 +43,6 @@ COLS = [
     "punt_return_yards", "kickoff_return_yards", "special_teams_tds",
     "fantasy_points", "fantasy_points_ppr",
 ]
-MAXC = {"fg_long"}  # combine with max, not sum
 
 # 1999-2001 alignment (six divisions); 2002 onwards uses today's eight.
 OLD_DIV = {

@@ -557,7 +557,6 @@ const HS = new Set((() => { try { return JSON.parse(sessionStorage.getItem('fumb
 const loadHist = y => y == null
   ? (H.ibusy ||= get('history/index.json').then(d => { H.index = d; }).catch(() => { H.index = null; }))
   : (H.Y[y] ? Promise.resolve() : get(`history/${y}.json`).then(d => { H.Y[y] = d; }).catch(() => { H.Y[y] = null; }));
-const hTeam = (d, id, name) => { const t = d.teams.find(x => x[0] === id); const nm = t ? t[1] : name || '?'; return C.T[id] ? `<a href="#college-t-${id}">${esc(nm)}</a>` : esc(nm); };
 // Same layout as NFL History (history.js): a grid of season tiles you click into, then a season page with
 // week-by-week scores, leaders, standings, and the postseason.
 function historyView() {
@@ -834,7 +833,7 @@ function cfpView() {
 }
 
 /* ---------- routes, clicks, search ---------- */
-const need = h => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
+const need = () => { if (!C.meta) return load().then(() => { if (C.games && liveWindow()) return liveLoad(); }); if (!C.live && liveWindow()) return liveLoad(); return null; };
 // For the pages in other files (cfbrecruit.js): the loaded data and the shared bits of the college pages.
 F.cfb = { C, load, loadPlayers, credit, myTeam, apRank, tName, tmb, confs, inkOn, bestInk, nav: on => nav(on), need: h => need(h) };
 const guard = fn => h => C.err ? `<section class="sec"><div class="wrap">${empty('College data isn\'t ready yet', 'The first college data build hasn\'t run. Check back soon.')}</div></section>` : fn(h);

@@ -70,5 +70,4 @@ function card(gid, L, A, H) {
     <p class="note">Updates with every score and as the clock runs, every 15 seconds. ${goat ? 'The latest point also counts down, distance, and field position. ' : `It knows the score, the clock, and the pregame ${p ? 'pick' : 'line'}, but not who has the ball or where, so it moves on scores rather than on every play. `}Before kick-off it starts from ${p ? `Fumbull's pick (${esc(H)} ${Math.round(p.wp * 100)}%)` : pre ? `the betting line (${esc(H)} ${Math.round(wp(0, 0, pre) * 100)}%)` : 'an even game'}. Once nflverse posts the play by play, usually the next morning, this page switches to the full play-by-play chart. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div></div></section>`;
 }
 (F.slots.gameLive ||= []).push(card);
-F.liveWP = (L, gid) => { const p = F.pickOf(gid); OT = otOf(gid); return L?.el != null ? wp(L.hs - L.as, L.el, p ? p.pred : lineOf(gid)) : null; };
 }

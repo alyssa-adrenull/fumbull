@@ -17,7 +17,7 @@ const need = h => {
 const RD = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conf. title', SB: 'Super Bowl' };
 // Season dropdown: every season together first, then each one, newest first. fr = current franchise id, y = '' for all seasons
 let all = null;
-const rec = (w, l, t) => `${w}-${l}${t ? '-' + t : ''}`;
+const rec = F.wlt;
 function seasonPick(fr, y) {
   const now = F.D?.T?.[fr], opts = now ? [['t-' + fr, '', 'All seasons'], [`ts-${fr}-${F.D.meta.season}`, F.D.meta.season, rec(now.w, now.l, now.t)]] : [];
   for (const s of all?.seasons || []) { const r = Object.values(s.teams).find(r => r[0] === fr); if (r && s.season !== F.D?.meta.season) opts.push([`ts-${fr}-${s.season}`, s.season, rec(r[1], r[2], r[3])]); }

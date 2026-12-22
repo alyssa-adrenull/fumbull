@@ -80,7 +80,7 @@ function view() {
   const prevRank = Object.fromEntries((prev?.rows || []).map(x => [x.rid, x.rank]));
   const mineId = s.mine?.roster_id, me = now.rows.find(x => x.rid === mineId);
   const nm = rid => esc(s.name(R[rid]));
-  const recTxt = x => `${x.w}-${x.l}${x.t ? '-' + x.t : ''}`;
+  const recTxt = F.rec;
   const sortF = { rank: (a, b) => a.rank - b.rank, stand: (a, b) => a.srank - b.srank, luck: (a, b) => b.luck - a.luck, sos: (a, b) => b.sos - a.sos, pf: (a, b) => b.pf - a.pf }[S.sort] || ((a, b) => a.rank - b.rank);
   const rows = now.rows.slice().sort(sortF);
   const mv = x => { const p = prevRank[x.rid]; if (!p || p === x.rank) return '<span class="mute">–</span>'; return p > x.rank ? `<b class="good">▲${p - x.rank}</b>` : `<b class="bad">▼${x.rank - p}</b>`; };

@@ -133,7 +133,7 @@ const H = { all: null, s: {}, w: {}, f: {}, car: {} };
 const DEFP = new Set(['DE', 'DT', 'NT', 'DL', 'LB', 'ILB', 'OLB', 'MLB', 'CB', 'S', 'FS', 'SS', 'DB', 'SAF']);
 const grp = pos => DEFP.has(pos) ? 'DEF' : pos === 'FB' ? 'RB' : pos === 'PK' ? 'K' : pos;
 const FANT = new Set(['QB', 'RB', 'WR', 'TE']); // the history files have no kicker fantasy points
-const shardKey = id => String(F.shardOf(id)).padStart(2, '0');
+const { shardKey } = F;
 const tk = r => r.def_tackles_solo + r.def_tackle_assists;
 const PSTATS = {
   QB: [['passing_yards', 'passing yards'], ['passing_tds', 'passing touchdowns'], ['rushing_yards', 'rushing yards']],

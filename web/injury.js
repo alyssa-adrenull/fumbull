@@ -59,5 +59,4 @@ F.slots.fantasyInj = [...(F.slots.fantasyInj || []), ok => {
   return `<div class="card mt"><h2>Injury impact: who gains</h2><p class="mute small">For injured players who have already missed games this season, how their teammates did with them and without them. A preview of who to pick up or start if they sit again.</p><div class="stack">${list.map(I => card(I)).join('')}</div>
     <p class="note">Averages per game in ${F.FMT[F.fmt]} scoring. Only teammates whose targets, carries, snaps, or points rose are shown. Games missed are team games after the player's first game this season, so trades and late debuts don't count against him.</p></div>`;
 }];
-F.injuryImpact = impact;
 }

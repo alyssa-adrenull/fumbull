@@ -16,7 +16,7 @@ const loadIdx = () => idxBusy ||= F.getJSON('series/index.json').then(d => d || 
 const loadPair = k => busy[k] ||= F.getJSON(`series/${k}.json`).then(d => { PAIR[k] = d || { games: [] }; });
 const parse = h => { const m = /^h2h-([a-z]{2,3})-([a-z]{2,3})$/i.exec(h); return m ? [m[1].toUpperCase(), m[2].toUpperCase()] : null; };
 const ok = id => !!F.D.T[id];
-const name = id => F.D.T[id]?.name || id;
+const name = F.teamName;
 const pl = (id, nm) => `<a href="${F.D.P[id] ? '#p-' : '#c-'}${esc(id)}">${F.nm(nm)}</a>`;
 const line = l => l[0] === 'p' ? `${l[6]}/${l[7]}, ${l[4]} yds, ${l[5]} TD${l[9] ? `, ${l[9]} INT` : ''}`
   : l[0] === 'r' ? `${l[6]} car, ${l[4]} yds${l[5] ? `, ${l[5]} TD` : ''}` : `${l[6]} rec, ${l[4]} yds${l[5] ? `, ${l[5]} TD` : ''}`;

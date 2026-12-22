@@ -19,7 +19,7 @@ function games() {
 }
 function leaders(L) {
   const b = L?.box || []; if (!b.length) return '';
-  const top = (k, f) => b.filter(r => z(r.s, k)).sort((x, y) => z(y.s, k) - z(x.s, k))[0];
+  const top = k => b.filter(r => z(r.s, k)).sort((x, y) => z(y.s, k) - z(x.s, k))[0];
   const p = top('pyd'), r = top('ryd'), c = top('reyd');
   return `<ul class="tk-lead">${[p && `${esc(last(p.n))} ${z(p.s, 'cmp')}/${z(p.s, 'att')}, ${z(p.s, 'pyd')} yds${z(p.s, 'ptd') ? `, ${z(p.s, 'ptd')} TD` : ''}`,
     r && `${esc(last(r.n))} ${z(r.s, 'car')} car, ${z(r.s, 'ryd')} yds${z(r.s, 'rtd') ? `, ${z(r.s, 'rtd')} TD` : ''}`,

@@ -1,13 +1,17 @@
 name: Game-day scores
 
 # Every 5 minutes during NFL game windows (times in UTC; ET is UTC-5 in season).
-# Thursday night, Saturday (late season), Sunday and Monday night.
+# Thursday night, Saturday (late season), Sunday and Monday night, plus the ones off the usual days: Sunday mornings
+# (games overseas), Thanksgiving week, Christmas, and a Wednesday or Friday opener.
 # Outside a live window, or when nflverse's schedule hasn't changed, the run stops in seconds.
 on:
   schedule:
     - cron: "*/5 0-5 * * 5"        # Thu night
     - cron: "*/5 17-23 * * 0,6"    # Sat and Sun afternoon/evening
     - cron: "*/5 0-5 * * 0,1,2"    # Sat, Sun and Mon night
+    - cron: "*/5 13-16 * 9-11 0"   # Sun morning
+    - cron: "*/5 17-23 * 11,12 3-5" # Wed to Fri afternoon, for Thanksgiving, Black Friday and Christmas
+    - cron: "*/5 0-5 * 9,11,12 4,6" # Wed and Fri night
   workflow_dispatch:
 
 permissions:

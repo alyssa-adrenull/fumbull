@@ -7,7 +7,7 @@
 {
 const F = window.Fumbull;
 let BF = null, busy = null, SEEDS = null;
-const load = () => busy ||= Promise.all([F.brField(), F.poLoad()]).then(([b]) => { BF = b; if (location.hash.slice(1).split('?')[0] === 'playoffs') F.route(true); });
+const load = () => busy ||= Promise.all([F.brField(), F.poLoad()]).then(([b]) => { BF = b; if (F.page() === 'playoffs') F.route(true); });
 const nick = n => /Football Team$/.test(n) ? 'Football Team' : n.split(' ').pop(); // Bills, 49ers, Commanders: fits the narrow bracket
 const RD = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference', SB: 'Super Bowl' };
 const years = () => { const last = F.D.meta.season - 1; return Array.from({ length: last - 1998 }, (_, i) => last - i); };

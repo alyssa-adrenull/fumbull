@@ -6,15 +6,15 @@
    Scoring is always PPR here, whatever the top bar says, so everyone is scored the same way. */
 {
 const F = window.Fumbull, { esc, f1 } = F, A = F.account;
-const RDS = ['WC', 'DIV', 'CON', 'SB'], WK = { WC: 19, DIV: 20, CON: 21, SB: 22 };
+const RDS = ['WC', 'DIV', 'CON', 'SB'];
 const NAME = { WC: 'Wild card', DIV: 'Divisional', CON: 'Conference titles', SB: 'Super Bowl' };
 const SLOTS = { QB: ['QB'], RB1: ['RB'], RB2: ['RB'], WR1: ['WR'], WR2: ['WR'], TE: ['TE'], FLEX: ['RB', 'WR', 'TE'], K: ['K'], DEF: ['DEF'] }; // same as PF_SLOTS on the server
 const KEYS = Object.keys(SLOTS), N = KEYS.length, MAX = 60;
 const label = s => s === 'DEF' ? 'D/ST' : s.replace(/\d/, '');
 const S = { loaded: false, busy: null, api: false, real: false, season: 0, rounds: {}, L: {}, srv: {}, pts: {}, rd: '', slot: '', q: '', pos: '', team: '', msg: '', save: '', savP: {}, dirty: {}, board: null, view: null, lg: F.store.get('acctLg', ''), who: '' };
-const here = () => location.hash.slice(1).split('?')[0] === 'playoff-fantasy';
+const here = () => F.page() === 'playoff-fantasy';
 const redraw = () => { if (here()) F.route(true); };
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 const P = id => F.D.P[id];
 
 /* ---------- rounds and players ---------- */
@@ -86,7 +86,7 @@ async function send(rd) {
   status(`Not saved: ${bad.message === 'Failed to fetch' ? 'couldn\'t reach Fumbull. Check your connection and change the lineup again.' : bad.message}`);
 }
 function need() {
-  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const q = F.hashQ();
   if (q.get('join')) F.store.set('acctJoin', q.get('join'));
   const waits = [];
   if (!F.PR) waits.push(F.prLoad()); // ratings, for the projected seeds

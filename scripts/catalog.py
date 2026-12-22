@@ -124,7 +124,6 @@ CATALOG = [
     S("fantasy_points", "Standard points", d=1),
   ]},
 ]
-RAW_KEYS = [s["k"] for c in CATALOG for s in c["stats"] if "n" not in s and s["k"] not in ("off_snaps", "off_pct", "def_snaps", "def_pct", "st_snaps", "st_pct")]
 
 HIDDEN = ["pbp_plays", "pbp_succ", "pbp_epa", "pbp_db", "pbp_db_succ", "pbp_rush", "pbp_rush_succ", "pbp_tgt", "pbp_tgt_succ",
           "pbp_early", "pbp_early_pass", "pbp_3rd", "pbp_3rd_conv", "pbp_4th", "pbp_4th_conv", "pbp_expl", "pbp_xpass",

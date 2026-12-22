@@ -14,7 +14,7 @@ const need = (...ns) => () => { const miss = ns.filter(n => !L[n]); return miss.
 const re = () => F.route(true);
 const opt = (v, l, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`;
 const sel = (key, label, opts, cur) => `<label class="small">${label} <select data-lgsel="${key}">${opts.map(([v, l]) => opt(v, l, cur)).join('')}</select></label>`;
-const wlt = (w, l, t) => `${w}-${l}${t ? `-${t}` : ''}`;
+const { wlt } = F;
 const pctOf = (w, l, t) => w + l + t ? (w + t / 2) / (w + l + t) : 0;
 const pc3 = p => p.toFixed(3).replace(/^0/, '');
 const tName = t => t.startsWith('x:') ? t.slice(2) : F.D?.T[t]?.name || t;
@@ -302,7 +302,7 @@ function shView() {
 }
 
 /* ---------- routes, controls, search ---------- */
-function readQ(obj, map) { const q = new URLSearchParams(location.hash.split('?')[1] || ''); for (const [k, f] of Object.entries(map)) if (q.has(k)) obj[f] = q.get(k); }
+function readQ(obj, map) { const q = F.hashQ(); for (const [k, f] of Object.entries(map)) if (q.has(k)) obj[f] = q.get(k); }
 F.pages.push(
   { id: 'hof', match: h => h === 'hof', nav: 'history', need: need('hof'), view: () => { if (location.hash.includes('?')) { readQ(H, { t: 'team' }); history.replaceState(null, '', '#hof'); } return hofView(); } },
   { id: 'superbowls', match: h => h === 'superbowls', nav: 'history', need: need('superbowls'), view: () => { if (location.hash.includes('?')) { readQ(SBS, { t: 'team' }); history.replaceState(null, '', '#superbowls'); } return sbView(); } },

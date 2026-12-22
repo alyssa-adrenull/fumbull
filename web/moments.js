@@ -117,7 +117,7 @@ function parse(r, pos) {
     rate: b ? Math.max(1, Math.min(99, 50 + 15 * ((wpa + b[1] * b[0]) / (plays + b[1]) - b[0]) / b[2])) : null };
 }
 const clutchRows = (d, kind, pos) => (d?.[kind]?.[pos] || []).map(r => parse(r, pos));
-const wl = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
+const wl = F.rec;
 const pLink = r => `<a href="#${F.D?.P?.[r.id] ? 'p' : 'c'}-${esc(r.id)}">${F.nm(r.name)}</a>`;
 let cSort = '', cDir = -1;
 function clutchView() {
@@ -151,7 +151,7 @@ const clutchNeed = () => { const y = query('clutch').get('y'), w = [C ? null : l
 F.pages.push({ id: 'clutch', match: h => isPage(h, 'clutch'), nav: 'players', need: clutchNeed, view: clutchView });
 
 function clutchCard(id, name) {
-  if (!C) { loadC().then(() => { if (/^#[pc]-/.test(location.hash) && location.hash.slice(3).split('?')[0] === id) F.reroute(); }); return ''; }
+  if (!C) { loadC().then(() => { if (F.onPlayer(id)) F.reroute(); }); return ''; }
   for (const [pos, label] of POS) {
     const raw = (C.a[pos] || []).find(r => r[0] === id); if (!raw) continue;
     const r = parse(raw, pos), def = pos === 'DEF', key = def ? 'wpa' : 'rate', min = MIN[pos][0], list = clutchRows(C, 'a', pos).filter(x => x.plays >= min);

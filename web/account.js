@@ -48,8 +48,7 @@ function hdr() {
   b.classList.toggle('on', !!u);
 }
 
-const page = () => location.hash.slice(1).split('?')[0];
-const hashQ = () => new URLSearchParams(location.hash.split('?')[1] || '');
+const { page, hashQ } = F;
 // no answer, or Caddy has no /api/ yet: accounts are off
 const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;

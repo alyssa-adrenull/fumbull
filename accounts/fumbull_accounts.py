@@ -385,6 +385,30 @@ class Bad(Exception):
         self.code, self.msg = code, msg
 
 
+# --- small helpers the handlers share ---
+def slow_down(key, per_min):
+    if limited(key, per_min):
+        raise Bad(429, "Slow down a little.")
+
+
+def tidy(s):
+    """A typed name or line of text with outer spaces gone and inner ones single."""
+    return re.sub(r"\s+", " ", str(s)).strip()
+
+
+def ranked(rows, key):
+    """Rows in board order (key, then name) with a "rank", shared when the key ties."""
+    rows = sorted(rows, key=lambda r: (key(r), r["name"].lower()))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    return rows
+
+
+def league_names(c, lid):
+    """(user id, name) for everyone in a league, so members who haven't played yet still show on its boards."""
+    return c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)).fetchall()
+
+
 # ---------- API ----------
 class API(BaseHTTPRequestHandler):
     server_version = "fumbull-accounts"
@@ -426,6 +450,12 @@ class API(BaseHTTPRequestHandler):
         u = self.user(c)
         if not u:
             raise Bad(401, "Sign in first.")
+        return u
+
+    def need_named(self, c):
+        u = self.need_user(c)
+        if not u["name"]:
+            raise Bad(400, "Pick a display name first.")
         return u
 
     def route(self, method):
@@ -563,7 +593,7 @@ def me(h, c, q, b):
 
 def set_name(h, c, q, b):
     u = h.need_user(c)
-    name = re.sub(r"\s+", " ", str(b.get("name", "")).strip())
+    name = tidy(b.get("name", ""))
     if not NAME.match(name):
         raise Bad(400, "Use 3 to 20 letters, numbers, spaces, dots, dashes, or underscores, starting and ending with a letter or number.")
     if RESERVED.search(name):
@@ -605,10 +635,8 @@ def member_of(c, uid, lid):
 
 
 def league_create(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    name = re.sub(r"\s+", " ", str(b.get("name", "")).strip())
+    u = h.need_named(c)
+    name = tidy(b.get("name", ""))
     if not 3 <= len(name) <= 40 or not re.fullmatch(r"[\w .,'&!?#()-]+", name):
         raise Bad(400, "League names are 3 to 40 letters, numbers, spaces, and simple punctuation.")
     if c.execute("SELECT COUNT(*) FROM leagues WHERE owner=?", (u["id"],)).fetchone()[0] >= MAX_OWNED:
@@ -627,9 +655,7 @@ def league_create(h, c, q, b):
 
 
 def league_join(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
+    u = h.need_named(c)
     if limited("join:" + h.ip(), 10):
         raise Bad(429, "Too many tries. Wait a minute.")
     code = re.sub(r"[^A-Z0-9]", "", str(b.get("code", "")).upper())
@@ -718,11 +744,8 @@ def pickem_week(h, c, q, b):
 
 
 def pickem_pick(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("pick:" + str(u["id"]), 60):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("pick:" + str(u["id"]), 60)
     gid, team = str(b.get("gid", "")), str(b.get("team", ""))
     g = schedule().get(gid) if GID.match(gid) else None
     if not g:
@@ -762,11 +785,9 @@ def pickem_records(c, S, wk=0, lid=None, me_id=None):
         if g["wk"] == wk and k != "t":
             r["wk" + k] += 1
     if lid:  # league members who haven't picked yet still show
-        for uid, name in c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)):
+        for uid, name in league_names(c, lid):
             rows.setdefault(uid, new(uid, name))
-    out = sorted(rows.values(), key=lambda r: (-r["w"], r["l"], r["name"].lower()))
-    for i, r in enumerate(out):
-        r["rank"] = i + 1 if i == 0 or (r["w"], r["l"]) != (out[i - 1]["w"], out[i - 1]["l"]) else out[i - 1]["rank"]
+    out = ranked(rows.values(), lambda r: (-r["w"], r["l"]))
     return out
 
 
@@ -874,11 +895,8 @@ def survivor_week(h, c, q, b):
 
 
 def survivor_pick(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("survivor:" + str(u["id"]), 60):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("survivor:" + str(u["id"]), 60)
     wk, team, t = b.get("wk"), str(b.get("team", "")), now()
     c.execute("BEGIN IMMEDIATE")  # two taps at once can't both read the old picks
     season, weeks = sv_field(t)
@@ -927,7 +945,7 @@ def survivor_board(h, c, q, b):
         names[uid] = name
         picks.setdefault(uid, {})[wk] = team
     if lid:  # league members who haven't picked yet still show
-        names.update(c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)).fetchall())
+        names.update(league_names(c, lid))
     cur, pub, rows = sv_now(weeks), public_ids(c), []
     for uid, name in names.items():
         p = picks.get(uid, {})
@@ -936,9 +954,7 @@ def survivor_board(h, c, q, b):
         rows.append({"name": name, "me": uid == me_id, "pub": uid in pub, "n": r["n"], "start": r["start"], "out": r["out"], "why": r["why"],
                      "in": cur in p, "picks": [x for x in seen if x["team"] or x["res"]]})
     key = lambda r: (r["start"] is None, -r["n"], r["out"] is not None)
-    rows.sort(key=lambda r: (key(r), r["name"].lower()))
-    for i, r in enumerate(rows):
-        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    rows = ranked(rows, key)
     return {"players": sum(r["start"] is not None for r in rows), "alive": sum(r["start"] is not None and r["out"] is None for r in rows),
             "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "wk": cur,
             "over": all(g["st"] == "final" for gs in weeks.values() for g in gs.values())}
@@ -1055,11 +1071,8 @@ def bracket_get(h, c, q, b):
 
 
 def bracket_save(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("bracket:" + str(u["id"]), 60):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("bracket:" + str(u["id"]), 60)
     B = br_field()
     if not B["set"]:
         raise Bad(409, "Brackets open once all 14 playoff teams are set.")
@@ -1101,17 +1114,15 @@ def bracket_board(h, c, q, b):
         have = {r["name"] for r in rows}
         rows += [{"name": n, "me": uid == me_id, "pub": uid in pub, "done": 0, **({"pts": 0, "best": 0, "champ": None, "tb": None,
                   "right": dict.fromkeys(BR_PTS, 0), "off": None if total is None else 999} if lock else {})} for uid, n in
-                 c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)) if n not in have]
+                 league_names(c, lid) if n not in have]
     key = (lambda r: (-r["pts"], r["off"] or 0)) if lock else (lambda r: -r["done"])
-    rows.sort(key=lambda r: (key(r), r["name"].lower()))
-    for i, r in enumerate(rows):
-        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    rows = ranked(rows, key)
     return {"players": len(rows), "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "locked": lock, "total": total}
 
 
 def bracket_view(h, c, q, b):
     """Someone's bracket by display name, only after brackets lock."""
-    B, name = br_field(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    B, name = br_field(), tidy(q.get("name", ""))
     if not (B["set"] and br_locked(B)):
         raise Bad(403, "Other people's brackets open once the playoffs start.")
     r = c.execute("SELECT u.name, b.picks, b.tb FROM brackets b JOIN users u ON u.id = b.user_id WHERE b.season=? AND u.name=?", (B["season"], name)).fetchone()
@@ -1187,18 +1198,10 @@ def sq_payload(c, g, u):
             "owner": bool(u and u["id"] == g["owner"]), "afc": g["afc"], "nfc": g["nfc"], "names": names, "squares": squares, "sb": sb}
 
 
-def need_named(h, c):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    return u
-
-
 def sq_change(h, c, b, owner=False):
     """(user, grid) for a change to a grid that can still change."""
-    u = need_named(h, c)
-    if limited("squares:" + str(u["id"]), 90):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("squares:" + str(u["id"]), 90)
     g = sq_grid(c, b.get("code", ""))
     if owner and g["owner"] != u["id"]:
         raise Bad(403, "Only the person who started this grid can do that.")
@@ -1223,8 +1226,8 @@ def squares_mine(h, c, q, b):
 
 
 def squares_create(h, c, q, b):
-    u = need_named(h, c)
-    name, cap, season = re.sub(r"\s+", " ", str(b.get("name", "")).strip()), b.get("max"), br_field()["season"]
+    u = h.need_named(c)
+    name, cap, season = tidy(b.get("name", "")), b.get("max"), br_field()["season"]
     if not 3 <= len(name) <= 40 or not re.fullmatch(r"[\w .,'&!?#()-]+", name):
         raise Bad(400, "Grid names are 3 to 40 letters, numbers, spaces, and simple punctuation.")
     if type(cap) is not int or not 1 <= cap <= 100:
@@ -1242,7 +1245,7 @@ def squares_create(h, c, q, b):
 def squares_pick(h, c, q, b):
     """Claim a free square or let one go. The owner can claim for a guest by name, and clear anyone's square."""
     u, g = sq_change(h, c, b)
-    i, guest, boss = b.get("i"), re.sub(r"\s+", " ", str(b.get("guest") or "").strip()), g["owner"] == u["id"]
+    i, guest, boss = b.get("i"), tidy(b.get("guest") or ""), g["owner"] == u["id"]
     if type(i) is not int or not 0 <= i <= 99:
         raise Bad(400, "Pick a square on the grid.")
     if b.get("on") is not True:
@@ -1321,9 +1324,8 @@ def props_get(h, c, q, b):
 
 
 def props_save(h, c, q, b):
-    u, sb, p, tb = need_named(h, c), sb_state(), b.get("picks"), b.get("tb")
-    if limited("props:" + str(u["id"]), 90):
-        raise Bad(429, "Slow down a little.")
+    u, sb, p, tb = h.need_named(c), sb_state(), b.get("picks"), b.get("tb")
+    slow_down("props:" + str(u["id"]), 90)
     if sb["locked"]:
         raise Bad(409, "The Super Bowl has started, so prop sheets are locked.")
     if not sb["set"]:
@@ -1360,15 +1362,13 @@ def props_board(h, c, q, b):
             r.update(pts=pr_right(sb, p), tb=tb, off=None if total is None else abs(tb - total) if tb is not None else 999)
         rows.append(r)
     key = (lambda r: (-r["pts"], r["off"] or 0)) if sb["locked"] else (lambda r: -r["done"])
-    rows.sort(key=lambda r: (key(r), r["name"].lower()))
-    for i, r in enumerate(rows):
-        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
+    rows = ranked(rows, key)
     return {"players": len(rows), "rows": rows[:100], "you": next((r for r in rows if r["me"]), None), "locked": sb["locked"], "total": total}
 
 
 def props_view(h, c, q, b):
     """Someone's sheet by display name, only after kickoff."""
-    sb, name = sb_state(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    sb, name = sb_state(), tidy(q.get("name", ""))
     if not sb["locked"]:
         raise Bad(403, "Other people's sheets open at kickoff.")
     r = c.execute("SELECT u.name, p.picks, p.tb FROM props p JOIN users u ON u.id = p.user_id WHERE p.season=? AND u.name=?", (sb["season"], name)).fetchone()
@@ -1431,11 +1431,8 @@ def pf_get(h, c, q, b):
 
 def pf_save(h, c, q, b):
     """Replace one round's lineup: {"rd", "lineup": {slot: player id}}. Players whose games have started can't move."""
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("pofantasy:" + str(u["id"]), 60):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("pofantasy:" + str(u["id"]), 60)
     B, P = br_field(), pf_players()
     G, rd, new = pf_games(B), str(b.get("rd", "")), b.get("lineup")
     if rd not in G:
@@ -1487,18 +1484,16 @@ def pf_board(h, c, q, b):
         r["pts"] = round(r["pts"] + r["rds"][rd], 1)
         r["left"] += sum((G.get(rd, {}).get((P.get(pid) or {}).get("team")) or {}).get("st") in ("scheduled", "live") for pid in L.values())
     if lid:  # league members without a lineup still show
-        for uid, name in c.execute("SELECT u.id, u.name FROM members m JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND u.name IS NOT NULL", (lid,)):
+        for uid, name in league_names(c, lid):
             rows.setdefault(uid, new(uid, name))
-    out = sorted(rows.values(), key=lambda r: (-r["pts"], r["name"].lower()))
-    for i, r in enumerate(out):
-        r["rank"] = i + 1 if i == 0 or r["pts"] != out[i - 1]["pts"] else out[i - 1]["rank"]
+    out = ranked(rows.values(), lambda r: -r["pts"])
     return {"players": len(out), "rows": out[:100], "you": next((r for r in out if r["me"]), None),
             "started": any(g["locked"] for T in G.values() for g in T.values())}
 
 
 def pf_view(h, c, q, b):
     """Someone's lineups by display name. A player shows once their game has started; until then only the spot does (null)."""
-    B, P, name = br_field(), pf_players(), re.sub(r"\s+", " ", q.get("name", "")).strip()
+    B, P, name = br_field(), pf_players(), tidy(q.get("name", ""))
     r = c.execute("SELECT id, name FROM users WHERE name=?", (name,)).fetchone()
     L = pf_lineups(c, r[0], B["season"]) if r else {}
     if not L:
@@ -1579,11 +1574,8 @@ def bingo_card(h, c, q, b):
 
 def bingo_deal(h, c, q, b):
     """Deal this account's leaderboard card for a game. With again=true, swap it for a new one, only before kickoff."""
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("bingo:" + str(u["id"]), 60):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("bingo:" + str(u["id"]), 60)
     gid = str(b.get("gid", ""))
     g = bg_game(gid) if GID.match(gid) else None
     if not g:
@@ -1627,13 +1619,10 @@ def bingo_board(h, c, q, b):
                               WHERE {where} AND substr(b.gid, 1, 4)=? AND (b.done=1 OR b.squares > 0) GROUP BY b.user_id""", (*args, season))
         rows = [{"uid": i, "name": n, "games": k, "won": w, "squares": sq, "lines": ln} for i, n, k, w, sq, ln in found]
         key = lambda r: (-r["won"], -r["squares"])
-    rows.sort(key=lambda r: (key(r), r["name"].lower()))
-    for i, r in enumerate(rows):
-        r["rank"] = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rows[i - 1]["rank"]
-        uid = r["uid"]
-        r["me"], r["pub"] = uid == me_id, uid in pub
+    rows = ranked(rows, key)
     for r in rows:
-        del r["uid"]
+        uid = r.pop("uid")
+        r["me"], r["pub"] = uid == me_id, uid in pub
     return {"players": len(rows), "rows": rows[:50], "you": next((r for r in rows if r["me"]), None)}
 
 
@@ -1652,9 +1641,7 @@ def streaks(won_ns, today_n):
 
 
 def trivia_result(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
+    u = h.need_named(c)
     n, g = b.get("n"), b.get("g")
     today = trivia_today()
     if not isinstance(n, int) or not today - 1 <= n <= today + 1:  # local midnight runs a day either side of UTC
@@ -1715,7 +1702,6 @@ def trivia_board(h, c, q, b):
 # --- mini games ---
 MG_GAMES = ("cointoss", "lineup", "rollout", "journeyman", "boxscore", "gridiron", "routes", "scramble", "laundry", "nameplate")
 MG_FIRST = {"laundry": 6, "nameplate": 7}  # games added later: each one's first puzzle that counts toward a full slate
-MG_SOLVE = ("lineup", "journeyman", "scramble", "nameplate")  # streaks count days solved; for the rest, days played
 ROSTER_SECS, ROSTER_GRACE = 120, 20
 
 
@@ -1729,9 +1715,9 @@ def mg_fits(p, crit):
 
 
 def mg_guesses(a, ans, P):
-    if not isinstance(a, list) or not 1 <= len(a) <= 6 or len(set(a)) != len(a):
+    if not isinstance(a, list) or not 1 <= len(a) <= 6 or any(not isinstance(x, str) or x not in P for x in a):
         raise Bad(400, "bad guesses")
-    if any(not isinstance(x, str) or x not in P for x in a) or ans in a[:-1]:
+    if len(set(a)) != len(a) or ans in a[:-1]:
         raise Bad(400, "bad guesses")
     won = a[-1] == ans  # a miss with guesses left means they gave up
     return (7 - len(a) if won else 0), int(won), f"{len(a) if won else 'X'}/6"
@@ -1772,7 +1758,7 @@ def mg_score(game, n, a, start):
             raise Bad(400, "The clock wasn't started while you were signed in, so this one can't go on the board.")
         if now() - start > ROSTER_SECS + ROSTER_GRACE:
             raise Bad(400, "That came in after the two minutes were up.")
-        if not isinstance(a, list) or len(a) > 120 or len(set(a)) != len(a) or any(not isinstance(x, str) for x in a):
+        if not isinstance(a, list) or len(a) > 120 or any(not isinstance(x, str) for x in a) or len(set(a)) != len(a):
             raise Bad(400, "bad answers")
         team, yr, _, size = day["rs"]
         score = sum(1 for x in a if x in P and any(s[0] == team and s[1] <= yr <= s[2] for s in P[x][2]))
@@ -1871,11 +1857,8 @@ def games_start(h, c, q, b):
 
 
 def games_result(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
-    if limited("games:" + str(u["id"]), 30):
-        raise Bad(429, "Slow down a little.")
+    u = h.need_named(c)
+    slow_down("games:" + str(u["id"]), 30)
     game, n = mg_check(b)
     st = c.execute("SELECT at FROM game_starts WHERE user_id=? AND game=? AND n=?", (u["id"], game, n)).fetchone()
     score, won, label = mg_score(game, n, b.get("a"), st[0] if st else None)
@@ -1960,12 +1943,7 @@ def mg_ranks(c, game, period, lid=None):
     else:
         def key(r):
             return (-r["total"], -r["days"])
-    rows.sort(key=lambda r: (*key(r), r["name"].lower()))
-    rank = 0
-    for i, r in enumerate(rows):
-        rank = i + 1 if i == 0 or key(r) != key(rows[i - 1]) else rank
-        r["rank"] = rank
-    return rows
+    return ranked(rows, key)
 
 
 def games_top(h, c, q, b):
@@ -1995,9 +1973,7 @@ def profile_cfg(c, uid):
 
 
 def set_profile(h, c, q, b):
-    u = h.need_user(c)
-    if not u["name"]:
-        raise Bad(400, "Pick a display name first.")
+    u = h.need_named(c)
     nfl = str(b.get("nfl") or "")
     teams = {t["id"] for t in data("teams.json") or []}
     if nfl and nfl not in teams:
@@ -2010,7 +1986,7 @@ def set_profile(h, c, q, b):
         if not isinstance(sl, dict) or not all(re.fullmatch(r"\d{1,25}", str(sl.get(k, ""))) for k in ("lid", "uid")):
             raise Bad(400, "Link your Sleeper league again, then try.")
         sl = {"lid": str(sl["lid"]), "uid": str(sl["uid"])}
-    bio = re.sub(r"\s+", " ", str(b.get("bio") or "")).strip()
+    bio = tidy(b.get("bio") or "")
     if len(bio) > 160:
         raise Bad(400, "Keep the bio to 160 characters.")
     cfg = {"public": b.get("public") is True, "trivia": b.get("trivia") is not False, "pickem": b.get("pickem") is not False,
@@ -2023,7 +1999,7 @@ def set_profile(h, c, q, b):
 
 def profile(h, c, q, b):
     """A public profile by display name. Only what its owner chose to show."""
-    name = re.sub(r"\s+", " ", q.get("name", "")).strip()
+    name = tidy(q.get("name", ""))
     row = c.execute("SELECT id, name, created FROM users WHERE name=?", (name,)).fetchone() if NAME.match(name) else None
     cfg = profile_cfg(c, row[0]) if row else None
     viewer = h.user(c)

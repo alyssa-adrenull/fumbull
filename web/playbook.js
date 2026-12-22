@@ -104,7 +104,7 @@ function build(s) {
 }
 
 const mineInBracket = b => !/^\d/.test(b.finish);
-const recTxt = r => `${r.w}-${r.l}${r.t ? '-' + r.t : ''}`;
+const recTxt = F.rec;
 const vsTxt = w => w.opp ? `${F.f1(w.pts)} to ${F.f1(w.opp.pts)} vs ${esc(w.opp.name)}` : `${F.f1(w.pts)} points`;
 function view() {
   const D = F.D, season = D.meta.season;

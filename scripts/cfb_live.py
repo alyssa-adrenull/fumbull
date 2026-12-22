@@ -33,7 +33,7 @@ import time
 import urllib.error
 import urllib.request
 
-from espn_common import weather
+from espn_common import hold, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, "web", "data", "cfb")
@@ -345,17 +345,7 @@ def main():
             g.pop("brk", None)
             brk.pop(gid, None)
             continue
-        if "brk" in g:
-            if (brk.get(gid) or {}).get("k") != g["brk"]["k"]:
-                brk[gid] = {"k": g["brk"]["k"], "t": t0}
-            g["brk"]["since"] = dt.datetime.fromtimestamp(brk[gid]["t"], dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            last_sit.pop(gid, None)
-            continue
-        brk.pop(gid, None)
-        if g.get("sit"):
-            last_sit[gid] = {"t": t0, "v": g["sit"]}
-        elif gid in last_sit and t0 - last_sit[gid]["t"] < KEEP_SIT:
-            g["sit"] = last_sit[gid]["v"]
+        hold(gid, g, brk, last_sit, t0, KEEP_SIT)
     st["brk"] = {k: v for k, v in brk.items() if k in out}
     st["sit"] = {k: v for k, v in last_sit.items() if k in out}
     st["done"] = sorted(done)[-400:]

@@ -16,11 +16,11 @@ const DB = () => F.store.get('bingo', null) || { kind: 'party', tv: true, g: {} 
 const put = d => { // the newest 40 games are kept
   const keys = Object.keys(d.g).sort((a, b) => (d.g[b].t || 0) - (d.g[a].t || 0));
   keys.slice(40).forEach(k => delete d.g[k]); F.store.set('bingo', d); };
-const route = () => location.hash.slice(1).split('?')[0];
+const route = F.page;
 const RE = /^bingo-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3}$/;
 const gidNow = () => RE.test(route()) ? route().slice(6).replace(/-/g, '_') : null;
 const href = gid => '#bingo-' + gid.replace(/_/g, '-');
-const nick = id => (F.D.T[id]?.name || id).split(' ').pop();
+const { nick } = F;
 const redraw = () => { if (/^bingo/.test(route())) F.route(true); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const find = gid => F.allGames().find(g => g.gid === gid);

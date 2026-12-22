@@ -54,7 +54,7 @@ from zoneinfo import ZoneInfo
 import bingo
 import playoff_fantasy
 import superbowl
-from espn_common import ABBR, drives, weather
+from espn_common import ABBR, drives, hold, weather
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
@@ -82,8 +82,6 @@ FIELDS = {
     "field_goals_made": "fgm", "field_goal_attempts": "fga", "long_field_goal_made": "fglng", "extra_points_made": "xpm",
     "punts": "punts", "punt_yards": "puyd",
 }
-# BALLDONTLIE abbreviations that differ from nflverse's.
-
 
 def game_clock(g, status, ot=600):
     """Quarter and seconds left in it, from the game's own fields when it has them, else from the status text
@@ -496,8 +494,6 @@ def main():
                 prev = load_prev().get(gid, {})
                 if prev.get("drive"):
                     out[gid]["drive"] = prev["drive"]
-    # ESPN extras: TV channel for every game, and for live games without BALLDONTLIE play by play the ball, down and
-    # distance, red zone, timeouts, and latest play. Skipped once every game is final.
     # ESPN extras: TV channel and weather for every game, and for live games without BALLDONTLIE play by play the
     # ball, down and distance, red zone, timeouts, and latest play. Skipped once every game is final and has its
     # last drive chart.
@@ -564,28 +560,13 @@ def main():
             continue
         if "brk" not in g and re.search(r"\bhalftime\b", g["status"], re.I):
             g["brk"] = {"k": "half"}
-        if "brk" in g:
-            if (brk.get(gid) or {}).get("k") != g["brk"]["k"]:
-                brk[gid] = {"k": g["brk"]["k"], "t": t0}
-            g["brk"]["since"] = dt.datetime.fromtimestamp(brk[gid]["t"], dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            last_sit.pop(gid, None)
-            continue
-        brk.pop(gid, None)
-        if g.get("sit"):
-            last_sit[gid] = {"t": t0, "v": g["sit"]}
-        elif "drive" not in g and gid in last_sit and t0 - last_sit[gid]["t"] < 180:
-            g["sit"] = last_sit[gid]["v"]
-    state["brk"] = {k: v for k, v in state.get("brk", {}).items() if k in out}
-    state["off"] = {k: v for k, v in state.get("off", {}).items() if k in out}
-    state["off_try"] = {k: v for k, v in state.get("off_try", {}).items() if k in out}
-    state["gust"] = {k: v for k, v in state.get("gust", {}).items() if k in out}
-    state["dr_t"] = {k: v for k, v in state.get("dr_t", {}).items() if k in out}
+        hold(gid, g, brk, last_sit, t0, 180)
+    for k in ("brk", "sit", "off", "off_try", "gust", "dr_t", "trail"):  # only this week's games
+        state[k] = {gid: v for gid, v in state.get(k, {}).items() if gid in out}
     state["dr_done"] = sorted(k for k in dr_done if k in out)
     prune_drives(set(out))
     bingo.prune()
-    state["sit"] = {k: v for k, v in state.get("sit", {}).items() if k in out}
     state["plan"] = plan
-    state["trail"] = {k: v for k, v in state.get("trail", {}).items() if k in out}  # only this week's games
     write({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "season": season, "week": wk,
            "plan": plan, "source": "BALLDONTLIE", "games": out})
     with open(STATE, "w") as f:

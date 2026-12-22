@@ -238,7 +238,7 @@ KEYS = [st["k"] for c in CATALOG for st in c["stats"] if "n" not in st]
 KEYS += [k for k in HIDDEN if k not in KEYS]
 # playoff games get their play by play too (week-19.json, the wild card round, to week-22.json, the Super Bowl), but every
 # season stat below stays regular season only
-pw, tw, game_ids = pbp.build(PBP, os.path.join(OUT, "games"), post=True) if os.path.exists(PBP) else ({}, {}, [])
+pw, tw, _ = pbp.build(PBP, os.path.join(OUT, "games"), post=True) if os.path.exists(PBP) else ({}, {}, [])
 TEXT = {st["k"] for c in CATALOG for st in c["stats"] if st.get("t") == "text"}
 def stat_vals(src, extra=None):
     out = {}
