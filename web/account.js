@@ -53,7 +53,7 @@ const { page, hashQ } = F;
 const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;
 const named = () => !!A.me?.user?.name;
-F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j), get up() { return A.up; }, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel), who: r => who(r), gate: why => gate(why), get msg() { return A.msg; }, join: () => joinFromLink() }; // minigames.js, profile.js, challenge.js, and survivor.js use these
+F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j), get up() { return A.up; }, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel), who: r => who(r), gate: why => gate(why), get msg() { return A.msg; }, join: () => joinFromLink() }; // minigames.js, profile.js, challenge.js, survivor.js, and standings.js use these
 // a leaderboard name links to its profile when that profile is public
 const who = r => r.pub && F.profileHref ? `<a href="${F.profileHref(r.name)}"><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`;
 
@@ -84,10 +84,10 @@ function accountView() {
       <td class="l ac-acts"><button class="btn sm" data-accopy="${esc(l.code)}">Copy invite link</button>${l.owner ? `<button class="btn sm ghost" data-acnewcode="${l.id}" title="Old links and codes stop working">New code</button>` : ''}<button class="btn sm ghost" data-acleave="${l.id}">Leave</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">You\'re not in a league yet. Start one and send friends the invite link, or join one with a code.</p>'}
     <div class="grid2 ac-lg"><form id="ac-create" class="ac-form" autocomplete="off"><label class="grow">Start a league <input id="ac-lgname" maxlength="40" minlength="3" required placeholder="League name"></label><button class="btn on" type="submit">Create</button></form>
     <form id="ac-join" class="ac-form" autocomplete="off"><label class="grow">Join with a code <input id="ac-code" maxlength="12" required placeholder="8 letters and numbers" autocapitalize="characters"></label><button class="btn" type="submit">Join</button></form></div>
-    <p class="note">A league is a private leaderboard for pick'em, the survivor pool, the playoff bracket challenge, playoff fantasy, football bingo, the Super Bowl prop sheet, trivia, and the mini games. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
+    <p class="note">A league is a private leaderboard for pick'em, the survivor pool, predict the standings, the playoff bracket challenge, playoff fantasy, football bingo, the Super Bowl prop sheet, trivia, and the mini games. Everyone in it still plays the same games and puzzles as the whole site.</p></div>`;
   const prof = `<div class="card"><h2>Profile</h2><div class="kv ac-kv"><div><span>Display name</span><b>${esc(u.name)}</b></div><div><span>Email</span><b>${esc(u.email)}</b></div><div><span>Member since</span><b>${new Date(u.since * 1000).toLocaleDateString()}</b></div></div>${nameForm(false)}
-    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#survivor">Survivor pool</a><a class="btn" href="#bracket">Playoff bracket</a><a class="btn" href="#playoff-fantasy">Playoff fantasy</a><a class="btn" href="#trivia">Daily trivia</a><a class="btn" href="#minigames">Mini games</a><a class="btn" href="#bingo">Football bingo</a><a class="btn" href="#squares">Super Bowl squares</a><a class="btn" href="#props">Super Bowl props</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
-  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your survivor pool entry, your playoff bracket, your playoff fantasy lineups, your bingo cards, your Super Bowl squares and prop sheet, your trivia and mini game results, and your league memberships right away. Leagues you run pass to their longest-standing member, and squares grids you run pass to another player.</p>
+    <div class="controls"><a class="btn" href="#pickem">Play pick'em</a><a class="btn" href="#survivor">Survivor pool</a><a class="btn" href="#predict-standings">Predict the standings</a><a class="btn" href="#bracket">Playoff bracket</a><a class="btn" href="#playoff-fantasy">Playoff fantasy</a><a class="btn" href="#trivia">Daily trivia</a><a class="btn" href="#minigames">Mini games</a><a class="btn" href="#bingo">Football bingo</a><a class="btn" href="#squares">Super Bowl squares</a><a class="btn" href="#props">Super Bowl props</a><button class="btn ghost" data-acout="1">Sign out</button></div></div>`;
+  const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your survivor pool entry, your standings predictions, your playoff bracket, your playoff fantasy lineups, your bingo cards, your Super Bowl squares and prop sheet, your trivia and mini game results, and your league memberships right away. Leagues you run pass to their longest-standing member, and squares grids you run pass to another player.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
   const extra = (F.slots.account || []).map(f => { try { return f(A.me) || ''; } catch (e) { console.error(e); return ''; } }).join('');
   return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${extra}${leagues}${del}</div></section>`;
@@ -99,7 +99,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
@@ -120,7 +120,7 @@ function pkLoad(force) {
     .catch(e => { A.pkErr = e.message; if (e.code === 404) A.up = false; A.pkKey = k; A.boardKey = k; A.pk ||= null; })
     .finally(() => { A.pkBusy = null; });
 }
-const JOINS = ['bracket', 'survivor', 'playoff-fantasy']; // pages besides pick'em that take ?join= links and join by themselves
+const JOINS = ['bracket', 'survivor', 'predict-standings', 'playoff-fantasy']; // pages besides pick'em that take ?join= links and join by themselves
 async function joinFromLink() {
   const code = (hashQ().get('join') || F.store.get('acctJoin', '') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   if (!code) return;

@@ -722,6 +722,7 @@ function hubView() {
     + card('#trivia', '🏈', 'Daily trivia', 'Name the mystery player from clues in six guesses.', tv?.done ? `✓ ${tv.won ? `${tv.g.length}/6` : 'X/6'}` : 'Play')
     + card('#pickem', '🏆', 'Pick\'em', 'Pick the winner of every game this week. Season leaderboard and private leagues (needs a free account).', 'Play')
     + card('#survivor', '🛟', 'Survivor pool', 'Pick one team to win each week, and never the same team twice. One loss and you\'re out. Starts with the 2027 season (needs a free account).', 'See how it works')
+    + card('#predict-standings', '🔮', 'Predict the standings', 'Guess every NFL team\'s 2027 record before the season starts, then see who came closest. Leaderboard and private leagues (entering needs a free account).', 'Make your predictions')
     + card('#bracket', '🗂️', 'Playoff bracket challenge', 'Pick the whole NFL playoff bracket, wild card round to Super Bowl. Leaderboard and private leagues (entering needs a free account).', 'Play')
     + card('#playoff-fantasy', '🏟️', 'Playoff fantasy', 'Set a lineup for each NFL playoff round, using every player only once. Leaderboard and private leagues (entering needs a free account).', 'Play')
     + card('#bingo', '🎱', 'Football bingo', 'A random card for any NFL game, with squares that mark themselves as it happens. Party cards need no account.', 'Play')
