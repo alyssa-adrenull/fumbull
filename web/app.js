@@ -243,7 +243,7 @@ function playersView() {
     .filter(r => q || tfOn() || r.g >= 3);
   rows.sort((a, b) => b[ui.sort] - a[ui.sort]);
   const th = (k, t) => `<th><button data-sort="${k}" class="${ui.sort === k ? 'on' : ''}">${t}</button></th>`;
-  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker, and team defense (D/ST). Click a name for weekly splits, usage, efficiency, and every stat.</p><p class="mt pl-links"><a class="btn" href="#news"><span class="bi" aria-hidden="true">📰</span>Player news</a> <a class="btn" href="#trends">Trends: who's up and down vs past seasons</a> <a class="btn on" href="#minigames"><span class="bi" aria-hidden="true">🎮</span>Mini games: ten daily games</a> <a class="btn" href="#trivia"><span class="bi" aria-hidden="true">🏈</span>Daily trivia: guess the player</a> <a class="btn" href="#clutch"><span class="bi" aria-hidden="true">🧊</span>Clutch ratings</a> <a class="btn" href="#vs"><span class="bi" aria-hidden="true">🛡️</span>Player vs. defense history</a> <a class="btn" href="#milestones"><span class="bi" aria-hidden="true">🏆</span>Records and milestones</a> <a class="btn" href="#numbers"><span class="bi" aria-hidden="true">🎽</span>Jersey numbers</a> <a class="btn" href="#rookies"><span class="bi" aria-hidden="true">🌱</span>Rookie tracker</a> <a class="btn" href="#awards"><span class="bi" aria-hidden="true">🏅</span>Awards race</a> <a class="btn" href="#agecurves"><span class="bi" aria-hidden="true">📈</span>Age curves</a> <a class="btn" href="#drafthits"><span class="bi" aria-hidden="true">🎯</span>Draft pick hit rates</a> <a class="btn" href="#rookieclasses"><span class="bi" aria-hidden="true">🎓</span>Rookie class comparisons</a> <a class="btn" href="#careers"><span class="bi" aria-hidden="true">📊</span>Compare careers</a></p></div></section>
+  return `<section class="hero ink"><div class="wrap"><h1>Players</h1><p>Season fantasy rankings for every quarterback, running back, receiver, tight end, kicker, and team defense (D/ST). Click a name for weekly splits, usage, efficiency, and every stat.</p><p class="mt pl-links"><a class="btn" href="#news"><span class="bi" aria-hidden="true">📰</span>Player news</a> <a class="btn" href="#trends">Trends: who's up and down vs past seasons</a> <a class="btn on" href="#minigames"><span class="bi" aria-hidden="true">🎮</span>Mini games: ten daily games</a> <a class="btn" href="#trivia"><span class="bi" aria-hidden="true">🏈</span>Daily trivia: guess the player</a> <a class="btn" href="#clutch"><span class="bi" aria-hidden="true">🧊</span>Clutch ratings</a> <a class="btn" href="#vs"><span class="bi" aria-hidden="true">🛡️</span>Player vs. defense history</a> <a class="btn" href="#era"><span class="bi" aria-hidden="true">⏳</span>Era adjuster</a> <a class="btn" href="#halltracker"><span class="bi" aria-hidden="true">🎯</span>Hall of Fame tracker</a> <a class="btn" href="#milestones"><span class="bi" aria-hidden="true">🏆</span>Records and milestones</a> <a class="btn" href="#numbers"><span class="bi" aria-hidden="true">🎽</span>Jersey numbers</a> <a class="btn" href="#rookies"><span class="bi" aria-hidden="true">🌱</span>Rookie tracker</a> <a class="btn" href="#awards"><span class="bi" aria-hidden="true">🏅</span>Awards race</a> <a class="btn" href="#agecurves"><span class="bi" aria-hidden="true">📈</span>Age curves</a> <a class="btn" href="#drafthits"><span class="bi" aria-hidden="true">🎯</span>Draft pick hit rates</a> <a class="btn" href="#rookieclasses"><span class="bi" aria-hidden="true">🎓</span>Rookie class comparisons</a> <a class="btn" href="#careers"><span class="bi" aria-hidden="true">📊</span>Compare careers</a></p></div></section>
   <section class="sec"><div class="wrap">
     <div class="controls">
       <input type="search" id="q" placeholder="Filter by name or team (e.g. KC)" value="${esc(ui.q)}" aria-label="Filter players">
@@ -1939,15 +1939,15 @@ let statLink = '';
 let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
 // Team and player pages: every full-width card folds shut from its heading. The shut ones are remembered in this
 // browser by heading (fumbull.tmshut), so folding "Skill players" on one team folds it on every team.
-// Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut).
-const FOLDPAGE = /^(ts?|p|c|college-p)-/;
-const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : 'plshut';
+// Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut), and so do the special teams pages (fumbull.spshut).
+const FOLDPAGE = /^((ts?|p|c|college-p)-|special(-|$))/;
+const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : location.hash.startsWith('#special') ? 'spshut' : 'plshut';
 // A card whose heading changes (career chart: points, yards, tackles) names itself with data-fold.
 const foldKey = h => [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === 'SPAN').map(n => n.textContent).join('').trim();
 function foldWide(root) {
   if (foldStore() === 'plshut') root.querySelector('.wrap.stack')?.setAttribute('data-jnall', ''); // short player pages get the Expand | Collapse switch too (jumpnav.js)
   const shut = new Set(store.get(foldStore(), []));
-  for (const c of root.querySelectorAll('.wrap.stack > .card')) {
+  for (const c of root.querySelectorAll(foldStore() === 'spshut' ? '.wrap > .stack > .card' : '.wrap.stack > .card')) {
     const h = c.querySelector(':scope > h2, :scope > .head > h2');
     if (!h || h.querySelector('.fold-b')) continue;
     const key = c.dataset.fold || foldKey(h); if (!key) continue;

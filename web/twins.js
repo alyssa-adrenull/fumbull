@@ -112,6 +112,9 @@ function card(id, y, here) {
 }
 (F.slots.team ||= []).push(t => card(t.id, F.D.meta.season, () => F.onTeam(t.id, 1)));
 (F.slots.teamPast ||= []).push(p => card(p.id, p.y, () => location.hash.toLowerCase().startsWith('#ts-') && location.hash.endsWith('-' + p.y)));
+// a button at the top of every team page, to that season's twins (the all-seasons page goes to this season's)
+(F.slots.teamActs ||= []).push((t, on) => { const y = on === 'past' && location.hash.match(/-(\d{4})$/)?.[1];
+  return `<a class="btn" href="#twins-${esc(t.id)}${y ? '?y=' + y : ''}"><span class="bi" aria-hidden="true">👯</span>Season twins</a>`; });
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-twby],[data-twwith]'); if (!b) return;
