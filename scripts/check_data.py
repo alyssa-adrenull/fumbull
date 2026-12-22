@@ -74,6 +74,8 @@ check(len((load(os.path.join(DATA, "vs", "now.json")) or {"t": {}})["t"]) == 32,
 nums = load(os.path.join(DATA, "numbers", "index.json")) or {"n": {}}
 check(len(nums["n"]) == 100 and all(v[0] >= 20 for v in nums["n"].values()), "numbers/index.json: a jersey number is missing its players")
 check(sum(v[1] for v in nums["n"].values()) >= 1000 or last < 2, "numbers/index.json: too few players on rosters now")
+cnums = load(os.path.join(DATA, "cfb", "numbers", "index.json")) or {"n": {}}
+check(len(cnums["n"]) == 100 and all(v[0] >= 50 for v in cnums["n"].values()), "cfb/numbers/index.json: a jersey number is missing its players")
 check(len(players) >= 300, f"players.json: only {len(players)} players")
 bad = [p["name"] for p in players if not p.get("wk") or not all(finite(w.get("ppr")) for w in p["wk"])]
 check(not bad, f"players.json: bad weekly data for {bad[:5]}")
