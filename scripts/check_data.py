@@ -68,6 +68,10 @@ for x in done["seasons"]:  # past season team pages
 
 allt = load(os.path.join(DATA, "alltime", "index.json")) or {"teams": {}}
 check(len(allt["teams"]) == 32 and all(v[0] >= 70 and v[1] >= 150 for v in allt["teams"].values()), "alltime/index.json: a franchise is missing players")
+era = load(os.path.join(DATA, "era.json")) or {"y": {}, "top": {}}
+check(len(era["y"]) >= len(done["seasons"]) and era["top"] and all(finite(x) for v in era["y"].values() for x in v[2] if x is not None) and all(len(t) >= 50 for t in era["top"].values()), "era.json: seasons or leaders are missing")
+hall = load(os.path.join(DATA, "halltracker.json")) or {"a": [], "h": []}
+check(len(hall["a"]) >= 60 and len(hall["h"]) >= 80 and all(finite(r[6]) and finite(r[7]) for r in hall["a"]), "halltracker.json: too few players")
 drama = [load(os.path.join(DATA, "greatest", f"{x}.json")) or {"g": []} for x in ("past", "now")]
 check(len(drama[0]["g"]) >= 7000 and all(len(g) == 14 and finite(g[11]) for d in drama for g in d["g"]), "greatest/: games are missing or broken")
 clutch = load(os.path.join(DATA, "clutch", "career.json")) or {"a": {}}
