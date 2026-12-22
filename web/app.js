@@ -1876,15 +1876,20 @@ function tfPicker() {
 function loadFail(err) { $('#view').innerHTML = `<section class="sec"><div class="wrap">${empty('Couldn\'t load the data', `${esc(err.message)}. Check your connection and try again.`, '<button class="btn" id="reload-btn">Reload</button>')}</div></section>`; $('#reload-btn')?.addEventListener('click', () => location.reload()); }
 let statLink = '';
 let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
-// Team page: every full-width card folds shut from its heading. The shut ones are remembered in this
+// Team and player pages: every full-width card folds shut from its heading. The shut ones are remembered in this
 // browser by heading (fumbull.tmshut), so folding "Skill players" on one team folds it on every team.
+// Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut).
+const FOLDPAGE = /^(ts?|p|c|college-p)-/;
+const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : 'plshut';
+// A card whose heading changes (career chart: points, yards, tackles) names itself with data-fold.
 const foldKey = h => [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === 'SPAN').map(n => n.textContent).join('').trim();
 function foldWide(root) {
-  const shut = new Set(store.get('tmshut', []));
+  if (foldStore() === 'plshut') root.querySelector('.wrap.stack')?.setAttribute('data-jnall', ''); // short player pages get the Expand | Collapse switch too (jumpnav.js)
+  const shut = new Set(store.get(foldStore(), []));
   for (const c of root.querySelectorAll('.wrap.stack > .card')) {
     const h = c.querySelector(':scope > h2, :scope > .head > h2');
     if (!h || h.querySelector('.fold-b')) continue;
-    const key = foldKey(h); if (!key) continue;
+    const key = c.dataset.fold || foldKey(h); if (!key) continue;
     (h.parentElement === c ? h : h.parentElement).classList.add('fold-h');
     c.classList.add('foldable'); c.dataset.fold = key;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b';
@@ -1899,8 +1904,8 @@ function setFold(c, shut) {
 document.addEventListener('click', e => {
   const h = e.target.closest?.('.foldable .fold-h'); if (!h) return;
   if (!e.target.closest('.fold-b') && e.target.closest('a, button, select, input, details, label')) return; // links and controls in the heading keep working
-  const c = h.closest('.foldable'), s = new Set(store.get('tmshut', [])), shut = !c.classList.contains('shut');
-  shut ? s.add(c.dataset.fold) : s.delete(c.dataset.fold); store.set('tmshut', [...s]); setFold(c, shut);
+  const c = h.closest('.foldable'), s = new Set(store.get(foldStore(), [])), shut = !c.classList.contains('shut');
+  shut ? s.add(c.dataset.fold) : s.delete(c.dataset.fold); store.set(foldStore(), [...s]); setFold(c, shut);
   if (!shut) drawCharts();
 });
 
@@ -1950,7 +1955,7 @@ function route(keepScroll) {
   requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
-  if (/^ts?-/.test(h)) foldWide(view);
+  if (FOLDPAGE.test(h)) foldWide(view);
   // Only scroll when there's somewhere to go: scrollTo right after the new page went in forces a layout.
   if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
   lastY = keepScroll ? y : 0; // the scroll event lands later; a redraw before it must not jump back to where the last page was
