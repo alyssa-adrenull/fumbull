@@ -20,7 +20,7 @@ const park = card => {
   parked = { d, home: card }; slot.appendChild(d); return d;
 };
 let cur = null, raf = 0;
-const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
+const top = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0, document.querySelector('.ph-stick.pinned')?.getBoundingClientRect().bottom || 0); // under the Games pages' pinned filters too (mobile.js)
 // Tables long enough to pin, found without measuring anything (measuring right after a page change forces a layout).
 const cands = () => [...document.querySelectorAll('#view table')].filter(t => t.tHead && t.rows.length >= 8 && !t.closest('details:not([open])'));
 const pick = (t0, ts) => {
