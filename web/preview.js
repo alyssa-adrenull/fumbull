@@ -39,7 +39,7 @@ function clash(A, H) {
     const edge = to.offEpaRank + 6 < td.defEpaRank ? `${esc(o)} has the edge` : td.defEpaRank + 6 < to.offEpaRank ? `${esc(d)}'s defense has the edge` : 'Close to even';
     return `<div class="pv-clash"><h3>${esc(to.name)} offense vs ${esc(td.name)} defense</h3>
       <div class="pv-vs"><div><b>${F.ord(to.offEpaRank)}</b><span>${esc(o)} offense</span><small>${F.sgn(to.offEpa)} EPA per play</small></div><i>vs</i><div><b>${F.ord(td.defEpaRank)}</b><span>${esc(d)} defense</span><small>${F.sgn(td.defEpa)} EPA allowed</small></div></div>
-      <p>${edge}.</p></div>`; };
+      <p>${edge}.</p>${F.matchupBtn?.(o, d) || ''}</div>`; };
   return `<div class="card"><h2>When each team has the ball</h2><div class="grid2">${side(A, H)}${side(H, A)}</div><p class="note">EPA (expected points added) per play, ranked 1 to 32 with 1 the best offense or the stingiest defense. An edge means a gap of more than six places.</p></div>`;
 }
 

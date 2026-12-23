@@ -1,13 +1,27 @@
-/* Shared by the pages that put a player on the field: passing.js (#passing), runlanes.js (#runlanes), targetmap.js (#targetmap), and kick.js (#kick).
-   F.field has the small helpers, the links between the four pages, and page(), which wires up a page's dropdowns, sortable headers, and player buttons:
+/* Shared by the pages that put a player on the field: passing.js (#passing), runlanes.js (#runlanes), targetmap.js (#targetmap), kick.js (#kick), and matchup.js (#matchup).
+   F.field has the small helpers, the links between the five pages, zones (the 18 throwing zones past the line), and page(), which wires up a page's dropdowns, sortable headers, and player buttons:
      data-fsel="<setting>" on a select changes that setting in the address, data-fid="<player>" opens a player, data-fsort="<column>" sorts the last table. */
 {
 const F = window.Fumbull, { esc } = F, q = F.hashQ, busy = {};
-const PAGES = [['passing', '🎯', 'Quarterbacks'], ['runlanes', '🏃', 'Runners'], ['targetmap', '🙌', 'Receivers'], ['kick', '🥅', 'Kickers']];
+const PAGES = [['passing', '🎯', 'Quarterbacks'], ['runlanes', '🏃', 'Runners'], ['targetmap', '🙌', 'Receivers'], ['kick', '🥅', 'Kickers'], ['matchup', '🛡️', 'QB vs. defense']];
 const P1 = v => v == null ? '–' : v > 0 && v < 0.095 ? (v * 100).toFixed(1) + '%' : Math.round(v * 100) + '%';
 const th = (attr, on, d, k, l, tip = '', c = '') => `<th${c}><button class="tdsort${on === k ? ' on' + (d > 0 ? ' up' : '') : ''}" ${attr}="${k}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${l}</button></th>`;
+// The 18 zones a pass can go to, numbered from short to long and left, middle, right in each, on a field that starts BACK yards behind the line and
+// shows LONG yards. The offense attacks right, or up on phones. put() turns yards past the line and yards from the left sideline into the drawing.
+const WIDE = 160 / 3, BACK = 12, LONG = 68, DIST = ['Behind the line', '0 to 10 yards', '11 to 20 yards', '21 to 30 yards', '31 to 40 yards', '41 or more yards'], SIDE = ['left', 'middle', 'right'];
+const geo = () => innerWidth < 640 ? { W: 360, H: 480, up: true, k: 480 / LONG, kx: 360 / WIDE } : { W: 960, H: 420, up: false, k: 960 / LONG, kx: 420 / WIDE };
+const put = (g, s, x) => g.up ? [x * g.kx, (LONG - BACK - s) * g.k] : [(s + BACK) * g.k, x * g.kx];
+const zones = { DIST, geo, put, EDGE: [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 55]], // where each distance is drawn
+  name: z => `${DIST[z / 3 | 0]}, ${SIDE[z % 3]}`,
+  bands: a => DIST.map((_, b) => a.slice(b * 3, b * 3 + 3).reduce(field.add)),
+  box: (g, s0, s1, x0, x1) => { const [a, b] = put(g, s0, x0), [c, d] = put(g, s1, x1); return `x="${Math.min(a, c).toFixed(1)}" y="${Math.min(b, d).toFixed(1)}" width="${Math.abs(a - c).toFixed(1)}" height="${Math.abs(b - d).toFixed(1)}"`; },
+  line: (g, s, c) => { const [a, b] = put(g, s, 0), [x, y] = put(g, s, WIDE); return `<line class="${c}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; },
+  marks: g => [10, 20, 30, 40, 50].map(s => { const [a, b] = put(g, s, 0); return `<text class="yn" x="${g.up ? g.W - 4 : a + 4}" y="${g.up ? b - 3 : g.H - 5}"${g.up ? ' text-anchor="end"' : ''}>+${s}</text>`; }).join(''),
+  // the zone an arrow key moves to, or null for any other key
+  arrow: (key, z) => { const up = geo().up, m = { ArrowRight: up ? [0, 1] : [1, 0], ArrowLeft: up ? [0, -1] : [-1, 0], ArrowUp: up ? [1, 0] : [0, -1], ArrowDown: up ? [-1, 0] : [0, 1] }[key];
+    return m ? Math.max(0, Math.min(5, (z / 3 | 0) + m[0])) * 3 + Math.max(0, Math.min(2, z % 3 + m[1])) : null; } };
 const field = F.field = {
-  WIDE: 160 / 3, DOWN: ['1st down', '2nd down', '3rd down', '4th down'],
+  WIDE, zones, DOWN: ['1st down', '2nd down', '3rd down', '4th down'],
   total: a => a.reduce((s, x) => s + x, 0),
   named: (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]])),
   add: (a, b) => Object.fromEntries(Object.keys(b).map(k => [k, (a[k] || 0) + b[k]])),
@@ -16,7 +30,7 @@ const field = F.field = {
   stat: (l, v, s = '') => `<div class="tdsplit"><span>${l}</span><b>${v}</b><small class="mute">${s}</small></div>`,
   // a table cell's color: teal above the league, orange below, strongest at `full` away from it
   tint: (diff, full) => { const s = Math.min(1, Math.abs(diff) / full) * 42; return s < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${diff > 0 ? '--c0' : '--c1'}) ${s.toFixed(0)}%, transparent)"`; },
-  // under each page's heading: the player's own page, then the other three fields
+  // under each page's heading: the player's own page, then the other fields
   links: (here, id, page) => `<div class="acts mt">${id && (F.D.P[id] || page) ? `<a class="btn" href="#${F.D.P[id] ? 'p' : 'c'}-${esc(id)}">Player page</a>` : ''}${PAGES.filter(p => p[0] !== here).map(([k, ic, l]) => `<a class="btn" href="#${k}"><span class="bi" aria-hidden="true">${ic}</span>${l}</a>`).join('')}</div>`,
   // a player's name after the first one, without Jr. or III
   last: n => n.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').pop(),
@@ -25,13 +39,13 @@ const field = F.field = {
   bar: parts => `<div class="pbar" role="img" aria-label="${esc(parts.map(p => `${p[0]} ${P1(p[1])}`).join(', '))}">${parts.map(p => `<i class="${p[2]}" data-s="flex:${p[1].toFixed(4)}" data-tip="${esc(`${p[0]}: ${P1(p[1])}`)}"></i>`).join('')}</div>
     <ul class="pkey">${parts.map(p => `<li><i class="${p[2]}"></i>${p[0]} <b>${P1(p[1])}</b></li>`).join('')}</ul>`,
 
-  /* One page. id: its address; dir: its folder in data/; reset: {setting: [other settings to clear when it changes]}; first: the last table's opening sort;
-     pos and since: who the "Type a name" box offers. Loads <year>.json into Y and p/<id>.json into ME. */
-  page({ id, dir, title, first, pos, since, need, view, unpack, reset = {} }) {
+  /* One page. id: its address; dir: its folder in data/, and sub: where the players' own files are in it; reset: {setting: [other settings to clear when it changes]}; first: the last table's opening sort;
+     pos and since: who the "Type a name" box offers. Loads <year>.json into Y and <sub>/<id>.json into ME. */
+  page({ id, dir, sub = 'p', title, first, pos, since, need, view, unpack, reset = {} }) {
     const S = { sort: first, dir: -1 }, Y = {}, ME = {};
     const once = (k, f) => busy[id + k] ||= f();
     const loadY = y => once('y' + y, () => F.getJSON(`${dir}/${y}.json`).then(d => { Y[y] = d || null; }));
-    const loadP = p => once('p' + p, () => F.getJSON(`${dir}/p/${p}.json`).then(d => { ME[p] = d ? { ...d, years: Object.keys(d.s).map(Number).sort((a, b) => b - a), t: Object.entries(d.s).flatMap(([y, s]) => unpack(s, +y, d)) } : null; }));
+    const loadP = p => once('p' + p, () => F.getJSON(`${dir}/${sub}/${p}.json`).then(d => { ME[p] = d ? { ...d, years: Object.keys(d.s).map(Number).sort((a, b) => b - a), t: Object.entries(d.s).flatMap(([y, s]) => unpack(s, +y, d)) } : null; }));
     const here = () => F.page() === id;
     const go = o => { history.replaceState(null, '', F.hashWith(id, o)); F.route(true); };
     const open = p => { history.pushState(null, '', F.hashWith(id, { p, ...Object.fromEntries((reset.p || []).map(k => [k, ''])) })); F.route(); };

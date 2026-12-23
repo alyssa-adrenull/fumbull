@@ -2,13 +2,12 @@
    ?p=<id> the receiver, ?y=<year|all> the season, ?o=<team> one opponent, ?qb=<id> one passer, ?a= part of the field, ?z= the open zone,
    and ?m= what the field and the last table show. Also a card on receiver pages. Data: data/targetmap/ from scripts/build_onfield.py. */
 {
-const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { total, named, add, pc, of, P1, small, stat, tint, WIDE } = K;
-const B = ['Behind the line', '0 to 10 yards', '11 to 20 yards', '21 to 30 yards', '31 to 40 yards', '41 or more yards'], SHORT = ['Behind', '0–10', '11–20', '21–30', '31–40', '41+'], SIDE = ['left', 'middle', 'right'];
-const EDGE = [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 55]], TOPS = [-1, 10, 20, 30, 40], BACK = 12, LONG = 68; // where each distance is drawn, and the yards of field shown
+const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { total, named, add, pc, of, P1, stat, tint, WIDE } = K, { DIST: B, EDGE, geo, put, box, line, marks, bands, name: zname } = K.zones;
+const SHORT = ['Behind', '0–10', '11–20', '21–30', '31–40', '41+'], TOPS = [-1, 10, 20, 30, 40];
 const CHARTED = 2022, AREA = [['', 'Whole field'], [1, 'Their own half'], [2, 'Midfield to the 20'], [3, 'Inside the 20']], POS = { WR: 'wide receivers', TE: 'tight ends', RB: 'running backs' };
 const VIEW = [['u', 'Share of targets', (o, all) => all ? o.n / all : null, P1, 0.08], ['c', 'Catch rate', o => o.n ? o.c / o.n : null, P1, 0.2], ['y', 'Yards a target', o => o.n ? o.y / o.n : null, f1, 5],
   ['s', 'Success rate', o => o.n ? o.s / o.n : null, P1, 0.2], ['h', 'Catches when on target', o => o.ot ? o.c / o.ot : null, P1, 0.15]];
-const zero = () => ({ n: 0, c: 0, y: 0, s: 0, td: 0, i: 0, fd: 0, ch: 0, ot: 0, dr: 0, cc: 0 }), zname = z => `${B[z / 3 | 0]}, ${SIDE[z % 3]}`;
+const zero = () => ({ n: 0, c: 0, y: 0, s: 0, td: 0, i: 0, fd: 0, ch: 0, ot: 0, dr: 0, cc: 0 });
 const unpack = (s, y, d) => K.unpack(s, 14, (n, c) => { const fl = n(11), air = n(5, 2) - 40; return { y, dn: +c[1], tg: n(2), yl: n(3, 2), air, z: TOPS.filter(t => air > t).length * 3 + +c[7], r: c[8], yds: n(9, 2) - 40, s: fl & 1, td: fl >> 1 & 1, fd: fl >> 2 & 1, ch: fl >> 3 & 1, qb: d.q[n(12, 2)] }; });
 const page = K.page({ id: 'targetmap', dir: 'targetmap', title: 'Target map', first: 'n', pos: ['WR', 'TE', 'RB', 'FB', 'HB'], since: 2009, unpack, view, reset: { p: ['o', 'qb', 'z'], y: ['o', 'qb'] },
   need: () => { const p = pick(); return page.Y[p.y] === undefined ? page.loadY(p.y) : null; } });
@@ -31,20 +30,15 @@ const zoneOf = me => { const z = q().get('z'); return z !== null && z !== '' && 
 const catches = (P, o) => P.v[0] === 'h' ? { ...o, c: o.cc } : o; // catches when on target only count charted passes
 
 // ---------- the field ----------
-const geo = () => small() ? { W: 360, H: 480, up: true, k: 480 / LONG, kx: 360 / WIDE } : { W: 960, H: 420, up: false, k: 960 / LONG, kx: 420 / WIDE };
-const put = (g, s, x) => g.up ? [x * g.kx, (LONG - BACK - s) * g.k] : [(s + BACK) * g.k, x * g.kx];
-const box = (g, s0, s1, x0, x1) => { const [a, b] = put(g, s0, x0), [c, d] = put(g, s1, x1); return `x="${Math.min(a, c).toFixed(1)}" y="${Math.min(b, d).toFixed(1)}" width="${Math.abs(a - c).toFixed(1)}" height="${Math.abs(b - d).toFixed(1)}"`; };
 function field(P, me, lg, sel) {
   const g = geo(), [key, , val, show] = P.v, n = total(me.map(o => o.n)), ln = total(lg.map(o => o.n)), v = me.map(o => val(catches(P, o), n)), top = Math.max(...v.map((x, i) => me[i].n >= 5 || key === 'u' ? x || 0 : 0)) || 1;
-  const line = (s, c) => { const [a, b] = put(g, s, 0), [x, y] = put(g, s, WIDE); return `<line class="${c}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; };
   const texts = [], zones = me.map((_, z) => z).sort((a, b) => (a === sel) - (b === sel)).map(z => {
     const o = me[z], [s0, s1] = EDGE[z / 3 | 0], x0 = z % 3 * WIDE / 3, [tx, ty] = put(g, (s0 + s1) / 2, x0 + WIDE / 6), lv = val(lg[z], ln), thin = z < 3 && g.up;
     texts.push(`<text x="${tx.toFixed(1)}" y="${(ty + (thin || !P.me ? 5 : 0)).toFixed(1)}" text-anchor="middle">${v[z] == null || !o.n && key !== 'u' ? '–' : show(v[z])}</text>${P.me && lv != null && !thin && key !== 'h' ? `<text class="yn" x="${tx.toFixed(1)}" y="${(ty + 16).toFixed(1)}" text-anchor="middle">${g.up || z < 3 ? 'lg' : 'league'} ${show(lv)}</text>` : ''}`);
     return `<g class="pz${z === sel ? ' on' : ''}" data-tz="${z}" data-tip="${esc(`${zname(z)}: ${o.n ? `${of(o.c, o.n)} caught for ${F.n0(o.y)} yards` : 'no targets'}`)}"><rect ${box(g, s0, s1, x0, x0 + WIDE / 3)} fill="color-mix(in srgb, var(--bar) ${v[z] == null || !o.n ? 0 : Math.round(5 + 50 * Math.min(1, v[z] / top))}%, var(--card))"/></g>`;
   }).join('');
-  const nums = [10, 20, 30, 40, 50].map(s => { const [a, b] = put(g, s, 0); return `<text class="yn" x="${g.up ? g.W - 4 : a + 4}" y="${g.up ? b - 3 : g.H - 5}"${g.up ? ' text-anchor="end"' : ''}>+${s}</text>`; }).join('');
   const at = [9, WIDE / 2, WIDE - 9][sel % 3], [px, py] = put(g, -7, at), [zx, zy] = put(g, EDGE[sel / 3 | 0][0] + 2, (sel % 3 + 0.5) * WIDE / 3), name = P.me ? K.last(P.me.name) : 'Receiver';
-  return `<svg class="pf" id="ff" viewBox="0 0 ${g.W} ${g.H}" tabindex="0" role="application" aria-label="${esc(`Target zones for ${P.me ? P.me.name : 'an average receiver'}. ${zname(sel)} is open. Arrow keys change the zone, and the table below has every number.`)}"><rect class="turf" width="${g.W}" height="${g.H}"/>${[10, 20, 30, 40, 50].map(s => line(s, 'y10')).join('')}${zones}${nums}${line(0, 'los')}
+  return `<svg class="pf" id="ff" viewBox="0 0 ${g.W} ${g.H}" tabindex="0" role="application" aria-label="${esc(`Target zones for ${P.me ? P.me.name : 'an average receiver'}. ${zname(sel)} is open. Arrow keys change the zone, and the table below has every number.`)}"><rect class="turf" width="${g.W}" height="${g.H}"/>${[10, 20, 30, 40, 50].map(s => line(g, s, 'y10')).join('')}${zones}${marks(g)}${line(g, 0, 'los')}
     <path class="rt" d="M${px.toFixed(1)},${py.toFixed(1)} L${zx.toFixed(1)},${zy.toFixed(1)}"/><g class="pq rn"><circle class="dot" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9"/><text x="${(g.up ? px : 52).toFixed(1)}" y="${(py + (g.up ? 23 : 25)).toFixed(1)}" text-anchor="middle">${esc(name)}</text></g>${texts.join('')}</svg>`;
 }
 const passers = ts => { const m = new Map(); ts.forEach(t => m.has(t.qb) ? m.get(t.qb).push(t) : m.set(t.qb, [t])); return [...m].map(([k, v]) => ({ id: k[0], name: k[1], ts: v, ...tally(v) })).sort((a, b) => b.n - a.n); };
@@ -67,7 +61,6 @@ function body() {
 }
 
 // ---------- tables ----------
-const bands = a => B.map((_, b) => a.slice(b * 3, b * 3 + 3).reduce(add));
 function byDistance(P, me, lg) {
   const m = bands(me), l = bands(lg), sum = a => a.reduce(add), n = sum(m).n, ln = sum(l).n, two = (a, b) => `<td>${a}</td>${P.me ? `<td class="mute">${b}</td>` : ''}`, L = P.me ? '<th>League</th>' : '', ch = P.me && m.some(o => o.ch), y = o => o.n ? f1(o.y / o.n) : '–';
   const row = (t, o, g, b) => `<tr${b ? ' class="tdlg"' : ''}><td class="l stk">${b ? `<b>${t}</b>` : t}</td><td>${F.n0(o.n)}</td>${two(n ? P1(o.n / n) : '–', P1(g.n / ln))}<td>${F.n0(o.c)}</td>${two(pc(o.c, o.n), pc(g.c, g.n))}${two(y(o), y(g))}${ch ? `<td>${pc(o.cc, o.ot)}</td><td>${o.dr}</td>` : ''}<td>${F.n0(o.y)}</td><td>${F.n0(o.td)}</td><td>${F.n0(o.i)}</td></tr>`;
@@ -105,9 +98,8 @@ function view() {
 document.addEventListener('click', e => { const z = page.here() && e.target.closest('[data-tz]'); if (z) { page.repaint({ z: z.dataset.tz }, body); if (!z.closest('#fb')) document.getElementById('ff').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
 document.addEventListener('keydown', e => {
   if (e.target.id !== 'ff' || !page.here()) return;
-  const up = geo().up, m = { ArrowRight: up ? [0, 1] : [1, 0], ArrowLeft: up ? [0, -1] : [-1, 0], ArrowUp: up ? [1, 0] : [0, -1], ArrowDown: up ? [-1, 0] : [0, 1] }[e.key]; if (!m) return;
-  e.preventDefault(); const P = pick(), z = zoneOf(P.me ? mine(P) : league(page.Y[P.y], '', P.a)), b = Math.max(0, Math.min(5, (z / 3 | 0) + m[0])), s = Math.max(0, Math.min(2, z % 3 + m[1]));
-  page.repaint({ z: b * 3 + s }, body);
+  const P = pick(), z = K.zones.arrow(e.key, zoneOf(P.me ? mine(P) : league(page.Y[P.y], '', P.a))); if (z == null) return;
+  e.preventDefault(); page.repaint({ z }, body);
 });
 K.cards(['WR', 'TE'], id => page.card(id, (ts, when) => { const b = bands([...Array(18)].map((_, z) => tally(ts.filter(t => t.z === z)))), top = passers(ts)[0];
   return `<div class="tdsplits">${b.map((o, i) => stat(B[i], pc(o.n, ts.length), o.n ? `caught ${of(o.c, o.n)}` : 'no targets')).join('')}</div><p class="note">Share of his targets by distance downfield, ${when}.${top ? ` Most came from ${esc(top.name)} (${top.n}).` : ''}</p>`; }));

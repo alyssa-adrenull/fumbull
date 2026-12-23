@@ -88,6 +88,9 @@ ps = load(os.path.join(DATA, "passing", "league.json")) or {"s": {}, "m": None}
 ps_now = load(os.path.join(DATA, "passing", f"{max(ps['s'])}.json")) if ps["s"] else None
 check(len(ps["s"]) >= 20 and ps["m"] and len(ps["m"]["c"]) == 18 and all(finite(v) for r in ps["m"]["c"] for v in r), "passing/league.json: seasons or the model are missing")
 check(ps_now and ps_now["q"] and all(sum(b[0] for b in r[7]) == r[4] and os.path.exists(os.path.join(DATA, "passing", "q", f"{r[0]}.json")) for r in ps_now["q"]), "passing/: this season's quarterbacks are missing or broken")
+df = load(os.path.join(DATA, "passing", "def", "league.json")) or {"s": {}}
+df_now = load(os.path.join(DATA, "passing", "def", f"{max(df['s'])}.json")) if df["s"] else None
+check(set(df["s"]) == set(ps["s"]) and df_now and all(len(z) == 18 for z in df_now["t"].values()) and [sum(z[k][0] for z in df_now["t"].values()) for k in range(18)] == [z[0] for z in df["s"][max(df["s"])]], "passing/def/: seasons are missing, or the defenses don't add up to the league")
 for kind, size in (("runlanes", 7), ("targetmap", 18)):
     d = load(os.path.join(DATA, kind, f"{season_now}.json")) if (season_now := max((n[:4] for n in os.listdir(os.path.join(DATA, kind)) if n[:4].isdigit()), default="")) else None
     check(d and d["lg"] and d["r"] and all(len(r[7]) == size and sum(x[0] for x in r[7]) == r[5] and os.path.exists(os.path.join(DATA, kind, "p", f"{r[0]}.json")) for r in d["r"]), f"{kind}/: this season's players are missing or broken")
