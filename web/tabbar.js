@@ -41,7 +41,7 @@
     bar.innerHTML = TABS[lg].map(([k, t, ic]) => `<a href="${pre}#${k}" data-tab="${k}">${svg(ic || k)}<span>${t}</span></a>`).join('')
       + `<button type="button" class="tb-more" aria-haspopup="dialog" aria-controls="tb-sheet" aria-expanded="false">${svg('more')}<span>More</span></button>`;
     sheet.innerHTML = `<div class="tb-head"><b>${lg === 'cfb' ? 'All of Fumbull College' : 'All of Fumbull'}</b><button type="button" class="tb-x" aria-label="Close">✕</button></div>`
-      + (lg === 'cfb' ? CFB_MORE : MORE).map(([h, ls]) => `<h2>${h}</h2><div class="tb-grid">${ls.map(([k, t]) => `<a href="${pre}#${k}" data-more="${k}"${k === 'a11y' ? ' data-a11y role="button"' : ''}>${t}</a>`).join('')}</div>`).join('');
+      + (lg === 'cfb' ? CFB_MORE : MORE).map(([h, ls], i) => `<details class="tb-g"${i < 3 ? ' open' : ''}><summary><h2>${h}</h2><span class="tb-n">${ls.length}</span></summary><div class="tb-grid">${ls.map(([k, t]) => `<a href="${pre}#${k}" data-more="${k}"${k === 'a11y' ? ' data-a11y role="button"' : ''}>${t}</a>`).join('')}</div></details>`).join('');
     more = bar.querySelector('.tb-more');
     more.addEventListener('click', () => { sheet.showModal(); more.setAttribute('aria-expanded', 'true'); });
     sheet.querySelector('.tb-x').addEventListener('click', close);
@@ -83,6 +83,7 @@
       raf = 0;
       const y = Math.max(0, scrollY), d = y - lastY;
       if (!PH.matches || y < hdr.offsetHeight || busy() || getComputedStyle(hdr).position !== 'sticky') { show(); lastY = y; return; }
+      if (root.classList.contains('typing')) { lastY = y; return; } // the box being typed in sits at the top (mobile.js)
       if (d > 6) root.classList.add('hdr-up'); else if (d < -6) show(); else return; // ignore tiny jitters
       lastY = y;
     };

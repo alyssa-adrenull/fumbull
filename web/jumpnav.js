@@ -43,7 +43,8 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 // Wide screens: a list on the right, beside the page (body.jn-rail makes room for it). Narrower: a bar under the hero.
 const WIDE = matchMedia('(min-width: 1100px)');
 const rail = () => WIDE.matches && !!view.querySelector('.jn-sec');
-const offset = () => (document.querySelector('.top')?.offsetHeight || 64) + (rail() ? 0 : document.querySelector('.jn')?.offsetHeight || 0) + 12;
+const PH = matchMedia('(max-width:700px)'); // phones: the links are one dropdown, and the site header is out of the way after scrolling down
+const offset = down => (PH.matches && (down ?? document.documentElement.classList.contains('hdr-up')) ? 0 : document.querySelector('.top')?.offsetHeight || 64) + (rail() ? 0 : document.querySelector('.jn')?.offsetHeight || 0) + 12;
 function place() {
   const sec = view.querySelector('.jn-sec');
   const on = !!sec && WIDE.matches;
@@ -73,7 +74,7 @@ function run() {
       const ex = v => v.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       // parts inside a card ([data-jnsub], like the live box score's Passing and Rushing) list under it in the side list
       subs = targets.map(c => [...c.querySelectorAll('[data-jnsub]')]);
-      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand</button><button type="button" data-jnx="shut">Collapse</button></span>' : ''}</div>${hs.map((h, i) => { const l = label(h), s = short(l); return `<button type="button" data-jn="${i}"${s !== l ? ` title="${ex(l)}"` : ''}>${ex(s)}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`; }).join('')}</nav></div>`;
+      sec.innerHTML = `<div class="wrap"><nav class="gl-toc jn" aria-label="On this page"><div class="jn-top"><span class="jn-h" aria-hidden="true">On this page</span>${folds().length >= 2 ? '<span class="jn-all" role="group" aria-label="Fold every section"><button type="button" data-jnx="open">Expand</button><button type="button" data-jnx="shut">Collapse</button></span>' : ''}</div><select class="jn-sel" aria-label="Jump to a section" data-jnsel><option value="">On this page…</option>${hs.map((h, i) => `<option value="${i}">${ex(short(label(h)))}</option>`).join('')}</select>${hs.map((h, i) => { const l = label(h), s = short(l); return `<button type="button" data-jn="${i}"${s !== l ? ` title="${ex(l)}"` : ''}>${ex(s)}</button>${subs[i].length ? `<span class="jn-subs" data-jnp="${i}">${subs[i].map((s, j) => `<button type="button" data-jns="${i}.${j}">${ex(s.dataset.jnsub)}</button>`).join('')}</span>` : ''}`; }).join('')}</nav></div>`;
       const pick = view.querySelector(':scope > .jn-pick');
       if (pick) pick.after(sec); else if (hero?.parentElement === view) hero.after(sec); else view.prepend(sec);
     }
@@ -98,12 +99,15 @@ document.addEventListener('click', e => {
   }
   if (e.target.closest('.foldable .fold-h')) setTimeout(syncAll);
   const b = e.target.closest('[data-jn],[data-jns]'); if (!b) return;
-  const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (!el) return;
+  const el = b.dataset.jns ? subs[+b.dataset.jns.split('.')[0]]?.[+b.dataset.jns.split('.')[1]] : targets[+b.dataset.jn]; if (el) go(el);
+});
+document.addEventListener('change', e => { if (e.target.matches?.('[data-jnsel]')) { const el = targets[+e.target.value]; if (e.target.value && el) go(el); } });
+function go(el) {
   if (el.matches('details') && !el.open) el.open = true;
   el.closest('.foldable.shut')?.querySelector('.fold-b')?.click(); // a folded card opens when you jump to it
   jumped = targets.indexOf(el.closest('.card, [data-jnsec]'));
-  scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(), behavior: REDUCE.matches ? 'auto' : 'smooth' });
-});
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - offset(el.getBoundingClientRect().top > offset()), behavior: REDUCE.matches ? 'auto' : 'smooth' });
+}
 // a card folded or opened by hand: the button follows
 document.addEventListener('toggle', e => { if (e.target.matches?.(FOLDS)) { clearTimeout(syncAll.t); syncAll.t = setTimeout(syncAll, 30); } }, true);
 for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => { jumped = -1; }, { passive: true });
@@ -131,6 +135,7 @@ function follow() {
   // only when the section changes, so the list can still be scrolled by hand
   if (i === cur) return;
   cur = i;
+  const sel = nav.querySelector('.jn-sel'); if (sel) sel.value = i < 0 ? '' : i;
   const n = nav.getBoundingClientRect(), b = bs[i]?.getBoundingClientRect(), behavior = REDUCE.matches ? 'auto' : 'smooth';
   if (rail()) nav.scrollTo({ top: b ? nav.scrollTop + b.top - n.top - (n.height - b.height) / 2 : 0, behavior });
   else nav.scrollTo({ left: b ? nav.scrollLeft + b.left - n.left - 16 : 0, behavior });

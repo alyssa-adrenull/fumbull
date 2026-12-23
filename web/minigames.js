@@ -95,6 +95,8 @@ function suggest(q) {
   return list().filter(r => r[1].includes(q)).sort((a, b) => (b[1].startsWith(q) - a[1].startsWith(q)) || b[2] - a[2] || a[1].localeCompare(b[1])).slice(0, 8).map(r => r[0]);
 }
 const fits = (id, crit) => { const p = M.P[id], [k, v] = crit.split(':'); return !!p && (k === 't' ? p[2].some(s => (FRN[s[0]] || s[0]) === v) : p[3].includes(v)); };
+// a team's badge and nickname on phones, where the full name would break mid-word
+const critHead = c => c.startsWith('t:') ? `<span class="ph-x">${esc(critLabel(c))}</span><span class="ph-o">${F.tmb(c.slice(2))}<small>${esc(F.nick(c.slice(2)))}</small></span>` : esc(critLabel(c));
 const critLabel = c => { const [k, v] = c.split(':'); return k === 't' ? tName(v) : ACH[v] || v; };
 const onRoster = (id, team, yr) => !!M.P[id]?.[2].some(s => s[0] === team && s[1] <= yr && yr <= s[2]);
 const finalPoints = (ga, gh, a, h) => { let p = Math.max(0, 100 - 2 * (Math.abs(ga - a) + Math.abs(gh - h))); if ((ga > gh) !== (a > h) || (ga === gh) !== (a === h)) p = Math.floor(p / 2); return p; };
@@ -196,7 +198,7 @@ function boardCard(g, n, st) {
 }
 
 /* ---------- shared pieces ---------- */
-const acBox = (ph, lab) => `<div class="mg-ac"><label class="grow">${lab} <input id="mg-in" data-mgac autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" aria-autocomplete="list" aria-controls="mg-sug"></label><ul id="mg-sug" class="mg-sug" role="listbox" hidden></ul></div>`;
+const acBox = (ph, lab) => `<div class="mg-ac"><label class="grow">${lab} <input id="mg-in" data-mgac autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="${esc(ph)}" aria-autocomplete="list" aria-controls="mg-sug"></label><ul id="mg-sug" class="mg-sug" role="listbox" hidden></ul></div>`;
 const msgP = () => '<p class="mute small" id="mg-msg" aria-live="polite"></p>';
 const say = t => { const m = document.getElementById('mg-msg'); if (m) m.textContent = t; };
 const pLink = id => `<a href="#c-${esc(id)}">${esc(M.P[id]?.[0] || id)}</a>`;
@@ -214,7 +216,7 @@ function shareText(g, n, st) {
 }
 function statsCard(g) {
   const r = rec(g), solve = GBY[g].solve;
-  return `<div class="card"><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${r.played}</b></div>${solve ? `<div><span>Solved</span><b>${r.played ? Math.round(r.wins / r.played * 100) : 0}%</b></div>` : `<div><span>Best</span><b>${r.top}</b></div>`}<div><span>Streak</span><b>${streakNow(r)}</b></div><div><span>Best streak</span><b>${r.best}</b></div></div>
+  return `<div class="card" data-phshut><h2>Your stats</h2><div class="kv tv-stats"><div><span>Played</span><b>${r.played}</b></div>${solve ? `<div><span>Solved</span><b>${r.played ? Math.round(r.wins / r.played * 100) : 0}%</b></div>` : `<div><span>Best</span><b>${r.top}</b></div>`}<div><span>Streak</span><b>${streakNow(r)}</b></div><div><span>Best streak</span><b>${r.best}</b></div></div>
     <p class="note">Saved in this browser. The streak counts days in a row ${solve ? 'solved' : 'played'}.</p></div>`;
 }
 // every game's leaderboard (this week or all time) on a game's main page: that game's is open, the others are folded and
@@ -397,8 +399,8 @@ function vsCard(g, st) {
 function page(g, n, inner, st) {
   const G = GBY[g], arch = n !== today();
   const past = `<label class="small ac-inline">Puzzle <select id="mg-n">${Array.from({ length: today() }, (_, i) => today() - i).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k === today() ? `Today (#${k})` : `#${k}${rec(g).s[k]?.done ? ' ✓' : ''}`}</option>`).join('')}</select></label>`;
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames-${g}">← All ${esc(G.t)} puzzles</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : 'A new puzzle every day at midnight, the same for everyone.'}</p></div></section>
-    <section class="sec"><div class="wrap stack" data-jnall="1"><div class="controls">${past}<a class="btn ghost" href="#minigames-${g}">All puzzles</a></div>${vsCard(g, st)}${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#minigames-${g}">← All ${esc(G.t)} puzzles</a><h1>${G.i} ${esc(G.t)} #${n}</h1><p>${esc(G.b)} ${arch ? 'An earlier puzzle: it doesn\'t count toward your stats or streak.' : '<span class="ph-x">A new puzzle every day at midnight, the same for everyone.</span>'}</p></div></section>
+    <section class="sec mg-page"><div class="wrap stack" data-jnall="1"><div class="controls">${past}<a class="btn ghost" href="#minigames-${g}">All puzzles</a></div>${vsCard(g, st)}${inner}<div class="grid2">${statsCard(g)}${howCard(g)}</div>${boardCard(g, n, st)}</div></section>`;
 }
 const HOW = {
   cointoss: 'Two players, one stat, each from a single regular season. Tap the one with more. One wrong pick ends the run; 40 right is a perfect day. The pairs get closer as you go. When the run ends, you see every pair you called and which player you picked.',
@@ -412,7 +414,7 @@ HOW.routes = 'Press on 1 and drag to the next square (up, down, left, or right),
 HOW.scramble = 'Each day picks a team. Its nickname and some of its best-known players\' last names (since 1999) wind through the grid, each letter touching the next one up, down, left, or right (no diagonals). Drag across a name, or tap its letters and tap the last one again. Every letter is used exactly once. Stuck? Each name has a hint (position, years with the team, stats there, and jersey number), then its initials. Fastest time wins.';
 HOW.laundry = 'Five team badges a day: three NFL and two college (from the SEC, Big Ten, Big 12, ACC, and Notre Dame). Each starts as only its background color. A miss, or Show more, adds the slant and stripes, and the next adds the letters. You get one guess at each step: 3 points on the color alone, 2 with the slant and stripes, and 1 with the letters, for 15 in all. Plenty of teams share a color, so naming a look-alike (a team whose badge looks the same with what\'s showing so far) is free: you guess again without losing a point.';
 HOW.nameplate = 'One jersey for each number the player wore for each team since 1999, in order, with the name left off. You start with the numbers and the position; each miss adds a clue: the years, the jersey colors, the teams, the college, then the initials. Six guesses.';
-const howCard = g => `<div class="card"><h2>How it works</h2><p>${HOW[g]}</p></div>`;
+const howCard = g => `<div class="card" data-phshut><h2>How it works</h2><p>${HOW[g]}</p></div>`;
 
 /* ---------- Higher or lower ---------- */
 const hlV = v => Number.isInteger(v) ? n0(v) : F.f1(v); // half sacks show as 8.5, so close pairs never look tied
@@ -528,7 +530,7 @@ function scoreView(n, d, st) {
   const top = `<div class="card"><h2>${esc(an)} at ${esc(hn)}</h2><p>${esc(RD[kind] || kind)}, ${f[0].slice(0, 4)} season${when ? `, ${esc(when)}` : ''}.</p></div>`;
   const boxCard = `<div class="card flush scroll"><h2>Box score</h2>${box}</div>`;
   if (st.done) return top + doneCard('boxscore', n, st, `<p>Final${ot ? ' (OT)' : ''}: <b>${esc(a)} ${as}, ${esc(h)} ${hs}</b>. You said ${esc(a)} ${st.ga}, ${esc(h)} ${st.gh}.</p><p><a href="#hg-${esc(gid.replace(/_/g, '-'))}">Open the game page</a></p>`) + boxCard;
-  return top + `<div class="card"><h2>Your guess</h2><form class="mg-score" id="mg-score" autocomplete="off"><label>${esc(an)} <input type="number" id="mg-ga" min="0" max="99" inputmode="numeric" required></label><label>${esc(hn)} <input type="number" id="mg-gh" min="0" max="99" inputmode="numeric" required></label><button class="btn on" type="submit">Lock it in</button></form>${msgP()}<p class="note">One guess. Kicking is left out of the box score.</p></div>` + boxCard;
+  return top + `<div class="card"><h2>Your guess</h2><form class="mg-score" id="mg-score" autocomplete="off"><label><span>${esc(an)}</span> <input type="number" id="mg-ga" min="0" max="99" inputmode="numeric" required></label><label><span>${esc(hn)}</span> <input type="number" id="mg-gh" min="0" max="99" inputmode="numeric" required></label><button class="btn on" type="submit">Lock it in</button></form>${msgP()}<p class="note">One guess. Kicking is left out of the box score.</p></div>` + boxCard;
 }
 
 /* ---------- Grid game ---------- */
@@ -539,7 +541,7 @@ function gridView(n, d, st) {
   const many = c => Object.keys(M.P).filter(id => fits(id, c[0]) && fits(id, c[1])).length;
   const cell = (c, i) => { const id = st.a[i], ok = id && fits(id, c[0]) && fits(id, c[1]);
     return `<button class="mg-gc${id ? ok ? ' good' : ' bad' : ''}${!st.done && !id && st.sel === i ? ' on' : ''}" data-mgcell="${i}"${id || st.done ? ' disabled' : ''} aria-label="${esc(critLabel(c[0]))} and ${esc(critLabel(c[1]))}">${id ? `<b>${esc(M.P[id]?.[0] || id)}</b>` : st.done ? '<span class="mute">–</span>' : '<span class="mute">+</span>'}${st.done ? `<small>${n0(many(c))} fit</small>` : ''}</button>`; };
-  const grid = `<div class="mg-grid" role="gridiron"><div></div>${d.grid.c.map(c => `<div class="mg-gh">${esc(critLabel(c))}</div>`).join('')}${d.grid.r.map((r, ri) => `<div class="mg-gh mg-gr">${esc(critLabel(r))}</div>${[0, 1, 2].map(ci => cell(cells[ri * 3 + ci], ri * 3 + ci)).join('')}`).join('')}</div>`;
+  const grid = `<div class="mg-grid" role="gridiron"><div></div>${d.grid.c.map(c => `<div class="mg-gh">${critHead(c)}</div>`).join('')}${d.grid.r.map((r, ri) => `<div class="mg-gh mg-gr">${critHead(r)}</div>${[0, 1, 2].map(ci => cell(cells[ri * 3 + ci], ri * 3 + ci)).join('')}`).join('')}</div>`;
   const sc = cells[st.sel] || cells[0];
   const form = st.done ? '' : `<div class="mg-form">${acBox('Start typing a name', `Square: ${critLabel(sc[0])} and ${critLabel(sc[1])}`)}<button class="btn ghost" type="button" data-mggive="1">Finish</button></div>${msgP()}`;
   const g = `<div class="card"><h2>${tried} of 9 squares tried</h2>${grid}${form}</div>`;
@@ -697,9 +699,13 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => {
   if (!drag) return;
-  const el = cellAt(e, drag.k); if (!el || el.disabled) return;
-  if (drag.k === 'rc') routeStep(+el.dataset.rc, false);
-  else if (+el.dataset.sl !== sel.at(-1)) { drag.moved = true; scrStep(+el.dataset.sl); }
+  // a fast finger crosses several squares between two events: go through every point the phone recorded
+  const pts = e.getCoalescedEvents?.() || [];
+  for (const p of pts.length ? pts : [e]) {
+    const el = cellAt(p, drag.k); if (!el || el.disabled) continue;
+    if (drag.k === 'rc') routeStep(+el.dataset.rc, false);
+    else if (+el.dataset.sl !== sel.at(-1)) { drag.moved = true; scrStep(+el.dataset.sl); }
+  }
 });
 addEventListener('pointerup', () => { if (drag?.k === 'sl' && drag.moved) scrSubmit(); drag = null; });
 addEventListener('pointercancel', () => { drag = null; });
@@ -745,6 +751,16 @@ function need(h) {
   return ws.length ? Promise.all(ws).then(() => g === 'boxscore' && M.days[n]?.fs ? loadBox(M.days[n].fs) : null) : null;
 }
 
+/* ---------- after a tap ---------- */
+const PHONE = matchMedia('(max-width:700px)');
+// Computers: the cursor goes to the name box or the Next button. Phones: the box would bring the keyboard up over the board, so after
+// a guess the page goes back to the board to show what changed. Roster rollout keeps the keyboard, since its clock is running.
+function next(show) {
+  setTimeout(() => {
+    if (PHONE.matches && show) { const c = document.querySelector('.mg-page .card'); if (c) scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - (document.querySelector('.top')?.offsetHeight || 0) - 8) }); return; }
+    (document.getElementById('mg-in') || document.getElementById('mg-next'))?.focus();
+  });
+}
 /* ---------- typing a name ---------- */
 let sugs = [], hi = 0;
 const cgNow = () => { const n = pageN(); return pageGame() === 'laundry' && M.days[n]?.cg ? M.days[n].cg[stateOf('laundry', n).a.length - 1] : null; }; // the badge being guessed
@@ -790,7 +806,7 @@ function pick(id) {
     save();
   }
   F.route(true);
-  setTimeout(() => (document.getElementById('mg-in') || document.getElementById('mg-next'))?.focus());
+  next(g !== 'rollout' || st.done);
 }
 const clearIn = () => { const i = document.getElementById('mg-in'); if (i) i.value = ''; drawSug(); };
 
@@ -833,7 +849,8 @@ document.addEventListener('click', e => {
   else if (d.mgcell) { st.sel = +d.mgcell; save(); }
   else return;
   F.route(true);
-  setTimeout(() => (document.getElementById('mg-in') || document.getElementById('mg-next'))?.focus());
+  if (d.mgstart && g !== 'rollout' && PHONE.matches) { document.documentElement.classList.add('hdr-up'); setTimeout(() => { const c = document.querySelector('.mg-page .card'); if (c) scrollTo({ top: c.getBoundingClientRect().top + scrollY - 8 }); }); return; } // the whole board on screen
+  next(!(d.mgcell || d.mgstart));
 });
 document.addEventListener('submit', e => {
   if (e.target.id !== 'mg-score') return;
@@ -846,6 +863,12 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'mg-n') { const g = pageGame(), k = +e.target.value; location.hash = `play-${g}${k === today() ? '' : `?n=${k}`}`; }
   else if (e.target.id === 'mg-lg') { LB.lg = e.target.value; const g = pageGame(); if (g) { delete LB.data[g]; F.route(true); } else if (archGame()) F.route(true); }
+});
+// phones: bring the name box to the top when it's tapped, so the list of names under it clears the keyboard
+document.addEventListener('focusin', e => {
+  if (!e.target.matches?.('[data-mgac]') || !PHONE.matches) return;
+  document.documentElement.classList.add('hdr-up');
+  setTimeout(() => { const y = e.target.getBoundingClientRect().top; if (document.activeElement === e.target && y > innerHeight * 0.3) scrollTo({ top: y + scrollY - 40 }); }, 250); // once the keyboard is up
 });
 addEventListener('hashchange', () => { sugs = []; if (pageGame() !== 'rollout') clearInterval(tick); });
 

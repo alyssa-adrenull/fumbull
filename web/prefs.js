@@ -61,9 +61,12 @@
   // a list of header names) so they stay shut on every page.
   var FK = 'fumbull.footshut';
   var shut = function () { try { return JSON.parse(localStorage.getItem(FK)) || []; } catch { return []; } };
+  // On phones the groups start folded, so the list holds the ones opened instead (fumbull.footopen).
+  var phone = window.matchMedia('(max-width:700px)').matches;
+  if (phone) FK = 'fumbull.footopen';
   function foldFoot() {
     var s = shut();
-    document.querySelectorAll('.foot-nav details').forEach(function (x) { if (s.indexOf(x.querySelector('summary').textContent) >= 0) x.open = false; });
+    document.querySelectorAll('.foot-nav details').forEach(function (x) { if ((s.indexOf(x.querySelector('summary').textContent) >= 0) !== phone) x.open = false; });
   }
   // Save on the visitor's own click (Enter and Space on a summary click too), not on 'toggle', which also fires
   // as the page parses each <details open>.
@@ -71,7 +74,7 @@
     var sm = e.target.closest && e.target.closest('.foot-nav summary'); if (!sm) return;
     setTimeout(function () {
       var h = sm.textContent, s = shut().filter(function (n) { return n !== h; });
-      if (!sm.parentNode.open) s.push(h);
+      if (sm.parentNode.open === phone) s.push(h);
       try { localStorage.setItem(FK, JSON.stringify(s)); } catch { /* private mode: folds for this page only */ }
     });
   });

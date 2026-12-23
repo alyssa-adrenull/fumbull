@@ -415,7 +415,7 @@ label.grow input{width:100%}
 /* most phones: the Log in button joins the header row, so the buttons get a little smaller */
 @media (max-width:420px){.tools{gap:5px}.theme,.top .support-badge,.top .login-btn{width:35px;height:35px;min-height:35px}}
 /* the smallest phones: shrink the header buttons a little so none of them runs into the wordmark */
-@media (max-width:359px){
+@media (max-width:379px){
   .bar{gap:0 8px}
   .tools{gap:4px}
   .theme,.top .support-badge,.top .login-btn{width:34px;height:34px;min-height:34px}
@@ -899,3 +899,49 @@ h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
 .tmb-NYJ{--c:#003f2d;--d:#000000}.tmb-PHI{--c:#004c54;--d:#a5acaf}.tmb-PIT{--c:#101820;--d:#ffb612}.tmb-SEA{--c:#002244;--d:#69be28}
 .tmb-SF{--c:#aa0000;--d:#b3995d}.tmb-TB{--c:#a71930;--d:#322f2b}.tmb-TEN{--c:#4495d2;--d:#d50a0a;--i:#16181d}.tmb-WAS{--c:#5a1414;--d:#ffb612}
 
+/* ---------- phones: shorter pages (web/mobile.js) ---------- */
+.ph-o,.jn-sel{display:none}
+.tabs[hidden],.seg[hidden],.weeks[hidden]{display:none!important}
+.tb-g summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;border-top:1px solid var(--line)}.tb-g summary::-webkit-details-marker{display:none}
+.tb-g summary h2{margin:0}.tb-n{font-size:0.75rem;color:var(--mute)}.tb-g summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .15s}.tb-g:not([open]) summary::after{transform:rotate(-90deg)}
+.tb-g[open]{padding-bottom:12px}
+@media(max-width:700px){
+  .ph-x{display:none}.ph-o{display:inline}
+  .ph-cut{display:none!important}
+  .hero{padding:20px 0 18px}.crumb{margin-bottom:8px}.figs{margin-top:16px}
+  .ph-all{display:flex;width:100%;margin-top:10px;color:var(--accent)}
+  .ph-all::after,.ph-more::after{content:"▾"}.ph-all.open::after,.ph-more.open::after{transform:rotate(180deg)}
+  .ph-all.open{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .foldable.shut+.ph-all{display:none}
+  .card+.ph-all{margin-top:-6px}
+  .hero .ph-more{background:none;color:#fff;border-color:rgba(255,255,255,.6)}
+  /* the Filters button, and what's inside it two to a row */
+  .ph-f{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px}
+  .ph-f>summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 14px;cursor:pointer;list-style:none}.ph-f>summary::-webkit-details-marker{display:none}
+  .ph-f>summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:0.875rem}
+  .ph-f>summary::after{content:"▾";color:var(--mute);transition:transform .15s}.ph-f:not([open])>summary::after{transform:rotate(-90deg)}
+  .ph-fb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;grid-auto-flow:row dense;align-items:end;padding:6px 14px 14px}
+  .ph-fb>.controls:not(.fd-controls),.ph-fb>.tf{display:contents}
+  .ph-fb>.fd-controls,.ph-fb>.sv,.ph-fb .seg,.ph-fb .tabs,.ph-fb .note,.ph-fb p{grid-column:1/-1;margin:0}
+  .ph-fb label.small,.ph-fb .controls label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+  .ph-fb label:has(>input[type=checkbox]),.ph-fb label:has(>input[type=radio]){flex-direction:row!important;align-items:center;min-height:44px}
+  .ph-fb select,.ph-fb input:not([type=checkbox]):not([type=radio]){width:100%;min-width:0;max-width:none}
+  .ph-fb input[type=checkbox],.ph-fb input[type=radio]{min-height:0;width:20px;height:20px;flex:none}
+  .ph-fb .seg{display:flex}.ph-fb .seg button{flex:1 0 auto}
+  .ph-q{margin-bottom:10px}.ph-q>*{flex:1 1 100%;max-width:none!important}.ph-q label{display:flex}.ph-q input{flex:1;min-width:0;max-width:none!important}
+  .controls:has(>.sidesel){align-items:flex-end}.controls label.sidesel{align-items:stretch;gap:4px}
+  .sidesel{margin-bottom:12px}.ph-fb .sidesel,.controls .sidesel,.tf .sidesel{margin:0}.controls>.sidesel{flex:1 1 45%}
+  /* On this page: one dropdown in place of a row of pills */
+  .jn-sec .jn{overflow:visible;align-items:center;gap:8px;padding:6px 0 8px;margin:0}
+  .jn button[data-jn],.jn .jn-subs{display:none!important}
+  .jn-sel{display:block;flex:1;min-width:0;min-height:42px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;font:600 1rem Inter,sans-serif}
+  .jn .jn-all button,.jn-sec .jn .jn-all button{min-height:34px}
+  .fold-b{width:1.9em;height:1.9em;margin:-.3em 2px -.3em -8px}
+  .tb-pin{margin-bottom:12px}
+  .typing .tabbar{display:none}
+  .foot-nav{gap:4px 20px}summary.foot-h{min-height:44px;margin:0}
+  /* links to games and tools: one compact row each */
+  a.tv-home{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:10px 14px}
+  a.tv-home>span:not(.tv-go){grid-area:2/1;font-size:0.875rem;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  a.tv-home>.tv-go{grid-area:1/2/3/3;margin:0}
+}
