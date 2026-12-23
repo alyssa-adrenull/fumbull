@@ -71,7 +71,7 @@
     <p>Every FBS game, ${c.live?"with live scores, the ball, and down and distance during games":"with final scores"}, plus stat leaders, conference standings, and team pages. ${h?`<b class="live">● ${h} game${h>1?"s":""} live now</b> <span class="mute">Scores, the ball, and down and distance refresh every 15 seconds${c.live.updated?`, last at ${new Date(c.live.updated).toLocaleTimeString(void 0,{...we,hour:"numeric",minute:"2-digit"})} ET`:""}.</span>`:""}</p>
     ${pe("college")}</div></section>
   <section class="sec"><div class="wrap stack">
-    <div class="controls"><div class="weeks" role="group" aria-label="Week">${s.map(p=>`<button data-cfwk="${p}" class="${p===e?"on":""}${p==="bowls"?" wide":""}" aria-pressed="${p===e}">${p==="bowls"?"Bowls":p}</button>`).join("")}</div>${o}</div>
+    <div class="controls"><div class="weeks" role="group" aria-label="Week">${s.map(p=>`<button data-cfwk="${p}" class="${p===e?"on":""}${p==="bowls"?" wide":""}" aria-pressed="${p===e}" title="${m(p)}">${p==="bowls"?"Bowls":p}</button>`).join("")}</div>${o}</div>
     <div class="head cf-wkhead"><h2 class="mt0">${e==="bowls"?"Bowl games and playoff":"Week "+e}</h2>${y}</div>
     ${l.length?`<div class="games">${l.map(re).join("")}</div>`:Q("No games here",g.conf==="top"?'No ranked teams play this week. Pick "All FBS games" to see every game.':g.conf==="mine"?"Your team doesn't play this week.":"Try another week or conference.")}
     ${w?`<details class="card cf-hf" data-hf="poll"${T?" open":""}><summary><h2>${k}</h2><span class="mute small">${w.type==="postseason"?"Final poll":"Week "+w.week}</span></summary>
