@@ -986,7 +986,7 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 /* passing by distance (passing.js): the field, the open zone's odds, and its shortcuts */
 .pnow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.pnow .btn{margin-left:auto}
 .pf{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);user-select:none;-webkit-user-select:none}
-.pf .turf{fill:light-dark(#E3EBDD,#1E3128)}.pf .ez{fill:light-dark(#C9D6C0,#2B4638)}.pf line{stroke:var(--card)}.pf+p{margin-top:8px}.pall summary{color:var(--accent);font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}.pf .y5{opacity:.6}.pf .los{stroke:var(--ink);stroke-width:2.5}.pf .fd{stroke:var(--amber);stroke-width:2.5;stroke-dasharray:7 5}
+.pf .turf{fill:light-dark(#E3EBDD,#1E3128)}.pf .ez{fill:light-dark(#C9D6C0,#2B4638)}.pf line{stroke:var(--card)}.pf+p{margin-top:8px}.pall summary{color:var(--accent);font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}.pf .y5{opacity:.6}.pf .goal{stroke:var(--mute);stroke-width:2}.pf .los{stroke:var(--ink);stroke-width:2.5}.pf .fd{stroke:var(--amber);stroke-width:2.5;stroke-dasharray:7 5}
 .pf text{fill:var(--ink);font:700 1rem var(--display);pointer-events:none}.pf .yn{fill:var(--mute);font-size:0.75rem}
 .pz{cursor:pointer}.pz rect{stroke:var(--card);stroke-width:2}.pz:hover rect{stroke:var(--accent)}.pz.on rect{stroke:var(--ink);stroke-width:3}
 .pq{cursor:grab;touch-action:none}.pq:active{cursor:grabbing}.pq .dot{fill:var(--amber-fill);stroke:var(--card);stroke-width:2.5}.pq text{font-size:0.875rem;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
