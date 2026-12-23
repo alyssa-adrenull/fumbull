@@ -41,7 +41,7 @@ const fp = (std, rec) => std + rec * ({ std: 0, half: 0.5 }[F.fmt] ?? 1);
 
 // One team's row of data/teamseasons as a team like the ones in teams.json, so app.js can draw it with the same code
 const POSN = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
-const named = (keys, vals) => Object.fromEntries(keys.map((k, i) => [k, vals[i]]));
+const { named } = F;
 function teamsOf(y) {
   const X = S.x[y];
   return X._teams ||= Object.fromEntries(Object.entries(X.t).map(([id, t]) => [id, { id, gp: t.gp, tot: named(X.keys, t.own), opp: named(X.keys, t.opp), allowed: named(POSN, t.fp), allowedRank: named(POSN, t.fpr) }]));

@@ -4,9 +4,9 @@
    ?d= down, ?t= yards to go, ?m= what the field shows, ?z= the open zone, and ?c= what the last table shows.
    Also a card on quarterback pages. Data: data/passing/ from scripts/build_passing.py, where the model is explained. */
 {
-const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, { WIDE, DOWN, total, named, add, pc, of, P1, small, stat, th } = F.field;
-const B = ['Behind the line', '0 to 10 yards', '11 to 20 yards', '21 to 30 yards', '31 to 40 yards', '41 or more yards'], SHORT = ['Behind', '0–10', '11–20', '21–30', '31–40', '41+'];
-const SIDE = ['left', 'middle', 'right'], EDGE = [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 60]]; // where each distance is drawn, from the line of scrimmage
+const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { WIDE, DOWN, total, named, add, pc, of, P1, small, stat, th, num, tint } = K, { DIST: B, SIDE } = K.zones;
+const SHORT = ['Behind', '0–10', '11–20', '21–30', '31–40', '41+'];
+const EDGE = [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 60]]; // where each distance is drawn, from the line of scrimmage
 const BACK = 7, CHARTED = 2022;
 const Y = {}, Q = {}, busy = {};
 let L = null, cache = {}, sort = 'n', dir = -1, osort = 'n', odir = -1, placing = false;
@@ -15,14 +15,10 @@ let L = null, cache = {}, sort = 'n', dir = -1, osort = 'n', odir = -1, placing 
 const once = (k, f) => busy[k] ||= f();
 const loadL = () => once('league', () => F.getJSON('passing/league.json').then(d => { L = d || { s: {} }; }));
 const loadY = y => once('y' + y, () => F.getJSON(`passing/${y}.json`).then(d => { Y[y] = d ? d.q.map(r => { const o = named(d.row, r); o.b = o.b.map(b => named(d.band, b)); return o; }) : []; }));
-const unpack = (s, y) => { // the 14 characters of each throw: see pack() in build_passing.py
-  const out = [], n = (i, k = 2) => parseInt(s.p.substr(i, k), 36);
-  for (let i = 0; i < s.p.length; i += 14) {
-    const [wk, tm, opp] = s.g[n(i, 1)], fl = +s.p[i + 12], air = n(i + 6) - 40;
-    out.push({ y, wk, tm, opp, dn: +s.p[i + 1], tg: n(i + 2), yl: n(i + 4), air, b: L.m.tops.filter(t => air > t).length, sd: +s.p[i + 8], r: s.p[i + 9], yds: n(i + 10) - 40, s: fl & 1, td: fl >> 1 & 1, ch: fl >> 2, h: s.p[i + 13] });
-  }
-  return out;
-};
+const unpack = (s, y) => K.unpack(s, 14, (n, c) => { // the 14 characters of each throw: see pack() in build_passing.py
+  const fl = +c[12], air = n(6, 2) - 40;
+  return { y, dn: +c[1], tg: n(2, 2), yl: n(4, 2), air, b: L.m.tops.filter(t => air > t).length, sd: +c[8], r: c[9], yds: n(10, 2) - 40, s: fl & 1, td: fl >> 1 & 1, ch: fl >> 2, h: c[13] };
+});
 const loadQ = id => once('q' + id, () => F.getJSON(`passing/q/${id}.json`).then(d => { Q[id] = d ? { id, name: d.name, page: d.page, years: Object.keys(d.s).map(Number), t: Object.entries(d.s).flatMap(([y, s]) => unpack(s, +y)) } : null; }));
 const years = () => Object.keys(L.s).map(Number).sort((a, b) => b - a);
 
@@ -108,7 +104,6 @@ function chances(P, G) { // every zone from this spot: completion, on target, fi
 
 // ---------- the field ----------
 const VIEW = [['c', 'Completion chance'], ['ot', 'On target chance'], ['fd', 'First down chance'], ['td', 'Touchdown chance'], ['i', 'Interception chance'], ['u', 'Where he throws']];
-const num = (k, lo, hi, d) => { const v = q().get(k); return v !== null && v !== '' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d; };
 const spot = () => { const yl = num('yl', 1, 99, 65), x = num('x', 2, 51, 27), t = Math.min(yl, num('t', 1, 20, 10)); return { yl, x, d: num('d', 1, 4, 1), t, h: x < 24 ? 'L' : x > 29 ? 'R' : 'M' }; };
 const lineAt = yl => yl === 50 ? 'the 50' : yl > 50 ? `his own ${100 - yl}` : `the opponent's ${yl}`;
 const zname = (b, s) => `${B[b]}, ${SIDE[s]}`;
@@ -129,7 +124,7 @@ function field(P, G, C, view, sel) { // far: the farthest distance he has room f
     const tip = `${zname(o.b, o.sd)}: ${P1(o.c)} complete, ${P1(o.i)} intercepted. ${P1(o.u)} of throws from here.`;
     return `<g class="pz${o.z === sel ? ' on' : ''}" data-pz="${o.z}" data-tip="${esc(tip)}"><rect ${box(g, s0, s1, x0, x0 + WIDE / 3)} fill="color-mix(in srgb, var(--bar) ${Math.round(5 + 45 * Math.min(1, v / max))}%, var(--card))"/>${thin ? '' : `<text x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="middle">${P1(v)}</text>`}</g>`;
   }).join('');
-  const [qx, qy] = put(g, los - BACK, G.x), last = P.me ? P.who.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').pop() : 'QB', right = g.up ? qx > g.W - 90 : false;
+  const [qx, qy] = put(g, los - BACK, G.x), last = P.me ? K.last(P.who) : 'QB', right = g.up ? qx > g.W - 90 : false;
   return `<svg class="pf${placing ? ' placing' : ''}" id="pf" viewBox="0 0 ${g.W} ${g.H}" tabindex="0" role="application" aria-label="${esc(`Football field with ${P.me ? P.who : 'an average quarterback'} at ${lineAt(G.yl)}. Arrow keys move the quarterback, and the table under the field has every number.`)}">
     <rect class="turf" width="${g.W}" height="${g.H}"/>${ends}${[...Array(21)].map((_, i) => ln(i * 5, i % 2 ? 'y5' : 'y10')).join('')}${zones}${nums}${ln(100, 'goal')}${ln(los, 'los')}${G.t < G.yl ? ln(los + G.t, 'fd') : ''}
     <g class="pq" data-pq="1"><circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="24" fill="transparent"/><circle class="dot" cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="10"/><text x="${(g.up ? qx + (right ? -14 : 14) : qx).toFixed(1)}" y="${(g.up ? qy + 5 : qy > g.H - 34 ? qy - 15 : qy + 25).toFixed(1)}" text-anchor="${g.up ? right ? 'end' : 'start' : qx < 30 ? 'start' : 'middle'}">${esc(last)}</text></g></svg>`;
@@ -139,8 +134,7 @@ function detail(P, G, C, o) {
   const charted = o.ot != null, parts = charted ? [['Complete', o.c, 'p1'], ['On target, not caught', o.D, 'p2'], ['Broken up', o.Br, 'p3'], ['Missed', o.M, 'p4'], ['Thrown away', o.A, 'p5'], ['Intercepted', o.i, 'p6']] : [['Complete', o.c, 'p1'], ['Incomplete', o.left, 'p4'], ['Intercepted', o.i, 'p6']];
   const mine = P.ts.filter(t => t.b === o.b && t.sd === o.sd), near = mine.filter(t => Math.abs(t.yl - G.yl) <= 10), done = a => a.filter(t => t.r === 'C').length;
   return `<h3>Outlined zone: ${zname(o.b, o.sd).replace('Behind', 'behind')}</h3>
-    <div class="pbar" role="img" aria-label="${esc(parts.map(p => `${p[0]} ${P1(p[1])}`).join(', '))}">${parts.map(p => `<i class="${p[2]}" data-s="flex:${p[1].toFixed(4)}" data-tip="${esc(`${p[0]}: ${P1(p[1])}`)}"></i>`).join('')}</div>
-    <ul class="pkey">${parts.map(p => `<li><i class="${p[2]}"></i>${p[0]} <b>${P1(p[1])}</b></li>`).join('')}</ul>
+    ${K.bar(parts)}
     <div class="tdsplits">${charted ? stat('On target', P1(o.ot), 'not counting throwaways') : ''}${stat(G.t >= G.yl ? 'Touchdown needed' : 'First down', P1(o.fd), `${DOWN[G.d - 1].split(' ')[0]} and ${G.t >= G.yl ? 'goal' : G.t}`)}${stat('Touchdown', P1(o.td))}${stat('Average gain', f1(o.y), 'yards a throw, misses included')}${stat(P.me ? 'He throws here' : 'Thrown here', P1(o.u), 'of passes from this spot')}</div>
     ${o.own ? `<p class="small"><b>${Math.round(o.own.own * 100)}% his own results.</b> The completion chance comes from his ${Math.round(o.own.n)} nearest throws, ${Math.round(o.own.same)} of them to this zone. He completed ${Math.round(o.own.c)}, and an average quarterback would have completed about ${Math.round(o.own.x)}. The rest is the league average.</p>` : ''}
     ${P.me ? `<p class="small mute">What really happened: ${mine.length ? `${done(mine)} of ${mine.length} completed to this zone from anywhere on the field${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when})${near.length ? `, and ${done(near)} of ${near.length} from within 10 yards of here` : ', none of them from within 10 yards of here'}.` : `he hasn't thrown to this zone${P.opp ? ` against ${esc(F.teamName(P.opp))}` : ''} (${P.when}), so this comes from his throws to the zones around it.`}</p>` : ''}`;
@@ -158,7 +152,7 @@ function fieldBody(P) {
 
 // ---------- tables ----------
 function byDistance(P) {
-  const lg = leagueBands(P.ys), me = P.me ? B.map((_, b) => tally(P.ts.filter(t => t.b === b))) : lg, n = total(me.map(o => o.n)), charted = me.some(o => o.ch), vs = (a, b, c, d) => P.me && b ? `<td>${pc(a, b)}</td><td class="mute">${pc(c, d)}</td>` : `<td>${pc(a, b)}</td>${P.me ? `<td class="mute">${pc(c, d)}</td>` : ''}`;
+  const lg = leagueBands(P.ys), me = P.me ? B.map((_, b) => tally(P.ts.filter(t => t.b === b))) : lg, n = total(me.map(o => o.n)), charted = me.some(o => o.ch), vs = (a, b, c, d) => `<td>${pc(a, b)}</td>${P.me ? `<td class="mute">${pc(c, d)}</td>` : ''}`;
   const L2 = P.me ? '<th>League</th>' : '', row = (l, o, g, b) => `<tr${b ? ' class="tdlg"' : ''}><td class="l stk">${b ? `<b>${l}</b>` : l}</td><td>${F.n0(o.n)}</td><td>${pc(o.n, n)}</td>${vs(o.c, o.n, g.c, g.n)}${charted ? vs(o.ot, o.ch, g.ot, g.ch) + (P.me ? `<td>${pc(o.miss, o.ch)}</td>` : '') : ''}<td>${pc(o.s, o.n)}</td><td>${o.n ? f1(o.y / o.n) : '–'}</td><td>${o.td}</td><td>${o.i}</td></tr>`;
   return `<div class="card flush scroll"><h2>By distance</h2><table class="tdt"><thead><tr><th class="l stk">Throw length</th><th>Throws</th><th>Share</th><th>Completed</th>${L2}${charted ? `<th data-tip="Catchable passes, whether or not they were caught. Throwaways don't count">On target</th>${L2}${P.me ? '<th data-tip="Off target, and not broken up by a defender">Missed</th>' : ''}` : ''}<th data-tip="Throws that raised the team's expected points">Success</th><th>Yards a throw</th><th>TD</th><th>INT</th></tr></thead>
     <tbody>${B.map((l, b) => row(l, me[b], lg[b])).join('')}${row('All throws', me.reduce(add), lg.reduce(add), 1)}</tbody></table>
@@ -184,24 +178,23 @@ function everyone(P) {
   const get = o => sort === 'name' ? o.name : /^b\d$/.test(sort) ? o.v[+sort[1]] : o[sort];
   rows.sort((x, y) => { const u = get(x), v = get(y); return u == null ? 1 : v == null ? -1 : (sort === 'name' ? v.localeCompare(u) : u - v) * dir || y.n - x.n; });
   const h = (k, l, tip, c) => th('data-psort', sort, dir, k, l, tip, c), lv = i => b ? lg[i][a] / lg[i][b] : lg[i].n / lt.n;
-  const tint = (v, i) => { const x = v == null ? 0 : v - lv(i), s = Math.min(1, Math.abs(x) / 0.2) * 42; return s < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${x > 0 ? '--c0' : '--c1'}) ${s.toFixed(0)}%, transparent)"`; };
   const none = a === 'ot' && !lt.ch;
-  return `<div class="card flush scroll" id="p-all"><h2>Every quarterback, ${P.all ? 'every season since 2006' : P.y}: ${label.toLowerCase()}</h2>${none ? '<p>On target rates start in 2022. Pick a later season, or something else under Last table shows.</p>' : `<table class="tdt"><thead><tr><th>#</th>${h('name', 'Quarterback', '', ' class="l stk"')}${h('n', 'Throws')}${h('air', 'Average length', 'All throws, caught or not')}${h('cair', 'When caught', 'Average length of his completions, before the run after the catch')}${b ? h('all', 'All') : ''}${SHORT.map((s, i) => h('b' + i, s)).join('')}</tr></thead><tbody>${rows.map((o, i) => `<tr${o.id === P.id ? ' class="me"' : ''}><td>${i + 1}</td><td class="l stk"><button class="linkbtn" data-pqb="${esc(o.id)}">${F.tmb(o.team, 1)} ${esc(o.name)}</button></td><td>${F.n0(o.n)}</td><td><b>${f1(o.air)}</b></td><td>${o.cair == null ? '–' : f1(o.cair)}</td>${b ? `<td>${o.all == null ? '–' : pc(o.all, 1)}</td>` : ''}${o.v.map((v, j) => `<td${tint(v, j)} data-tip="${b ? of(o.b[j][a], o.b[j][b]) : `${F.n0(o.b[j].n)} throws`}">${v == null ? '–' : pc(v, 1)}</td>`).join('')}</tr>`).join('')}
+  return `<div class="card flush scroll" id="p-all"><h2>Every quarterback, ${P.all ? 'every season since 2006' : P.y}: ${label.toLowerCase()}</h2>${none ? '<p>On target rates start in 2022. Pick a later season, or something else under Last table shows.</p>' : `<table class="tdt"><thead><tr><th>#</th>${h('name', 'Quarterback', '', ' class="l stk"')}${h('n', 'Throws')}${h('air', 'Average length', 'All throws, caught or not')}${h('cair', 'When caught', 'Average length of his completions, before the run after the catch')}${b ? h('all', 'All') : ''}${SHORT.map((s, i) => h('b' + i, s)).join('')}</tr></thead><tbody>${rows.map((o, i) => `<tr${o.id === P.id ? ' class="me"' : ''}><td>${i + 1}</td><td class="l stk"><button class="linkbtn" data-pqb="${esc(o.id)}">${F.tmb(o.team, 1)} ${esc(o.name)}</button></td><td>${F.n0(o.n)}</td><td><b>${f1(o.air)}</b></td><td>${o.cair == null ? '–' : f1(o.cair)}</td>${b ? `<td>${o.all == null ? '–' : pc(o.all, 1)}</td>` : ''}${o.v.map((v, j) => `<td${v == null ? '' : tint(v - lv(j), 0.2)} data-tip="${b ? of(o.b[j][a], o.b[j][b]) : `${F.n0(o.b[j].n)} throws`}">${v == null ? '–' : pc(v, 1)}</td>`).join('')}</tr>`).join('')}
     <tr class="tdlg"><td></td><td class="l stk"><b>League</b></td><td></td><td>${P.all ? '' : `<b>${f1(L.s[P.y].air)}</b>`}</td><td>${P.all ? '' : `<b>${f1(L.s[P.y].cair)}</b>`}</td>${b ? `<td><b>${pc(lt[a], lt[b])}</b></td>` : ''}${B.map((_, i) => `<td><b>${pc(lv(i), 1)}</b></td>`).join('')}</tr></tbody></table>`}<p class="note">Quarterbacks with at least ${min} throws. Color shows how far each one is from the league at that distance, and a dash means fewer than 5 throws. Tap a name to put him on the field.</p></div>`;
 }
 
 // ---------- the page ----------
-const select = (k, label, opts, cur) => `<label class="small">${label} <select data-psel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const select = (k, label, opts, cur) => F.select(`data-psel="${k}"`, label, opts, cur);
 const spots = yl => [...new Set([99, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 3, 1, yl])].sort((a, b) => b - a).map(v => [v, v === 50 ? 'The 50' : v > 50 ? `Own ${100 - v}` : `Opponent's ${v}`]);
 function view() {
   if (!L.m || !years().length) return `<section class="sec"><div class="wrap">${F.empty('No passing numbers yet', 'They appear after the next data refresh.')}</div></section>`;
   const P = pick(), G = spot(), lost = q().get('qb') && !P.id, T = P.me ? tally(P.ts) : leagueBands(P.ys).reduce(add), D = P.me ? null : leagueDowns(P.ys).reduce(add), cair = P.me ? T.cair / T.c : total(P.ys.map(y => L.s[y].cair * total(L.s[y].b.map(b => b[1])))) / T.c;
   const list = (Y[P.all ? 'all' : P.y] || []).slice(0, P.all ? 100 : 70).map(o => [o.id, o.name]); if (P.id && !list.some(o => o[0] === P.id)) list.push([P.id, P.me.name]);
-  const fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, opps = [...new Set(P.season.map(t => t.opp))].map(o => [o, F.teamName(o)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const { fig } = F, opps = [...new Set(P.season.map(t => t.opp))].map(o => [o, F.teamName(o)]).sort((a, b) => a[1].localeCompare(b[1]));
   const span = `${P.when}${P.opp ? `, against ${F.teamName(P.opp)}` : ''}`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, throw by throw` : 'Passing by distance'}</h1><p>${P.me ? `How far he throws, how often it's caught, and how often it's on target. Put him anywhere on the field to see his chances with every kind of throw.` : 'How often quarterbacks complete short, medium, and deep passes, and how often they\'re on target. Pick a quarterback, put him anywhere on the field, and see his chances with every kind of throw.'}</p>
-    ${F.field.links('passing', P.me && P.id, P.me?.page)}
-    <div class="figs">${fig(f1((P.me ? T.air : D.air) / T.n), 'Average throw, in yards', esc(span))}${fig(f1(cair), 'Average completion, in the air', 'before the run after the catch')}${fig(pc(T.c, T.n), 'Completed', of(T.c, T.n))}${T.ch ? fig(pc(T.ot, T.ch), 'On target', P.ys.some(y => y < CHARTED) ? 'since 2022' : 'not counting throwaways') : ''}</div></div></section>
+    ${K.links('passing', P.me && P.id, P.me?.page)}
+    <div class="figs">${fig(f1((P.me ? T.air : D.air) / T.n), 'Average throw, in yards', esc(span))}${fig(T.c ? f1(cair) : '–', 'Average completion, in the air', 'before the run after the catch')}${fig(pc(T.c, T.n), 'Completed', of(T.c, T.n))}${T.ch ? fig(pc(T.ot, T.ch), 'On target', P.ys.some(y => y < CHARTED) ? 'since 2022' : 'not counting throwaways') : ''}</div></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${select('qb', 'Quarterback', [['', 'League average'], ...list], P.id)}<label class="small">Any since 2006 <input list="pq-names" id="pq-in" placeholder="Type a name" autocomplete="off"></label><datalist id="pq-names"></datalist>${select('y', 'Season', [...P.have.map(y => [y, y]), ['all', P.me ? 'Career' : 'Every season']], P.all ? 'all' : P.y)}${P.me ? select('o', 'Opponent', [['', 'Every team'], ...opps], P.opp) : ''}</div>
     <div class="controls">${select('m', 'Field shows', VIEW.filter(v => v[0] !== 'ot' || P.ys.some(y => y >= CHARTED)), viewOf(P))}${select('yl', 'Ball on', spots(G.yl), G.yl)}${select('d', 'Down', [1, 2, 3, 4].map(d => [d, DOWN[d - 1]]), G.d)}${select('t', 'Yards to go', [...Array(Math.min(20, G.yl))].map((_, i) => [i + 1, i + 1 === G.yl ? 'Goal' : i + 1]), G.t)}</div>
     <div class="controls">${select('c', 'Last table shows', SHOW.map(s => [s[0], s[1]]), (SHOW.find(s => s[0] === q().get('c')) || SHOW[0])[0])}</div><div class="stack">
@@ -283,7 +276,6 @@ function card(id, key) {
     <div class="tdsplits">${stat('Average throw', f1(o.air), 'yards in the air')}${o.b.map((b, i) => b.n ? stat(B[i], pc(b.c, b.n), `${of(b.c, b.n)}, league ${pc(lg[i].c, lg[i].n)}`) : '').join('')}</div>
     <p class="note">Completion rate by how far past the line of scrimmage the ball was thrown, ${key === 'all' ? 'regular seasons since 2006' : 'this regular season'}.</p></div>`;
 }
-(F.slots.player ||= []).push(p => p.pos === 'QB' ? card(p.id, F.D.meta.season) : '');
-(F.slots.career ||= []).push(id => F.D?.P?.[id] ? '' : card(id, 'all'));
+K.cards(['QB'], id => card(id, F.D?.P?.[id] ? F.D.meta.season : 'all'));
 F.search.push(x => /pass(ing)? (distance|depth|length|chart|zone)|deep (ball|pass|throw)|on.?target|throw (length|distance)|air yards|completion (chance|prob)|accura/.test(x) ? [{ href: '#passing', l: 'Passing by distance', s: 'Put any quarterback on the field and see his chances with every throw' }] : []);
 }

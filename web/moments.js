@@ -16,7 +16,7 @@ function setQ(page, o) {
   history.replaceState(null, '', '#' + page + (p.toString() ? '?' + p : ''));
   F.route(true);
 }
-const select = (key, label, opts, cur) => `<label class="small">${esc(label)} <select data-${key}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const select = (key, label, opts, cur) => F.select(`data-${key}`, label, opts, cur);
 const teamOpts = () => [['', 'Any team'], ...Object.values(F.D.T).map(t => [t.id, t.name]).sort((a, b) => a[1].localeCompare(b[1]))];
 const isPage = (h, p) => h === p || h.startsWith(p + '?');
 

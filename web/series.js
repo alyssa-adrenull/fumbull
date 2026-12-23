@@ -75,7 +75,7 @@ function pairView(A, B) {
   const s = sum(A, B, gs), last = gs[gs.length - 1];
   const lead = s.w === s.l ? `Level at ${s.w}-${s.l}` : s.w > s.l ? `${esc(A)} lead ${s.w}-${s.l}` : `${esc(B)} lead ${s.l}-${s.w}`;
   const st = s.streak, rng = r => r.from[0] === r.to[0] ? `${r.from[0]}` : `${r.from[0]}-${r.to[0]}`;
-  const fig = (b, l, sm = '') => `<div class="fig"><b>${b}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  const { fig } = F;
   const bigRow = t => { const b = s.big[t]; if (!b) return ''; const m = b[1]; return `<li><b>${esc(name(t))}</b> by ${b[0]}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]} <span class="mute small">(${m[0]}, ${gameTxt(m)})</span></li>`; };
   const strip = gs.slice(-20).map(m => { const w = winner(m), r = !w ? 'T' : w === A ? 'W' : 'L'; return `<span class="pv-r ${r === 'W' ? 'w' : r === 'L' ? 'l' : 't'}" title="${m[0]} ${gameTxt(m)}: ${esc(m[3])} ${m[5]}, @ ${esc(m[4])} ${m[6]}">${r}</span>`; }).join('');
   const bp = best(gs, S.kind);

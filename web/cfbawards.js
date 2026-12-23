@@ -12,7 +12,7 @@ const S = { view: 'award', aw: 'heisman', yr: null, pos: 'ALL', q: '' };
 const POS = [['ALL', 'Any position'], ['QB', 'Quarterbacks'], ['RB', 'Running backs'], ['WR', 'Receivers and tight ends'], ['OL', 'Offensive line'], ['DL', 'Defensive line'], ['LB', 'Linebackers'], ['DB', 'Defensive backs'], ['KP', 'Kickers and punters']];
 const POSG = { QB: ['QB'], RB: ['RB', 'HB', 'FB'], WR: ['WR', 'TE', 'E', 'CB/WR'], OL: ['OT', 'T', 'G', 'C', 'C/LB', 'G/LB'], DL: ['DE', 'DT', 'MG'], LB: ['LB', 'C/LB', 'G/LB'], DB: ['CB', 'S', 'DB', 'CB/WR'], KP: ['K', 'P'] };
 const posOk = p => S.pos === 'ALL' || POSG[S.pos].includes(p);
-const sel = (key, label, opts, cur) => `<label class="small">${label} <select data-cawsel="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const sel = (key, label, opts, cur) => F.select(`data-cawsel="${key}"`, label, opts, cur);
 const school = s => A.schools?.[s] ? `<a href="#college-t-${esc(A.schools[s])}">${esc(s)}</a>` : esc(s);
 const year = y => (A.hist || []).includes(y) ? `<a href="#college-history-${y}">${y}</a>` : String(y);
 function who(r) {

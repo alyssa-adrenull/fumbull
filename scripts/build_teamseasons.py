@@ -45,7 +45,7 @@ import pbp  # noqa: E402
 import predict  # noqa: E402
 from build_bio import DRAFT_TEAM  # noqa: E402
 from build_birthdays import UNIT  # noqa: E402
-from build_teamhist import FIRST, FR, fr, team_season  # noqa: E402
+from build_teamhist import FIRST, fr, team_season  # noqa: E402
 from catalog import CATALOG, HIDDEN  # noqa: E402
 from fantasy import FPOS, GROUP, SKILL, dst_tds, dst_week, kicker_week, num  # noqa: E402
 

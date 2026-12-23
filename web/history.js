@@ -185,7 +185,7 @@ function careerView(id) {
   const facts = [esc(pos), first && `${first === last || !last ? first : `${first} to ${last}`}`, teams.map(tl).join(', '),
     ...F.bornFacts(born, { age: !!cur }), ht && `${Math.floor(ht / 12)}′${ht % 12}″${wt ? `, ${esc(wt)} lb` : ''}`, college && esc(college), draft && esc(draft), ...honors].filter(Boolean);
   const fant = grp(pos) !== 'DEF' && grp(pos) !== 'K' && grp(pos) !== 'P' && fpts(tot) > 0;
-  const fig = (b, s, sm = '') => `<div class="fig"><b>${b}</b><span>${s}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  const { fig } = F;
   const keyFigs = {
     QB: [[tot.passing_yards, 'Passing yards'], [tot.passing_tds, 'Passing TDs']],
     RB: [[tot.rushing_yards, 'Rushing yards'], [tot.rushing_tds + tot.receiving_tds, 'Total TDs']],

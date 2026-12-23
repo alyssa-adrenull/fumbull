@@ -5,7 +5,7 @@
    - a banner with a lot of buttons shows the first two and a More button
    - on the Games pages the Week and Filters dropdowns stay under the header, and hide and come back with it
    - the bottom menu steps aside while the keyboard is up
-   Folding cards on phones is foldWide in app.js. The pre-rendered pages load this too (static.js), where only the
+   Folding cards on phones is foldPhone in app.js. The pre-rendered pages load this too (static.js), where only the
    table and list part applies. What a visitor opens stays open while they use the page. */
 {
 const F = window.Fumbull, view = document.getElementById('view'), PH = matchMedia('(max-width:700px)');

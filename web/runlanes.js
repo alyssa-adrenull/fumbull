@@ -2,7 +2,7 @@
    ?p=<id> the runner, ?y=<year|all> the season, ?o=<team> one opponent, ?d= down, ?t= yards to go, ?a= part of the field, ?g= the open gap,
    and ?m= what the field and the last table show. Also a card on running back pages. Data: data/runlanes/ from scripts/build_onfield.py. */
 {
-const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { total, named, add, pc, of, P1, small, stat, tint, DOWN } = K;
+const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { total, named, add, pc, of, P1, small, stat, tint } = K;
 const GAP = ['Left end', 'Left tackle', 'Left guard', 'Middle', 'Right guard', 'Right tackle', 'Right end'], LINE = ['', 'LT', 'LG', 'C', 'RG', 'RT', ''], TOP = 20;
 const DN = [['', 'Every down'], [1, '1st down'], [2, '2nd down'], [3, '3rd and 4th down']], TG = [['', 'Any distance'], [1, '1 or 2 to go'], [2, '3 to 6 to go'], [3, '7 or more to go']];
 const AREA = [['', 'Whole field'], ['own', 'Their own half'], ['mid', 'Midfield to the 20'], ['red', 'Inside the 20'], ['goal', 'Inside the 5']];
@@ -17,6 +17,7 @@ const years = () => F.D.meta && [...Array(F.D.meta.season - 1998)].map((_, i) =>
 const areaOk = (yl, a) => !a || (a === 'own' ? yl > 50 : a === 'mid' ? yl <= 50 && yl > 20 : a === 'red' ? yl <= 20 : yl <= 5), CELL = { own: [0], mid: [1], red: [2, 3], goal: [3] };
 const togo = t => t <= 2 ? 1 : t <= 6 ? 2 : 3;
 const tally = ts => { const o = { n: ts.length, y: 0, s: 0, lo: 0, g4: 0, g10: 0, g20: 0, td: 0, fd: 0 }; for (const t of ts) { o.y += t.yds; o.s += t.s; o.td += t.td; o.fd += t.fd; o.lo += t.yds <= 0; o.g4 += t.yds >= 4; o.g10 += t.yds >= 10; o.g20 += t.yds >= 20; } return o; };
+const mine = P => GAP.map((_, g) => tally(P.ts.filter(t => t.ln === g)));
 function pick() {
   const p = q(), me = page.ME[p.get('p')] || null, y = page.season(me ? me.years : years()), all = y === 'all', set = { d: +p.get('d') || '', t: +p.get('t') || '', a: CELL[p.get('a')] ? p.get('a') : '' };
   const season = me ? me.t.filter(t => all || t.y === y) : [], opp = season.some(t => t.opp === p.get('o')) ? p.get('o') : '';
@@ -36,8 +37,8 @@ function league(P) {
 
 // ---------- the field: seven lanes, attacking up. Each yard of a lane is shaded by how many runs got at least that far. ----------
 function field(P, me, lg, sel) {
-  const ph = small(), W = ph ? 360 : 960, k = ph ? 15 : 17, H = 28 * k, L = W / 7, Y = yd => (TOP + 2 - yd) * k, [, label, val, show] = P.v, nMe = total(me.map(o => o.n)), nLg = total(lg.map(o => o.n)), mine = GAP.map((_, g) => P.ts.filter(t => t.ln === g));
-  const reach = (g, yd) => P.me ? (mine[g].length ? mine[g].filter(t => t.yds >= yd || t.td && t.yds >= t.yl).length / mine[g].length : 0) : null;
+  const ph = small(), W = ph ? 360 : 960, k = ph ? 15 : 17, H = 28 * k, L = W / 7, Y = yd => (TOP + 2 - yd) * k, [, , val, show] = P.v, nMe = total(me.map(o => o.n)), nLg = total(lg.map(o => o.n)), runs = GAP.map((_, g) => P.ts.filter(t => t.ln === g));
+  const reach = (g, yd) => P.me ? (runs[g].length ? runs[g].filter(t => t.yds >= yd || t.td && t.yds >= t.yl).length / runs[g].length : 0) : null;
   const curve = o => { // the league only keeps a few marks (more than 0, 4, 10, and 20 yards), so its shading runs between them
     const at = [[0, 1], [1, 1 - o.lo / o.n], [4, o.g4 / o.n], [10, o.g10 / o.n], [20, o.g20 / o.n]];
     return yd => { for (let i = 1; i < at.length; i++) if (yd <= at[i][0]) { const [a, p] = at[i - 1], [b, r] = at[i]; return p + (r - p) * (yd - a) / (b - a); } return at[4][1]; };
@@ -64,9 +65,9 @@ function detail(P, me, lg, g) {
     ${long.length ? `<p class="small"><b>Longest here:</b> ${long.map(t => `${t.yds} ${Math.abs(t.yds) === 1 ? 'yard' : 'yards'}${t.td ? ' for a touchdown' : ''} (${t.y}, week ${t.wk}, against the ${esc(F.nick(t.opp))})`).join('; ')}.</p>` : ''}
     ${P.me && o.n < 20 ? `<p class="small mute">Only ${o.n} ${o.n === 1 ? 'run' : 'runs'} here, so one long gain changes these a lot.</p>` : ''}`;
 }
-const gapOf = (P, me) => { const g = q().get('g'); return g !== null && GAP[+g] && g !== '' ? +g : me.reduce((a, o, i) => o.n > me[a].n ? i : a, 0); };
+const gapOf = me => K.num('g', 0, 6, me.reduce((a, o, i) => o.n > me[a].n ? i : a, 0));
 function body() {
-  const P = pick(), lg = league(P), me = P.me ? GAP.map((_, g) => tally(P.ts.filter(t => t.ln === g))) : lg, g = gapOf(P, me), n = total(me.map(o => o.n)), used = me.map((o, i) => ({ ...o, i })).filter(o => o.n >= Math.max(5, n * 0.05));
+  const P = pick(), lg = league(P), me = P.me ? mine(P) : lg, g = gapOf(me), n = total(me.map(o => o.n)), used = me.map((o, i) => ({ ...o, i })).filter(o => o.n >= Math.max(5, n * 0.05));
   const best = f => used.reduce((a, o) => f(o) > f(a) ? o : a, used[0]), go = (o, l, v) => `<button class="pgo${o.i === g ? ' on' : ''}" data-rl="${o.i}"><span>${l}</span><b>${GAP[o.i]}</b><small>${v}</small></button>`;
   const a = used.length && best(o => o.n), b = used.length && best(o => o.y / o.n), c = used.length && best(o => o.g10 / o.n);
   return `${n ? '' : `<p>No runs match these filters${P.me ? ` for ${esc(P.me.name)}` : ''}. Pick a wider situation.</p>`}${field(P, me, lg, g)}
@@ -94,7 +95,7 @@ function everyone(P) {
 function view() {
   const P = pick(), d = page.Y[P.y], lost = q().get('p') && !P.me;
   if (!d) return `<section class="sec"><div class="wrap">${F.empty('No run lanes yet', 'They appear after the next data refresh.')}</div></section>`;
-  const lg = league(P), me = P.me ? GAP.map((_, g) => tally(P.ts.filter(t => t.ln === g))) : lg, T = me.reduce(add), fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, sel = page.select;
+  const lg = league(P), me = P.me ? mine(P) : lg, T = me.reduce(add), { fig } = F, sel = page.select;
   const opps = [...new Set(P.season.map(t => t.opp))].map(o => [o, F.teamName(o)]).sort((a, b) => a[1].localeCompare(b[1])), span = `${P.when}${P.opp ? `, against ${F.teamName(P.opp)}` : ''}`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, gap by gap` : 'Run lanes'}</h1><p>${P.me ? 'Where he runs and what he gets there. Tap any gap along the line to see how his runs end up, next to the league.' : 'Which gaps runners pick and what they get there. Pick a runner, tap a gap along the line, and see his yards, success rate, and big runs next to the league.'}</p>
     ${K.links('runlanes', P.me?.id, P.me?.page)}<div class="figs">${fig(T.n ? f1(T.y / T.n) : '–', 'Yards a run', esc(span))}${fig(pc(T.s, T.n), 'Success rate', of(T.s, T.n))}${fig(T.n ? P1(T.g10 / T.n) : '–', 'Go 10 or more yards', of(T.g10, T.n))}${fig(pc(T.lo, T.n), 'Stopped for no gain or a loss', of(T.lo, T.n))}</div></div></section>
@@ -109,7 +110,7 @@ document.addEventListener('click', e => { const g = page.here() && e.target.clos
 document.addEventListener('keydown', e => {
   if (e.target.id !== 'ff' || !page.here()) return;
   const m = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!m) return;
-  e.preventDefault(); const P = pick(), lg = league(P), g = gapOf(P, P.me ? GAP.map((_, i) => tally(P.ts.filter(t => t.ln === i))) : lg);
+  e.preventDefault(); const P = pick(), lg = league(P), g = gapOf(P.me ? mine(P) : lg);
   page.repaint({ g: Math.max(0, Math.min(6, g + m)) }, body);
 });
 K.cards(['RB', 'FB', 'HB'], id => page.card(id, (ts, when) => `<div class="tdsplits">${GAP.map((l, g) => { const o = tally(ts.filter(t => t.ln === g)); return stat(l, o.n ? f1(o.y / o.n) : '–', `${F.n0(o.n)} ${o.n === 1 ? 'run' : 'runs'}`); }).join('')}</div><p class="note">Yards a run by the gap he ran through, ${when}.</p>`));

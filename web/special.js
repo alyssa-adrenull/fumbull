@@ -7,7 +7,7 @@ const F = window.Fumbull, { esc } = F;
 const Y = {}, busy = {};
 let IX = null, ixBusy = null;
 const loadIx = () => ixBusy ||= F.getJSON('special/index.json').then(d => { IX = d || { seasons: [], t: {} }; });
-const named = (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]]));
+const { named } = F;
 const loadY = y => busy[y] ||= F.getJSON(`special/${y}.json`).then(d => {
   if (!d) { Y[y] = null; return; }
   const t = Object.fromEntries(Object.entries(d.t).map(([id, r]) => { const o = named(d.team, r); return [id, { id, ...o, tot: PARTS.reduce((s, p) => s + o['v_' + p[0]], 0) }]; }));
@@ -29,7 +29,7 @@ const gross = o => o.pn - o.xpu; // punts that got off
 const name = F.teamName;
 const plink = o => o.id && (F.D.P[o.id] || o.page) ? `<a href="#${F.D.P[o.id] ? 'p' : 'c'}-${esc(o.id)}">${F.nm(o.name)}</a>` : esc(o.name || '');
 const tone = v => v >= 0.05 ? 'good' : v <= -0.05 ? 'bad' : '';
-const tint = (v, max) => { const a = Math.min(1, Math.abs(v) / max) * 42; return a < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${v > 0 ? '--c0' : '--c1'}) ${a.toFixed(0)}%, transparent)"`; };
+const { tint } = F;
 const rankOf = (d, id, val, low) => { const x = val(d.t[id]); return 1 + Object.values(d.t).filter(o => low ? val(o) < x : val(o) > x).length; };
 const q = F.hashQ;
 const { page } = F;
@@ -41,7 +41,7 @@ function setQ(o) {
   history.replaceState(null, '', '#' + page() + (p.toString() ? '?' + p : ''));
   F.route(true);
 }
-const select = (key, label, opts, cur) => `<label class="small">${label} <select data-spsel="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const select = (key, label, opts, cur) => F.select(`data-spsel="${key}"`, label, opts, cur);
 const controls = (y, v, t) => `<div class="controls">${select('y', 'Season', IX.seasons.map(x => [x, x]), y)}${t === undefined ? select('v', 'Show', VIEWS, v) : ''}${select('t', 'Team', [['', 'Every team'], ...F.D.teams.map(x => [x.id, x.name]).sort((a, b) => a[1].localeCompare(b[1]))], t || '')}</div>`;
 const span = d => d.y === F.D.meta.season ? `${d.y}, through week ${d.wk}` : `${d.y}`;
 

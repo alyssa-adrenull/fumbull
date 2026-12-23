@@ -53,7 +53,7 @@ def compute(plays, pos):
         for a in (acc[d], acc["lg"]):
             a.games.add(r["game_id"])
             epa = f(r["epa"])
-            down, ytg, yl = f(r["down"]), f(r["ydstogo"]), f(r["yardline_100"])
+            down, ytg = f(r["down"]), f(r["ydstogo"])
             if r["qb_dropback"] == "1" and r["qb_spike"] != "1":
                 a.add("db", 1, 0)
                 if epa is not None:

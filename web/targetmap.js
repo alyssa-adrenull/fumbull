@@ -26,7 +26,7 @@ function league(d, pos, a) {
   return out;
 }
 const mine = P => [...Array(18)].map((_, z) => tally(P.ts.filter(t => t.z === z)));
-const zoneOf = me => { const z = q().get('z'); return z !== null && z !== '' && +z >= 0 && +z < 18 ? +z : me.reduce((a, o, i) => o.n > me[a].n ? i : a, 0); };
+const { zoneOf } = K;
 const catches = (P, o) => P.v[0] === 'h' ? { ...o, c: o.cc } : o; // catches when on target only count charted passes
 
 // ---------- the field ----------
@@ -84,7 +84,7 @@ function everyone(P) {
 function view() {
   const P = pick(), d = page.Y[P.y], lost = q().get('p') && !P.me;
   if (!d) return `<section class="sec"><div class="wrap">${F.empty('No target maps yet', 'They appear after the next data refresh.')}</div></section>`;
-  const lg = league(d, P.me?.pos, P.a), me = P.me ? mine(P) : lg, T = me.reduce(add), fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, sel = page.select, span = `${P.when}${P.opp ? `, against ${F.teamName(P.opp)}` : ''}`;
+  const lg = league(d, P.me?.pos, P.a), me = P.me ? mine(P) : lg, T = me.reduce(add), { fig } = F, sel = page.select, span = `${P.when}${P.opp ? `, against ${F.teamName(P.opp)}` : ''}`;
   const opps = [...new Set(P.season.map(t => t.opp))].map(o => [o, F.teamName(o)]).sort((a, b) => a[1].localeCompare(b[1])), qbs = passers(P.season).map(o => [o.id, `${o.name} (${o.n})`]), deep = total(bands(me).slice(3).map(o => o.n));
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, target by target` : 'Receiver target map'}</h1><p>${P.me ? 'Where he\'s thrown to, what he catches there, and which quarterbacks find him. Tap a zone to see it all.' : 'Where receivers are thrown to and what they catch there. Pick a receiver, tap a zone on the field, and see how often he\'s targeted there, what he catches, and which quarterbacks find him.'}</p>
     ${K.links('targetmap', P.me?.id, P.me?.page)}<div class="figs">${fig(F.n0(T.n), 'Targets', esc(span))}${fig(pc(T.c, T.n), 'Caught', of(T.c, T.n))}${fig(T.n ? f1(T.y / T.n) : '–', 'Yards a target', `${F.n0(T.y)} yards, ${F.n0(T.td)} touchdowns`)}${fig(pc(deep, T.n), 'Thrown more than 20 yards', of(deep, T.n))}</div></div></section>

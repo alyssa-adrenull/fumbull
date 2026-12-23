@@ -17,7 +17,6 @@ About 8 MB a season, so the yearly history build only adds the new season instea
 play by play for three games: 1999_01_BAL_STL, 2000_03_SD_KC, and 2000_06_BUF_MIA.
 """
 import glob
-import json
 import os
 import sys
 from collections import Counter

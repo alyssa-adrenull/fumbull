@@ -8,8 +8,7 @@
 {
 const F = window.Fumbull, { esc } = F;
 const SD = 13.5, GAME = 3600;
-const phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
-  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+const phi = F.phiN;
 // Overtime periods: 10 minutes, or 15 in the playoffs (weeks 19 to 22).
 let OT = 600;
 const otOf = gid => +gid.split('_')[1] > 18 ? 900 : 600;

@@ -28,6 +28,7 @@ const href = (id, d) => `#matchup?p=${esc(id)}&d=${esc(d)}`;
 const page = K.page({ id: 'matchup', dir: 'passing', sub: 'q', title: 'Matchup field', first: 'e', pos: ['QB'], since: 2006, unpack, view, reset: { p: ['z'], y: ['dy', 'z'] }, need });
 function need() {
   if (!LG) return loadLG().then(need);
+  if (!years().length) return null;
   const p = q().get('p');
   if (!p && !q().get('d')) { // nobody picked: the next game with a quarterback to show, or the league against its first team in the offseason
     const g = upcoming().flatMap(x => [[x.awayT, x.homeT], [x.homeT, x.awayT]]).find(x => starter(x[0]));
@@ -72,7 +73,7 @@ function solve(P) { // everything the page shows, for one view
   const over = f => total(zs.map(o => o.u * f(o)));
   return { zs, e: over(o => o.e), own: over(o => o.own), l: over(o => o.l), dg: total(zs.map(o => o.u * dg[o.z])), lit: zs.filter(o => o.lit > 0).sort((a, b) => b.a + b.b - a.a - a.b), dim: zs.filter(o => o.lit < 0).sort((a, b) => a.a + a.b - b.a - b.b) };
 }
-const zoneOf = S => { const z = q().get('z'); return z !== null && z !== '' && +z >= 0 && +z < 18 ? Math.floor(+z) : (S.lit[0] || S.zs.reduce((a, o) => o.u > a.u ? o : a)).z; };
+const zoneOf = S => K.num('z', 0, 17, (S.lit[0] || S.zs.reduce((a, o) => o.u > a.u ? o : a)).z);
 const show = (P, o) => o.n ? P.v[3](rate(o, P.v[0])) : '–';
 const cnt = (P, o) => P.v[0] === 'y' ? `${n0(o.y)} yards on ${n0(o.n)}` : of(o[P.v[0]], o.n);
 
@@ -102,7 +103,7 @@ function detail(P, S, z) {
     ${P.me ? `<p class="small mute">${was.length ? `He's ${was.filter(t => t.r === 'C').length} of ${was.length} for ${n0(total(was.map(t => t.yds)))} yards to this zone against ${d} in his career.` : `He has no throws to this zone against ${d} in his career.`}</p>` : ''}`;
 }
 function body() {
-  const P = pick(), S = solve(P), z = zoneOf(S), [k, label, , fmt] = P.v, low = label.toLowerCase(), used = S.zs.filter(o => o.u >= 0.02), fav = S.zs.reduce((a, o) => o.u > a.u ? o : a), best = S.lit[0] || used.reduce((a, o) => o.e - o.l > a.e - a.l ? o : a);
+  const P = pick(), S = solve(P), z = zoneOf(S), [, label, , fmt] = P.v, low = label.toLowerCase(), used = S.zs.filter(o => o.u >= 0.02), fav = S.zs.reduce((a, o) => o.u > a.u ? o : a), best = S.lit[0] || used.reduce((a, o) => o.e - o.l > a.e - a.l ? o : a);
   const go = (o, l, v) => `<button class="pgo${o.z === z ? ' on' : ''}" data-mz="${o.z}"><span>${l}</span><b>${zname(o.z)}</b><small>${v}</small></button>`;
   const both = o => `${P.me ? `he has ${show(P, o.me)}, ` : ''}they allow ${show(P, o.them)}, league ${fmt(o.l)}`, key = (c, l) => `<li><i class="${c}"></i>${l}</li>`;
   return `${field(P, S, z)}<ul class="pkey mkey">${key('k1', P.me ? 'He\'s strong and they\'re weak' : 'They\'re weak')}${key('k0', 'No clear edge')}${key('k2', P.me ? 'He\'s weak and they\'re strong' : 'They\'re strong')}</ul>
@@ -136,9 +137,10 @@ function gameSelect(P) {
   return `<label class="small">This week's games <select data-mgame><option value="">Pick a matchup</option>${gs.map(g => `<optgroup label="${esc(`${F.nick(g.awayT)} at ${F.nick(g.homeT)}, ${F.dateTxt(g.date)}`)}">${opt(g.awayT, g.homeT)}${opt(g.homeT, g.awayT)}</optgroup>`).join('')}</select></label>`;
 }
 function view() {
+  const W = who();
+  if (!LG[W.y] || !Object.keys(DEF[W.dy] || {}).length) return `<section class="sec"><div class="wrap">${F.empty('No matchups yet', 'They appear after the next data refresh.')}</div></section>`;
   const P = pick(), lost = q().get('p') && !P.me;
-  if (!P.d || !LG[P.y]) return `<section class="sec"><div class="wrap">${F.empty('No matchups yet', 'They appear after the next data refresh.')}</div></section>`;
-  const S = solve(P), [, label, , fmt] = P.v, sel = page.select, fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, d = esc(P.dname), diff = S.e - S.own, up = P.v[0] === 'y' ? F.sgn(+diff.toFixed(1), 1) + ' yards' : F.sgn(+(diff * 100).toFixed(1), 1) + ' points';
+  const S = solve(P), [, label, , fmt] = P.v, sel = page.select, { fig } = F, d = esc(P.dname), diff = S.e - S.own, up = P.v[0] === 'y' ? F.sgn(+diff.toFixed(1), 1) + ' yards' : F.sgn(+(diff * 100).toFixed(1), 1) + ' points';
   const list = (page.Y[P.y]?.q || []).slice(0, 80).map(r => [r[0], r[1]]).sort((a, b) => a[1].localeCompare(b[1])), teams = Object.keys(P.T).map(t => [t, F.teamName(t)]).sort((a, b) => a[1].localeCompare(b[1]));
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? esc(P.name) : 'Any quarterback'} vs. ${d} defense</h1><p>${P.me ? 'Zones light up where he\'s better than the league and the defense gives up more than most.' : 'Zones light up where this defense gives up more than most. Pick a quarterback to see where he can take advantage.'}</p>
     ${K.links('matchup', P.me?.id, P.me?.page)}<div class="figs">${fig(fmt(S.e), `Expected ${label.toLowerCase()}`, `league average ${fmt(S.l)}`)}${P.me ? fig(fmt(S.own), 'Against an average defense', `this one changes it by ${up}`) : ''}${fig(S.lit.length, S.lit.length === 1 ? 'Zone lit up' : 'Zones lit up', S.lit.length ? zname(S.lit[0].z) + (S.lit.length > 1 ? ' is the brightest' : '') : 'no clear spot to attack')}${fig(S.dim.length, S.dim.length === 1 ? 'Zone to stay away from' : 'Zones to stay away from', S.dim.length ? zname(S.dim[0].z) + (S.dim.length > 1 ? ' is the toughest' : '') : 'nothing clearly closed off')}</div></div></section>

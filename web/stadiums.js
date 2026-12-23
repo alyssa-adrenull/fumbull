@@ -65,7 +65,7 @@ function detail(id) {
   const f = v.facts || [], w = v.wx, since = Math.max(v.first, SD.first);
   const facts = [f[0], f[1] && `Opened ${f[1]}`, f[2] && `${f[2].toLocaleString('en-US')} seats`, f[3] != null && `${f[3].toLocaleString('en-US')} ft above sea level`, roofTxt(v), v.surface].filter(Boolean).map(esc);
   const r = allRec(v), ouN = v.ou[0] + v.ou[1];
-  const fig = (b, s, sm = '') => `<div class="fig"><b>${b}</b><span>${s}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  const { fig } = F;
   const figs = `<div class="figs">${v.teams.length ? fig(recTxt(r), 'Home record', `regular season since ${since}${r[3] + r[4] ? `; ${r[3]}-${r[4]} in the playoffs` : ''}`) : fig(v.n, 'Games played', `${v.first === v.last ? v.first : `${v.first} to ${v.last}`}`)}
     ${v.homewin != null ? fig(pct(v.homewin), 'Home teams win', `league ${pct(v.lghomewin)}`) : ''}
     ${v.ppg != null ? fig(F.f1(v.ppg), 'Points per game', `${sgn(v.ppg - v.lgppg)} vs the league`) : ''}
