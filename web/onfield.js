@@ -11,7 +11,7 @@ const th = (attr, on, d, k, l, tip = '', c = '') => `<th${c}><button class="tdso
 const WIDE = 160 / 3, BACK = 12, LONG = 68, DIST = ['Behind the line', '0 to 10 yards', '11 to 20 yards', '21 to 30 yards', '31 to 40 yards', '41 or more yards'], SIDE = ['left', 'middle', 'right'];
 const geo = () => innerWidth < 640 ? { W: 360, H: 480, up: true, k: 480 / LONG, kx: 360 / WIDE } : { W: 960, H: 420, up: false, k: 960 / LONG, kx: 420 / WIDE };
 const put = (g, s, x) => g.up ? [x * g.kx, (LONG - BACK - s) * g.k] : [(s + BACK) * g.k, x * g.kx];
-const zones = { DIST, geo, put, EDGE: [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 55]], // where each distance is drawn
+const zones = { DIST, SIDE, geo, put, EDGE: [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 55]], // where each distance is drawn
   name: z => `${DIST[z / 3 | 0]}, ${SIDE[z % 3]}`,
   bands: a => DIST.map((_, b) => a.slice(b * 3, b * 3 + 3).reduce(field.add)),
   box: (g, s0, s1, x0, x1) => { const [a, b] = put(g, s0, x0), [c, d] = put(g, s1, x1); return `x="${Math.min(a, c).toFixed(1)}" y="${Math.min(b, d).toFixed(1)}" width="${Math.abs(a - c).toFixed(1)}" height="${Math.abs(b - d).toFixed(1)}"`; },
@@ -23,17 +23,19 @@ const zones = { DIST, geo, put, EDGE: [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 
 const field = F.field = {
   WIDE, zones, DOWN: ['1st down', '2nd down', '3rd down', '4th down'],
   total: a => a.reduce((s, x) => s + x, 0),
-  named: (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]])),
+  named: F.named, tint: F.tint,
   add: (a, b) => Object.fromEntries(Object.keys(b).map(k => [k, (a[k] || 0) + b[k]])),
   pc: (a, b) => b ? Math.round(a / b * 100) + '%' : '–', of: (a, b) => `${F.n0(a)} of ${F.n0(b)}`, P1, th,
   small: () => innerWidth < 640,
   stat: (l, v, s = '') => `<div class="tdsplit"><span>${l}</span><b>${v}</b><small class="mute">${s}</small></div>`,
-  // a table cell's color: teal above the league, orange below, strongest at `full` away from it
-  tint: (diff, full) => { const s = Math.min(1, Math.abs(diff) / full) * 42; return s < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${diff > 0 ? '--c0' : '--c1'}) ${s.toFixed(0)}%, transparent)"`; },
   // under each page's heading: the player's own page, then the other fields
   links: (here, id, page) => `<div class="acts mt">${id && (F.D.P[id] || page) ? `<a class="btn" href="#${F.D.P[id] ? 'p' : 'c'}-${esc(id)}">Player page</a>` : ''}${PAGES.filter(p => p[0] !== here).map(([k, ic, l]) => `<a class="btn" href="#${k}"><span class="bi" aria-hidden="true">${ic}</span>${l}</a>`).join('')}</div>`,
-  // a player's name after the first one, without Jr. or III
-  last: n => n.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').pop(),
+  // a player's name after the first one, without Jr. or III: "St. Brown"
+  last: n => n.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').slice(1).join(' ') || n,
+  // a whole number from the address, kept between lo and hi, or d when it isn't there
+  num: (k, lo, hi, d) => { const v = q().get(k); return v !== null && v !== '' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d; },
+  // the zone open on the field: ?z=, or the one with the most plays
+  zoneOf: me => field.num('z', 0, 17, me.reduce((a, o, i) => o.n > me[a].n ? i : a, 0)),
   // `size` characters at a time from a season's packed plays; n(i, k) reads k base-36 characters
   unpack: (s, size, f) => { const out = []; for (let i = 0; i < s.p.length; i += size) { const c = s.p.substr(i, size), n = (at, k = 1) => parseInt(c.substr(at, k), 36), [wk, tm, opp] = s.g[n(0)]; out.push({ wk, tm, opp, ...f(n, c) }); } return out; },
   bar: parts => `<div class="pbar" role="img" aria-label="${esc(parts.map(p => `${p[0]} ${P1(p[1])}`).join(', '))}">${parts.map(p => `<i class="${p[2]}" data-s="flex:${p[1].toFixed(4)}" data-tip="${esc(`${p[0]}: ${P1(p[1])}`)}"></i>`).join('')}</div>
@@ -62,7 +64,7 @@ const field = F.field = {
     });
     let idx = null;
     F.playerPicker({ is: el => el.id === id + '-in', list: id + '-names', idx: () => idx, load: () => once('idx', () => F.careerIndex().then(d => { idx = d.players; }).catch(() => { idx = []; })), ok: (ps, y) => pos.includes(ps) && y >= since, pick: open });
-    const select = (k, label, opts, cur) => `<label class="small">${label} <select data-fsel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    const select = (k, label, opts, cur) => F.select(`data-fsel="${k}"`, label, opts, cur);
     return { S, Y, ME, loadY, loadP, here, go, once, select,
       // the player dropdown (this season's list, with the player open now added when he's not on it) and the box for anyone else
       who: (label, list, me) => select('p', label, [['', 'League average'], ...(me && !list.some(o => o[0] === me.id) ? [[me.id, me.name]] : []), ...list], me ? me.id : '')

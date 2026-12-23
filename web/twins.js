@@ -45,7 +45,7 @@ function setQ(o) {
   history.replaceState(null, '', '#' + page() + (p.toString() ? '?' + p : ''));
   F.route(true);
 }
-const select = (key, label, opts, cur) => `<label class="small">${label} <select data-twsel="${key}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const select = (key, label, opts, cur) => F.select(`data-twsel="${key}"`, label, opts, cur);
 const controls = (y, by, t) => `<div class="controls">${select('y', 'Season', T.years.map(x => [x, x]), y)}${select('t', 'Team', [['', 'Every team'], ...T.t.filter(x => x.y === y).map(x => [x.id, x.name]).sort((a, b) => a[1].localeCompare(b[1]))], t)}</div>
   <div class="controls">${F.seg('twby', BY, by, 'Compare')}</div>`;
 const soFar = y => T.now?.season === y ? ` through week ${T.now.wk}` : '';

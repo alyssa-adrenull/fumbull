@@ -60,7 +60,7 @@ const picker = name => `<label class="small">Player <input list="era-names" id="
 const yearSel = (attr, label, ys, on, more = () => '') => `<label class="small">${label} <select ${attr}>${[...ys].reverse().map(y => `<option value="${y}" ${y === on ? 'selected' : ''}>${y}${more(y)}</option>`).join('')}</select></label>`;
 const soFar = y => y === F.D?.meta.season ? ' so far' : '';
 const toSel = on => yearSel('data-erato', 'Move it to', E.years, on, y => y === F.D?.meta.season ? ' (this season)' : '');
-const fig = (b, s, sm) => `<div class="fig"><b>${b}</b><span>${s}</span><small>${sm}</small></div>`;
+const { fig } = F;
 const change = (a, b) => b == null || !a ? '–' : `${b >= a ? '+' : '−'}${Math.abs(Math.round((b / a - 1) * 100))}%`;
 const HOW = 'Every stat moves by how much the whole league did per team game in each season, and by the length of the schedule (16 games through 2020, 17 since). It says nothing about how a player would handle different rules, defenses, or workloads. <a href="/how-it-works/#history-and-draft-charts">How it works</a>.';
 

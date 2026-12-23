@@ -3,7 +3,7 @@
    that has never happened), and on finished game pages. Data: data/scorigami/ from scripts/build_scorigami.py, where the
    row format is explained. */
 {
-const F = window.Fumbull, { esc, n0, wlt } = F;
+const F = window.Fumbull, { esc, n0 } = F;
 let SC = null, busy = null, BY = {};
 const G = {}, gBusy = {}, CUR = new Set();
 const load = () => busy ||= F.getJSON('scorigami/scores.json').then(d => { if (!d) busy = null; SC = d || { n: 0, s: [], cur: [], names: {}, t: {} }; BY = Object.fromEntries(SC.s.map(r => [r[0] + '-' + r[1], r])); CUR.clear(); SC.cur.forEach(g => CUR.add(g)); });
@@ -105,7 +105,7 @@ function tally(rows, t) {
 const KINDS = [['', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']], SINCE = [['', 'All of history'], ['1970', '1970 (the merger)'], ['1999', '1999'], ['2010', '2010']];
 const opt = (l, cur) => l.map(([v, n]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
 const pick = (k, label, l, cur) => `<label class="small">${label} <select data-sgsel="${k}">${opt(l, cur)}</select></label>`;
-const fig = (b, s, sm) => `<div class="fig"><b>${b}</b><span>${s}</span><small>${sm}</small></div>`;
+const { fig } = F;
 const gameRow = (r, more = '') => `<tr><td class="l nw">${dateLink(r)}</td><td class="l"><b>${key(r)}</b></td><td class="l">${teams(r)}${r[5] ? ' <span class="mute small">playoffs</span>' : ''}</td>${more}</tr>`;
 
 function detail(cells, sel, t, scope) {
@@ -128,7 +128,7 @@ function week() {
     <p class="note">${open ? `The chance that at least one of the games left is a scorigami: <b>${pc(any)}</b>. ` : ''}From the betting line before kickoff, then the score and the clock while a game is on. <a href="/how-it-works/#team-and-game-charts">How it works</a>.</p></div>`;
 }
 function view() {
-  if (!SC.s.length) return `<section class="hero ink"><div class="wrap"><h1>Scorigami</h1></div></section><section class="sec"><div class="wrap">${F.empty("Couldn't load the scores", 'Check your connection and try again.')}</div></section>`;
+  if (!SC.s.length || !G[teamQ()]?.length) return `<section class="hero ink"><div class="wrap"><h1>Scorigami</h1></div></section><section class="sec"><div class="wrap">${F.empty("Couldn't load the scores", 'Check your connection and try again.')}</div></section>`;
   const t = teamQ(), p = q(), kind = p.get('g') || '', from = p.get('y') || '', when = p.get('c') === 'when', nm = t && F.teamName(t), now = F.D.meta.season;
   const m = /^(\d{1,2})-(\d{1,2})$/.exec(p.get('s') || ''), sel = m ? (t || +m[1] >= +m[2] ? `${+m[1]}-${+m[2]}` : `${+m[2]}-${+m[1]}`) : '';
   const all = G[t], rows = all.filter(r => (!kind || (kind === 'post') === !!r[5]) && (!from || season(r) >= +from)), cells = tally(rows, t), filt = !!(kind || from);
@@ -153,7 +153,13 @@ function view() {
     <p class="note">Every NFL game since 1920, playoffs included, plus the AFL (1960 to 1969) and the AAFC (1946 to 1949). Games against teams outside the league in the early 1920s count too. Scores before 1999 come from <a href="https://github.com/fivethirtyeight/nfl-elo-game">FiveThirtyEight</a> (CC BY 4.0), and 1999 on from <a href="https://github.com/nflverse/nfldata">nfldata</a>. Jon Bois came up with the word and the idea.</p>
   </div></div></section>`;
 }
-const need = () => { const t = teamQ(), w = [SC?.s.length ? null : load(), G[t]?.length ? null : loadG(t)].filter(Boolean); return w.length ? Promise.all(w) : null; };
+// a load that fails shows the error once, and the next visit tries again
+let failed = false;
+const need = () => {
+  if (failed) { failed = false; return null; }
+  const t = teamQ(), w = [SC?.s.length ? null : load(), G[t]?.length ? null : loadG(t)].filter(Boolean);
+  return w.length ? Promise.all(w).then(() => { failed = !SC.s.length || !G[t].length; }) : null;
+};
 F.pages.push({ id: 'scorigami', match: h => h === 'scorigami' || h.startsWith('scorigami?'), nav: 'history', need, view });
 
 /* ---------- team pages and game pages ---------- */

@@ -1089,7 +1089,7 @@ function flowSummary(g) {
   const win = g.hs > g.as ? g.home : g.as > g.hs ? g.away : null;
   const wps = g.plays.filter(x => x[9] != null).map(x => win === g.home ? x[9] : 1 - x[9]), low = win && wps.length ? Math.min(...wps) : null;
   const tag = swing > 4 ? 'Thriller' : swing > 2.5 ? 'Back and forth' : swing > 1.5 ? 'Competitive' : 'One-sided';
-  const fig = (v, l, sm) => `<div class="fig"><b>${v}</b><span>${l}</span>${sm ? `<small>${sm}</small>` : ''}</div>`;
+  const { fig } = FB;
   return `<div class="figs flowfigs">${fig(tag, 'Game feel', `Win chance crossed 50% ${cross} time${cross === 1 ? '' : 's'}`)}${fig(changes, `Lead change${changes === 1 ? '' : 's'}`, ties ? `Tied ${ties} time${ties === 1 ? '' : 's'} after the first score` : 'Never tied after the first score')}
     ${fig(`${big[g.home]} / ${big[g.away]}`, 'Biggest lead', `${esc(g.home)} / ${esc(g.away)}`)}${low != null ? fig(`${Math.round(low * 100)}%`, `${esc(win)}'s lowest win chance`, low < .2 ? 'A comeback win' : low < .4 ? 'Had to battle back' : 'Never in real trouble') : ''}</div>`;
 }
@@ -1618,9 +1618,15 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   // small helpers most add-ons need: the page name and the ?settings in the address, team names, records
   page: () => location.hash.slice(1).split('?')[0], hashQ,
   hashWith: (page, o) => { const p = hashQ(); for (const [k, v] of Object.entries(o)) v == null || v === '' ? p.delete(k) : p.set(k, v); return '#' + page + (p.toString() ? '?' + p : ''); }, // the address with some settings changed
+  // building blocks for stat pages: a banner number, a labeled dropdown (attr is the data- attribute its page listens for), a packed row as
+  // {key: value}, and a table cell's color: teal above zero, orange below, strongest at `full`
+  fig: (v, l, s = '') => `<div class="fig"><b>${v}</b><span>${l}</span>${s === '' ? '' : `<small>${s}</small>`}</div>`,
+  select: (attr, label, opts, cur) => `<label class="small">${label} <select ${attr}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`,
+  named: (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]])),
+  tint: (v, full) => { const a = Math.min(1, Math.abs(v || 0) / full) * 42; return a < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${v > 0 ? '--c0' : '--c1'}) ${a.toFixed(0)}%, transparent)"`; },
   onPlayer: id => ['p-' + id, 'c-' + id].includes(FB.page()), // on this player's page (this season's or career)
   teamName: id => D?.T[id]?.name || id, nick: id => FB.teamName(id).split(' ').pop(), wlt,
-  shardKey: id => String(shardOf(id)).padStart(2, '0'), playerPicker: o => playerPicker(o),
+  phiN: x => phiN(x), shardKey: id => String(shardOf(id)).padStart(2, '0'), playerPicker: o => playerPicker(o),
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); },

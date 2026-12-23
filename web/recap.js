@@ -19,7 +19,7 @@ function recapView(h) {
   const n = weekOf(h), r = R.wk[n];
   if (!r) return F.notFound(`There's no recap for week ${esc(String(h.slice(6)))} yet.`);
   const weeks = R.index.weeks.map(w => w.week), i = weeks.indexOf(n), [a, b] = r.dates, st = r.star;
-  const fig = (v, l, s) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span><small>${esc(s)}</small></div>`;
+  const fig = (v, l, s) => F.fig(esc(v), esc(l), esc(s));
   return `<section class="hero ink"><div class="wrap">
     <p class="rc-kick">Week ${n} recap · ${day(a)}${a !== b ? ' – ' + day(b) : ''}, ${r.season}</p>
     <h1>${esc(r.headline)}</h1>

@@ -21,12 +21,14 @@ const misses = d => { // how the misses from here split up, between two of the m
 };
 
 const years = () => Object.keys(L.s).map(Number).sort((a, b) => b - a), rows = y => (L.r[y] || []).map(r => named(L.row, r));
-const num = (k, lo, hi, d) => { const v = q().get(k); return v !== null && v !== '' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d; };
+const { num } = K;
+// the seasons he has a row in (5 or more kicks), and 'all' when he has enough for a career one
+const formOf = id => [...years(), 'all'].filter(y => L.r[y]?.some(r => r[0] === id));
 function pick() {
-  const p = q(), have = page.ME[p.get('p')] || null, y = page.season(have ? have.years : years()), all = y === 'all', r = have ? rows(y).find(o => o.id === have.id) : null, me = r ? have : null;
+  const p = q(), have = page.ME[p.get('p')] || null, form = have ? formOf(have.id) : [], want = page.season(form.length ? form.filter(y => y !== 'all') : years()), y = want === 'all' && form.length && !form.includes('all') ? form[0] : want ?? 'all', all = y === 'all', r = have ? rows(y).find(o => o.id === have.id) : null, me = r ? have : null;
   const ind = p.get('r') === 'in', den = p.get('r') === 'den';
   const G = { d: num('k', LO, HI, 48), wind: ind ? 0 : num('w', 0, 35, 8), temp: ind ? 70 : num('f', -10, 110, 60), ind: +ind, wet: +(!ind && p.get('wet') === '1'), den: +den, mo: MOMENT[p.get('c')] || 0 };
-  return { me, r, y, all, at: all ? years()[0] : y, G, ts: me ? me.t.filter(t => all || t.y === y) : [], when: all ? me ? `${me.years[me.years.length - 1]} to ${me.years[0]}` : 'every season' : `${y}` };
+  return { me, r, y, all, form: me ? form : [...years(), 'all'], at: all ? years()[0] : y, G, ts: me ? me.t.filter(t => all || t.y === y) : [], when: all ? me ? `${me.years[me.years.length - 1]} to ${me.years[0]}` : 'every season' : `${y}` };
 }
 const spotOf = d => { const yl = d - 18; return yl <= 0 ? 'the goal line' : yl === 50 ? 'the 50' : yl > 50 ? `his own ${100 - yl}` : `the opponent's ${yl}`; };
 const reach = (P, want, r) => { for (let d = HI + 6; d >= LO; d--) if (chance({ ...P.G, d }, P.at, r) >= want) return d; return LO; }; // the longest kick with at least this chance
@@ -91,11 +93,11 @@ function curve(P) {
 }
 function view() {
   if (!L.m || !years().length) return `<section class="sec"><div class="wrap">${F.empty('No kicks yet', 'They appear after the next data refresh.')}</div></section>`;
-  const P = pick(), { G, r } = P, sel = page.select, lost = q().get('p') && !P.me, fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, s = P.all ? { m: total(Object.values(L.s).map(x => x.m)), a: total(Object.values(L.s).map(x => x.a)) } : L.s[P.y];
+  const P = pick(), { G, r } = P, sel = page.select, lost = q().get('p') && !P.me, { fig } = F, s = P.all ? { m: total(Object.values(L.s).map(x => x.m)), a: total(Object.values(L.s).map(x => x.a)) } : L.s[P.y];
   const list = rows(P.y).filter(o => o.a >= (P.all ? 50 : 5)).slice(0, 100).map(o => [o.id, o.name]), step = (a, b, n, cur, f) => [...new Set([...Array(Math.floor((b - a) / n) + 1)].map((_, i) => a + i * n).concat(cur))].sort((x, y) => x - y).map(v => [v, f(v)]);
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, from anywhere` : 'Kick from anywhere'}</h1><p>${P.me ? 'Drag the ball anywhere on the field, set the weather, and see his chance of making it.' : 'Pick a kicker, drag the ball anywhere on the field, set the wind, temperature, and roof, and see his chance of making it.'}</p>
     ${K.links('kick', P.me?.id, P.me?.page)}<div class="figs">${P.me ? fig(pc(r.m, r.a), 'Field goals', `${of(r.m, r.a)}, ${P.when}`) + fig(F.sgn(+(r.m - r.x).toFixed(1), 1), 'Makes above average', 'on the same kicks') + fig(r.lg || '–', 'Longest make', 'yards') + (r.xa ? fig(pc(r.xm, r.xa), 'Extra points', of(r.xm, r.xa)) : '') : fig(pc(s.m, s.a), 'Field goals made', `${of(s.m, s.a)}, ${P.when}`) + fig(`${reach(P, 0.5)} yards`, 'Coin flip distance', 'for an average kicker') + fig(L.m.far, 'Longest make since 1999', 'yards, regular season')}</div></div></section>
-  <section class="sec"><div class="wrap"><div class="controls">${page.who('Kicker', list, P.me)}${sel('y', 'Form from', [...(P.me ? P.me.years : years()).filter(y => !P.me || rows(y).some(o => o.id === P.me.id)).map(y => [y, y]), ['all', P.me ? 'Career' : 'Every season']], P.y)}</div>
+  <section class="sec"><div class="wrap"><div class="controls">${page.who('Kicker', list, P.me)}${sel('y', 'Form from', P.form.map(y => [y, y === 'all' ? P.me ? 'Career' : 'Every season' : y]), P.y)}</div>
     <div class="controls">${sel('k', 'Distance', step(20, 75, 5, G.d, v => `${v} yards`), G.d)}${sel('r', 'Where', [['', 'Outdoors'], ['in', 'Indoors'], ['den', 'Outdoors in Denver']], G.ind ? 'in' : G.den ? 'den' : '')}${G.ind ? '' : `${sel('w', 'Wind', step(0, 35, 5, G.wind, v => v ? `${v} mph` : 'None'), G.wind)}${sel('f', 'Temperature', step(-10, 100, 10, G.temp, v => `${v}°F`), G.temp)}${sel('wet', 'Weather', [['', 'Dry'], ['1', 'Rain or snow']], G.wet ? '1' : '')}`}${sel('c', 'Moment', [['', 'Any time'], ['late', 'Late in a close game'], ['ice', 'Late, close, and iced']], ['', 'late', 'ice'][G.mo])}</div><div class="stack">
     ${lost ? '<div class="card"><p>That kicker doesn\'t have enough kicks in the regular seasons since 1999 to show, so this is the league average.</p></div>' : ''}
     <div class="card"><h2>${P.me ? `Put ${esc(P.me.name)} on the field` : 'Put a kicker on the field'}</h2><div id="fb">${body()}</div></div>

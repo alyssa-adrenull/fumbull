@@ -19,7 +19,6 @@ const total = () => F.D.teams.length;
 const count = p => Object.keys(p).length;
 const sum = p => Object.values(p).reduce((a, b) => a + b, 0);
 const record = w => `${w}-${f().n - w}`;
-const games = n => `${n} game${n === 1 ? '' : 's'}`;
 
 /* ---------- rules ---------- */
 // How far a guess is from a team's wins, or its pace until the season is over. null before the team has played.

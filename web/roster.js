@@ -39,7 +39,7 @@ function table(ps, d, id) {
 }
 function card(id, y) {
   const d = Y[y], rows = d?.t[id]; if (!rows?.length) return '';
-  const all = rows.map(r => Object.fromEntries(COLS.map((k, i) => [k, r[i]]))), main = all.filter(p => !p.off), extra = all.filter(p => p.off);
+  const all = rows.map(r => F.named(COLS, r)), main = all.filter(p => !p.off), extra = all.filter(p => p.off);
   const aged = main.filter(p => p.age != null), rookies = main.filter(p => p.exp === 0).length, here = main.filter(p => p.st === 0).length;
   const games = y >= 2013 ? 'Games are regular-season games with at least one snap for this team.' : y >= 2002 ? 'Games are regular-season games the player dressed for with this team; snap counts start in 2013.' : 'Games are regular-season games with a stat for this team, so most offensive linemen have none listed.';
   const gaps = y < 2002 ? ' Weekly rosters start in 2002, so there are no dates for who joined and left.' : y < 2016 ? ' Weeks are the ones on the active roster, so suspensions don\'t count. Players who spent the whole season on injured reserve or the practice squad aren\'t listed before 2016.' : y === 2016 ? ' Weeks are the ones on the active roster, so suspensions don\'t count. Practice squads are listed from 2017.' : '';

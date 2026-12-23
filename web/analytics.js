@@ -7,7 +7,7 @@ const F = window.Fumbull, { esc } = F, q = F.hashQ;
 const Y = {}, busy = {};
 let IX = null, ixBusy = null;
 const loadIx = () => ixBusy ||= F.getJSON('analytics/index.json').then(d => { IX = d || { seasons: [], t: {} }; });
-const named = (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]]));
+const { named } = F;
 const loadY = y => busy[y] ||= F.getJSON(`analytics/${y}.json`).then(d => {
   Y[y] = d && { y, wk: d.wk, lg: d.lg, team: Object.entries(d.t).map(([id, r]) => ({ id, team: id, ...named(d.team, r) })), ...Object.fromEntries(['pass', 'rush', 'rec'].map(k => [k, d[k].map(r => named(d.player, r))])) };
 });
@@ -23,7 +23,7 @@ const s1 = x => x == null ? '–' : F.sgn(+x.toFixed(1), 1), s2 = x => x == null
 const name = F.teamName;
 const plink = o => F.D.P[o.id] || o.page ? `<a href="#${F.D.P[o.id] ? 'p' : 'c'}-${esc(o.id)}">${F.nm(o.name)}</a>` : esc(o.name);
 const teamHref = (id, y) => y === F.D.meta.season ? F.tNow(id) : `#ts-${esc(id)}-${y}`;
-const tint = (v, max) => { const a = Math.min(1, Math.abs(v || 0) / max) * 42; return a < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${v > 0 ? '--c0' : '--c1'}) ${a.toFixed(0)}%, transparent)"`; };
+const { tint } = F;
 const span = d => d.y === F.D.meta.season ? `${d.y}, through week ${d.wk}` : `${d.y}`;
 const yearOf = () => { const y = +q().get('y'); return IX?.seasons.includes(y) ? y : IX?.seasons[0]; };
 const viewOf = () => VIEWS.some(v => v[0] === q().get('v')) ? q().get('v') : 'team';
@@ -75,7 +75,7 @@ function scatter(d, v, rows) {
   const [x0, x1] = ext(kx), [y0, y1] = ext(ky);
   const X = x => pad.l + (x - x0) / (x1 - x0) * (W - pad.l - pad.r), V = y => H - pad.b - (y - y0) / (y1 - y0) * (H - pad.t - pad.b);
   // the best players get their names first, and a name that would cover another is left to the tooltip
-  const placed = rows.map(o => [X(o[kx]) - 5, V(o[ky]) - 5, X(o[kx]) + 5, V(o[ky]) + 5]), last = o => o.name.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').slice(1).join(' ') || o.name;
+  const placed = rows.map(o => [X(o[kx]) - 5, V(o[ky]) - 5, X(o[kx]) + 5, V(o[ky]) + 5]), last = o => F.field.last(o.name);
   const dots = rows.map((o, i) => ({ o, i })).sort((a, b) => b.o.bull - a.o.bull).map(({ o, i }) => {
     const cx = X(o[kx]), cy = V(o[ky]), t = team ? o.id : last(o), w = t.length * 7 + 4;
     const spots = [[cx + 8, cy + 4, 'start', cx + 7], [cx - 8, cy + 4, 'end', cx - 7 - w], [cx, cy - 9, 'middle', cx - w / 2], [cx, cy + 17, 'middle', cx - w / 2]].map(([x, y, a, l]) => ({ x, y, a, b: [l, y - 11, l + w, y + 2] }));
@@ -101,7 +101,7 @@ const GUIDE = [
 const guide = () => `<div class="card"><h2>What the numbers mean</h2><div class="an-g">${GUIDE.map(([id, a, b, t]) => `<div><h3><a href="#glossary-${id}">${a}</a></h3><p class="small mute">${b}</p><p>${t}</p></div>`).join('')}</div>
   <p class="note">Regular season runs and passes from nflverse play by play, whose models give EPA, win probability, and expected completions. <a href="/how-it-works/#team-and-game-charts">The exact formulas</a>.</p></div>`;
 
-const select = (k, label, opts, cur) => `<label class="small">${label} <select data-ansel="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const select = (k, label, opts, cur) => F.select(`data-ansel="${k}"`, label, opts, cur);
 function view() {
   const d = Y[yearOf()];
   if (!d) return `<section class="sec"><div class="wrap">${F.empty('No analytics yet', 'They appear after the next data refresh.')}</div></section>`;
@@ -109,7 +109,7 @@ function view() {
   const all = d[v].filter(o => team || o.n >= min), rows = all.filter(o => !t || o.team === t);
   const best = (list, k) => list.filter(o => o[k] != null).sort((a, b) => b[k] - a[k])[0];
   const top = best(d.team, 'bull'), qb = d.pass.filter(o => o.n >= least(d, 'pass')), qE = best(qb, 'epa_n'), qW = best(qb, 'tw'), qC = best(qb, 'cpoe');
-  const fig = (o, val, label, who) => o ? `<div class="fig"><b>${val}</b><span>${label}</span><small>${who}</small></div>` : '';
+  const fig = (o, val, label, who) => o ? F.fig(val, label, who) : '';
   const none = v === 'rec' && !d.rec.length;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>Advanced analytics</h1><p>Yards don't tell you if a play helped. These do: points added, success rate, wins added, and how each team and player did against the opponents they really faced. Every season since 1999.</p>
     <div class="figs">${fig(top, s1(top.bull), 'Best Bull rating', `${esc(name(top.id))}, points a game`)}${fig(qE, s2(qE?.epa_n), 'Best EPA per dropback', esc(qE?.name))}${fig(qW, s2(qW?.tw), 'Most wins added (WPA)', esc(qW?.name))}${fig(qC, s1(qC?.cpoe), 'Best CPOE', esc(qC?.name))}</div></div></section>
@@ -123,7 +123,7 @@ F.pages.push({ id: 'analytics', match: h => h.split('?')[0] === 'analytics', nav
 
 // ---------- cards on team and player pages ----------
 const link = (y, v) => '#analytics' + (y !== IX.seasons[0] || v !== 'team' ? '?' + new URLSearchParams({ ...(v !== 'team' && { v }), ...(y !== IX.seasons[0] && { y }) }) : '');
-const box = (l, v, s) => `<div class="tdsplit"><span>${l}</span><b>${v}</b><small class="mute">${s}</small></div>`;
+const box = (...a) => F.field.stat(...a); // onfield.js loads after this file
 function teamCard(d, id) {
   const o = d?.team.find(x => x.id === id); if (!o) return '';
   const r = (k, low) => `${F.ord(rankOf(d.team, o, k, low))} in the NFL`;
