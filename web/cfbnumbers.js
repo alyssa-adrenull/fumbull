@@ -3,7 +3,7 @@
    school since 2006, ranked, and the numbers schools have retired. Complete from 2009; before 2026 a number only counts
    for a player's last school (see scripts/build_cfb_numbers.py). Data: data/cfb/numbers/, after each college data build. */
 {
-const F = window.Fumbull, { esc, n0 } = F, CF = F.cfb, C = CF.C, { POSG, GRP, lastName } = F.numKit;
+const F = window.Fumbull, { esc, n0 } = F, CF = F.cfb, C = CF.C, { POSG, inPos, lastName } = F.numKit;
 const X = { index: null, n: {}, now: {}, p: {}, busy: {} };
 const S = { n: null, q: null, team: 'ALL', pos: 'ALL', sort: 'best', now: false, all: false };
 const get = (o, k, file, none) => k in o ? null : X.busy[file] ||= F.getJSON(`cfb/numbers/${file}.json`).then(d => { o[k] = d || none; });
@@ -35,7 +35,7 @@ function view(h) {
   const n = +h.slice(15), P = X.n[n].p, q = F.hashQ().get('team'), I = X.index;
   if (S.n !== n || S.q !== q) Object.assign(S, { n, q, team: q && (C.T[q] || gone(q)) ? +q : 'ALL', pos: 'ALL', sort: 'best', now: false, all: false });
   const rank = new Map(P.map((r, i) => [r[0], i + 1])), mine = r => r[3].filter(s => S.team === 'ALL' || s[0] === S.team), best = (a, b) => rank.get(a[0]) - rank.get(b[0]);
-  const rs = P.filter(r => mine(r).length && (S.pos === 'ALL' || (GRP[r[2]] || r[2]) === S.pos) && (!S.now || mine(r).some(s => s[2] === I.last)))
+  const rs = P.filter(r => mine(r).length && inPos(r[2], S.pos) && (!S.now || mine(r).some(s => s[2] === I.last)))
     .sort({ best, new: (a, b) => mine(b).at(-1)[2] - mine(a).at(-1)[2] || best(a, b), old: (a, b) => mine(a)[0][1] - mine(b)[0][1] || best(a, b), long: (a, b) => b[5] - a[5] || best(a, b), name: (a, b) => a[1].localeCompare(b[1]) }[S.sort]);
   const shown = S.all ? rs : rs.slice(0, 100);
   const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');

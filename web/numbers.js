@@ -38,17 +38,19 @@ function hub() {
 const how = () => `<p class="note">From nflverse's rosters, ${X.index.first} on; earlier careers only count from ${X.index.first}, and each number's page lists legends from before then. The ranking adds up each season worn in the number, measured against that year's top players at the position, plus Hall of Fame, All-Pro, and Pro Bowl honors. <a href="/how-it-works/">How it works</a></p>`;
 
 /* ---------- one number ---------- */
-const POSG = [['ALL', 'All'], ['QB', 'QB'], ['RB', 'RB'], ['WR', 'WR'], ['TE', 'TE'], ['OL', 'O-line'], ['DL', 'D-line'], ['LB', 'LB'], ['DB', 'DB'], ['ST', 'Kicking']];
+const POSG = [['ALL', 'All'], ['QB', 'QB'], ['RB', 'RB'], ['WR', 'WR'], ['TE', 'TE'], ['OL', 'O-line'], ['DL', 'D-line'], ['LB', 'LB'], ['CB', 'CB'], ['S', 'Safety'], ['DB', 'All DBs'], ['ST', 'Kicking']];
 const GRP = { FB: 'RB', HB: 'RB', C: 'OL', G: 'OL', T: 'OL', OT: 'OL', OG: 'OL', OL: 'OL', DE: 'DL', DT: 'DL', NT: 'DL', DL: 'DL', EDGE: 'DL', ILB: 'LB', OLB: 'LB', MLB: 'LB', CB: 'DB', S: 'DB', SS: 'DB', FS: 'DB', SAF: 'DB', DB: 'DB', K: 'ST', PK: 'ST', P: 'ST', LS: 'ST' };
 const lastName = nm => { const s = nm.replace(/,? (Jr\.?|Sr\.?|II|III|IV|V)$/, ''); return s.split(' ').slice(1).join(' ') || s; }; // for the nameplate
-F.numKit = { POSG, GRP, lastName };
+// CB and Safety are picks of their own; All DBs has both, plus the players the sources only call a DB
+const inPos = (p, pick) => pick === 'ALL' || p === pick || GRP[p] === pick;
+F.numKit = { POSG, GRP, inPos, lastName };
 const honors = h => [h[0] && 'Hall of Fame', h[1] && `${h[1]}× All-Pro`, h[2] && `${h[2]}× Pro Bowl`].filter(Boolean).join(', ');
 const isNow = r => r[3].some(s => s[2] === X.index.last);
 function view(h) {
   const n = +h.slice(7), P = X.n[n], team = F.hashQ().get('team');
   if (S.n !== n || S.q !== team) Object.assign(S, { n, q: team, team: team && F.D.T[fr(team)] ? fr(team) : 'ALL', pos: 'ALL', sort: 'best', now: false, all: false });
   const rank = new Map(P.map((r, i) => [r[0], i + 1])), mine = r => r[3].filter(s => S.team === 'ALL' || fr(s[0]) === S.team);
-  let rs = P.filter(r => mine(r).length && (S.pos === 'ALL' || (GRP[r[2]] || r[2]) === S.pos) && (!S.now || mine(r).some(s => s[2] === X.index.last)));
+  let rs = P.filter(r => mine(r).length && inPos(r[2], S.pos) && (!S.now || mine(r).some(s => s[2] === X.index.last)));
   const key = { best: (a, b) => rank.get(a[0]) - rank.get(b[0]), new: (a, b) => mine(b).at(-1)[2] - mine(a).at(-1)[2] || rank.get(a[0]) - rank.get(b[0]), old: (a, b) => mine(a)[0][1] - mine(b)[0][1] || rank.get(a[0]) - rank.get(b[0]), long: (a, b) => b[5] - a[5] || rank.get(a[0]) - rank.get(b[0]), name: (a, b) => a[1].localeCompare(b[1]) }[S.sort];
   rs = rs.sort(key);
   const total = rs.length, shown = S.all ? rs : rs.slice(0, 100), t = S.team === 'ALL' ? '' : F.D.T[S.team].name;

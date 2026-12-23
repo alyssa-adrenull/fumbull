@@ -72,6 +72,7 @@ Needs `bash`, `curl`, and Python 3. Most scripts use the standard library only. 
 ```sh
 scripts/fetch_data.sh 2026          # download raw nflverse files into raw/ (not committed)
 python3 scripts/build_data.py 2026  # teams, players, stats, games, and picks in web/data/
+python3 scripts/tidy_positions.py   # one label (S) for safeties in every data file
 python3 scripts/check_data.py --prev <old data dir>   # sanity checks before anything goes live
 python3 scripts/build_recaps.py     # weekly recaps and share images
 python3 scripts/build_glossary.py   # the stat glossary

@@ -88,6 +88,8 @@ jobs:
           curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_moments.py --all
           python3 scripts/build_vs.py --all
+      - name: One label for safeties (S)
+        run: python3 scripts/tidy_positions.py
       - name: Check it
         run: |
           python3 - <<'PY'

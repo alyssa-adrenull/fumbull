@@ -36,7 +36,9 @@ jobs:
         if: ${{ inputs.fetch }}
         run: python3 scripts/build_pre1999.py --fetch
       - name: Build web/data/history/legacy
-        run: python3 scripts/build_pre1999.py
+        run: |
+          python3 scripts/build_pre1999.py
+          python3 scripts/tidy_positions.py
       - name: Legends still missing year-by-year lines
         run: python3 scripts/build_pre1999.py --todo
       - name: Check it

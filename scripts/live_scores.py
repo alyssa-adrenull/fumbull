@@ -166,8 +166,9 @@ def fetch_box(key, bdl_ids, gid_of, team_fix):
             jm = [x for x in by_jersey.get((team, str(pl.get("jersey_number") or "")), []) if norm(x["name"]).split()[-1:] == norm(name).split()[-1:]]
             pid = jm[0]["id"] if jm else by_name.get((team, norm(name))) or by_name.get(("*", norm(name)))
             st = {v: r[k] for k, v in FIELDS.items() if r.get(k) not in (None, 0)}
+            pos = pl.get("position_abbreviation") or ""
             if st:
-                box.setdefault(gid, []).append({"id": pid or "", "n": name, "t": team, "pos": pl.get("position_abbreviation") or "", "s": st})
+                box.setdefault(gid, []).append({"id": pid or "", "n": name, "t": team, "pos": "S" if pos in ("SAF", "FS", "SS") else pos, "s": st})
         cursor = (body.get("meta") or {}).get("next_cursor")
         if not cursor or pages >= 15:
             return box
