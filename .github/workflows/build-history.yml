@@ -68,12 +68,14 @@ jobs:
           python3 scripts/build_teamseasons.py --all
       - name: Season rosters for the team pages (weekly rosters and snap counts)
         run: python3 scripts/build_rosters.py --all
-      - name: Special teams, advanced analytics, and passing by distance by season, and season twins (every season's play by play and team season files)
+      - name: Special teams, advanced analytics, passing by distance, run lanes, target maps, and kicks by season, and season twins (every season's play by play and team season files)
         run: |
           curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_special.py --all
           python3 scripts/build_analytics.py --all
           python3 scripts/build_passing.py --all
+          pip install --quiet numpy
+          python3 scripts/build_onfield.py --all
           python3 scripts/build_twins.py
       - name: Past game pages (play by play for every game; only seasons that don't have files yet, about 8 MB each)
         run: python3 scripts/build_pastgames.py
@@ -101,7 +103,7 @@ jobs:
         run: |
           git config user.name "fumbull-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth web/data/teamseasons web/data/rosters web/data/pastgames web/data/greatest web/data/clutch web/data/vs web/data/special web/data/analytics web/data/passing web/data/twins.json web/data/squares.json web/data/superbowl-props.json
+          git add web/data/history web/data/series web/data/rookies.json web/data/rookies-past.json web/data/weather.json web/data/onthisday.json web/data/injuries web/data/finder web/data/fourth web/data/teamseasons web/data/rosters web/data/pastgames web/data/greatest web/data/clutch web/data/vs web/data/special web/data/analytics web/data/passing web/data/runlanes web/data/targetmap web/data/kicks web/data/twins.json web/data/squares.json web/data/superbowl-props.json
           if git diff --cached --quiet; then
             echo "No changes."
           else

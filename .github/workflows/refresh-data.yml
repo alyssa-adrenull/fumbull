@@ -65,6 +65,7 @@ jobs:
           python3 scripts/build_special.py
           python3 scripts/build_analytics.py
           python3 scripts/build_passing.py
+          python3 scripts/build_onfield.py
           python3 scripts/build_twins.py
           python3 scripts/build_values.py
           python3 scripts/build_injuries.py

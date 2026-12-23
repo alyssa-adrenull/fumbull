@@ -4,17 +4,16 @@
    ?d= down, ?t= yards to go, ?m= what the field shows, ?z= the open zone, and ?c= what the last table shows.
    Also a card on quarterback pages. Data: data/passing/ from scripts/build_passing.py, where the model is explained. */
 {
-const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ;
+const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, { WIDE, DOWN, total, named, add, pc, of, P1, small, stat, th } = F.field;
 const B = ['Behind the line', '0 to 10 yards', '11 to 20 yards', '21 to 30 yards', '31 to 40 yards', '41 or more yards'], SHORT = ['Behind', '0–10', '11–20', '21–30', '31–40', '41+'];
 const SIDE = ['left', 'middle', 'right'], EDGE = [[-5, 0], [0, 10.5], [10.5, 20.5], [20.5, 30.5], [30.5, 40.5], [40.5, 60]]; // where each distance is drawn, from the line of scrimmage
-const WIDE = 160 / 3, BACK = 7, CHARTED = 2022, DOWN = ['1st down', '2nd down', '3rd down', '4th down'];
+const BACK = 7, CHARTED = 2022;
 const Y = {}, Q = {}, busy = {};
 let L = null, cache = {}, sort = 'n', dir = -1, osort = 'n', odir = -1, placing = false;
 
 // ---------- data ----------
 const once = (k, f) => busy[k] ||= f();
 const loadL = () => once('league', () => F.getJSON('passing/league.json').then(d => { L = d || { s: {} }; }));
-const named = (keys, row) => Object.fromEntries(keys.map((k, i) => [k, row[i]]));
 const loadY = y => once('y' + y, () => F.getJSON(`passing/${y}.json`).then(d => { Y[y] = d ? d.q.map(r => { const o = named(d.row, r); o.b = o.b.map(b => named(d.band, b)); return o; }) : []; }));
 const unpack = (s, y) => { // the 14 characters of each throw: see pack() in build_passing.py
   const out = [], n = (i, k = 2) => parseInt(s.p.substr(i, k), 36);
@@ -25,10 +24,8 @@ const unpack = (s, y) => { // the 14 characters of each throw: see pack() in bui
   return out;
 };
 const loadQ = id => once('q' + id, () => F.getJSON(`passing/q/${id}.json`).then(d => { Q[id] = d ? { id, name: d.name, page: d.page, years: Object.keys(d.s).map(Number), t: Object.entries(d.s).flatMap(([y, s]) => unpack(s, +y)) } : null; }));
-const total = a => a.reduce((s, x) => s + x, 0);
 const years = () => Object.keys(L.s).map(Number).sort((a, b) => b - a);
 
-const add = (a, b) => Object.fromEntries(Object.keys(b).map(k => [k, (a[k] || 0) + b[k]]));
 const tally = ts => { // the same counts as BAND in build_passing.py, and the length of all throws and of completions
   const o = { n: ts.length, c: 0, ch: 0, ot: 0, s: 0, y: 0, td: 0, i: 0, miss: 0, air: 0, cair: 0 };
   for (const t of ts) {
@@ -38,7 +35,6 @@ const tally = ts => { // the same counts as BAND in build_passing.py, and the le
   }
   return o;
 };
-const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', of = (a, b) => `${F.n0(a)} of ${F.n0(b)}`;
 
 // What the page is about: the quarterback or the league, the seasons, and the opponent.
 function pick() {
@@ -116,9 +112,7 @@ const num = (k, lo, hi, d) => { const v = q().get(k); return v !== null && v !==
 const spot = () => { const yl = num('yl', 1, 99, 65), x = num('x', 2, 51, 27), t = Math.min(yl, num('t', 1, 20, 10)); return { yl, x, d: num('d', 1, 4, 1), t, h: x < 24 ? 'L' : x > 29 ? 'R' : 'M' }; };
 const lineAt = yl => yl === 50 ? 'the 50' : yl > 50 ? `his own ${100 - yl}` : `the opponent's ${yl}`;
 const zname = (b, s) => `${B[b]}, ${SIDE[s]}`;
-const P1 = v => v == null ? '–' : v > 0 && v < 0.095 ? (v * 100).toFixed(1) + '%' : Math.round(v * 100) + '%';
 const viewOf = P => { const m = q().get('m'); return VIEW.some(v => v[0] === m) && !(m === 'ot' && !P.ys.some(y => y >= CHARTED)) ? m : 'c'; };
-const small = () => innerWidth < 640;
 // field position (yards from his own goal line, yards from the left sideline) -> the drawing. He attacks right, or up on phones.
 const geo = () => small() ? { W: 360, H: 564, up: true, k: 4.7, kx: 360 / WIDE } : { W: 960, H: 420, up: false, k: 8, kx: 420 / WIDE };
 const put = (g, s, x) => g.up ? [x * g.kx, (110 - s) * g.k] : [(s + 10) * g.k, x * g.kx];
@@ -141,7 +135,6 @@ function field(P, G, C, view, sel) {
     <g class="pq" data-pq="1"><circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="24" fill="transparent"/><circle class="dot" cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="10"/><text x="${(g.up ? qx + (right ? -14 : 14) : qx).toFixed(1)}" y="${(g.up ? qy + 5 : qy > g.H - 34 ? qy - 15 : qy + 25).toFixed(1)}" text-anchor="${g.up ? right ? 'end' : 'start' : qx < 30 ? 'start' : 'middle'}">${esc(last)}</text></g></svg>`;
 }
 
-const stat = (l, v, s = '') => `<div class="tdsplit"><span>${l}</span><b>${v}</b><small class="mute">${s}</small></div>`;
 function detail(P, G, C, o) {
   const charted = o.ot != null, parts = charted ? [['Complete', o.c, 'p1'], ['On target, not caught', o.D, 'p2'], ['Broken up', o.Br, 'p3'], ['Missed', o.M, 'p4'], ['Thrown away', o.A, 'p5'], ['Intercepted', o.i, 'p6']] : [['Complete', o.c, 'p1'], ['Incomplete', o.left, 'p4'], ['Intercepted', o.i, 'p6']];
   const mine = P.ts.filter(t => t.b === o.b && t.sd === o.sd), near = mine.filter(t => Math.abs(t.yl - G.yl) <= 10), done = a => a.filter(t => t.r === 'C').length;
@@ -175,7 +168,6 @@ function byDown(P) {
   const lg = leagueDowns(P.ys), me = P.me ? [1, 2, 3, 4].map(d => tally(P.ts.filter(t => t.dn === d))) : lg, len = o => o.n ? f1(o.air / o.n) : '–', charted = me.some(o => o.ch);
   return `<div class="card flush scroll"><h2>Average throw length by down</h2><table class="tdt"><thead><tr><th class="l stk">Down</th><th>Throws</th><th>Average length</th>${P.me ? '<th>League</th>' : ''}<th>Completed</th>${charted ? '<th>On target</th>' : ''}<th>Success</th></tr></thead><tbody>${me.map((o, i) => `<tr><td class="l stk">${DOWN[i]}</td><td>${F.n0(o.n)}</td><td><b>${len(o)}</b></td>${P.me ? `<td class="mute">${len(lg[i])}</td>` : ''}<td>${pc(o.c, o.n)}</td>${charted ? `<td>${pc(o.ot, o.ch)}</td>` : ''}<td>${pc(o.s, o.n)}</td></tr>`).join('')}</tbody></table></div>`;
 }
-const th = (attr, on, d, k, l, tip = '', c = '') => `<th${c}><button class="tdsort${on === k ? ' on' + (d > 0 ? ' up' : '') : ''}" ${attr}="${k}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${l}</button></th>`;
 function byOpponent(P) {
   const m = new Map(); P.season.forEach(t => m.has(t.opp) ? m.get(t.opp).push(t) : m.set(t.opp, [t]));
   const all = tally(P.season), use = all.air / all.n, charted = all.ch > 0;
@@ -208,7 +200,7 @@ function view() {
   const fig = (v, l, s) => `<div class="fig"><b>${v}</b><span>${l}</span><small>${s}</small></div>`, opps = [...new Set(P.season.map(t => t.opp))].map(o => [o, F.teamName(o)]).sort((a, b) => a[1].localeCompare(b[1]));
   const span = `${P.when}${P.opp ? `, against ${F.teamName(P.opp)}` : ''}`;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, throw by throw` : 'Passing by distance'}</h1><p>${P.me ? `How far he throws, how often it's caught, and how often it's on target. Put him anywhere on the field to see his chances with every kind of throw.` : 'How often quarterbacks complete short, medium, and deep passes, and how often they\'re on target. Pick a quarterback, put him anywhere on the field, and see his chances with every kind of throw.'}</p>
-    ${P.me && (F.D.P[P.id] || P.me.page) ? `<div class="acts mt"><a class="btn" href="#${F.D.P[P.id] ? 'p' : 'c'}-${esc(P.id)}">Player page</a></div>` : ''}
+    ${F.field.links('passing', P.me && P.id, P.me?.page)}
     <div class="figs">${fig(f1((P.me ? T.air : D.air) / T.n), 'Average throw, in yards', esc(span))}${fig(f1(cair), 'Average completion, in the air', 'before the run after the catch')}${fig(pc(T.c, T.n), 'Completed', of(T.c, T.n))}${T.ch ? fig(pc(T.ot, T.ch), 'On target', P.ys.some(y => y < CHARTED) ? 'since 2022' : 'not counting throwaways') : ''}</div></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${select('qb', 'Quarterback', [['', 'League average'], ...list], P.id)}<label class="small">Any since 2006 <input list="pq-names" id="pq-in" placeholder="Type a name" autocomplete="off"></label><datalist id="pq-names"></datalist>${select('y', 'Season', [...P.have.map(y => [y, y]), ['all', P.me ? 'Career' : 'Every season']], P.all ? 'all' : P.y)}${P.me ? select('o', 'Opponent', [['', 'Every team'], ...opps], P.opp) : ''}</div>
     <div class="controls">${select('m', 'Field shows', VIEW.filter(v => v[0] !== 'ot' || P.ys.some(y => y >= CHARTED)), viewOf(P))}${select('yl', 'Ball on', spots(G.yl), G.yl)}${select('d', 'Down', [1, 2, 3, 4].map(d => [d, DOWN[d - 1]]), G.d)}${select('t', 'Yards to go', [...Array(Math.min(20, G.yl))].map((_, i) => [i + 1, i + 1 === G.yl ? 'Goal' : i + 1]), G.t)}</div>
