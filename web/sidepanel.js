@@ -38,12 +38,14 @@ function wrap(c) {
 }
 // Long button rows (stat categories, position chips) become dropdowns in the panel; picking an option
 // clicks the hidden button, so each page's own handlers do the work.
+// Phones (mobile.js) use the same dropdowns anywhere on the page, for rows with five or more buttons or too wide to fit.
 let refocus = null;
-function dropify(side) {
+const tooWide = bs => bs.reduce((w, b) => w + b.textContent.trim().length * 8.5 + 28, 0) > innerWidth - 48; // a guess from the text, so nothing has to be measured
+function dropify(side, phone) {
   side.querySelectorAll('.tabs, .seg, .weeks').forEach((el, n) => {
     const bs = [...el.querySelectorAll(':scope > button, :scope > a')];
-    if (bs.length < (el.matches('.seg') ? 5 : 2)) return;
-    if (bs[0].matches('[data-ftab],[data-dyntab]')) return; // Fantasy hub and Dynasty sections stay a list of buttons (Aly's call)
+    if (phone ? el.hidden || bs.length < 3 || (bs.length < 5 && !tooWide(bs)) || el.closest('.hero') || bs.filter(b => b.classList.contains('on')).length > 1 : bs.length < (el.matches('.seg') ? 5 : 2)) return;
+    if (!phone && bs[0].matches('[data-ftab],[data-dyntab]')) return; // Fantasy hub and Dynasty sections stay a list of buttons (Aly's call)
     const name = el.getAttribute('aria-label') || (el.matches('.tfteams') ? 'Team' : '') || (el.matches('.tabs') ? (bs[0].matches('[data-scat]') ? 'Stat category' : 'View') : 'Show');
     const lab = document.createElement('label'); lab.className = 'sidesel';
     lab.innerHTML = `<span></span><select data-sidesel="${n}"></select>`;
@@ -56,6 +58,7 @@ function dropify(side) {
   });
   if (refocus != null) { side.querySelector(`[data-sidesel="${refocus}"]`)?.focus({ preventScroll: true }); refocus = null; }
 }
+window.Fumbull.dropify = dropify;
 function run() {
   if (!MQ.matches || view.querySelector('.sidelay')) return;
   for (const w of view.querySelectorAll('section.sec > .wrap')) {

@@ -51,6 +51,7 @@ All of it needs a CollegeFootballData API key: the `CFBD_API_KEY` secret for the
 ## How it's built
 
 - **`web/`** is the site. `index.html`, `app.js`, and `app.css` are the app shell with hash routes (`#players`, `#t-KC`, `#stats`, and so on). Each bigger feature is its own script in `web/` (about 70 of them, such as `history.js`, `mockdraft.js`, or `livecalls.js`) that plugs in through the shared helpers on `window.Fumbull`. `web/data/` holds the built JSON.
+- **Phones** (700px and narrower) get shorter pages from `web/mobile.js`: dropdowns for long button rows, a Filters button, and the first 10 rows of long tables and lists. It works on any page with no per-page code. Cards fold through `foldPhone` in `app.js`. Add `class="nocut"` to keep a table whole, `class="nofilt"` to keep filters open, or `data-phshut` to a card that should start folded.
 - **Pre-rendered pages** for search engines and link previews are written by `scripts/build_pages.py` and the scripts it calls (`build_seo.py`, `build_matchups.py`, `build_schedule.py`): `/player/`, `/team/`, `/stats/`, `/standings/`, `/scores/`, `/schedule/`, `/matchup/`, `/start-sit/`, `/compare/`, `/picks/`, `/fantasy/rankings/`, `/history/`, `/recap/`, `/features/`, `/how-it-works/`, and `sitemap.xml`. These are generated, so don't edit them by hand.
 - **Minified copies** of every script and stylesheet go to `web/min/` (`scripts/build_assets.sh`, run by a GitHub Action after each merge to main). Caddy serves the minified copy when there is one, so you only ever edit the readable files in `web/`.
 

@@ -1973,6 +1973,22 @@ let lastY = scrollY; addEventListener('scroll', () => { lastY = scrollY; }, { pa
 // browser by heading (fumbull.tmshut), so folding "Skill players" on one team folds it on every team.
 // Player pages (this season, careers, and college) do the same, with their own list (fumbull.plshut), and so do the special teams pages (fumbull.spshut).
 const FOLDPAGE = /^((ts?|p|c|college-p)-|special(-|$))/;
+// On phones every page with four or more cards folds, and from the fourth card on they start folded when there are six or more,
+// so a team page isn't 20 screens long. Cards marked data-phshut (a mini game's stats and rules) fold and start folded on any page.
+// What a visitor opens or folds is remembered by kind of page and heading (fumbull.phfold).
+const PHONE = matchMedia('(max-width:700px)');
+const NOPHFOLD = /^(home|college|play-.*|minigames.*|trivia|pickem|bracket|props|squares.*|bingo.*|survivor|playoff-fantasy|predict-standings|trade|fantasy|mockdraft|scoring|account|signin|install|embed|alltime-.*|u-.*)$/;
+const phKind = h => h.replace(/^(college-[a-z]+|[a-z0-9]+)-.*/, '$1');
+function foldPhone(root, h) {
+  const kind = phKind(h), saved = store.get('phfold', {})[kind] || {};
+  const cs = [...root.querySelectorAll('section.sec .card:not(details)')].filter(c => !c.parentElement.closest('.card')).map(c => [c, c.querySelector(':scope > h2, :scope > .head > h2')]).filter(x => x[1]);
+  const all = !NOPHFOLD.test(h) && cs.length >= 4;
+  cs.forEach(([c, hd], i) => {
+    const asked = c.hasAttribute('data-phshut'); if (!all && !asked) return;
+    const key = c.dataset.fold || foldKey(hd); if (!key) return;
+    foldable(c, hd, key, saved[key] ?? (asked || (cs.length >= 6 && i >= 3)));
+  });
+}
 const foldStore = () => location.hash.startsWith('#t') ? 'tmshut' : location.hash.startsWith('#special') ? 'spshut' : 'plshut';
 // A card whose heading changes (career chart: points, yards, tackles) names itself with data-fold.
 const foldKey = h => [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === 'SPAN').map(n => n.textContent).join('').trim();
@@ -1983,11 +1999,14 @@ function foldWide(root) {
     const h = c.querySelector(':scope > h2, :scope > .head > h2');
     if (!h || h.querySelector('.fold-b')) continue;
     const key = c.dataset.fold || foldKey(h); if (!key) continue;
-    (h.parentElement === c ? h : h.parentElement).classList.add('fold-h');
-    c.classList.add('foldable'); c.dataset.fold = key;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b';
-    h.prepend(b); setFold(c, shut.has(key));
+    foldable(c, h, key, shut.has(key));
   }
+}
+function foldable(c, h, key, shut) {
+  (h.parentElement === c ? h : h.parentElement).classList.add('fold-h');
+  c.classList.add('foldable'); c.dataset.fold = key;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b';
+  h.prepend(b); setFold(c, shut);
 }
 function setFold(c, shut) {
   c.classList.toggle('shut', shut);
@@ -1997,8 +2016,10 @@ function setFold(c, shut) {
 document.addEventListener('click', e => {
   const h = e.target.closest?.('.foldable .fold-h'); if (!h) return;
   if (!e.target.closest('.fold-b') && e.target.closest('a, button, select, input, details, label')) return; // links and controls in the heading keep working
-  const c = h.closest('.foldable'), s = new Set(store.get(foldStore(), [])), shut = !c.classList.contains('shut');
-  shut ? s.add(c.dataset.fold) : s.delete(c.dataset.fold); store.set(foldStore(), [...s]); setFold(c, shut);
+  const c = h.closest('.foldable'), shut = !c.classList.contains('shut');
+  if (PHONE.matches) { const all = store.get('phfold', {}), k = phKind(location.hash.slice(1).split('?')[0]); (all[k] ||= {})[c.dataset.fold] = shut; store.set('phfold', all); }
+  else { const s = new Set(store.get(foldStore(), [])); shut ? s.add(c.dataset.fold) : s.delete(c.dataset.fold); store.set(foldStore(), [...s]); }
+  setFold(c, shut);
   if (!shut) drawCharts();
 });
 
@@ -2049,7 +2070,7 @@ function route(keepScroll) {
   requestAnimationFrame(() => setTimeout(() => { const nv = $('.nav'), on = nv?.querySelector('a.on'); if (nv && on && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2; })); // keep the current page's tab centred when the nav scrolls (just after the next paint, when the layout is already done, so reading sizes doesn't force one)
   document.body.classList.remove('sopen'); $('#sbtn').setAttribute('aria-expanded', 'false');
   drawScatter(); drawWP(); drawCharts();
-  if (FOLDPAGE.test(h)) foldWide(view);
+  if (PHONE.matches) foldPhone(view, h); else if (FOLDPAGE.test(h)) foldWide(view);
   // Only scroll when there's somewhere to go: scrollTo right after the new page went in forces a layout.
   if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
   lastY = keepScroll ? y : 0; // the scroll event lands later; a redraw before it must not jump back to where the last page was
