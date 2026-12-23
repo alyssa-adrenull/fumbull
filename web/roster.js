@@ -30,12 +30,24 @@ function status(p, d) {
   if (!out.length) return `<span class="mute">${d.done ? d.week ? 'All season' : 'On the team' : 'Active'}</span>`;
   return out.map((s, i) => i ? s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : s).join(', ');
 }
-function table(ps, d, id) {
+// Each position folds from its heading row. What a visitor folds or opens is remembered in this browser for every team and
+// season (fumbull.rosfold), with the practice squad table on its own ("x-QB"). On phones only the quarterbacks start open.
+const PHONE = matchMedia('(max-width:700px)');
+const isShut = k => F.store.get('rosfold', {})[k] ?? (PHONE.matches && !k.endsWith('QB'));
+document.addEventListener('click', e => {
+  const row = e.target.closest?.('.rs-g'); if (!row) return;
+  const body = row.parentElement, shut = body.classList.toggle('shut');
+  row.querySelector('button').setAttribute('aria-expanded', String(!shut));
+  F.store.set('rosfold', { ...F.store.get('rosfold', {}), [body.dataset.rs]: shut });
+  dispatchEvent(new Event('resize')); // the pinned table header measures again
+});
+function table(ps, d, id, pre = '') {
   const grp = p => F.numKit.GRP[p.pos] || (GROUPS.some(([g]) => g === p.pos) ? p.pos : 'ST');
   const row = p => `<tr><td>${p.num == null ? '–' : `<a href="#number-${p.num}?team=${esc(id)}">${p.num}</a>`}</td><td class="l stk">${who(p)}</td><td>${esc(p.pos)}</td><td>${dash(p.age)}</td><td>${p.ht ? `${Math.floor(p.ht / 12)}'${p.ht % 12}"` : '–'}</td><td>${dash(p.wt)}</td><td>${p.exp === 0 ? 'Rookie' : dash(p.exp)}</td><td class="l">${esc(dash(p.college))}</td><td>${dash(p.g)}</td><td class="l">${status(p, d)}</td></tr>`;
-  return `<table class="rs-t"><thead><tr><th>No.</th><th class="l stk">Player</th><th>Pos</th><th>Age</th><th>Height</th><th>Weight</th><th>Exp</th><th class="l">College</th><th>Games</th><th class="l">Status</th></tr></thead>${GROUPS.map(([g, l]) => {
+  return `<table class="rs-t nocut"><thead><tr><th>No.</th><th class="l stk">Player</th><th>Pos</th><th>Age</th><th>Height</th><th>Weight</th><th>Exp</th><th class="l">College</th><th>Games</th><th class="l">Status</th></tr></thead>${GROUPS.map(([g, l]) => {
     const mine = ps.filter(p => grp(p) === g).sort((a, b) => (a.st === LEFT) - (b.st === LEFT)); // the file is already most games first
-    return mine.length ? `<tbody><tr class="rs-g"><th class="l" colspan="10" scope="rowgroup"><span>${l} (${mine.length})</span></th></tr>${mine.map(row).join('')}</tbody>` : ''; }).join('')}</table>`;
+    const k = pre + g, shut = isShut(k);
+    return mine.length ? `<tbody data-rs="${k}"${shut ? ' class="shut"' : ''}><tr class="rs-g"><th class="l" colspan="10" scope="rowgroup"><button type="button" aria-expanded="${!shut}">${l} (${mine.length})</button></th></tr>${mine.map(row).join('')}</tbody>` : ''; }).join('')}</table>`;
 }
 function card(id, y) {
   const d = Y[y], rows = d?.t[id]; if (!rows?.length) return '';
@@ -46,7 +58,7 @@ function card(id, y) {
   return `<div class="card flush scroll" data-fold="Roster"><h2>Roster</h2>
     <p class="mute small rs-s">${count(main.length, 'player')}${d.done ? ` over the season, ${here} on the active roster at the end` : ` so far, ${here} on the active roster in week ${d.week}`}. Average age ${F.f1(F.avg(aged.map(p => p.age)))}, ${count(rookies, 'rookie')}.</p>
     ${table(main, d, id)}
-    ${extra.length ? `<details class="rs-x"><summary>${y === 2016 ? 'Injured all season' : 'Practice squad and injured lists only'} (${extra.length})</summary>${table(extra, d, id)}</details>` : ''}
+    ${extra.length ? `<details class="rs-x"><summary>${y === 2016 ? 'Injured all season' : 'Practice squad and injured lists only'} (${extra.length})</summary>${table(extra, d, id, 'x-')}</details>` : ''}
     <p class="note">From nflverse's rosters. Age is on September 1, and Exp is seasons before this one. ${games}${gaps} Tap a number to see who else wore it.</p></div>`;
 }
 (F.slots.teamRoster ||= []).push((id, y) => {
