@@ -52,6 +52,9 @@ MISS = "LRSUB"  # wide left, wide right, short, off the upright or crossbar, blo
 # came first. far: the same for how he does as kicks get longer. Tested on every regular season field goal from 2008 on using only his
 # earlier seasons (19,101 kicks): log loss 0.3722 this way and 0.3725 for an average kicker, so past seasons say only a little about the next kick.
 LEAN = {"fade": 0.7, "mid": 10, "far": 50}
+# A kick's moment (mo): 1 is late and close (the last 2 minutes of the 4th quarter or overtime, tied or behind by 3 or less), 2 is that and iced: the
+# defense called a timeout right before it. Neither effect is clear of luck, so each is pulled toward none as if CALM average kicks' worth of doubt came first.
+CALM = 50
 
 
 def dig(v, off=0):
@@ -90,8 +93,13 @@ def why(r):
 def read(y, path, charts):
     """(year, runs, targets, kicks), each a list of dicts."""
     chart, runs, targets, kicks = bp.ftn_rows(charts), [], [], []
+    stops = set()  # who has called a timeout since the last play
     for r in plays_in(path):
         kind = r["play_type"]
+        if r["timeout"] == "1" and kind in ("", "NA", "no_play"):
+            stops.add(fr(r["timeout_team"]))
+            continue
+        called, stops = stops, set()
         if r["season_type"] != "REG" or kind not in ("run", "pass", "field_goal", "extra_point"):
             continue
         p = {"wk": int(r["week"]), "o": fr(r["posteam"]), "d": fr(r["defteam"])}
@@ -101,8 +109,10 @@ def read(y, path, charts):
             if not r["kicker_player_id"] or r["kick_distance"] in ("", "NA") or res not in ("made", "good", "missed", "failed", "blocked") or (xp and y < 2015):
                 continue  # extra points moved back to about 33 yards in 2015; before that they say nothing about a kicker
             ind, wind, temp, wet = weather(r)
+            clock, lead = f(r["game_seconds_remaining"]), r["score_differential"]
+            late = not xp and (int(f(r["qtr"])) > 4 or (r["qtr"] == "4" and clock <= 120)) and lead not in ("", "NA") and -3 <= f(lead) <= 0
             p.update(id=r["kicker_player_id"], nm=r["kicker_player_name"], y=y, d=int(f(r["kick_distance"])), opp=p["d"], xp=int(xp), r="G" if res in ("made", "good") else why(r),
-                     ind=ind, wind=wind, temp=temp, wet=wet, den=int(r["stadium_id"].startswith("DEN")))
+                     ind=ind, wind=wind, temp=temp, wet=wet, den=int(r["stadium_id"].startswith("DEN")), mo=(2 if p["d"] in called else 1) if late else 0)
             kicks.append(p)
             continue
         if r["two_point_attempt"] == "1" or not f(r["down"]) or r["epa"] in ("", "NA"):
@@ -149,9 +159,10 @@ def pack_target(p, game, qb):
 
 
 def pack_kick(p, game):
-    """game, distance (2), wind (- unknown), temperature + 40 (2, -- unknown), 1 indoors + 2 rain or snow + 4 Denver + 8 extra point, result. 8 characters."""
+    """game, distance (2), wind (- unknown), temperature + 40 (2, -- unknown), 1 indoors + 2 rain or snow + 4 Denver + 8 extra point + 16 late and close,
+    result (a small letter when he was iced). 8 characters."""
     return (DIG[game] + two(p["d"]) + ("-" if p["wind"] is None else dig(p["wind"])) + ("--" if p["temp"] is None else two(p["temp"] + 40))
-            + DIG[p["ind"] + 2 * p["wet"] + 4 * p["den"] + 8 * p["xp"]] + p["r"])
+            + DIG[p["ind"] + 2 * p["wet"] + 4 * p["den"] + 8 * p["xp"] + 16 * (p["mo"] > 0)] + (p["r"].lower() if p["mo"] == 2 else p["r"]))
 
 
 def unpack_kicks(q):
@@ -162,7 +173,7 @@ def unpack_kicks(q):
             c = s["p"][i:i + 8]
             fl = int(c[6], 36)
             out.append({"y": int(y), "d": int(c[1:3], 36), "wind": None if c[3] == "-" else int(c[3], 36), "temp": None if c[4] == "-" else int(c[4:6], 36) - 40,
-                        "ind": fl & 1, "wet": fl >> 1 & 1, "den": fl >> 2 & 1, "xp": fl >> 3, "r": c[7]})
+                        "ind": fl & 1, "wet": fl >> 1 & 1, "den": fl >> 2 & 1, "xp": fl >> 3 & 1, "r": c[7].upper(), "mo": 2 if c[7].islower() else fl >> 4})
     return out
 
 
@@ -317,6 +328,16 @@ def lean(ps, M, S, y):
     return [round(e, 3), round(k, 3), round(1 - LEAN["mid"] / h00, 2)]
 
 
+def moments(ps, M, S):
+    """For no pressure, late and close, and iced: [effect in log-odds, kicks, made, what the curve expected]."""
+    out = [[0, 0, 0, 0]]
+    for mo in (1, 2):
+        v = [(expit(sum(a * b for a, b in zip(M["c"], parts(p))) + S[str(p["y"])]["v"]), p["r"] == "G") for p in ps if p["mo"] == mo]
+        made, want = sum(g for _, g in v), sum(q for q, _ in v)
+        out.append([round((made - want) / (sum(q * (1 - q) for q, _ in v) + CALM), 3), len(v), made, round(want, 1)])
+    return out
+
+
 def misses(ps):
     """How misses split up (MISS) at each distance in NODES, giving nearby kicks the most weight."""
     out = []
@@ -339,6 +360,7 @@ def write_kicks(done, who, files, everything):
         ps = [p for v in done.values() for p in v]
         c, s = fit(ps)
         lg = {"m": {"c": c, "nodes": NODES, "miss": MISS, "split": misses([p for p in ps if p["y"] >= 2010]), "far": 0}, "s": {str(y): {"v": v} for y, v in s.items()}, "r": {}}
+        lg["m"]["mo"] = moments(ps, lg["m"], lg["s"])
     M, S = lg["m"], lg["s"]
     for y, ps in done.items():
         fg = [p for p in ps if not p["xp"]]

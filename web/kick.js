@@ -1,19 +1,20 @@
 /* Kick from anywhere (#kick): drag the ball, set the wind, temperature, and roof, and see any kicker's chance of making it.
    ?p=<id> the kicker, ?y=<year|all> his form that season or over his career, ?k= the kick's distance, ?w= wind, ?f= temperature, ?r=<in|den> indoors or in Denver,
-   and ?wet=1 for rain or snow. Also a card on kicker pages. Data: data/kicks/ from scripts/build_onfield.py, where the model is explained. */
+   ?wet=1 for rain or snow, and ?c=<late|ice> late in a close game, or that and iced. Also a card on kicker pages. Data: data/kicks/ from scripts/build_onfield.py, where the model is explained. */
 {
 const F = window.Fumbull, { esc, f1 } = F, q = F.hashQ, K = F.field, { total, named, pc, of, small, stat, tint, WIDE } = K, P1 = v => v > 0.99 ? '99%+' : K.P1(v); // no kick is a sure thing
 const LO = 18, HI = 78, DIST = [['Under 30', 0, 29], ['30 to 39', 30, 39], ['40 to 49', 40, 49], ['50 to 59', 50, 59], ['60 or more', 60, 99]];
 const WHY = { L: 'Wide left', R: 'Wide right', S: 'Short', U: 'Off the post or crossbar', B: 'Blocked' }, COLOR = { L: 'p3', R: 'p2', S: 'p4', U: 'p5', B: 'p6' };
 let L = null;
-const unpack = (s, y) => K.unpack(s, 8, (n, c) => { const fl = n(6); return { y, d: n(1, 2), wind: c[3] === '-' ? null : n(3), temp: c[4] === '-' ? null : n(4, 2) - 40, ind: fl & 1, wet: fl >> 1 & 1, den: fl >> 2 & 1, xp: fl >> 3, r: c[7] }; });
+const unpack = (s, y) => K.unpack(s, 8, (n, c) => { const fl = n(6); return { y, d: n(1, 2), wind: c[3] === '-' ? null : n(3), temp: c[4] === '-' ? null : n(4, 2) - 40, ind: fl & 1, wet: fl >> 1 & 1, den: fl >> 2 & 1, xp: fl >> 3 & 1, r: c[7].toUpperCase(), mo: /[a-z]/.test(c[7]) ? 2 : fl >> 4 }; });
 const page = K.page({ id: 'kick', dir: 'kicks', title: 'Kicking by distance', first: 'p', pos: ['K', 'P'], since: 1999, unpack, view, reset: {},
   need: () => L ? null : page.once('league', () => F.getJSON('kicks/league.json').then(d => { L = d || { s: {}, r: {} }; })) });
 
 // ---------- the model: the same sum as parts() in build_onfield.py ----------
 const expit = v => 1 / (1 + Math.exp(-v));
 const logit = o => { const x = (o.d - 40) / 10, wind = o.wind == null ? 8 : Math.min(35, o.wind), temp = o.temp ?? 60; return [1, x, x * x, x ** 3, o.ind, wind / 10, Math.max(0, 60 - temp) / 10, o.wet, o.den, o.xp || 0].reduce((s, v, i) => s + v * L.m.c[i], 0); };
-const chance = (G, year, r) => expit(logit(G) + L.s[year].v + (r ? r.e + r.k * (G.d - 40) / 10 : 0)); // r: the kicker's row, or nothing for an average one
+const MOMENT = { late: 1, ice: 2 };
+const chance = (G, year, r) => expit(logit(G) + (G.mo ? L.m.mo[G.mo][0] : 0) + L.s[year].v + (r ? r.e + r.k * (G.d - 40) / 10 : 0)); // r: the kicker's row, or nothing for an average one
 const misses = d => { // how the misses from here split up, between two of the model's distances
   const N = L.m.nodes, i = Math.max(1, N.findIndex(n => d <= n) < 0 ? N.length - 1 : N.findIndex(n => d <= n)), t = Math.min(1, Math.max(0, (d - N[i - 1]) / (N[i] - N[i - 1])));
   return Object.fromEntries([...L.m.miss].map((c, j) => [c, L.m.split[i - 1][j] * (1 - t) + L.m.split[i][j] * t]));
@@ -24,7 +25,7 @@ const num = (k, lo, hi, d) => { const v = q().get(k); return v !== null && v !==
 function pick() {
   const p = q(), have = page.ME[p.get('p')] || null, y = page.season(have ? have.years : years()), all = y === 'all', r = have ? rows(y).find(o => o.id === have.id) : null, me = r ? have : null;
   const ind = p.get('r') === 'in', den = p.get('r') === 'den';
-  const G = { d: num('k', LO, HI, 48), wind: ind ? 0 : num('w', 0, 35, 8), temp: ind ? 70 : num('f', -10, 110, 60), ind: +ind, wet: +(!ind && p.get('wet') === '1'), den: +den };
+  const G = { d: num('k', LO, HI, 48), wind: ind ? 0 : num('w', 0, 35, 8), temp: ind ? 70 : num('f', -10, 110, 60), ind: +ind, wet: +(!ind && p.get('wet') === '1'), den: +den, mo: MOMENT[p.get('c')] || 0 };
   return { me, r, y, all, at: all ? years()[0] : y, G, ts: me ? me.t.filter(t => all || t.y === y) : [], when: all ? me ? `${me.years[me.years.length - 1]} to ${me.years[0]}` : 'every season' : `${y}` };
 }
 const spotOf = d => { const yl = d - 18; return yl <= 0 ? 'the goal line' : yl === 50 ? 'the 50' : yl > 50 ? `his own ${100 - yl}` : `the opponent's ${yl}`; };
@@ -49,17 +50,20 @@ function field(P) {
 }
 const row = (l, v, s) => `<li><span>${l}</span> <b>${v}</b>${s ? ` <small class="mute">${s}</small>` : ''}</li>`;
 function body() {
-  const P = pick(), { G, r } = P, p = chance(G, P.at, r), lg = chance(G, P.at), who = P.me ? esc(P.me.name) : 'An average kicker', m = misses(G.d), calm = { ...G, wind: 0, temp: Math.max(60, G.temp), wet: 0, den: 0 };
+  const P = pick(), { G, r } = P, p = chance(G, P.at, r), lg = chance(G, P.at), who = P.me ? esc(P.me.name) : 'An average kicker', m = misses(G.d), calm = { ...G, wind: 0, temp: Math.max(60, G.temp), wet: 0, den: 0, mo: 0 };
   const near = P.me ? P.me.t.filter(t => !t.xp && Math.abs(t.d - G.d) <= 3) : [], good = near.filter(t => t.r === 'G').length, pts = (a, b) => { const x = Math.round((a - b) * 100); return x ? `${x > 0 ? '+' : ''}${x} ${Math.abs(x) === 1 ? 'point' : 'points'}` : 'no real change'; };
   const steps = []; let last = chance(calm, P.at, r), at = { ...calm }; // each condition's effect, one after another
   for (const [k, l] of [['den', 'Denver\'s thin air'], ['wind', `${G.wind} mph wind`], ['temp', `${G.temp}°F`], ['wet', 'Rain or snow']]) { if (at[k] === G[k] || k === 'temp' && G.temp >= 60) continue; at = { ...at, [k]: G[k] }; const v = chance(at, P.at, r); steps.push([l, pts(v, last)]); last = v; }
-  return `<p class="pnow"><b>${G.d}-yard kick</b> snapped at ${spotOf(G.d)}, ${G.ind ? 'indoors' : `${G.wind} mph wind, ${G.temp}°F${G.wet ? ', rain or snow' : ''}${G.den ? ', in Denver' : ''}`}</p>
+  for (const [m, l] of [[1, 'Late in a close game'], [2, 'Iced']]) if (G.mo >= m) { at = { ...at, mo: m }; const v = chance(at, P.at, r); steps.push([l, pts(v, last)]); last = v; }
+  const [, n, got, want] = L.m.mo[2], iced = P.me ? P.me.t.filter(t => t.mo === 2) : [];
+  return `<p class="pnow"><b>${G.d}-yard kick</b> snapped at ${spotOf(G.d)}, ${G.ind ? 'indoors' : `${G.wind} mph wind, ${G.temp}°F${G.wet ? ', rain or snow' : ''}${G.den ? ', in Denver' : ''}`}${['', ', late in a close game', ', late in a close game, and iced'][G.mo]}</p>
     ${field(P)}
     <p class="small mute">Drag the ball, or tap the field where it's kicked from. The numbers along the edge are the chance from each 10 yards. Side to side doesn't matter here, because the play by play doesn't say which hash a kick came from.</p>
     <div class="kbig" aria-live="polite"><b>${P1(p)}</b><span>${who} makes it${P.me ? `<small class="mute">An average kicker: ${P1(lg)}</small>` : ''}</span></div>
     ${G.d > L.m.far ? `<p class="small"><b>Longer than anyone has made.</b> The longest regular season make since 1999 is ${L.m.far} yards, so this is a guess past the edge of what's been tried.</p>` : r && r.lg && G.d > r.lg ? `<p class="small">That's longer than his longest make${P.all ? '' : ` in ${P.y}`}, ${r.lg} yards.</p>` : ''}
     ${K.bar([['Good', p, 'p1'], ...Object.entries(m).filter(([, v]) => v * (1 - p) >= 0.001).map(([c, v]) => [WHY[c], v * (1 - p), COLOR[c]])])}
     <div class="tdsplits">${P.me ? stat('What he\'s really done', near.length ? `${good} of ${near.length}` : 'None tried', `from ${Math.max(LO, G.d - 3)} to ${G.d + 3} yards, regular seasons since ${P.me.years[P.me.years.length - 1]}`) : ''}${stat('Coin flip distance', `${reach(P, 0.5, r)} yards`, `${P.me ? 'he' : 'an average kicker'} makes half from here`)}${stat('Safe distance', `${reach(P, 0.9, r)} yards`, 'at least 90% from here or closer')}${stat('Points on average', (3 * p).toFixed(1), '3 times the chance')}</div>
+    ${G.mo === 2 ? `<p class="small"><b>Does icing work?</b> Maybe a little. Kickers iced late in a close game since 1999 made ${of(got, n)} (${pc(got, n)}), and an average kicker would make ${pc(want, n)} of those with no pressure. That gap could still be partly luck, so the chance here counts only some of it.${P.me ? ` ${iced.length ? `He's ${iced.filter(t => t.r === 'G').length} of ${iced.length} when iced, counting every season.` : 'He hasn\'t been iced late in a close game.'}` : ''}</p>` : ''}
     <ul class="ksteps">${row('Indoors or a calm, warm day', P1(chance(calm, P.at, r)))}${steps.map(([l, v]) => row(l, v)).join('')}</ul>
     ${r ? `<p class="small"><b>${Math.round(r.own * 100)}% his own kicks.</b> ${P.all ? `This uses his whole career, set against today's league.` : `His ${P.y} kicks count most, and each season away counts less.`} The rest is the league average, because even good kickers run hot and cold.</p>` : ''}`;
 }
@@ -70,8 +74,8 @@ function byDistance(P) {
   const fg = P.ts.filter(t => !t.xp), xp = P.ts.filter(t => t.xp), G = a => a.filter(t => t.r === 'G').length, want = a => total(a.map(t => expit(logit(t) + L.s[t.y].v))), miss = c => fg.filter(t => t.r === c).length;
   const row = (l, a, b) => `<tr${b ? ' class="tdlg"' : ''}><td class="l stk">${b ? `<b>${l}</b>` : l}</td><td>${of(G(a), a.length)}</td><td>${pc(G(a), a.length)}</td><td class="mute">${a.length ? pc(want(a), a.length) : '–'}</td><td>${a.length ? F.sgn(+(G(a) - want(a)).toFixed(1), 1) : '–'}</td></tr>`;
   const gone = Object.entries(WHY).map(([c, l]) => [l.toLowerCase(), miss(c)]).filter(x => x[1]);
-  return `<div class="card flush scroll"><h2>His kicks by distance, ${P.when}</h2><table class="tdt"><thead><tr><th class="l stk">Distance</th><th>Made</th><th>%</th><th data-tip="What an average kicker would have made on the same kicks, in the same weather">Average kicker</th><th data-tip="Makes above what an average kicker would have had">Extra makes</th></tr></thead><tbody>${DIST.filter(d => fg.some(t => t.d >= d[1] && t.d <= d[2])).map(([l, a, b]) => row(`${l} yards`, fg.filter(t => t.d >= a && t.d <= b))).join('')}${row('All field goals', fg, 1)}${xp.length ? row('Extra points', xp) : ''}</tbody></table>
-    <p class="note">${gone.length ? `His misses: ${gone.map(([l, n]) => `${n} ${l}`).join(', ')}. ` : ''}Extra points count from 2015, when they moved back to about 33 yards.</p></div>`;
+  return `<div class="card flush scroll"><h2>His kicks by distance, ${P.when}</h2><table class="tdt"><thead><tr><th class="l stk">Distance</th><th>Made</th><th>%</th><th data-tip="What an average kicker would have made on the same kicks, in the same weather">Average kicker</th><th data-tip="Makes above what an average kicker would have had">Extra makes</th></tr></thead><tbody>${DIST.filter(d => fg.some(t => t.d >= d[1] && t.d <= d[2])).map(([l, a, b]) => row(`${l} yards`, fg.filter(t => t.d >= a && t.d <= b))).join('')}${row('All field goals', fg, 1)}${fg.some(t => t.mo) ? row('Late in a close game', fg.filter(t => t.mo)) : ''}${fg.some(t => t.mo === 2) ? row('Iced', fg.filter(t => t.mo === 2)) : ''}${xp.length ? row('Extra points', xp) : ''}</tbody></table>
+    <p class="note">${gone.length ? `His misses: ${gone.map(([l, n]) => `${n} ${l}`).join(', ')}. ` : ''}Late in a close game is the last 2 minutes or overtime, tied or behind by 3 or less, and iced means the defense called a timeout right before the kick. Extra points count from 2015, when they moved back to about 33 yards.</p></div>`;
 }
 function everyone(P) {
   const min = P.all ? 50 : Math.max(5, Math.ceil((L.s[P.y].wk || 18) * 0.6)), now = new Set(rows(years()[0]).map(o => o.id)), lg = chance(P.G, P.at);
@@ -79,11 +83,11 @@ function everyone(P) {
   page.sorted(list, (o, k) => o[k]);
   const h = page.head;
   return `<div class="card flush scroll"><h2>Every kicker from ${P.G.d} yards, ${P.all ? 'over their careers' : P.y}</h2><table class="tdt"><thead><tr><th>#</th>${h('name', 'Kicker', '', ' class="l stk"')}${h('p', 'Chance here', 'From the spot and weather set above')}${h('far', 'Coin flip distance', 'The longest kick he makes at least half the time, in this weather')}${h('m', 'Made')}${h('pct', 'FG %')}${h('up', 'Extra makes', 'Field goals made above what an average kicker would have on the same kicks')}${h('lg', 'Longest')}${h('own', 'His own', 'How much of the chance comes from his kicks, and not the league average')}</tr></thead><tbody>${list.map((o, i) => `<tr${o.id === P.me?.id ? ' class="me"' : ''}><td>${i + 1}</td><td class="l stk"><button class="linkbtn" data-fid="${esc(o.id)}">${F.tmb(o.team, 1)} ${esc(o.name)}</button></td><td${tint(o.p - lg, 0.12)}><b>${P1(o.p)}</b></td><td>${o.far}</td><td>${of(o.m, o.a)}</td><td>${o.pct == null ? '–' : f1(o.pct * 100) + '%'}</td><td>${F.sgn(+o.up.toFixed(1), 1)}</td><td>${o.lg || '–'}</td><td>${Math.round(o.own * 100)}%</td></tr>`).join('')}
-    <tr class="tdlg"><td></td><td class="l stk"><b>Average kicker</b></td><td><b>${P1(lg)}</b></td><td>${reach(P, 0.5)}</td>${'<td></td>'.repeat(5)}</tr></tbody></table><p class="note">Kickers with at least ${min} field goal tries. The chance is for the distance and weather above${P.all ? ', with everyone kicking in today\'s league' : ''}. Tap a name to put him on the field.</p></div>`;
+    <tr class="tdlg"><td></td><td class="l stk"><b>Average kicker</b></td><td><b>${P1(lg)}</b></td><td>${reach(P, 0.5)}</td>${'<td></td>'.repeat(5)}</tr></tbody></table><p class="note">Kickers with at least ${min} field goal tries. The chance is for the distance, weather, and moment above${P.all ? ', with everyone kicking in today\'s league' : ''}. Tap a name to put him on the field.</p></div>`;
 }
 function curve(P) {
   const xs = [...Array(12)].map((_, i) => 20 + i * 5), at = r => xs.map(d => chance({ ...P.G, d }, P.at, r) * 100);
-  return `<div class="card"><h2>Chance by distance</h2>${F.lineChart({ aria: 'Chance of making a field goal by distance', xName: 'Yards', x: xs.map(String), tipX: i => `${xs[i]} yards`, yMin: 0, yMax: 100, fmt: v => Math.round(v) + '%', series: [...(P.me ? [{ name: K.last(P.me.name), vals: at(P.r) }] : []), { name: 'Average kicker', vals: at() }] })}<p class="note">In the weather set above.</p></div>`;
+  return `<div class="card"><h2>Chance by distance</h2>${F.lineChart({ aria: 'Chance of making a field goal by distance', xName: 'Yards', x: xs.map(String), tipX: i => `${xs[i]} yards`, yMin: 0, yMax: 100, fmt: v => Math.round(v) + '%', series: [...(P.me ? [{ name: K.last(P.me.name), vals: at(P.r) }] : []), { name: 'Average kicker', vals: at() }] })}<p class="note">In the weather and moment set above.</p></div>`;
 }
 function view() {
   if (!L.m || !years().length) return `<section class="sec"><div class="wrap">${F.empty('No kicks yet', 'They appear after the next data refresh.')}</div></section>`;
@@ -92,7 +96,7 @@ function view() {
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#stats">← Stats</a><h1>${P.me ? `${esc(P.me.name)}, from anywhere` : 'Kick from anywhere'}</h1><p>${P.me ? 'Drag the ball anywhere on the field, set the weather, and see his chance of making it.' : 'Pick a kicker, drag the ball anywhere on the field, set the wind, temperature, and roof, and see his chance of making it.'}</p>
     ${K.links('kick', P.me?.id, P.me?.page)}<div class="figs">${P.me ? fig(pc(r.m, r.a), 'Field goals', `${of(r.m, r.a)}, ${P.when}`) + fig(F.sgn(+(r.m - r.x).toFixed(1), 1), 'Makes above average', 'on the same kicks') + fig(r.lg || '–', 'Longest make', 'yards') + (r.xa ? fig(pc(r.xm, r.xa), 'Extra points', of(r.xm, r.xa)) : '') : fig(pc(s.m, s.a), 'Field goals made', `${of(s.m, s.a)}, ${P.when}`) + fig(`${reach(P, 0.5)} yards`, 'Coin flip distance', 'for an average kicker') + fig(L.m.far, 'Longest make since 1999', 'yards, regular season')}</div></div></section>
   <section class="sec"><div class="wrap"><div class="controls">${page.who('Kicker', list, P.me)}${sel('y', 'Form from', [...(P.me ? P.me.years : years()).filter(y => !P.me || rows(y).some(o => o.id === P.me.id)).map(y => [y, y]), ['all', P.me ? 'Career' : 'Every season']], P.y)}</div>
-    <div class="controls">${sel('k', 'Distance', step(20, 75, 5, G.d, v => `${v} yards`), G.d)}${sel('r', 'Where', [['', 'Outdoors'], ['in', 'Indoors'], ['den', 'Outdoors in Denver']], G.ind ? 'in' : G.den ? 'den' : '')}${G.ind ? '' : `${sel('w', 'Wind', step(0, 35, 5, G.wind, v => v ? `${v} mph` : 'None'), G.wind)}${sel('f', 'Temperature', step(-10, 100, 10, G.temp, v => `${v}°F`), G.temp)}${sel('wet', 'Weather', [['', 'Dry'], ['1', 'Rain or snow']], G.wet ? '1' : '')}`}</div><div class="stack">
+    <div class="controls">${sel('k', 'Distance', step(20, 75, 5, G.d, v => `${v} yards`), G.d)}${sel('r', 'Where', [['', 'Outdoors'], ['in', 'Indoors'], ['den', 'Outdoors in Denver']], G.ind ? 'in' : G.den ? 'den' : '')}${G.ind ? '' : `${sel('w', 'Wind', step(0, 35, 5, G.wind, v => v ? `${v} mph` : 'None'), G.wind)}${sel('f', 'Temperature', step(-10, 100, 10, G.temp, v => `${v}°F`), G.temp)}${sel('wet', 'Weather', [['', 'Dry'], ['1', 'Rain or snow']], G.wet ? '1' : '')}`}${sel('c', 'Moment', [['', 'Any time'], ['late', 'Late in a close game'], ['ice', 'Late, close, and iced']], ['', 'late', 'ice'][G.mo])}</div><div class="stack">
     ${lost ? '<div class="card"><p>That kicker doesn\'t have enough kicks in the regular seasons since 1999 to show, so this is the league average.</p></div>' : ''}
     <div class="card"><h2>${P.me ? `Put ${esc(P.me.name)} on the field` : 'Put a kicker on the field'}</h2><div id="fb">${body()}</div></div>
     ${byDistance(P)}${curve(P)}${everyone(P)}
