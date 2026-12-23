@@ -178,7 +178,7 @@ table.h2h td.mid .lab{display:block;font-size:0.8125rem;color:var(--mute);white-
 .prose a{color:var(--accent)}
 
 /* analytics charts (line charts and diverging bars). Series colours checked for colour-blind separation and 3:1 contrast on both card surfaces. */
-.lcw,.dvb,.dvleg{--c0:light-dark(#0A8AA0,#2FA7BC);--c1:light-dark(#B86E00,#CF8A22);--c2:light-dark(#7448A8,#A27FD9)}
+.lcw,.dvb,.dvleg,.pf,.mkey{--c0:light-dark(#0A8AA0,#2FA7BC);--c1:light-dark(#B86E00,#CF8A22);--c2:light-dark(#7448A8,#A27FD9)}
 .lcw{position:relative}
 .lcleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:0.875rem;margin:0 0 6px;color:var(--ink)}
 .lcleg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
@@ -1034,3 +1034,6 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
   .mg-calnav .btn{min-width:44px}.mg-page .card>.head{flex-wrap:nowrap}.mg-page .card>.head>h2{min-width:0}
   .bg-c{font-size:.6875rem}
 }
+/* matchup field (matchup.js): lit zones, orange zones, and the key under the field */
+.pf .yn.in{fill:var(--ink)}.pz.lit rect{stroke:var(--c0);stroke-width:3}.pz.dim rect{stroke:var(--c1);stroke-width:2;stroke-dasharray:5 4}.pz.on rect{stroke:var(--ink);stroke-width:3.5;stroke-dasharray:none}
+.pf~.mkey{margin:10px 0 6px}.mkey .k1{background:var(--c0)}.mkey .k2{background:var(--c1)}.mkey .k0{background:var(--card);border:1px solid var(--mute);box-sizing:border-box}

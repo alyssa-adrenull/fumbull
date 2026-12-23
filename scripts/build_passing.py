@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Every quarterback's throws by distance, for the passing page (#passing, web/passing.js) and the card on quarterback pages.
+"""Every quarterback's throws by distance, for the passing page (#passing, web/passing.js) and the card on quarterback pages, and what every
+defense allows in the same zones, for the matchup field (#matchup, web/matchup.js).
 
   python3 scripts/build_passing.py         this season (raw/pbp.csv.gz and raw/ftn.csv), and any finished season without a file
   python3 scripts/build_passing.py --all   every season since 2006, when air yards begin, and the model (about two minutes, plus 380 MB of downloads)
@@ -10,6 +11,8 @@ Since 2022, FTN's charting (shared through nflverse, CC BY-SA 4.0) says if each 
 Writes to web/data/passing/:
   <year>.json    every passer with 20 or more throws that season (ROW, with one BAND list for each distance). all.json is every season together
   q/<id>.json    each of a passer's throws, 14 characters apiece (pack), so the page can filter them by opponent and spot on the field
+  def/<year>.json  what each defense allowed that season (ZONE) in the 18 zones: every distance from short to long, left, middle, and right in each
+  def/league.json  the same for the whole league, every season
   league.json    s: the league's totals by distance and by down for each season. m: the model behind the field, only made by --all:
     Everything is for one distance and side (left, middle, or right), with nearby yard lines blended in (NODES, blend).
     c      log-odds of a completion        cs, us   what down and distance do to it, and to how often he throws there
@@ -45,6 +48,7 @@ OUT = "DBMA"  # incomplete: on target, broken up, missed, thrown away (and X: no
 # league average, 0.5998 with 200 throws' worth of league average, 0.6277 for his raw completion rate on his 50 nearest throws that season.
 PULL = {"c": [200, 50], "u": 30, "i": 25}
 BAND = ["n", "c", "ch", "ot", "s", "y", "td", "i"]  # throws, completions, charted and not thrown away, on target, successes (EPA above zero), yards, TDs, INTs
+ZONE = ["n", "c", "s", "y", "td", "i"]  # the same without FTN's charting, for the defenses
 ROW = ["id", "name", "page", "team", "n", "air", "cair", "b"]  # air, cair: average length of all throws, and of completions
 DIG = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -123,6 +127,25 @@ def by_band(ps):
     for p in ps:
         g[p["b"]].append(p)
     return [totals(x) for x in g]
+
+
+def by_zone(ps):
+    """ZONE for each distance and side."""
+    out = [[0] * len(ZONE) for _ in range(NB * 3)]
+    for p in ps:
+        z = out[p["b"] * 3 + p["sd"]]
+        for i, v in enumerate((1, p["r"] == "C", p["s"], p["yds"], p["td"], p["r"] == "I")):
+            z[i] += v
+    return out
+
+
+def defenses(y, ps, zones):
+    """Writes def/<year>.json and puts the season in zones, the league's totals."""
+    by = defaultdict(list)
+    for p in ps:
+        by[p["d"]].append(p)
+    zones[str(y)] = by_zone(ps)
+    save(f"def/{y}.json", {"season": y, "wk": max(p["wk"] for p in ps), "zone": ZONE, "t": {t: by_zone(v) for t, v in sorted(by.items())}})
 
 
 def avg(v):
@@ -318,13 +341,16 @@ def together(years):
 def main():
     with open(os.path.join(ROOT, "web", "data", "history", "seasons.json")) as fh:
         done = [s["season"] for s in json.load(fh)["seasons"] if s["season"] >= AIR]
-    os.makedirs(os.path.join(OUTDIR, "q"), exist_ok=True)
+    for d in ("q", "def"):
+        os.makedirs(os.path.join(OUTDIR, d), exist_ok=True)
     league, everything = load("league.json") or {"s": {}, "m": None}, "--all" in sys.argv or not load("league.json")
-    want = done if everything else [y for y in done if not os.path.exists(os.path.join(OUTDIR, f"{y}.json"))]
+    zones = (load("def/league.json") or {"s": {}})["s"]
+    want = done if everything else [y for y in done if str(y) not in zones or not all(os.path.exists(os.path.join(OUTDIR, d, f"{y}.json")) for d in ("", "def"))]
     full, known, files, pool = names(), pages(), {}, []
     for y in want:
         ps = read(past_path(y), ftn_path(y))
         season(y, ps, full, known, league, files)
+        defenses(y, ps, zones)
         if y >= MODEL:
             pool += ps
     if everything:
@@ -335,6 +361,8 @@ def main():
         ps = read(now, os.path.join(RAW, "ftn.csv")) if y not in done else []
         if ps:
             season(y, ps, full, known, league, files)
+            defenses(y, ps, zones)
+    save("def/league.json", {"zone": ZONE, "s": dict(sorted(zones.items()))})
     league["m"]["pull"] = PULL
     league["band"], league["s"] = BAND, dict(sorted(league["s"].items()))
     for pid, q in files.items():
