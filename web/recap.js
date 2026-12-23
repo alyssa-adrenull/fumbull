@@ -8,7 +8,7 @@ const once = {};
 const get = n => once[n] ||= fetch('data/recaps/' + n).then(r => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); }).catch(e => { delete once[n]; throw e; });
 const R = { index: null, wk: {} };
 const loadIndex = () => R.index ? null : get('index.json').then(x => { R.index = x; });
-const loadWeek = n => R.wk[n] ? null : get(`week-${String(n).padStart(2, '0')}.json`).then(x => { R.wk[n] = x; });
+const loadWeek = n => R.wk[n] || !R.index?.weeks.some(w => w.week === n) ? null : get(`week-${String(n).padStart(2, '0')}.json`).then(x => { R.wk[n] = x; });
 const latest = () => R.index?.weeks.at(-1)?.week;
 const weekOf = h => h === 'recap' ? latest() : +h.slice(6);
 const day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });

@@ -16,7 +16,7 @@ BLOCK = re.compile(r'<footer class="foot">.*?</footer>', re.S)
 
 def main():
     n = 0
-    for f in WEB.rglob("index.html"):
+    for f in [*WEB.rglob("index.html"), WEB / "404.html"]:
         if "embed" in f.parts:
             continue
         s = f.read_text()
