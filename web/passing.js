@@ -124,20 +124,20 @@ const geo = () => small() ? { W: 360, H: 564, up: true, k: 4.7, kx: 360 / WIDE }
 const put = (g, s, x) => g.up ? [x * g.kx, (110 - s) * g.k] : [(s + 10) * g.k, x * g.kx];
 const box = (g, s0, s1, x0, x1) => { const [a, b] = put(g, s0, x0), [c, d] = put(g, s1, x1); return `x="${Math.min(a, c).toFixed(1)}" y="${Math.min(b, d).toFixed(1)}" width="${Math.abs(a - c).toFixed(1)}" height="${Math.abs(b - d).toFixed(1)}"`; };
 
-function field(P, G, C, view, sel) {
-  const g = geo(), los = 100 - G.yl, max = view === 'c' || view === 'ot' ? 0.9 : Math.max(...C.filter(Boolean).map(o => o[view])) || 1;
+function field(P, G, C, view, sel) { // far: the farthest distance he has room for, drawn all the way through the end zone
+  const g = geo(), los = 100 - G.yl, far = B.findLastIndex((_, b) => open(b, G.yl)), max = view === 'c' || view === 'ot' ? 0.9 : Math.max(...C.filter(Boolean).map(o => o[view])) || 1;
   const ln = (s, c) => { const [a, b] = put(g, s, 0), [x, y] = put(g, s, WIDE); return `<line class="${c}" x1="${a}" y1="${b}" x2="${x}" y2="${y}"/>`; };
   const nums = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(s => { const [a, b] = g.up ? [g.W - 4, put(g, s, 0)[1] - 3] : [put(g, s, 0)[0] + 3, g.H - 5]; return `<text class="yn" x="${a}" y="${b}"${g.up ? ' text-anchor="end"' : ''}>${s > 50 ? 100 - s : s}</text>`; }).join('');
   const ends = [[-10, 0], [100, 110]].map(([a, b]) => `<rect class="ez" ${box(g, a, b, 0, WIDE)}/>`).join('');
   const zones = [...C].sort((a, b) => (a?.z === sel) - (b?.z === sel)).map(o => { // the open zone last, so its outline is on top
     if (!o) return '';
-    const [a, b] = EDGE[o.b], s0 = los + a, s1 = Math.min(110, los + b), x0 = o.sd * WIDE / 3, [tx, ty] = put(g, (s0 + s1) / 2, x0 + WIDE / 6), v = o[view], thin = (s1 - s0) * g.k < (g.up ? 15 : 30);
+    const [a, b] = EDGE[o.b], s0 = los + a, s1 = o.b === far ? 110 : los + b, x0 = o.sd * WIDE / 3, [tx, ty] = put(g, (s0 + s1) / 2, x0 + WIDE / 6), v = o[view], thin = (s1 - s0) * g.k < (g.up ? 15 : 30);
     const tip = `${zname(o.b, o.sd)}: ${P1(o.c)} complete, ${P1(o.i)} intercepted. ${P1(o.u)} of throws from here.`;
     return `<g class="pz${o.z === sel ? ' on' : ''}" data-pz="${o.z}" data-tip="${esc(tip)}"><rect ${box(g, s0, s1, x0, x0 + WIDE / 3)} fill="color-mix(in srgb, var(--bar) ${Math.round(5 + 45 * Math.min(1, v / max))}%, var(--card))"/>${thin ? '' : `<text x="${tx.toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="middle">${P1(v)}</text>`}</g>`;
   }).join('');
   const [qx, qy] = put(g, los - BACK, G.x), last = P.me ? P.who.replace(/ (Jr\.|Sr\.|I{2,3}|IV|V)$/, '').split(' ').pop() : 'QB', right = g.up ? qx > g.W - 90 : false;
   return `<svg class="pf${placing ? ' placing' : ''}" id="pf" viewBox="0 0 ${g.W} ${g.H}" tabindex="0" role="application" aria-label="${esc(`Football field with ${P.me ? P.who : 'an average quarterback'} at ${lineAt(G.yl)}. Arrow keys move the quarterback, and the table under the field has every number.`)}">
-    <rect class="turf" width="${g.W}" height="${g.H}"/>${ends}${[...Array(21)].map((_, i) => ln(i * 5, i % 2 ? 'y5' : 'y10')).join('')}${zones}${nums}${ln(los, 'los')}${G.t < G.yl ? ln(los + G.t, 'fd') : ''}
+    <rect class="turf" width="${g.W}" height="${g.H}"/>${ends}${[...Array(21)].map((_, i) => ln(i * 5, i % 2 ? 'y5' : 'y10')).join('')}${zones}${nums}${ln(100, 'goal')}${ln(los, 'los')}${G.t < G.yl ? ln(los + G.t, 'fd') : ''}
     <g class="pq" data-pq="1"><circle cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="24" fill="transparent"/><circle class="dot" cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="10"/><text x="${(g.up ? qx + (right ? -14 : 14) : qx).toFixed(1)}" y="${(g.up ? qy + 5 : qy > g.H - 34 ? qy - 15 : qy + 25).toFixed(1)}" text-anchor="${g.up ? right ? 'end' : 'start' : qx < 30 ? 'start' : 'middle'}">${esc(last)}</text></g></svg>`;
 }
 
