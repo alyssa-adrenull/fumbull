@@ -17,6 +17,21 @@ fumbull.com {
 	try_files @asset /min{path} {path}
 	file_server
 
+	# Page not found: a mistyped address gets web/404.html, with a 404 status. Missing scripts, images, and data
+	# files stay empty. (Not handle_errors, which would drop the security headers below.) setup-404.sh copies
+	# these lines, down to "End", into the droplet's Caddyfile.
+	@lost {
+		not path /data/* /embed/* /api/* /push/* *.js *.css *.json *.map *.png *.jpg *.ico *.webp *.svg *.woff2 *.ttf
+		not file {path} {path}/index.html
+	}
+	handle @lost {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+	# End page not found
+
 	@data path /data/*
 	header @data Cache-Control "public, max-age=600"
 	# Pages, scripts and styles: browsers check for a newer copy on every visit (a quick "not modified"

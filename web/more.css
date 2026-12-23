@@ -1037,3 +1037,19 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 /* matchup field (matchup.js): lit zones, orange zones, and the key under the field */
 .pf .yn.in{fill:var(--ink)}.pz.lit rect{stroke:var(--c0);stroke-width:3}.pz.dim rect{stroke:var(--c1);stroke-width:2;stroke-dasharray:5 4}.pz.on rect{stroke:var(--ink);stroke-width:3.5;stroke-dasharray:none}
 .pf~.mkey{margin:10px 0 6px}.mkey .k1{background:var(--c0)}.mkey .k2{background:var(--c1)}.mkey .k0{background:var(--card);border:1px solid var(--mute);box-sizing:border-box}
+
+/* page not found (notFound in app.js, not_found_page in build_pages.py) */
+.view:has(>.nf){display:grid}
+.nf{display:grid;align-items:center}
+.nf .wrap{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.nf-find{display:flex;gap:8px;margin-top:22px;max-width:460px}
+.nf-find input{flex:1;min-height:48px;border:1px solid #fff;border-radius:10px;background:#fff;color:var(--inkc);padding:8px 14px;font-size:1rem;color-scheme:light}
+.nf .acts{margin-top:14px}
+.nf-art{width:100%;height:auto;display:block}
+.nf-spin{transform-origin:452px 238px;transform:rotate(-14deg)}
+@media(prefers-reduced-motion:no-preference){
+  .nf-ball{animation:nf-roll 1.5s linear both}.nf-spin{animation:nf-bounce 1.5s both}
+  @keyframes nf-roll{from{transform:translateX(-95px)}to{transform:none}}
+  @keyframes nf-bounce{0%{transform:translateY(-20px) rotate(-374deg);animation-timing-function:ease-out}20%{transform:translateY(-95px) rotate(-250deg);animation-timing-function:ease-in}50%{transform:rotate(-130deg);animation-timing-function:ease-out}66%{transform:translateY(-32px) rotate(-70deg);animation-timing-function:ease-in}82%{transform:rotate(-30deg);animation-timing-function:ease-out}91%{transform:translateY(-7px) rotate(-20deg);animation-timing-function:ease-in}100%{transform:rotate(-14deg)}}
+}
+@media(max-width:700px){.nf{align-items:start}.nf .wrap{grid-template-columns:1fr;gap:18px}.nf-art{order:-1;max-width:250px;margin:0 auto}}

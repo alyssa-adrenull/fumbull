@@ -115,6 +115,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 | `setup-accounts.sh` | Optional accounts, pick'em, and trivia and mini game leaderboards (asks for the Postmark token, starts the service, exposes `/api/`) |
 | `setup-mta-sts.sh` | Serves the MTA-STS policy for mail sent to fumbull.com (needs an `mta-sts` DNS record first) |
 | `setup-antiscrape.sh` | Scraping protection: blocks AI training crawlers and site copiers, keeps `/data/` for Fumbull's own pages and search engines, and uses fail2ban to block an address for an hour after 500 pages and files in 10 minutes. Run it again after changing `deploy/antiscrape/`; add `off` to undo it |
+| `setup-404.sh` | Shows Fumbull's own page not found (`web/404.html`) for mistyped addresses |
 
 `deploy/Caddyfile.fumbull` also carries the security headers and the Content Security Policy. Changes to it aren't applied automatically: copy the block into `/etc/caddy/Caddyfile` and reload Caddy.
 
