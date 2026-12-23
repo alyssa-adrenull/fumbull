@@ -44,6 +44,5 @@ jobs:
             echo "No changes."
           else
             git commit -m "Update college football history ($(date -u +%Y-%m-%d))"
-            git pull --rebase --autostash
-            git push
+            bash scripts/push_main.sh
           fi

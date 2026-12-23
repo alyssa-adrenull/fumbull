@@ -110,6 +110,5 @@ jobs:
             echo "No changes."
           else
             git commit -m "Rebuild history ($(date -u +%Y-%m-%d))"
-            git pull --rebase --autostash
-            git push
+            bash scripts/push_main.sh
           fi

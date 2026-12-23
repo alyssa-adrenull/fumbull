@@ -116,6 +116,5 @@ jobs:
           else
             git commit -q -m "Refresh NFL data ($(date -u +%Y-%m-%d))"
             # a PR may have merged while the build ran; take it in first, like the other data workflows
-            git pull --rebase --autostash
-            git push
+            bash scripts/push_main.sh
           fi
