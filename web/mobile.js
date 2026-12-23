@@ -3,6 +3,7 @@
    - three or more filters fold into one Filters button that says what's picked; name boxes stay out in the open
    - tables and lists over 15 rows show the first 10 and a "Show all" button
    - a banner with a lot of buttons shows the first two and a More button
+   - on the Games pages the Week and Filters dropdowns stay under the header, and hide and come back with it
    - the bottom menu steps aside while the keyboard is up
    Folding cards on phones is foldWide in app.js. The pre-rendered pages load this too (static.js), where only the
    table and list part applies. What a visitor opens stays open while they use the page. */
@@ -94,6 +95,41 @@ function filters() {
   }
 }
 
+/* ---------- Games pages: Week and Filters stay under the header ---------- */
+// The bar is sticky, so it only moves once you scroll past it. It hides and comes back with the site header
+// (.hdr-up, tabbar.js). Opened filters drop down over the games, so opening them never moves the page.
+const STICK = ['games', 'college-scores'];
+let bar = null;
+function stick() {
+  if (!STICK.includes(page())) { bar = null; return; }
+  if (bar?.isConnected) return;
+  const first = view.querySelector('.ph-q') || view.querySelector('.controls:has(>.weeks)'), d = first?.nextElementSibling;
+  if (!first) { bar = null; return; }
+  bar = document.createElement('div'); bar.className = 'ph-stick';
+  first.before(bar); bar.append(first); if (d?.matches('.ph-f')) bar.append(d);
+  bar.addEventListener('transitionend', e => { if (e.target === bar && e.propertyName === 'top') dispatchEvent(new Event('scroll')); }); // pinned table headers follow it
+  pinned();
+}
+const headEnd = () => Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0);
+function pinned() {
+  if (!bar?.isConnected || !PH.matches) return;
+  const r = bar.getBoundingClientRect(), on = getComputedStyle(bar).position === 'sticky' && r.top <= headEnd() + 1 && scrollY > 0;
+  bar.classList.toggle('pinned', on);
+  if (on && r.bottom <= 0) bar.querySelector('.ph-f[open]')?.removeAttribute('open'); // scrolled away: shut, so it doesn't come back covering the games
+}
+addEventListener('scroll', pinned, { passive: true });
+// A new week or filter picked from the pinned bar starts at the top of its games
+const fromTop = e => {
+  if (!bar?.classList.contains('pinned') || !bar.contains(e.target) || !e.target.closest('select,input,button')) return;
+  setTimeout(() => {
+    const next = bar?.isConnected && bar.nextElementSibling; if (!next) return;
+    document.documentElement.classList.remove('hdr-up');
+    const head = document.querySelector('.top')?.offsetHeight || 0;
+    scrollTo({ top: next.getBoundingClientRect().top + scrollY - head - bar.offsetHeight - 4 });
+  });
+};
+for (const ev of ['change', 'click']) view?.addEventListener(ev, e => { if (ev === 'change' || e.target.closest('button')) fromTop(e); }, true);
+
 /* ---------- banners with a lot of buttons ---------- */
 function banner() {
   for (const box of new Set([...view.querySelectorAll('.hero .btn')].map(b => b.parentElement))) {
@@ -114,7 +150,7 @@ function run() {
   if (!PH.matches || !view) return;
   const a = document.activeElement, sel = a && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null;
   if (keptFor !== page()) { kept.clear(); keptFor = page(); }
-  if (F && !view.querySelector('.sidelay')) { F.dropify(view, true); filters(); banner(); }
+  if (F && !view.querySelector('.sidelay')) { F.dropify(view, true); filters(); stick(); banner(); }
   cuts();
   // moving a name box into the open drops the cursor out of it, so put it back
   if (a && a !== document.activeElement && view.contains(a)) { a.focus({ preventScroll: true }); if (sel) try { a.setSelectionRange(...sel); } catch { /* not a text box */ } }
