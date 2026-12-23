@@ -2,6 +2,7 @@
    Sign-in is an emailed one-time link; the session lives in an HttpOnly cookie for /api/ only, so scripts here
    never see it. The server is accounts/fumbull_accounts.py, served at /api/ on fumbull.com.
    - #account: sign in, display name, private leagues (join codes), sign out, delete account.
+   - #profile: where the header button goes when you're signed in; opens your own #u-<name> page (profile.js).
    - #signin?t=...: the link from the email. The token goes to the server by POST and is wiped from the address bar.
    - #pickem: pick the winner of every game, locked at kickoff by the server; season and week leaderboards,
      for everyone or one of your leagues. Fumbull's own model pick is shown as a hint.
@@ -39,12 +40,14 @@ async function myPicksLoad(wk) {
   w.games.forEach(g => { const t = g.mine || undefined; if (MP.picks[g.gid] !== t) { MP.picks[g.gid] = t; changed = true; } });
   if (changed && page() === 'games') redraw();
 }
-// The header's Log in button (static in every page's header) shows your name once you're signed in.
+// The header's Log in button (static in every page's header) shows your name once you're signed in,
+// and opens your profile. Settings are one tap away there; with no display name yet, it opens #account to pick one.
 function hdr() {
   const b = document.getElementById('loginbtn'); if (!b) return;
   const u = A.me?.user, l = b.querySelector('.lbl'), t = u ? (u.name || 'Account') : 'Log in';
   if (l) l.textContent = t.length > 14 ? t.slice(0, 13) + '…' : t;
-  b.setAttribute('aria-label', u ? `Your account (${u.name || 'signed in'})` : 'Log in or create an account');
+  b.setAttribute('aria-label', u ? u.name ? `Your profile (${u.name})` : 'Your account (signed in)' : 'Log in or create an account');
+  b.href = named() ? F.profileHref(u.name) : '#account';
   b.classList.toggle('on', !!u);
 }
 
@@ -272,8 +275,14 @@ document.addEventListener('change', e => {
   else if (e.target.id === 'tv-lg') { ui.tvlg = e.target.value; const w = tvLoad(); w ? w.then(redraw) : redraw(); }
 });
 
-if (F.store.get('acct', false)) loadMe(); // signed in before: put your name on the header button
+if (F.store.get('acct', false)) { document.getElementById('loginbtn')?.setAttribute('href', '#profile'); loadMe(); } // signed in before: put your name on the header button
 F.pages.push({ id: 'account', match: h => h === 'account', nav: '', need: () => A.me === undefined ? loadMe() : null, view: accountView });
+// #profile only forwards: to your own profile (which only you can see while it's private), or to #account if you're signed out or have no name yet
+F.pages.push({ id: 'profile-own', match: h => h === 'profile', nav: '', need: () => {
+  if (A.me === undefined) return loadMe();
+  location.replace(named() ? F.profileHref(A.me.user.name) : '#account');
+  return new Promise(() => {}); // the new address draws the page
+}, view: () => '' });
 F.pages.push({ id: 'signin', match: h => h === 'signin', nav: '', need: signinNeed, view: signinView });
 // a card at the top of the Games page so pick'em is easy to find (signed in or not)
 (F.slots.gamesTop ||= []).push(wk => { myPicksLoad(wk); return `<a class="card tv-home" href="#pickem"><b>🏆 Pick'em</b><span>Pick the winner of every week ${wk} game. Free, with a season leaderboard and private leagues for friends.</span><span class="tv-go">${signedIn() ? 'Make your picks' : 'Play'}</span></a>`; });

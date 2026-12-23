@@ -30,7 +30,8 @@ async function fanLoad(sl) {
 }
 function load(name) {
   if (P.name === name && (P.data || P.err)) return null;
-  return P.busy ||= (async () => {
+  if (P.busy) return P.busy.then(() => load(name)); // another profile, or an earlier visit, is still loading
+  return P.busy = (async () => {
     P.name = name; P.data = null; P.err = '';
     try {
       const r = await fetch(`/api/profile?name=${encodeURIComponent(name)}`, { credentials: 'same-origin', cache: 'no-store' });
@@ -116,7 +117,7 @@ function view(h) {
   const tv = d.trivia, pk = d.pickem;
   const hero = `<section class="hero ink pf-hero"><div class="wrap"><h1>${esc(d.name)}</h1><p>${d.bio ? esc(d.bio) : 'Fumbull fan'}</p>
     <p class="mute small">On Fumbull since ${new Date(d.since * 1000).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}${T ? ` · ${esc(T.name)} fan` : ''}${C ? ` · ${esc(C.school)} fan` : ''}</p>
-    <div class="controls"><button class="btn on" data-pfcard="1"><span class="bi" aria-hidden="true">📣</span>Share brag card</button><button class="btn" data-pflink="1">Copy profile link</button>${d.own ? '<a class="btn ghost" href="#account">Edit profile</a>' : ''}</div>
+    <div class="controls"><button class="btn on" data-pfcard="1"><span class="bi" aria-hidden="true">📣</span>Share brag card</button><button class="btn" data-pflink="1">Copy profile link</button>${d.own ? '<a class="btn" href="#account">Profile and account settings</a>' : ''}</div>
     <p class="small" id="pf-msg" aria-live="polite">${esc(P.msg)}</p></div></section>`;
   const own = d.own && !d.public ? '<div class="card ac-ok"><b>Only you can see this.</b> Your profile is private. Turn on "Make my profile public" on <a href="#account">your account</a> to share it.</div>' : '';
   const sq = tv ? tv.recent.map(r => r.won ? '🟩' : '⬛').join('') : '';
@@ -207,7 +208,8 @@ document.addEventListener('click', e => {
   if (b.dataset.pflink) { if (navigator.share) navigator.share({ title: `${d.name} on Fumbull`, url: link(d.name) }).catch(() => {}); else copy(link(d.name), 'pf-msg'); }
   else if (b.dataset.pfcard) F.share(bragCard(d));
 });
-addEventListener('hashchange', () => { P.msg = ''; });
+// leaving a profile forgets it, so the next visit has fresh numbers and a private one is gone after signing out
+addEventListener('hashchange', () => { P.msg = ''; if (!location.hash.startsWith('#u-')) P.name = ''; });
 
 F.pages.push({ id: 'profile', match: h => h.startsWith('u-'), nav: '', need: h => load(nameOf(h)), view });
 }
