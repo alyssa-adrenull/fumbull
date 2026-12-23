@@ -6,8 +6,9 @@
 A finished season missing from data/numbers.json (right after a season ends) is downloaded and added by itself.
 
 Source: nflverse rosters. Weekly rosters since 2002 show number changes and trades inside a season; 1999 to 2001
-only have one roster a season. A number counts when the player was on the active roster (or inactive on game day)
-wearing it; a season spent on injured reserve only extends a number already worn for that team. Before 2023 nobody could wear 0, so a 0 from then means the number is unknown.
+only have one roster a season. Every number a player had on a team's roster counts, injured reserve included: a season
+that ended there can show no active week at all, even after playing (Daunte Culpepper's #8 in Miami and Oakland).
+Before 2023 nobody could wear 0, so a 0 from then means the number is unknown.
 nflverse has no numbers for seasons before 1999, so legends and retired numbers come from scripts/facts/numbers.txt.
 
 Writes data/numbers.json (committed; finished seasons only, one row per player, season, team, and number) and,
@@ -247,14 +248,12 @@ def main():
     for y, rs in sorted(store.items()):
         y = int(y)
         weeks = defaultdict(Counter)
-        for pid, name, pos, team, n, wks, active in rs:
+        for pid, name, pos, team, n, wks, _ in rs:
             names[pid] = (name, pos)
             st = stints[pid]
             old = next((s for s in reversed(st) if s[0] == n and s[1] == team and s[3] >= y - 1), None)
             if old:
                 old[3] = y
-            elif not active:
-                continue
             else:
                 st.append([n, team, y, y])
             weeks[pid][n] += wks
