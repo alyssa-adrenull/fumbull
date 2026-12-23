@@ -48,6 +48,7 @@ jobs:
           python3 scripts/build_data.py 2026
           python3 scripts/build_teamhist.py
           python3 scripts/build_scorigami.py
+          python3 scripts/tidy_positions.py
           python3 scripts/check_data.py --prev /tmp/prev-data
           python3 scripts/build_shell.py
           # game and schedule pages, so "<team> vs. <team> score" searches find the final within minutes

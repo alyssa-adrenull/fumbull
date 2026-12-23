@@ -47,6 +47,7 @@ WORE = {"ACT", "INA", "RES"}
 TOP = {"QB": 12, "RB": 24, "WR": 36, "TE": 12, "DL": 40, "LB": 40, "DB": 48, "K": 12, "P": 12}
 GROUP = {"FB": "RB", "HB": "RB", "DE": "DL", "DT": "DL", "NT": "DL", "ILB": "LB", "OLB": "LB", "MLB": "LB", "CB": "DB", "S": "DB",
          "SS": "DB", "FS": "DB", "SAF": "DB", "PK": "K"}
+BACK = {"CB": "CB", "SLOT_CB": "CB", "S": "S", "SS": "S", "FS": "S", "SAF": "S", "SAFETY": "S", "HIGH_SAFETY": "S"}
 
 
 def shard(pid):
@@ -183,6 +184,22 @@ def season_scores(season):
     return out
 
 
+def db_positions(store):
+    """{id: "CB" or "S"} for defensive backs: what the season rosters listed them as most often (Ronde Barber's latest is FS,
+    after 13 seasons at CB), and for the ones only ever called a DB, players.csv (PFF's position, the NFL's tracking position, and the plain one). The rest really are just "DB"."""
+    count = defaultdict(Counter)
+    for rs in store.values():
+        for pid, _, pos, *_ in rs:
+            if pos in BACK:
+                count[pid][BACK[pos]] += 1
+    out = {pid: c.most_common(1)[0][0] for pid, c in count.items()}
+    for r in rows(os.path.join(RAW, "players.csv")):
+        back = next((BACK[r[k]] for k in ("pff_position", "ngs_position", "position") if r[k] in BACK), None)
+        if back:
+            out.setdefault(r["gsis_id"], back)
+    return out
+
+
 def honors():
     """{id: [hall of fame, first-team All-Pros, Pro Bowls, career AV]} from nflverse's draft data, plus our Hall of Fame list."""
     out = {}
@@ -245,6 +262,8 @@ def main():
         for pid, c in weeks.items():
             main_no[pid, y] = c.most_common(1)[0][0]
     names.update({p: pages[p] for p in names if p in pages})
+    backs = db_positions(store)
+    names.update({p: (nm, backs[p]) for p, (nm, pos) in names.items() if (pos == "DB" or pos in BACK) and p in backs})
 
     points, years = Counter(), Counter(p for p, _ in main_no)
     for (pid, y), n in main_no.items():
