@@ -22,6 +22,7 @@ Playoffs end in week 17. Seeds go by record, then points, and are paired again e
 Awards: every closed week has a best and worst starting lineup, a few more like them, and a rating for each team (Season.week_awards).
 They're worked out from the stored lineups, never saved. In leagues that count, fl_cups keeps each manager's finish and week wins for
 the trophy case, and stays if the league is deleted later.
+Team looks, rivalry week, and the season wrap-up are in league_fun.py. Rivalry week changes who plays whom in one regular season week.
 History: a league is one season. "renew" starts the next one with the same settings, and fl_family ties them together, so the history
 page can show every season's champion, the records, and how managers have done against each other. It's read from the leagues
 themselves, so a deleted season leaves the history, and so does the name of someone who left. Practice and real seasons never mix.
@@ -31,14 +32,17 @@ import datetime as dt
 import hashlib
 import json
 import secrets
+import sys
 import time
 from zoneinfo import ZoneInfo
+
+import league_fun
 
 A = None  # fumbull_accounts, set by use()
 ET = ZoneInfo("America/New_York")
 LAST = 17
 SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 1, "SFLEX": 0, "K": 1, "DEF": 1}
-RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1}
+RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1, "rivalry": 12}
 WAIVERS, REVIEW, PO, ROUNDS = ("faab", "order", "none"), (0, 24, 48), (2, 4, 6, 8), {2: 1, 4: 2, 6: 3, 8: 3}
 HURT = ("IR", "Out")  # who can go on injured reserve
 CLAIMS, OFFERS, SIDE = 20, 15, 6  # open claims and trade offers per team, and players on each side of a trade
@@ -88,6 +92,7 @@ def tables(c):
       CREATE INDEX IF NOT EXISTS fl_cups_user ON fl_cups (user_id);
       CREATE INDEX IF NOT EXISTS fl_log_league ON fl_log (league_id, id);
     """)
+    league_fun.tables(c)
 
 
 # ---------- settings ----------
@@ -111,7 +116,7 @@ def check_rules(b, size, was=None):
         r["po"] = usual(size)
     x = {**RULES, "po": usual(size), **r}
     ok = lambda k, lo, hi: type(x[k]) is int and lo <= x[k] <= hi
-    if x["waivers"] not in WAIVERS or x["review"] not in REVIEW or x["po"] not in PO or not (ok("budget", 1, 1000) and ok("deadline", 0, 16) and ok("ir", 0, 3)):
+    if x["waivers"] not in WAIVERS or x["review"] not in REVIEW or x["po"] not in PO or not (ok("budget", 1, 1000) and ok("deadline", 0, 16) and ok("ir", 0, 3) and (x["rivalry"] == 0 or ok("rivalry", 2, 14))):
         raise A.Bad(400, "Those league settings don't work. Reload the page and try again.")
     return json.dumps(x)
 
@@ -478,6 +483,7 @@ class Season:
         for t in self.T:
             on = dict(self.roster(t["id"]))
             self.set_spots(t["id"], {p: s for p, s in self.spots(t["id"], wk - 1).items() if p in on})
+        league_fun.face_off(self, wk)
         self.autos()
 
     def adj(self, wk):
@@ -609,13 +615,13 @@ class Season:
         if self.L["practice"]:
             return
         self.load()
-        best, place, code = {}, self.places(), self.L["code"]
+        best, place, code, riv = {}, self.places(), self.L["code"], league_fun.winners(self)
         for w in self.week_awards().values():
             for i in w["awards"][0][1]:
                 best[i] = best.get(i, 0) + 1
         self.c.execute("DELETE FROM fl_cups WHERE code=?", (code,))
-        self.c.executemany("INSERT INTO fl_cups (league_id, user_id, code, season, place, weeks, done) VALUES (?,?,?,?,?,?,?)",
-                           [(self.lid, t["uid"], code, self.season, place.get(t["id"]), best.get(i, 0), self.S["done"]) for i, t in enumerate(self.T) if t["uid"]])
+        self.c.executemany("INSERT INTO fl_cups (league_id, user_id, code, season, place, weeks, done, riv) VALUES (?,?,?,?,?,?,?,?)",
+                           [(self.lid, t["uid"], code, self.season, place.get(t["id"]), best.get(i, 0), self.S["done"], int(t["id"] in riv)) for i, t in enumerate(self.T) if t["uid"]])
 
     def table(self):
         """Regular season standings: record, then points."""
@@ -672,6 +678,7 @@ def hurt(pid):
 def use(server):
     global A
     A = server
+    league_fun.use(server, sys.modules[__name__])
     A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
                      ("GET", "full/history"): history,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
@@ -682,11 +689,12 @@ def use(server):
 def drafted(c, L):
     """The draft just ended."""
     Season(c, L).begin()
+    league_fun.carry(c, L["id"])
 
 
 def undraft(c, lid):
     """The commissioner is undoing the last pick of a finished draft, which only works before anything has happened."""
-    if c.execute("SELECT 1 FROM fl_log WHERE league_id=?", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
+    if c.execute("SELECT 1 FROM fl_log WHERE league_id=? AND kind<>'rival'", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
         raise A.Bad(409, "The season has started, so the draft is final.")
     wipe(c, lid)
 
@@ -694,12 +702,14 @@ def undraft(c, lid):
 def wipe(c, lid):
     for t in ("state", "teams", "roster", "lineups", "games", "adj", "wire", "claims", "trades", "log"):
         c.execute(f"DELETE FROM fl_{t} WHERE league_id=?", (lid,))
+    league_fun.wipe(c, lid)
 
 
 def left(c, lid, tid):
     """A manager left a drafted league: their open claims and trades go, and their lineup sets itself."""
     c.execute("DELETE FROM fl_claims WHERE team_id=?", (tid,))
     c.execute("UPDATE fl_trades SET st='failed' WHERE league_id=? AND st IN ('offered', 'accepted') AND (a=? OR b=?)", (lid, tid, tid))
+    league_fun.left(c, tid)
 
 
 def clock():
@@ -729,12 +739,13 @@ def tick(c):
 
 
 def cups(c, uid):
-    """{season: line} for the trophy case: leagues played, first, second, and third places, and weeks with the best lineup."""
+    """{season: line} for the trophy case: leagues played, first, second, and third places, weeks with the best lineup, and rivalry week wins."""
     out = {}
-    for season, place, weeks, over in c.execute("SELECT season, place, weeks, done FROM fl_cups WHERE user_id=?", (uid,)):
-        r = out.setdefault(season, {"n": 0, "places": [0, 0, 0], "weeks": 0, "over": True})
+    for season, place, weeks, over, riv in c.execute("SELECT season, place, weeks, done, riv FROM fl_cups WHERE user_id=?", (uid,)):
+        r = out.setdefault(season, {"n": 0, "places": [0, 0, 0], "weeks": 0, "riv": 0, "over": True})
         r["n"] += 1
         r["weeks"] += weeks
+        r["riv"] += riv
         r["over"] = r["over"] and bool(over)
         if place:
             r["places"][place - 1] += 1
@@ -925,7 +936,7 @@ def view(c, L, u, wk=0, was=None):
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
             "next": then, "again": bool(boss and S["done"] and not then and tester(c, uid) and can_renew(L)), "past": len(seasons(c, L)) > 1,
-            "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {}}
+            "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {}, **league_fun.view(G)}
 
 
 def awards(h, c, q, b):
@@ -1182,7 +1193,8 @@ def boss(h, c, q, b):
         G.log("budget", t["id"], n=n, boss=True)
     elif do == "rules":  # the ones that are safe to change during a season
         r = b.get("rules") if isinstance(b.get("rules"), dict) else {}
-        new = json.loads(check_rules({"rules": {**G.R, **{k: r[k] for k in ("waivers", "review", "deadline") if k in r}}}, G.L["size"]))
+        new = json.loads(check_rules({"rules": {**G.R, **{k: r[k] for k in ("waivers", "review", "deadline", "rivalry") if k in r}}}, G.L["size"]))
+        league_fun.check_week(G, new["rivalry"])
         if new != G.R:
             if new["waivers"] == "none":  # claims that can go through do, and everyone else is free to add
                 G.run_waivers()
@@ -1191,7 +1203,7 @@ def boss(h, c, q, b):
                 for k in ("claims", "wire"):
                     c.execute(f"DELETE FROM fl_{k} WHERE league_id=?", (G.lid,))
             c.execute("UPDATE bb_leagues SET rules=? WHERE id=?", (json.dumps(new), G.lid))
-            G.log("rules", None, review=new["review"], deadline=new["deadline"], waivers=new["waivers"] if new["waivers"] != G.R["waivers"] else None, boss=True)
+            G.log("rules", None, review=new["review"], deadline=new["deadline"], waivers=new["waivers"] if new["waivers"] != G.R["waivers"] else None, rivalry=new["rivalry"] if new["rivalry"] != G.R["rivalry"] else None, boss=True)
     elif do == "remove":
         if not t or not t["uid"] or t["uid"] == u["id"]:
             raise A.Bad(400, "Pick another manager.")
