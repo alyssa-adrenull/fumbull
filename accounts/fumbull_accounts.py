@@ -2724,6 +2724,18 @@ def bestball_run(h, c, q, b):
     return bb_done(c, L, u)
 
 
+def bestball_transfer(h, c, q, b):
+    """The commissioner hands the league to someone else in it, at any point. They keep their own team."""
+    u, L, T = bb_begin(h, c, b, owner=True)
+    t = next((t for t in T if t["id"] == b.get("team")), None)
+    if not t or not t["uid"] or t["uid"] == u["id"]:
+        raise Bad(400, "Pick someone else in this league.")
+    if c.execute("SELECT COUNT(*) FROM bb_leagues WHERE owner=? AND season=?", (t["uid"], L["season"])).fetchone()[0] >= BB_RUN:
+        raise Bad(409, "They already run as many leagues as one person can.")
+    c.execute("UPDATE bb_leagues SET owner=? WHERE id=?", (t["uid"], L["id"]))
+    return bb_done(c, L, u)
+
+
 def bestball_pick(h, c, q, b):
     """Draft a player: yours on your turn, or as commissioner for whoever is on the clock ("for" set). "n" is the pick the
     browser was looking at, so a slow tap can't spend the next one."""
@@ -2868,7 +2880,7 @@ ROUTES = {
     ("GET", "bestball/mine"): bestball_mine, ("GET", "bestball/draft"): bestball_draft, ("POST", "bestball/create"): bestball_create,
     ("POST", "bestball/join"): bestball_join, ("POST", "bestball/leave"): bestball_leave, ("POST", "bestball/team"): bestball_team,
     ("POST", "bestball/settings"): bestball_settings, ("POST", "bestball/order"): bestball_order, ("POST", "bestball/run"): bestball_run,
-    ("POST", "bestball/pick"): bestball_pick, ("POST", "bestball/queue"): bestball_queue, ("POST", "bestball/report"): bestball_report,
+    ("POST", "bestball/transfer"): bestball_transfer, ("POST", "bestball/pick"): bestball_pick, ("POST", "bestball/queue"): bestball_queue, ("POST", "bestball/report"): bestball_report,
     ("POST", "trivia/result"): trivia_result, ("GET", "trivia/board"): trivia_board,
     ("POST", "games/start"): games_start, ("POST", "games/result"): games_result, ("GET", "games/board"): games_board, ("GET", "games/top"): games_top,
     ("GET", "health"): lambda h, c, q, b: {"ok": True, "mail": bool(os.environ.get("POSTMARK_TOKEN") or os.environ.get("SMTP_HOST")) or DEV},
