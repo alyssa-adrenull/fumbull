@@ -2,7 +2,7 @@
 
 Loaded by full_leagues.py, which runs the season (FL here, and A is the accounts server). web/leaguefun.js draws all of it.
 
-Looks: two colors and a bull for each team, saved in fl_looks. A team that hasn't picked gets one from its place in the draft
+Looks: a background, a bull, and the bull's coat color for each team, saved in fl_looks, plus horn and gear colors (null for the bull's own). A team that hasn't picked gets one from its place in the draft
 order, which the browser works out. The names in COLORS and BULLS have to match leaguefun.js.
 Rivalry week: a regular season week set by the "rivalry" rule (0 for none). Until it opens, managers pick a rival (fl_rivals). When it
 opens, face_off() pairs that week's games again: first as many pairs who picked each other as it can, then as many one-way picks,
@@ -28,7 +28,7 @@ def use(server, leagues):
 def tables(c):
     c.executescript("""
       CREATE TABLE IF NOT EXISTS fl_looks (team_id INTEGER PRIMARY KEY REFERENCES bb_teams(id) ON DELETE CASCADE, main TEXT NOT NULL,
-                                           trim TEXT NOT NULL, bull TEXT NOT NULL);
+                                           trim TEXT NOT NULL, bull TEXT NOT NULL, horn TEXT, gear TEXT);
       CREATE TABLE IF NOT EXISTS fl_rivals (team_id INTEGER PRIMARY KEY REFERENCES bb_teams(id) ON DELETE CASCADE,
                                             league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE,
                                             rival INTEGER NOT NULL REFERENCES bb_teams(id) ON DELETE CASCADE);
@@ -56,7 +56,7 @@ def carry(c, lid):
     was = c.execute("SELECT x.league_id FROM fl_family f JOIN fl_family x ON x.family = f.family WHERE f.league_id=? AND x.league_id<? ORDER BY x.league_id DESC LIMIT 1", (lid, lid)).fetchone()
     if not was:
         return
-    c.execute("""INSERT OR IGNORE INTO fl_looks (team_id, main, trim, bull) SELECT n.id, k.main, k.trim, k.bull FROM bb_teams n
+    c.execute("""INSERT OR IGNORE INTO fl_looks (team_id, main, trim, bull, horn, gear) SELECT n.id, k.main, k.trim, k.bull, k.horn, k.gear FROM bb_teams n
                  JOIN bb_teams o ON o.user_id = n.user_id AND o.league_id=? JOIN fl_looks k ON k.team_id = o.id WHERE n.league_id=?""", (was[0], lid))
     c.execute("""INSERT OR IGNORE INTO fl_rivals (team_id, league_id, rival) SELECT n.id, n.league_id, m.id FROM bb_teams n
                  JOIN bb_teams o ON o.user_id = n.user_id AND o.league_id=? JOIN fl_rivals r ON r.team_id = o.id
@@ -135,7 +135,7 @@ def check_week(G, wk):
 
 def view(G):
     """What the league's pages need: {"looks": [...], "rivals": [...], "rivalry": {...}}, teams by their place in the draft order."""
-    L = {r[0]: r[1:] for r in G.c.execute("SELECT k.team_id, k.main, k.trim, k.bull FROM fl_looks k JOIN bb_teams t ON t.id = k.team_id WHERE t.league_id=?", (G.lid,))}
+    L = {r[0]: r[1:] for r in G.c.execute("SELECT k.team_id, k.main, k.trim, k.bull, k.horn, k.gear FROM fl_looks k JOIN bb_teams t ON t.id = k.team_id WHERE t.league_id=?", (G.lid,))}
     P, d = picks(G.c, G.lid), drawn(G.c, G.lid)
     return {"looks": [L.get(t["id"]) for t in G.T], "rivals": [G.ix.get(P.get(t["id"])) for t in G.T],
             "rivalry": {"wk": d[0] if d else coming(G), "pairs": [[G.ix[a], G.ix[b], n] for a, b, n in d[1]] if d else None}}
@@ -147,12 +147,12 @@ def look(h, c, q, b):
     t = next((t for t in T if t["uid"] == u["id"]), None)
     if not t:
         raise A.Bad(403, "You don't have a team in this league.")
-    main, trim, bull = b.get("main"), b.get("trim"), b.get("bull")
-    if main not in COLORS or trim not in COLORS or bull not in BULLS:
+    main, trim, bull, horn, gear = (b.get(k) for k in ("main", "trim", "bull", "horn", "gear"))
+    if main not in COLORS or trim not in COLORS or bull not in BULLS or not all(x is None or x in COLORS for x in (horn, gear)):
         raise A.Bad(400, "That look doesn't work. Reload the page and try again.")
     if main == trim:
         raise A.Bad(400, "Pick two different colors.")
-    c.execute("INSERT INTO fl_looks (team_id, main, trim, bull) VALUES (?,?,?,?) ON CONFLICT(team_id) DO UPDATE SET main=excluded.main, trim=excluded.trim, bull=excluded.bull", (t["id"], main, trim, bull))
+    c.execute("INSERT OR REPLACE INTO fl_looks (team_id, main, trim, bull, horn, gear) VALUES (?,?,?,?,?,?)", (t["id"], main, trim, bull, horn, gear))
     return FL.done(c, FL.Season(c, L), u)
 
 

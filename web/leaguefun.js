@@ -1,5 +1,5 @@
 /* Team looks, rivalry week, and the season wrap-up in full fantasy leagues (leagues.js draws the rest, and passes its helpers to F.leagueFun).
-   - Looks: H.looks has [color, second color, bull] for each team that picked one, by place in the draft order. Everyone else gets
+   - Looks: H.looks has [background, coat color, bull, horn color, gear color] for each team that picked one, by place in the draft order. Everyone else gets
      one from START. The names have to match COLORS and BULLS in accounts/league_fun.py. F.teamBadge draws a look anywhere.
    - Rivalry week (#league-<code>-rivals): H.rivals is who picked whom, and H.rivalry is {wk, pairs}: the week, and once it opens the
      matchups as [team, team, how many of them picked the other]. wk is 0 when there isn't one, or it's too late for one.
@@ -12,6 +12,7 @@ const COLORS = { teal: ['Teal', '#1E6C7B'], navy: ['Navy', '#1B2F5B'], blue: ['B
   rust: ['Rust', '#B0432B'], red: ['Red', '#C8283C'], pink: ['Pink', '#EE8FB1'], purple: ['Purple', '#6B4299'], brown: ['Brown', '#7A4F35'], black: ['Black', '#2B2D33'], silver: ['Silver', '#B4BCC4'], cream: ['Cream', '#F4EBD8'] };
 // Each bull is a list of [paint, path] on a 64 by 64 square, back to front. Paints: c the coat (the team's second color), h horn, k ink,
 // w white, g gold, r red, s steel, b brown, and two washes with no outline: d darkens what's under it, l lightens it. "o" is an open line in ink.
+// "x" in front of a paint marks the bull's gear, which people can recolor, and "h" the horns. The third part of a bull is what its gear is called.
 const PAINT = { h: '#F7EBCF', k: '#16181D', w: '#FFFFFF', g: '#F2B544', r: '#C8283C', s: '#C3CBD2', b: '#8A5A3B' }, INK = '#16181D';
 const el = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0z`;
 const both = f => [f(x => x), f(x => 64 - x)]; // a shape and its mirror image
@@ -24,29 +25,34 @@ const MOUTH = ['o', 'M27 53C30 54.5 34 54.5 37 53'], EYES = [...pair('w', m => e
 const MAD = [...EYES, ...pair('k', m => `M${m(19)} 25.5L${m(29.5)} 29L${m(29.5)} 31L${m(19)} 28.5z`)], TUFT = ['d', 'M25 15C27 21 30 23 32 25C34 23 37 21 39 15C35 13.5 29 13.5 25 15z'];
 const FACE = [...HORNS, ...EARS, HEAD, TUFT, ...NOSE];
 const BULLS = {
-  stomper: ['Stomper', [...FACE, ...MAD, MOUTH]],
-  ringer: ['Ringer', [...FACE, ...EYES, ['og', 'M28.5 50C27 58 37 58 35.5 50']]],
-  shaggy: ['Shaggy', [...HORNS, ...EARS, HEAD, ...NOSE, MOUTH, ['c', 'M32 11C41 11 48 16 49 27L45 35L43 29L39 38L36 30L32 39L28 30L25 38L21 29L19 35L15 27C16 16 23 11 32 11z'], ['o', 'M27 17C25 21 24 24 24.5 28M37 17C39 21 40 24 39.5 28M32 16L32 29']]],
-  wide: ['Wide load', [...pair('h', m => `M${m(24)} 22C${m(15)} 23 ${m(8)} 21 ${m(2)} 11C${m(9)} 14 ${m(16)} 15 ${m(27)} 14z`), ...EARS, HEAD, ['w', 'M29 14.5C28 24 27 34 29 40L35 40C37 34 36 24 35 14.5z'], ...NOSE, ...EYES, MOUTH]],
-  blitz: ['Blitz', [...HORNS, HEAD, ...EYES, ['c', 'M14 33C12 18 20 10 32 10C44 10 52 18 50 33L45 33C45 27 41 25 32 25C23 25 19 27 19 33z'], ['w', 'M29.5 10.5L29.5 25L34.5 25L34.5 10.5z'], ...NOSE.slice(0, 1), ['os', 'M16 33L17 47C22 55 42 55 47 47L48 33M17 40C24 44 40 44 47 40M32 43L32 53']]],
-  cool: ['Cool', [...FACE, MOUTH, ['k', 'M16 27L48 27L47.5 32C47 37 36 38 34 31L30 31C28 38 17 37 16.5 32z'], ['l', 'M20 29L24 29L21 34L19.5 32z'], ['l', 'M37 29L41 29L38 34L36.5 32z']]],
-  king: ['King', [...HORNS, ...EARS, HEAD, ...NOSE, ...EYES, MOUTH, ['g', 'M20 20L18 5L26 12L32 3L38 12L46 5L44 20C36 17 28 17 20 20z'], ['r', el(32, 13, 2)]]],
-  rookie: ['Rookie', [...pair('h', m => `M${m(26)} 17C${m(21)} 17 ${m(18)} 13 ${m(20)} 8C${m(23)} 10 ${m(27)} 11 ${m(29)} 14z`), ...EARS, HEAD, ['l', 'M37 24C44 21 48 26 46 34C43 39 35 38 34 32C33 28 34 25 37 24z'], ...NOSE, ...pair('w', m => el(m(25), 32, 5)), ...pair('k', m => el(m(25.6), 32.6, 3.1)), ...pair('w', m => el(m(25) - 1, 31, 1.1)).map(([, d]) => ['n', d]), MOUTH]],
-  bot: ['Bullbot', [...pair('s', m => `M${m(22)} 18L${m(12)} 18L${m(9)} 6L${m(14)} 6L${m(16)} 13L${m(22)} 13z`), ...pair('s', m => `M${m(17)} 26L${m(9)} 26L${m(9)} 34L${m(17)} 34z`), ['c', 'M18 14L46 14L48 18L48 38L44 42L44 57L20 57L20 42L16 38L16 18z'], ['k', 'M20 25L44 25L44 35L20 35z'], ...pair('r', m => el(m(26), 30, 2.6)), ['s', 'M23 43L41 43L41 54L23 54z'], ['o', 'M27.5 43L27.5 54M32 43L32 54M36.5 43L36.5 54']]],
-  steam: ['Steam', [...FACE, ...MAD, ...pair('w', m => `M${m(20)} 48C${m(16)} 45 ${m(13)} 47 ${m(13)} 49C${m(8)} 47 ${m(4)} 50 ${m(6)} 54C${m(4)} 58 ${m(10)} 60 ${m(13)} 57C${m(17)} 59 ${m(21)} 55 ${m(20)} 48z`)]],
-  sheriff: ['Sheriff', [...HORNS, ...EARS, HEAD, ...NOSE, ...EYES, MOUTH, ['b', 'M10 20C18 22 21 20 22 12C23 5 27 4 32 7C37 4 41 5 42 12C43 20 46 22 54 20C50 27 40 27 32 27C24 27 14 27 10 20z'], ['k', 'M21.5 16C28 19 36 19 42.5 16L43.5 20C36 23 28 23 20.5 20z'], ['g', el(32, 19.6, 2.2)]]],
-  punk: ['Punk', [...HORNS, ...EARS, HEAD, ...NOSE, ...MAD, ['g', 'M27 21L26 9L29 12L30 3L33 10L37 4L36 12L39 10L37 21C34 24 30 24 27 21z'], ['og', 'M28.5 50C27 58 37 58 35.5 50'], ['s', el(18, 34, 1.6)]]],
+  stomper: ['Stomper', [...FACE.map(x => x === TUFT ? ['xd', TUFT[1]] : x), ...MAD, MOUTH], 'Forelock'],
+  ringer: ['Ringer', [...FACE, ...EYES, ['oxg', 'M28.5 50C27 58 37 58 35.5 50']], 'Nose ring'],
+  shaggy: ['Shaggy', [...HORNS, ...EARS, HEAD, ...NOSE, MOUTH, ['xc', 'M32 11C41 11 48 16 49 27L45 35L43 29L39 38L36 30L32 39L28 30L25 38L21 29L19 35L15 27C16 16 23 11 32 11z'], ['o', 'M27 17C25 21 24 24 24.5 28M37 17C39 21 40 24 39.5 28M32 16L32 29']], 'Hair'],
+  wide: ['Wide load', [...pair('h', m => `M${m(24)} 22C${m(15)} 23 ${m(8)} 21 ${m(2)} 11C${m(9)} 14 ${m(16)} 15 ${m(27)} 14z`), ...EARS, HEAD, ['xw', 'M29 14.5C28 24 27 34 29 40L35 40C37 34 36 24 35 14.5z'], ...NOSE, ...EYES, MOUTH], 'Stripe'],
+  blitz: ['Blitz', [...HORNS, HEAD, ...EYES, ['xc', 'M14 33C12 18 20 10 32 10C44 10 52 18 50 33L45 33C45 27 41 25 32 25C23 25 19 27 19 33z'], ['w', 'M29.5 10.5L29.5 25L34.5 25L34.5 10.5z'], ...NOSE.slice(0, 1), ['os', 'M16 33L17 47C22 55 42 55 47 47L48 33M17 40C24 44 40 44 47 40M32 43L32 53']], 'Helmet'],
+  cool: ['Cool', [...FACE, MOUTH, ['xk', 'M16 27L48 27L47.5 32C47 37 36 38 34 31L30 31C28 38 17 37 16.5 32z'], ['l', 'M20 29L24 29L21 34L19.5 32z'], ['l', 'M37 29L41 29L38 34L36.5 32z']], 'Sunglasses'],
+  king: ['King', [...HORNS, ...EARS, HEAD, ...NOSE, ...EYES, MOUTH, ['xg', 'M20 20L18 5L26 12L32 3L38 12L46 5L44 20C36 17 28 17 20 20z'], ['r', el(32, 13, 2)]], 'Crown'],
+  rookie: ['Rookie', [...pair('h', m => `M${m(26)} 17C${m(21)} 17 ${m(18)} 13 ${m(20)} 8C${m(23)} 10 ${m(27)} 11 ${m(29)} 14z`), ...EARS, HEAD, ['xl', 'M37 24C44 21 48 26 46 34C43 39 35 38 34 32C33 28 34 25 37 24z'], ...NOSE, ...pair('w', m => el(m(25), 32, 5)), ...pair('k', m => el(m(25.6), 32.6, 3.1)), ...pair('w', m => el(m(25) - 1, 31, 1.1)).map(([, d]) => ['n', d]), MOUTH], 'Eye patch'],
+  bot: ['Bullbot', [...pair('hs', m => `M${m(22)} 18L${m(12)} 18L${m(9)} 6L${m(14)} 6L${m(16)} 13L${m(22)} 13z`), ...pair('s', m => `M${m(17)} 26L${m(9)} 26L${m(9)} 34L${m(17)} 34z`), ['c', 'M18 14L46 14L48 18L48 38L44 42L44 57L20 57L20 42L16 38L16 18z'], ['k', 'M20 25L44 25L44 35L20 35z'], ...pair('xr', m => el(m(26), 30, 2.6)), ['s', 'M23 43L41 43L41 54L23 54z'], ['o', 'M27.5 43L27.5 54M32 43L32 54M36.5 43L36.5 54']], 'Eyes'],
+  steam: ['Steam', [...FACE, ...MAD, ...pair('xw', m => `M${m(20)} 48C${m(16)} 45 ${m(13)} 47 ${m(13)} 49C${m(8)} 47 ${m(4)} 50 ${m(6)} 54C${m(4)} 58 ${m(10)} 60 ${m(13)} 57C${m(17)} 59 ${m(21)} 55 ${m(20)} 48z`)], 'Steam'],
+  sheriff: ['Sheriff', [...HORNS, ...EARS, HEAD, ...NOSE, ...EYES, MOUTH, ['xb', 'M10 20C18 22 21 20 22 12C23 5 27 4 32 7C37 4 41 5 42 12C43 20 46 22 54 20C50 27 40 27 32 27C24 27 14 27 10 20z'], ['k', 'M21.5 16C28 19 36 19 42.5 16L43.5 20C36 23 28 23 20.5 20z'], ['g', el(32, 19.6, 2.2)]], 'Hat'],
+  punk: ['Punk', [...HORNS, ...EARS, HEAD, ...NOSE, ...MAD, ['xg', 'M27 21L26 9L29 12L30 3L33 10L37 4L36 12L39 10L37 21C34 24 30 24 27 21z'], ['oxg', 'M28.5 50C27 58 37 58 35.5 50'], ['xg', el(18, 34, 1.6)]], 'Mohawk and rings'],
 };
 const START = [['teal', 'cream', 'stomper'], ['navy', 'gold', 'ringer'], ['red', 'silver', 'blitz'], ['green', 'cream', 'shaggy'], ['purple', 'gold', 'king'], ['orange', 'navy', 'steam'], ['black', 'red', 'cool'], ['sky', 'navy', 'rookie'],
   ['brown', 'cream', 'sheriff'], ['pink', 'purple', 'punk'], ['silver', 'blue', 'bot'], ['lime', 'black', 'wide'], ['gold', 'brown', 'stomper'], ['rust', 'sky', 'ringer']]; // one for every seat in the biggest league
 const lookOf = (H, i) => H.looks?.[i] || START[i % START.length];
 /* A look as drawing steps: [path, fill, opacity, line color, line width]. The page and the share card both draw from these. */
-function steps([, trim, bull]) {
+function steps([, trim, bull, horn, gear]) {
+  const paint = p => COLORS[p === 'c' ? trim : '']?.[1] || PAINT[p];
   return (BULLS[bull] || BULLS.stomper)[1].flatMap(([p, d]) => {
     if (p === 'o') return [[d, '', 1, INK, 2]];
-    if (p[0] === 'o') return [[d, '', 1, INK, 4.6], [d, '', 1, PAINT[p[1]], 2.2]];
-    if (p === 'd' || p === 'l') return [[d, p === 'd' ? '#000' : '#fff', p === 'd' ? .22 : .45, '', 0]];
-    return p === 'n' ? [[d, '#fff', 1, '', 0]] : [[d, p === 'c' ? COLORS[trim]?.[1] : PAINT[p], 1, INK, 2]];
+    const open = p[0] === 'o'; if (open) p = p.slice(1);
+    const own = p[0] === 'x' ? gear : p[0] === 'h' ? horn : null; // someone's own color for the gear or horns
+    if (p[0] === 'x' || p === 'hs') p = p.slice(1);
+    const color = own ? COLORS[own]?.[1] : paint(p);
+    if (open) return [[d, '', 1, INK, 4.6], [d, '', 1, color, 2.2]];
+    if (!own && (p === 'd' || p === 'l')) return [[d, p === 'd' ? '#000' : '#fff', p === 'd' ? .22 : .45, '', 0]];
+    return p === 'n' ? [[d, '#fff', 1, '', 0]] : p === 'l' || p === 'd' ? [[d, color, 1, '', 0]] : [[d, color, 1, INK, 2]];
   });
 }
 const drawn = new Map(); // the same few badges come up over and over
@@ -73,12 +79,14 @@ const fresh = () => { if (X.code !== S.code) Object.assign(X, { edit: null, see:
 /* ---------- picking a look ---------- */
 function lookCard() {
   fresh(); if (!X.edit) return '';
-  const [m, t, b] = X.edit, dot = (part, k, on) => `<button type="button" class="fl-dot${on ? ' on' : ''}" id="fl-l-${part}-${k}" data-fllook="${part}" data-v="${k}" aria-pressed="${on}" aria-label="${COLORS[k][0]}" title="${COLORS[k][0]}"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="${COLORS[k][1]}" stroke="#16181D" stroke-opacity=".35"/></svg></button>`;
+  const [m, t, b, horn, gear] = X.edit, dot = (part, k, on) => `<button type="button" class="fl-dot${on ? ' on' : ''}" id="fl-l-${part}-${k}" data-fllook="${part}" data-v="${k}" aria-pressed="${on}" aria-label="${COLORS[k][0]}" title="${COLORS[k][0]}"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="${COLORS[k][1]}" stroke="#16181D" stroke-opacity=".35"/></svg></button>`;
   return `<div class="card fl-look" id="fl-look"><div class="head"><h2>Your team's look</h2><button class="btn sm ghost" data-fllook="close">Close</button></div>
-    <div class="fl-lk">${teamBadge(X.edit, 120)}<div><h3>Main color</h3><div class="fl-dots" role="group" aria-label="Main color">${Object.keys(COLORS).map(k => dot('m', k, k === m)).join('')}</div><h3>Bull color</h3><div class="fl-dots" role="group" aria-label="Bull color">${Object.keys(COLORS).map(k => dot('t', k, k === t)).join('')}</div></div></div>
-    <h3>Bull</h3><div class="fl-herd" role="group" aria-label="Bull">${Object.entries(BULLS).map(([k, [name]]) => `<button type="button" class="fl-pickb${k === b ? ' on' : ''}" id="fl-l-b-${k}" data-fllook="b" data-v="${k}" aria-pressed="${k === b}">${teamBadge([m, t, k], 60)}<span>${name}</span></button>`).join('')}</div>
+    <div class="fl-lk">${teamBadge(X.edit, 120)}<div><h3>Background</h3><div class="fl-dots" role="group" aria-label="Background">${Object.keys(COLORS).map(k => dot('m', k, k === m)).join('')}</div><h3>Bull color</h3><div class="fl-dots" role="group" aria-label="Bull color">${Object.keys(COLORS).map(k => dot('t', k, k === t)).join('')}</div></div></div>
+    <h3>Bull</h3><div class="fl-herd" role="group" aria-label="Bull">${Object.entries(BULLS).map(([k, [name]]) => `<button type="button" class="fl-pickb${k === b ? ' on' : ''}" id="fl-l-b-${k}" data-fllook="b" data-v="${k}" aria-pressed="${k === b}">${teamBadge([m, t, k, horn, gear], 60)}<span>${name}</span></button>`).join('')}</div>
+    <div class="fl-lk fl-own">${ownRow('h', 'Horns', horn, dot)}${ownRow('g', BULLS[b][2], gear, dot)}</div>
     <div class="controls bb-acts nofilt"><button class="btn on" data-fllook="save">Save</button><button class="btn" data-fllook="any">Surprise me</button></div><p class="note">Everyone in the league sees it beside your team's name.</p></div>`;
 }
+const ownRow = (part, name, now, dot) => `<div><h3>${name}</h3><div class="fl-dots" role="group" aria-label="${name}"><button type="button" class="btn sm${now ? '' : ' on'}" id="fl-l-${part}-own" data-fllook="${part}" data-v="" aria-pressed="${!now}">Original</button>${Object.keys(COLORS).map(k => dot(part, k, k === now)).join('')}</div></div>`;
 const lookButton = i => i === S.H.mine && S.as == null ? '<button class="btn" data-fllook="open">Change your look</button>' : '';
 
 /* ---------- rivalry week ---------- */
@@ -190,10 +198,10 @@ document.addEventListener('click', async e => {
   if (d.flrival != null) return K.send('rival', { to: d.flrival === '' ? null : T(+d.flrival).id }, d.flrival === '' ? 'You took your pick back.' : `You called out ${plain(+d.flrival)}.`);
   const part = d.fllook, any = xs => xs[Math.floor(Math.random() * xs.length)];
   if (part === 'open') { X.code = S.code; X.edit = [...lookOf(S.H, S.H.mine)]; K.redraw(); document.getElementById('fl-look')?.scrollIntoView({ block: 'nearest' }); return; }
-  if (part === 'save') { const [main, trim, bull] = X.edit; if (await K.send('look', { main, trim, bull }, 'Your new look is saved.')) { X.edit = null; K.redraw(); } return; }
+  if (part === 'save') { const [main, trim, bull, horn, gear] = X.edit; if (await K.send('look', { main, trim, bull, horn: horn || null, gear: gear || null }, 'Your new look is saved.')) { X.edit = null; K.redraw(); } return; }
   if (part === 'close') X.edit = null;
-  else if (part === 'any') { const m = any(Object.keys(COLORS)); X.edit = [m, any(Object.keys(COLORS).filter(k => k !== m)), any(Object.keys(BULLS))]; }
-  else { const n = 'mtb'.indexOf(part), was = X.edit[n]; if (n < 2 && X.edit[1 - n] === d.v) X.edit[1 - n] = was; X.edit[n] = d.v; } // picking the other one's color swaps them
+  else if (part === 'any') { const m = any(Object.keys(COLORS)); X.edit = [m, any(Object.keys(COLORS).filter(k => k !== m)), any(Object.keys(BULLS)), ...[0, 1].map(() => Math.random() < .5 ? null : any(Object.keys(COLORS)))]; }
+  else { const n = 'mtbhg'.indexOf(part), was = X.edit[n]; if (n < 2 && X.edit[1 - n] === d.v) X.edit[1 - n] = was; X.edit[n] = d.v || null; } // picking the other one's color swaps them
   K.redraw();
 });
 document.addEventListener('change', e => { if (e.target.id === 'fl-ws' && S.H) { fresh(); X.see = +e.target.value; K.redraw(); } });
