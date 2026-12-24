@@ -144,7 +144,7 @@ def view(G):
 def look(h, c, q, b):
     """Your team's colors and bull. This works after the season too, for the wrap-up card."""
     u, L, T = A.bb_begin(h, c, b)
-    t = next((t for t in T if t["uid"] == u["id"]), None)
+    t = A.bb_my(T, u["id"])
     if not t:
         raise A.Bad(403, "You don't have a team in this league.")
     main, trim, bull, horn, gear = (b.get(k) for k in ("main", "trim", "bull", "horn", "gear"))

@@ -1194,3 +1194,7 @@ form:not(:has(#bb-waivers option[value=faab]:checked)) .bb-bud,.bb-kp:not(.on),.
 .lr-me{display:flex;gap:18px;align-items:center}.lr-me p{margin:0}.lr-big{font:800 2.5rem/1.1 var(--display);font-variant-numeric:tabular-nums}.lr-t{min-width:170px;text-align:left!important}.lr-t b{display:inline-block}.lr-b{display:inline-block;vertical-align:middle;width:90px;height:10px;margin-right:8px;border-radius:5px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--w) 100% no-repeat var(--line)}
 .lr-root li{display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.lr-root div{display:flex;gap:10px;align-items:center;min-width:0}.lr-root>li>small{color:var(--mute)}
 @media (max-width:700px){.lr-t{min-width:0}.lr-b{display:none}.lr-l li{grid-template-columns:22px 28px 38px minmax(0,1fr);gap:4px 8px}}
+/* co-managers and draft day (leagueplan.js) */
+.lp-link{padding:10px 12px;border:1px dashed var(--line);border-radius:10px;overflow-wrap:anywhere;font-size:.875rem;user-select:all}
+.lp-times{list-style:none;margin:0 0 12px;padding:0}.lp-times li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line)}.lp-times li:first-child{border-top:0}
+.lp-times li>div:first-child{flex:1 1 240px;min-width:0}.lp-times small{display:block;color:var(--mute)}.lp-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

@@ -145,6 +145,7 @@ function verdict(i) { // [a title for the season, one line about it]
   if (x.place === 1) return ['League champion', 'Every horn in the pasture points to this team.'];
   if (x.place === 2) return ['Runner-up', 'One game short. That one will sting until August.'];
   if (x.place === 3) return ['Third place', 'Still on the podium, and still allowed to brag.'];
+  if (h.last === i) return ['Last place', 'Lost the loser\'s bracket. Somebody had to, and somebody did.'];
   if ((a.tough || 0) > 1 && top(y => y.awards.tough || 0)) return ['Unluckiest team', `The toughest loss of the week, ${a.tough} times. The schedule has no heart.`];
   if (top(y => y.pf)) return ['Highest scorers', 'Nobody put up more points in the regular season.'];
   if (top(y => y.awards.sharp || 0)) return ['Sharpest manager', 'Nobody got more out of a roster, more often.'];
