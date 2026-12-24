@@ -1146,10 +1146,9 @@ form:not(:has(#bb-waivers option[value=faab]:checked)) .bb-bud{display:none}
 @media (max-width:700px){.fl-run .fl-spot{display:none}.fl-chk li{gap:8px}.fl-stamp{font-size:.625rem;padding:4px 5px}.fl-row .btn,.fl-bull:not(.open) .btn{flex:1 1 auto}}
 
 /* ---------- Fumbull Fantasy (fantasy.js, web/fantasy-app/) ---------- */
-.fa-mark img{display:block;width:230px;height:auto}
+.fa-mark .logo{width:44px;height:44px}.fa-mark .fa-name{display:block;height:44px;width:auto}
 .fa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .fa-lg{display:flex;flex-direction:column}.fa-lg h2{margin-bottom:0}.fa-lg h2 a{color:inherit}.fa-lg .acts{margin-top:auto}
 :root[data-app=fantasy] :is([data-cmp-p],[data-cmp-t]){display:none} /* no compare page */
 .fa-turn{border-color:var(--teal);border-width:2px}.fa-now{color:var(--teal)}
-@media (max-width:700px){.fa-mark img{width:168px}:root[data-app=fantasy] .a11y-btn{display:none}} /* display settings are in the menu there */
-@media (max-width:380px){.fa-mark img{width:138px}}
+@media (max-width:700px){.fa-mark .logo{width:40px;height:40px}.fa-mark .fa-name{height:40px}:root[data-app=fantasy] .a11y-btn{display:none}} /* display settings are in the menu there */
