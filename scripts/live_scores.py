@@ -53,6 +53,7 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 import bingo
+import live_record
 import playoff_fantasy
 import superbowl
 from espn_common import ABBR, drives, hold, weather
@@ -150,8 +151,9 @@ def get(path, params, key):
         return json.load(r)
 
 
-def fetch_box(key, bdl_ids, gid_of, team_fix):
-    """Player box scores for the given BALLDONTLIE game ids, grouped by nflverse game id."""
+def fetch_box(key, bdl_ids, gid_of, team_fix, rec=None):
+    """Player box scores for the given BALLDONTLIE game ids, grouped by nflverse game id. rec, if given, is filled with
+    every stat as sent, zeros included, for live_record.py."""
     by_jersey, by_name = roster_index()
     box, cursor, pages = {}, None, 0
     while True:
@@ -168,6 +170,9 @@ def fetch_box(key, bdl_ids, gid_of, team_fix):
             pid = jm[0]["id"] if jm else by_name.get((team, norm(name))) or by_name.get(("*", norm(name)))
             st = {v: r[k] for k, v in FIELDS.items() if r.get(k) not in (None, 0)}
             pos = pl.get("position_abbreviation") or ""
+            if rec is not None:
+                raw = {v: r[k] for k, v in {**FIELDS, "fumbles_recovered": "fr"}.items() if r.get(k) is not None}
+                rec.setdefault(gid, {})[str(pl["id"])] = {"id": pid or "", "n": name, "tm": team, "pos": pos, "s": raw}
             if st:
                 box.setdefault(gid, []).append({"id": pid or "", "n": name, "t": team, "pos": "S" if pos in ("SAF", "FS", "SS") else pos, "s": st})
         cursor = (body.get("meta") or {}).get("next_cursor")
@@ -454,9 +459,10 @@ def main():
             out[g["gid"]]["src"] = "espn"  # the Android app leaves these out (web/appmode.js)
 
     # Player box scores need the ALL-STAR plan. Final games keep theirs until nflverse posts the full data.
+    rec = {} if live_record.on(now.date()) else None
     if plan == "allstar" and gid_of:
         try:
-            for gid, rows in fetch_box(key, list(gid_of), gid_of, team_fix).items():
+            for gid, rows in fetch_box(key, list(gid_of), gid_of, team_fix, rec).items():
                 out[gid]["box"] = rows
         except Exception as e:
             if isinstance(e, urllib.error.HTTPError) and e.code == 401:
@@ -468,6 +474,11 @@ def main():
                 for gid in out:
                     if prev.get(gid, {}).get("box"):
                         out[gid]["box"] = prev[gid]["box"]
+    if rec:
+        try:
+            live_record.save(rec, out, t0)
+        except Exception as e:  # never in the way of live scores
+            log(f"recorder: {e}")
     # Live team stats (penalties, third and fourth downs, time of possession) for the game page's "Game calls" card.
     if plan == "allstar" and gid_of:
         try:

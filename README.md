@@ -133,6 +133,7 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 
 - **BALLDONTLIE** gives scores and, on the ALL-STAR plan ($9.99 a month), live player box scores and team stats. The script works out the plan by itself.
 - **ESPN's public scoreboard** adds who has the ball, down and distance, the red zone, timeouts, the latest play, the TV channel, stadium weather (AccuWeather) for outdoor games, and, from its game summary, the officiating crew and live drives (`web/data/drives/`). The droplet reads it from `site.web.api.espn.com`, since `site.api.espn.com` refuses DigitalOcean. Player and team stats during games come from BALLDONTLIE, not ESPN, and scores only come from ESPN for playoff games BALLDONTLIE doesn't list. The exceptions are the games that score themselves from ESPN's game summary: bingo, playoff fantasy, and the Super Bowl squares and prop sheet.
+- Until February 17, 2027, `scripts/live_record.py` also keeps those player stats as they change during games, in `recordings/` on the server (not in git, not on the site, 100 MB at most), to compare with nflverse's official stats. It makes no extra requests.
 - Once nflverse posts a game's final data, that takes over. Picks are graded in the browser from live finals, so they're marked minutes after a game ends.
 
 ### Live college scores
