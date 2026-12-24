@@ -152,6 +152,10 @@ Standard Web Push, so it's free and needs no account or outside service. `web/pu
 
 `web/standings.js` draws `#predict-standings`, and the accounts API (`/api/standings`) keeps everyone's guesses (table `standings`: one row per person per season, a win total per team) and scores them. The first season is 2027. Sheets lock at the season's first kickoff, which comes from `next-schedule.json` or `teams.json` once the schedule is out. Older seasons are scored from `web/data/history/season-<year>.json`.
 
+### Best ball leagues
+
+`web/bestball.js` draws `#bestball` and each league's page and draft room, and the accounts API (`/api/bestball/`) keeps leagues, the draft clock, picks, and queues (tables `bb_leagues`, `bb_teams`, `bb_picks`, and `bb_reports`). `scripts/build_bestball.py` writes the players, projections, and rankings to `web/data/bestball.json` in the daily refresh; it follows the same formula as `web/draftkit.js`, so change both together. A thread in the accounts server makes picks when time runs out, and picks up where it left off after a restart. League sizes, rounds, clocks, and the lineup are listed in both the page and the server (`BB_`). Leagues made before August 1 are practice ones, with bots for empty seats. Weekly scoring isn't built yet. Reported names: `fumbull_accounts.py reports`, then `rename-league CODE NAME` or `rename-team ID NAME`.
+
 ### Playoff bracket challenge
 
 Playoff games aren't in `teams.json`, which is regular season only: the app adds them from `po.json` and the bracket files (`F.poSched()` in `app.js`), as weeks 19 to 22, and `live_scores.py` follows them the same way. Past seeds are in `web/data/history/seeds.json` (`scripts/build_seeds.py`).

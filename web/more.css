@@ -1060,3 +1060,11 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
   @keyframes nf-bounce{0%{transform:translateY(-20px) rotate(-374deg);animation-timing-function:ease-out}20%{transform:translateY(-95px) rotate(-250deg);animation-timing-function:ease-in}50%{transform:rotate(-130deg);animation-timing-function:ease-out}66%{transform:translateY(-32px) rotate(-70deg);animation-timing-function:ease-in}82%{transform:rotate(-30deg);animation-timing-function:ease-out}91%{transform:translateY(-7px) rotate(-20deg);animation-timing-function:ease-in}100%{transform:rotate(-14deg)}}
 }
 @media(max-width:700px){.nf{align-items:start}.nf .wrap{grid-template-columns:1fr;gap:18px}.nf-art{order:-1;max-width:250px;margin:0 auto}}
+/* best ball draft room (bestball.js) */
+.bb-now{display:flex;justify-content:space-between;align-items:center;gap:12px}.bb-now p,.bb-now h2{margin:0}
+.bb-time{font:800 2.25rem/1 var(--display);font-variant-numeric:tabular-nums}.bb-time.low{color:var(--bad)}
+.bb-you{outline:3px solid var(--good);outline-offset:-1px}
+.bb-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bb-btns{white-space:nowrap}.bb-btns .btn+.btn{margin-left:6px}
+.bb-q{margin:0;padding:0;list-style:none;display:grid;gap:6px}.bb-q li{display:flex;justify-content:space-between;align-items:center;gap:8px}.bb-qa{display:flex;gap:4px;flex:none}
+@media (max-width:700px){.bb-btns .btn{display:block;width:100%}.bb-btns .btn+.btn{margin:6px 0 0}}
+#bb-new label.small,#bb-set label.small{align-items:stretch;flex:1 1 150px;font-size:1rem}#bb-new select,#bb-set select{width:100%}
