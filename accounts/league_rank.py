@@ -186,8 +186,8 @@ def rank(h, c, q, b):
     """{"grades": see grade(), "late": whether they're from today's rankings because the draft was before Fumbull gave grades,
     "proj": {week: [each team's strength]}}. This week's strengths are worked out now if nothing was saved when it opened."""
     L = A.bb_league(c, q.get("code", ""))
-    G = FL.Season(c, L) if L["kind"] == "full" else None
-    if not G or not G.S or G.off:
+    G = FL.played(c, L)
+    if G.off:
         raise A.Bad(409, "The season starts after the draft.")
     proj = {wk: json.loads(p) for wk, p in c.execute("SELECT wk, proj FROM fl_odds WHERE league_id=? ORDER BY wk", (G.lid,))}
     if not G.S["done"] and G.S["wk"] not in proj:

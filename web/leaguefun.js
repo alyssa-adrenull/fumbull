@@ -95,7 +95,7 @@ const pairOf = i => riv().pairs?.find(p => inIt(p, i)), callers = i => S.H.rival
 const inIt = (p, i) => p[0] === i || p[1] === i, gameOf = p => S.H.games.find(g => g[0] === riv().wk && inIt(p, g[1]) && inIt(p, g[2])); // p[2] is a count, not a team
 const wonBy = g => !g?.[6] || g[4] === g[5] ? null : g[4] > g[5] ? g[1] : g[2];
 const isRivalry = g => riv().pairs && g[0] === riv().wk;
-const said = xs => xs.map(i => `<b>${nm(i)}</b>`).join(', ').replace(/, ([^,]*)$/, xs.length > 2 ? ', and $1' : ' and $1');
+const said = xs => F.and(xs.map(i => `<b>${nm(i)}</b>`));
 function past(i, j) { // this season's games between two teams, from the first one's side
   const r = { w: 0, l: 0, t: 0 };
   for (const g of S.H.games) if (g[6] && g[2] != null && (g[1] === i && g[2] === j || g[1] === j && g[2] === i)) { const [p, q] = g[1] === i ? [g[4], g[5]] : [g[5], g[4]]; r[p > q ? 'w' : p < q ? 'l' : 't']++; }

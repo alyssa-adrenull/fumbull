@@ -223,7 +223,4 @@ def wrap(G):
 
 def wrap_up(h, c, q, b):
     L = A.bb_league(c, q.get("code", ""))
-    G = FL.Season(c, L) if L["kind"] == "full" else None
-    if not G or not G.S:
-        raise A.Bad(409, "The season starts after the draft.")
-    return {"teams": wrap(G)}
+    return {"teams": wrap(FL.played(c, L))}

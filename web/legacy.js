@@ -58,7 +58,7 @@ function hofView() {
   const byTeam = {}; for (const m of all) if (m[2] === 'P' && m[4][0] && !m[4][0].startsWith('x:')) byTeam[m[4][0]] = (byTeam[m[4][0]] || 0) + 1;
   const topT = Object.entries(byTeam).sort((a, b) => b[1] - a[1])[0];
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#history">← History</a><h1>Pro Football Hall of Fame</h1>
-    <p>All ${all.length} members, from the first class of ${Math.min(...classes)} to the class of ${newest}: ${latest.map(m => esc(m[1])).join(', ').replace(/, ([^,]*)$/, ', and $1')}. Players who played since 1999 link to their career pages.</p>
+    <p>All ${all.length} members, from the first class of ${Math.min(...classes)} to the class of ${newest}: ${F.and(latest.map(m => esc(m[1])))}. Players who played since 1999 link to their career pages.</p>
     <div class="figs"><div class="fig"><b>${all.length}</b><span>Members</span></div><div class="fig"><b>${nP}</b><span>Players</span></div><div class="fig"><b>${all.filter(m => m[2] === 'C').length}</b><span>Coaches</span></div>${topT ? `<div class="fig"><b>${topT[1]}</b><span>Players mostly with the ${esc(tName(topT[0]))}</span><small>the most of any franchise</small></div>` : ''}</div></div></section>
   <section class="sec"><div class="wrap stack">
     <div class="controls"><label class="small">Search <input type="search" data-hofq placeholder="Any name" value="${esc(H.q)}" autocomplete="off"></label>
@@ -105,7 +105,7 @@ function sbView() {
       : `<p class="mute">The ${esc(tName(SBS.team))} haven't played in a Super Bowl yet.</p>`}</div>
     <div class="card flush scroll"><h2>Super Bowls by franchise</h2><table><thead><tr><th class="l stk">Team</th><th>Won</th><th>Lost</th><th>Played</th><th>Last win</th></tr></thead><tbody>
       ${topW.filter(([t]) => !t.startsWith('x:')).map(([t, x]) => `<tr><td class="l stk"><a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a></td><td><b>${x.w}</b></td><td>${x.l}</td><td>${x.w + x.l}</td><td>${x.last || '–'}</td></tr>`).join('')}</tbody></table>
-      ${never.length ? `<p class="note">Never played in one: ${never.map(t => `<a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a>`).join(', ').replace(/, ([^,]*)$/, ', and $1')}.</p>` : ''}</div>
+      ${never.length ? `<p class="note">Never played in one: ${F.and(never.map(t => `<a href="#franchise-${esc(t)}">${F.tmb(t)}${esc(tName(t))}</a>`))}.</p>` : ''}</div>
     <p class="note">Team names are as they were that season; the links go to each franchise's timeline. Scores from FiveThirtyEight's NFL game file (to the 1998 season) and nfldata (1999 on). MVPs, stadiums, and cities compiled by Fumbull. Fumbull isn't connected with the NFL. "Series" links open the all-time series between the two teams.</p>
   </div></section>`;
 }

@@ -192,7 +192,7 @@ document.addEventListener('click', async e => {
   else if (d.stshare) F.share(shareCard());
   else if (d.stback) { S.view = null; redraw(); }
   else if (d.stretry) reload().then(redraw);
-  else if (d.stinvite) { const link = `https://fumbull.com/#${PAGE}?join=${d.stinvite}`; await navigator.clipboard?.writeText(link).then(() => { S.msg = 'Invite link copied.'; }, () => { S.msg = link; }); redraw(); }
+  else if (d.stinvite) { const link = `https://fumbull.com/#${PAGE}?join=${d.stinvite}`; S.msg = await F.copy(link, 'Invite link copied.'); redraw(); }
   else if (d.stview) { try { S.view = await A.api(`standings/view?season=${S.year}&name=${encodeURIComponent(d.stview)}`); } catch (err) { S.msg = err.message; } redraw(); scrollTo(0, 0); }
 });
 document.addEventListener('change', e => {

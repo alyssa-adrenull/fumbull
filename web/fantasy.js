@@ -38,12 +38,11 @@ new MutationObserver(follow).observe(document.getElementById('view'), { childLis
 addEventListener('fumbull:account', () => { if (!A.signedIn()) F.store.set('flast', null); follow(); });
 
 /* ---------- home ---------- */
-const rec = l => `${l.w}-${l.l}${l.t ? `-${l.t}` : ''}`;
 function stand(l, full) {
   if (l.turn) return '<b class="fa-now">You\'re on the clock</b>';
   if (!inSeason(l)) return { open: l.day ? `Drafts ${F.leaguePlan.short(l.day)}` : l.off ? 'Offseason, waiting for the draft' : `Waiting to draft, ${l.in} of ${l.size} teams in`, draft: 'Drafting now', paused: 'Draft paused' }[l.st];
   if (!full) return l.rank ? `${F.ord(l.rank)} of ${l.size}, ${l.pts.toFixed(2)} points` : 'Drafted';
-  return l.done ? l.champ ? 'Champion 🏆' : `Season over, finished ${F.ord(l.rank)}` : `Week ${l.wk}, ${rec(l)}, ${F.ord(l.rank)} of ${l.size}`;
+  return R.seasonLine(l);
 }
 function card(l, full) {
   const to = `#${full ? 'league' : 'bestball'}-${esc(l.code)}`, go = (t, n) => `<a class="btn sm" href="${to}${t}">${n}</a>`;
