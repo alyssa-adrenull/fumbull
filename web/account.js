@@ -105,7 +105,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12})?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?)?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
