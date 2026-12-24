@@ -584,7 +584,7 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 1.0625rem var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
 /* landscape side panel (web/sidepanel.js) */
 .sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;align-items:start}
-.sidef{position:sticky;top:calc(var(--hdrh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.sidef{position:sticky;top:calc(var(--hdrh,0px) + var(--barh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - var(--barh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
 .sidef-h{margin:0;font:800 0.8125rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .sidef>*{margin:0!important}
 .sidef .controls,.sidef .tf{flex-direction:column;align-items:stretch;gap:8px}
