@@ -8,7 +8,7 @@ const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notificat
 const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 // [group, heading, [[kind, name, what it sends]]]
-const GROUPS = [
+const ALL = [
   ['players', 'Players you follow', [
     ['inj', 'Injury changes', 'A new game status, a missed practice, or a return to health.'],
     ['big', 'Big games', 'Well above their average, during the game or after it.'],
@@ -30,6 +30,7 @@ const GROUPS = [
     ['daily', 'Daily game reminder', 'At 6 PM ET, unless you\'ve finished daily trivia or a mini game on this device.'],
     ['digest', 'Weekly digest', 'How your players and team did, after Monday night\'s game.']]],
 ];
+const GROUPS = F.fantasy ? ALL.filter(g => g[0] === 'drafts' || g[0] === 'players').reverse() : ALL; // Fumbull Fantasy: only what helps with a league
 const DEF = { inj: true, big: true, turn: true }; // injuries and big games came before the page existed, and drafts are ones you joined; everything else starts off
 const isOn = k => k === 'digest' ? !!F.store.get('digest', false) : F.store.get('alertKinds', {})[k] ?? DEF[k] ?? false;
 const st = { kinds: [], key: undefined, on: !!F.store.get('push', null), busy: false, msg: '' };
@@ -75,7 +76,7 @@ async function turnOn() {
   st.busy = true; st.msg = ''; redraw();
   try {
     const k = await key(); if (!k) throw new Error('Notifications aren\'t set up on the server yet.');
-    if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them for fumbull.com in your browser settings, then try again.');
+    if (await Notification.requestPermission() !== 'granted') throw new Error(`Notifications are blocked. Allow them for ${location.hostname} in your browser settings, then try again.`);
     const r = await reg(); await navigator.serviceWorker.ready;
     const sub = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k) });
     await post('subscribe', payload(sub));
@@ -117,7 +118,7 @@ if (st.on) sync(); // also refreshes a subscription the browser renewed
 
 key().then(k => { if (k) redraw(); });
 
-const howTo = () => !ok && ios && !standalone ? '<p>On iPhone and iPad, notifications need Fumbull on your Home Screen: tap Share, then <b>Add to Home Screen</b>, open Fumbull from there, and turn them on.</p>'
+const howTo = () => !ok && ios && !standalone ? '<p>On iPhone and iPad, notifications need this app on your Home Screen: tap Share, then <b>Add to Home Screen</b>, open it from there, and turn them on.</p>'
   : !ok ? '<p class="mute">This browser can\'t show notifications. Chrome, Edge, Firefox, and Safari can.</p>' : '';
 const buttons = () => st.on ? `<div class="acts"><button class="btn sm" data-push="test" ${st.busy ? 'disabled' : ''}>Send a test</button><button class="btn sm" data-push="off" ${st.busy ? 'disabled' : ''}>Turn all off</button></div>`
   : `<div class="acts"><button class="btn on" data-push="on" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Turning on…' : '🔔 Turn on notifications'}</button></div>`;
@@ -137,7 +138,7 @@ const row = k => {
   return `<label class="nt-row"><span><b>${name}</b><small>${txt}${ready ? '' : ' Coming soon.'}</small></span><input type="checkbox" role="switch" data-kind="${id}" ${isOn(id) && ready ? 'checked' : ''} ${ready ? '' : 'disabled'}></label>`;
 };
 function view() {
-  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what Fumbull sends to this device. Free, and only draft alerts need an account.</p></div></section>';
+  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what ' + (F.fantasy ? 'Fumbull Fantasy' : 'Fumbull') + ' sends to this device. Free, and only draft alerts need an account.</p></div></section>';
   if (!st.key) return `${hero}<section class="sec"><div class="wrap"><div class="card"><h2>Notifications can't be reached right now</h2><p>Check your connection and try again in a few minutes.</p></div></div></section>`;
   const my = F.myTeam?.() || '', cf = +F.store.get('cfmyteam', 0) || 0, n = F.follow.size, app = F.inApp;
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -157,7 +158,7 @@ F.pages.push({ id: 'notifications', match: h => h === 'notifications', nav: '', 
 F.search.push(q => /notif|alert|push|remind/.test(q) ? [{ href: '#notifications', l: 'Notifications', s: 'Choose alerts for players, your teams, close games, and more' }] : []);
 // For the draft room: 'on' when this device gets "your turn" alerts, 'off' when it could, and '' when it can't
 F.turnAlerts = () => !st.key || !st.kinds.includes('turn') || !ok && !ios ? '' : st.on && isOn('turn') ? 'on' : 'off';
-F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: injuries, big games, kickoffs, scores, your turn in a draft, and more.</p><a class="btn" href="#notifications">Notification settings</a></div>';
+F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: ' + (F.fantasy ? 'your turn in a draft, injuries, big games, and player news' : 'injuries, big games, kickoffs, scores, your turn in a draft, and more') + '.</p><a class="btn" href="#notifications">Notification settings</a></div>';
 
 document.querySelector('#view').addEventListener('click', e => {
   const b = e.target.closest('[data-push]'); if (!b) return;

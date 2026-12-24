@@ -479,7 +479,7 @@ document.addEventListener('click', async e => {
   if (d.bbreport) { if (sure('rep' + d.bbreport)) send('report', { team: +d.bbreport || undefined }, 'Thanks. We\'ll take a look at that name.'); return; }
   if (d.bbleave) { if (sure('leave') && await send('leave', {})) { const to = homeOf(L); fresh(); location.hash = to; } return; }
   if (d.bbshare) {
-    const url = `https://fumbull.com/#${pageOf(L)}`;
+    const url = `${F.fantasy ? location.origin : 'https://fumbull.com'}/#${pageOf(L)}`;
     if (navigator.share) { navigator.share({ title: L.name, text: `Join my ${isFull(L) ? 'fantasy' : 'best ball'} league, ${L.name}`, url }).catch(() => {}); return; }
     S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied. Send it to your friends.', () => url); redraw(); return;
   }
@@ -562,6 +562,6 @@ const after = () => setTimeout(() => { document.querySelectorAll('[data-bbcust]'
    pin(); }, 0);
 F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L)); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
 // For leagues.js: the lobby and draft room, the parts of its forms, and the player list
-F.draftRoom = { S, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
+F.draftRoom = { S, code: codeNow, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }, { href: '#leagues', l: 'Full season leagues', s: 'Lineups, waivers, and trades with friends (in testing)' }] : []);
 }

@@ -1,15 +1,20 @@
-/* Store app mode: what the Android app (android/) leaves out. The app shows fumbull.com itself, so this file, loaded by
+/* Store app mode: what the Android apps (android/) leave out. The Fumbull app shows fumbull.com itself, so this file, loaded by
    prefs.js only when the page is open inside the app, takes out:
    - Ko-fi links (Google and Apple limit payment links in apps)
    - everything from ESPN and OverTheCap, whose terms don't cover use in an app: their data files never reach the
      page, and the pages built on them aren't offered.
-   The website itself is unchanged. A new page or data file that uses those sources has to be added to OFF or GONE. */
+   The website itself is unchanged. A new page or data file that uses those sources has to be added to OFF or GONE.
+   Fumbull Fantasy (fantasy.fumbull.com, web/fantasy-app/) always loads this file. It only has the pages in KEEP. */
 (() => {
   // pages the app doesn't have (hash routes)
   const OFF = /^(support|offseason(-.+)?|contracts(-.+)?|redzone|college-redzone|bingo(-.+)?|squares(-.+)?|props|bracket|playoff-fantasy)$/;
+  // the only pages Fumbull Fantasy has
+  const fantasy = document.documentElement.dataset.app === 'fantasy', FULL = 'https://fumbull.com';
+  const KEEP = /^(|home|leagues|league-.+|bestball(-.+)?|players|p-.+|g-.+|news|draft|mockdraft|scoring|account|signin|profile|u-.+|notifications|install)$/;
+  const lost = h => fantasy ? !KEEP.test(h) : OFF.test(h);
   // data files the app never loads
   const GONE = /\/data\/(offseason|contracts|bracket|bracket-live|tv|squares|superbowl-[a-z]+|pofantasy|pofantasy-live|bingo-bank)\.json$|\/data\/(drives|bingo|cfb\/box)\//;
-  const off = href => { const m = /#([^?]*)/.exec(href || ''); return !!m && OFF.test(m[1]); };
+  const off = href => { const m = /#([^?]*)/.exec(href || ''); return !!m && lost(m[1]) && !(fantasy && (/^https:/.test(href) || document.getElementById(m[1]))); }; // a jump to a part of this page is fine
   window.FumbullApp = { off };
 
   /* ---------- data ---------- */
@@ -35,10 +40,11 @@
     for (const a of root.querySelectorAll('a[href]:not([data-offapp])')) {
       const h = a.getAttribute('href');
       if (/ko-fi\.com/.test(h) || a.dataset.support !== undefined) { gone(a.closest('.foot-support') || a); continue; }
+      if (fantasy && /^\/[a-z]/.test(h)) { a.href = FULL + h; continue; } // the privacy policy and other written pages are on fumbull.com
       if (!off(h)) continue;
       const li = a.closest('li');
       if (li && li.textContent.trim() === a.textContent.trim()) gone(li);
-      else if (a.matches('.btn, .card, .more, .tabbar a, .tb-grid a')) gone(a);
+      else if (a.matches('.btn, .card, .more, .tabbar a, .tb-grid a, .hero > .wrap > .crumb')) gone(a);
       else a.replaceWith(...a.childNodes); // a link in a sentence: the words stay
     }
     // pre-rendered pages: TV channels, and the credits for sources the app doesn't use
@@ -56,7 +62,7 @@
     new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.isConnected) tidy(n.parentElement); }).observe(document.body, { childList: true, subtree: true });
     const F = window.Fumbull; if (!F) return;
     // an old link or a saved pin to a page the app doesn't have
-    F.pages.unshift({ id: 'offapp', match: h => OFF.test(h), nav: '', view: () => `<section class="hero ink"><div class="wrap"><h1>This page isn't in the app</h1><p>A few Fumbull pages aren't part of the app. Everything else is a tap away.</p><p class="mt"><a class="btn on" href="#home">Go to Home</a></p></div></section>` });
+    F.pages.unshift({ id: 'offapp', match: lost, nav: '', view: h => fantasy ? `<section class="hero ink"><div class="wrap"><h1>That's on Fumbull</h1><p>Fumbull Fantasy is just your leagues. Stats, scores, and everything else are on fumbull.com.</p><p class="mt"><a class="btn on" href="${FULL}/#${F.esc(h)}">Open it on Fumbull</a> <a class="btn" href="#home">Go to your leagues</a></p></div></section>` : `<section class="hero ink"><div class="wrap"><h1>This page isn't in the app</h1><p>A few Fumbull pages aren't part of the app. Everything else is a tap away.</p><p class="mt"><a class="btn on" href="#home">Go to Home</a></p></div></section>` });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

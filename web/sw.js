@@ -59,7 +59,9 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '/#home', self.location.origin);
+  let url = new URL(e.notification.data?.url || '/#home', self.location.origin);
+  // alerts link to fumbull.com, and Fumbull Fantasy opens the same page on its own address
+  if (url.hostname === 'fumbull.com') url = new URL(url.pathname + url.search + url.hash, self.location.origin);
   if (url.origin !== self.location.origin) return;
   e.waitUntil((async () => {
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

@@ -705,7 +705,7 @@ document.addEventListener('click', async e => {
     S.wk = 0; S.mv = null; S.game = null;
     return send('boss', { wk: h.wk, do: d.flboss === 'to' ? 'play' : d.flboss, ...d.flboss === 'to' ? { to } : {} }, { waivers: 'Waivers are done.', play: `Week ${h.wk} is final.`, to: `Played through week ${to}.`, restart: 'Back to week 1.', renew: '' }[d.flboss]).then(ok => { if (ok && d.flboss === 'renew' && S.H.next) { S.mWho = null; location.hash = 'league-' + S.H.next.code; } });
   }
-  if (d.flshare) { const url = 'https://fumbull.com/' + link(''); S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied.', () => url); redraw(); return; }
+  if (d.flshare) { const url = (F.fantasy ? location.origin : 'https://fumbull.com') + '/' + link(''); S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied.', () => url); redraw(); return; }
   if (d.fldel || d.flleave) { // both live with the league itself, in the best ball part of the server
     if (!sure(d.fldel ? 'delete' : 'leave')) return;
     try { await A.api('bestball/' + (d.fldel ? 'run' : 'leave'), { code: S.code, ...d.fldel ? { do: 'delete' } : {} }); S.code = ''; S.mWho = null; clear(); R.fresh(); location.hash = 'leagues'; } catch (err) { S.msg = err.message; redraw(); }
@@ -767,5 +767,6 @@ setInterval(async () => {
 }, 1000);
 
 F.pages.push({ id: 'leagues', match: h => h === 'leagues' || PAGE.test(h), nav: 'fantasy', need, view });
+F.myLeagues = { need: needHub, get full() { return S.M; }, get best() { return S.B; } }; // Fumbull Fantasy's home page (fantasy.js)
 F.search.push(q => /league|draft|fantasy|waiver|lineup/.test(q) && S.M?.leagues?.length ? S.M.leagues.map(l => ({ href: '#league-' + l.code, l: l.name, s: 'Your fantasy league' })) : []);
 }

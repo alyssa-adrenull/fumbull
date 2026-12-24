@@ -1,5 +1,5 @@
 name: Build the Android app
-# Builds the app in android/ whenever it changes, and keeps the unsigned files as a download for 14 days.
+# Builds both apps in android/ (Fumbull and Fumbull Fantasy) whenever it changes, and keeps the unsigned files as a download for 14 days.
 # Nothing here signs or publishes: no signing key is stored in this repository or its secrets.
 on:
   pull_request:
@@ -23,12 +23,12 @@ jobs:
           gradle-version: "8.14.3"
       - name: Build
         working-directory: android
-        run: gradle --no-daemon assembleRelease bundleRelease lintRelease
+        run: gradle --no-daemon assembleRelease bundleRelease lintFumbullRelease lintFantasyRelease
       - uses: actions/upload-artifact@v4
         with:
           name: fumbull-android-unsigned
           retention-days: 14
           path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/reports/lint-results-release.txt
+            android/app/build/outputs/apk/*/release/*.apk
+            android/app/build/outputs/bundle/*Release/*.aab
+            android/app/build/reports/lint-results-*.txt
