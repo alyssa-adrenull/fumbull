@@ -30,12 +30,15 @@ const redraw = () => F.route(true);
 // Your pick'em picks for the Games page, by game id. Each week is read when you open it, and again if it's over 5 minutes old.
 const MP = { picks: {}, at: {} };
 F.myPick = gid => MP.picks[gid];
+// for the pick'em reminder (push.js): remembers a week once every game still open has a pick
+const markPicks = w => { const id = w?.games[0] && `${w.games[0].gid.slice(0, 4)}-${w.wk}`; if (id && signedIn()) F.store.set('pkDone', w.games.every(g => g.locked || g.mine) ? id : F.store.get('pkDone', '') === id ? '' : F.store.get('pkDone', '')); };
 async function myPicksLoad(wk) {
   if (wk > 18 || !F.store.get('acct', false) || Date.now() - (MP.at[wk] || 0) < 3e5) return; // pick'em is regular season only
   MP.at[wk] = Date.now();
   if (A.me === undefined) await loadMe();
   if (!signedIn()) return;
   const w = await api(`pickem/week?wk=${wk}`).catch(() => null); if (!w || !signedIn()) return;
+  markPicks(w);
   let changed = false;
   w.games.forEach(g => { const t = g.mine || undefined; if (MP.picks[g.gid] !== t) { MP.picks[g.gid] = t; changed = true; } });
   if (changed && page() === 'games') redraw();
@@ -81,7 +84,7 @@ function accountView() {
   const hero = `<section class="hero ink"><div class="wrap"><h1>Your Fumbull account</h1><p>Optional. Sign in to play pick'em, get on the daily trivia and mini game leaderboards, and keep your streaks. Everything else works without an account.</p></div></section>`;
   if (A.me === undefined) return hero + F.loadingHTML('Checking your account…');
   const g = gate();
-  if (g) return `${hero}<section class="sec"><div class="wrap stack">${g}</div></section>`;
+  if (g) return `${hero}<section class="sec"><div class="wrap stack">${g}${F.notifCard?.() || ''}</div></section>`;
   const u = A.me.user, L = A.me.leagues;
   const leagues = `<div class="card"><h2>Your leagues</h2>${L.length ? `<div class="card flush scroll"><table><thead><tr><th class="l">League</th><th>Players</th><th class="l">Join code</th><th class="l"></th></tr></thead><tbody>${L.map(l => `<tr><td class="l"><b>${esc(l.name)}</b>${l.owner ? ' <span class="mute small">(yours)</span>' : ''}</td><td>${l.size}</td><td class="l"><code>${esc(l.code)}</code></td>
       <td class="l ac-acts"><button class="btn sm" data-accopy="${esc(l.code)}">Copy invite link</button>${l.owner ? `<button class="btn sm ghost" data-acnewcode="${l.id}" title="Old links and codes stop working">New code</button>` : ''}<button class="btn sm ghost" data-acleave="${l.id}">Leave</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">You\'re not in a league yet. Start one and send friends the invite link, or join one with a code.</p>'}
@@ -93,7 +96,7 @@ function accountView() {
   const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your survivor pool entry, your standings predictions, your playoff bracket, your playoff fantasy lineups, your bingo cards, your Super Bowl squares and prop sheet, your trivia and mini game results, your league memberships, and your best ball teams right away. Leagues you run pass to another member, squares grids you run pass to another player, and in a best ball league that has started drafting, your roster stays without your name.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
   const extra = (F.slots.account || []).map(f => { try { return f(A.me) || ''; } catch (e) { console.error(e); return ''; } }).join('');
-  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${extra}${leagues}${del}</div></section>`;
+  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${F.notifCard?.() || ''}${extra}${leagues}${del}</div></section>`;
 }
 
 /* ---------- #signin?t=... ---------- */
@@ -118,7 +121,7 @@ function pkLoad(force) {
   const k = pkKey();
   if (!force && A.pk && A.pkKey === k && A.board && A.boardKey === k) return null;
   return A.pkBusy ||= Promise.all([api('pickem/week' + (ui.wk ? `?wk=${ui.wk}` : '')), api(`pickem/board?wk=${ui.wk || ''}${ui.lg ? `&league=${ui.lg}` : ''}`).catch(e => { if (e.code === 403) { ui.lg = ''; F.store.set('acctLg', ''); } throw e; })])
-    .then(([w, b]) => { A.pk = w; if (!ui.wk) ui.wk = w.wk; A.pkKey = `${w.wk}|${ui.lg}`; A.board = b; A.boardKey = A.pkKey; A.pkErr = '';
+    .then(([w, b]) => { A.pk = w; if (!ui.wk) ui.wk = w.wk; A.pkKey = `${w.wk}|${ui.lg}`; markPicks(w); A.board = b; A.boardKey = A.pkKey; A.pkErr = '';
       if (b.wk !== w.wk) return api(`pickem/board?wk=${w.wk}${ui.lg ? `&league=${ui.lg}` : ''}`).then(b2 => { A.board = b2; }); })
     .catch(e => { A.pkErr = e.message; if (e.code === 404) A.up = false; A.pkKey = k; A.boardKey = k; A.pk ||= null; })
     .finally(() => { A.pkBusy = null; });
@@ -256,7 +259,7 @@ document.addEventListener('click', async e => {
       const g = A.pk?.games.find(x => x.gid === d.pkpick); if (!g) return;
       const team = g.mine === d.pkteam ? '' : d.pkteam, was = g.mine; g.mine = team || null; redraw(); // tap again to clear
       try { await api('pickem/pick', { gid: g.gid, team }); } catch (err) { g.mine = was; A.msg = err.message; if (err.code === 409) A.pk = null; redraw(); return; }
-      MP.picks[g.gid] = team || undefined; A.msg = ''; return;
+      MP.picks[g.gid] = team || undefined; markPicks(A.pk); A.msg = ''; return;
     }
     if (d.pkretry) { A.pk = null; A.pkErr = ''; A.pkKey = ''; redraw(); return; }
     if (d.accopy) { const link = inviteLink(d.accopy), txt = `Join my Fumbull pick'em league: ${link}`; if (navigator.share) navigator.share({ title: 'Fumbull pick\'em', text: txt }).catch(() => {}); else await navigator.clipboard?.writeText(link).then(() => { A.msg = 'Invite link copied.'; }, () => { A.msg = link; }); redraw(); return; }

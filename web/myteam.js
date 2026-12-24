@@ -10,6 +10,7 @@ const ink = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8
 const mine = () => { const id = F.store.get('myteam', ''); return F.D?.T[id] ? id : ''; };
 const setMine = id => { F.store.set('myteam', id || ''); if (!id) F.store.set('myteamSkip', false); F.route(true); dispatchEvent(new CustomEvent('fumbull:follow', { detail: [...F.follow] })); }; // push.js re-sends the subscription (weekly digest uses My team)
 F.myTeam = mine;
+F.setMyTeam = setMine;
 F.teamColor = id => TCOL[id] || '#1E6C7B';
 F.teamInk = id => ink(TCOL[id] || '#1E6C7B');
 

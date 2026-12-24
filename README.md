@@ -18,7 +18,7 @@ There are more than 150 features. The full, current list is on [fumbull.com/feat
 - **Dynasty and draft**: dynasty and keeper tools, value vs production, value history, the draft kit, a mock draft against bots, incoming rookies and prospect pages, the NFL Draft tracker, a draft pick trade value chart, and draft pick hit rates.
 - **Picks**: a pick and win chance for every game from a simple public rating model, with its full track record, plus contests against other fans: pick'em, a survivor pool, predict the standings, the playoff bracket challenge, and playoff fantasy, with leaderboards and private leagues.
 - **College football**: Fumbull College, a full college version of the site (see [Fumbull College](#fumbull-college) below).
-- **Your settings**: an optional account with a public profile and trophy case, pinned pages, follow players, phone alerts, a weekly digest, install as an app (works offline), My team, column picker, embeds for your own site, light and dark mode, display settings, keyboard shortcuts, and share cards.
+- **Your settings**: an optional account with a public profile and trophy case, pinned pages, follow players, a notifications page with a switch for each alert, a weekly digest, install as an app (works offline), My team, column picker, embeds for your own site, light and dark mode, display settings, keyboard shortcuts, and share cards.
 
 Fumbull never offers stat downloads or CSV export.
 
@@ -142,7 +142,7 @@ On game days `scripts/live_scores.py` runs every 15 seconds and writes `web/data
 
 ### Phone alerts
 
-Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, and the scoring format. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends alerts for injury news and big games. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
+Standard Web Push, so it's free and needs no account or outside service. `web/push.js` subscribes the browser and sends only its push address, the followed player ids, the scoring format, My teams, which alerts are on, and whether this week's picks and today's daily game are done. The switches are on `#notifications`. `push/fumbull_push.py` runs on the droplet as a small API on a local port (8797, or the next free one) behind Caddy's `/push/`, and sends the alerts. A new kind goes in `GROUPS` in `push.js` and `KINDS` in `fumbull_push.py`. Run `setup-push.sh` again after changing the server code; until then the page marks new kinds as coming soon. Playoff games and college finals use ESPN's data, so the Android app doesn't get those alerts. The VAPID private key is made on the server and never goes in the repo. Until `setup-push.sh` is run, the alerts box stays hidden.
 
 ### Survivor pool
 
