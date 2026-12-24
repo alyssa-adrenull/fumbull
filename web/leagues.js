@@ -10,12 +10,13 @@
    - Keeper and dynasty leagues: leaguekeep.js (K) draws their offseason, when H.off is true, and everything about draft picks.
    - Team looks, rivalry week, and the season wrap-up are in leaguefun.js, which this file calls FUN.
    - Draft grades, power rankings, and playoff odds are in leaguerank.js, which this file calls RANK.
+   - The trade helper and pickup picks are in leaguehelp.js, which this file calls HELP.
    - Practice leagues replay last season: the commissioner moves the weeks along with Play and Run waivers. */
 {
 const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R, CH = F.leagueChat;
 const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
 const TABS = [['', 'League home'], ['chat', 'League chat'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['power', 'Power rankings'], ['odds', 'Playoff odds'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['history', 'League history'], ['draft', 'Draft results'], ['grades', 'Draft grades'], ['settings', 'Settings']];
-const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', pos: 'ALL', q: '', own: 'free', sort: 'proj', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', kp: null };
+const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', pos: 'ALL', q: '', own: 'free', sort: 'proj', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', kp: null };
 const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
 const PAGE = /^league-([A-Z0-9]{6,12})(?:-(chat|sunday|team|matchups|tape|awards|power|odds|players|trades|schedule|rivals|wrap|history|draft|grades|settings|co[A-Z0-9]{12}))?$/i;
 const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
@@ -34,7 +35,7 @@ async function load(code) {
 async function loadPlayers() {
   const v = S.code + S.H.key;
   try { S.P = (await A.api('full/players?code=' + S.code)).players; } catch (e) { S.P = null; S.msg = e.message; }
-  S.pV = v;
+  S.pV = v; S.pT = S.code + S.H.v;
 }
 async function loadAwards() {
   const v = S.code + S.H.v;
@@ -44,7 +45,7 @@ async function loadAwards() {
 async function loadMine() { S.mWho = me(); [S.M, S.B] = S.mWho ? await Promise.all(['full/mine', 'bestball/mine'].map(p => A.api(p).catch(() => null))) : [{ leagues: [] }, null]; }
 const ready = L => L?.kind === 'full' && (L.st === 'done' || R.offseason(L)); // whether there's a season, or an offseason, to show
 const once = f => S.busy ||= f().finally(() => { S.busy = null; });
-function clear() { Object.assign(S, { H: null, chk: false, wk: 0, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '', kp: null }); }
+function clear() { Object.assign(S, { H: null, chk: false, wk: 0, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '', kp: null }); }
 function needHub() {
   const w = A.me === undefined ? A.ensure() : null;
   return w ? w.then(needHub) : S.mWho === me() ? null : once(loadMine);
@@ -58,6 +59,8 @@ function need() {
   if (S.H && S.code === code && S.H.off !== R.offseason(L)) clear(), S.code = ''; // the draft is over, or it's the offseason now
   if (S.code !== code) { clear(); return once(() => load(code)).then(need); }
   if (S.who !== me()) return once(() => load(code)).then(need);
+  if ((tab === 'players' || tab === 'trades') && S.H && !F.mvReady()) return F.mvLoad().then(need);
+  if (tab === 'trades' && S.H && !S.H.off && !S.H.over && S.pT !== S.code + S.H.v) return once(loadPlayers); // for the trade helper
   if (tab === 'players' && S.H && !S.H.off && S.pV !== S.code + S.H.key) return once(loadPlayers);
   if ((tab === 'awards' || tab === 'chat' || !tab) && S.H && !S.H.off && S.wV !== S.code + S.H.v) return once(loadAwards);
   if (S.H && !S.H.off && RANK.need(tab)) return once(RANK.need(tab)).then(need);
@@ -484,7 +487,7 @@ function players() {
   const h = S.H, q = S.q.trim().toLowerCase(), claimed = new Set(h.claims.map(x => x.pid));
   if (!S.P) return F.empty('The players didn\'t load', 'Check your connection and reload the page.');
   const all = S.P.filter(r => { const p = R.S.P[r[0]]; return p && (S.pos === 'ALL' || p.pos === S.pos) && (S.own === 'all' || (S.own === 'free' ? r[1] == null : r[1] === myTeam())) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q); }).sort((a, b) => (BY[S.sort][1](b) ?? -99) - (BY[S.sort][1](a) ?? -99)), rows = all.slice(0, S.show), more = k => S.sort === k ? '' : 'ph-x'; // phones leave out the last columns, but not the one the list is sorted by
-  return `${addCard()}${claimsCard()}<div class="card flush scroll bb-av"><h2 data-jnno>${S.own === 'free' ? 'Available players' : S.own === 'all' ? 'All players' : 'Your players'}</h2><table class="nocut"><thead><tr><th class="l stk">Player</th><th class="l ph-x">Team</th><th>Proj</th><th>Avg</th><th class="${more('total')}">Total</th><th class="${more('last')}">Last week</th><th class="l ph-x">Week ${h.wk}</th><th></th></tr></thead><tbody>${rows.map(r => { const p = R.S.P[r[0]], st = r[8] ? ` <span class="pill ${HURT.includes(r[8]) ? 'bad' : 'q'}">${r[8]}</span>` : '';
+  return `${addCard()}${claimsCard()}${HELP.pickups()}<div class="card flush scroll bb-av"><h2 data-jnno>${S.own === 'free' ? 'Available players' : S.own === 'all' ? 'All players' : 'Your players'}</h2><table class="nocut"><thead><tr><th class="l stk">Player</th><th class="l ph-x">Team</th><th>Proj</th><th>Avg</th><th class="${more('total')}">Total</th><th class="${more('last')}">Last week</th><th class="l ph-x">Week ${h.wk}</th><th></th></tr></thead><tbody>${rows.map(r => { const p = R.S.P[r[0]], st = r[8] ? ` <span class="pill ${HURT.includes(r[8]) ? 'bad' : 'q'}">${r[8]}</span>` : '';
     const act = r[1] != null ? r[1] === h.mine || h.mine == null || h.shut || !active() || S.as != null ? '' : `<button class="btn sm" data-fltrade="${r[1]}" data-pid="${esc(r[0])}">Trade</button>` : !canAdd() || r[2] === 'locked' && S.as == null ? '' : claimed.has(r[0]) ? '<span class="good small">Claimed</span>' : `<button class="btn sm on" data-flpick="${esc(r[0])}">${r[2] === 'wire' && S.as == null ? 'Claim' : 'Add'}</button>`;
     return `<tr><td class="l stk">${pl(p.id, p.name)}${st}<small class="bb-line">${lab(p.pos)} · ${esc(p.team)}<span class="ph-o"> · ${r[1] == null ? HOW[r[2]] : nm(r[1])}</span></small></td><td class="l ph-x">${r[1] == null ? HOW[r[2]] : nm(r[1])}</td><td><b>${r[6] ? f1(r[6]) : '–'}</b></td><td>${r[4] ? f1(r[3] / r[4]) : '–'}</td><td class="${more('total')}">${r[4] ? f1(r[3]) : '–'}</td><td class="${more('last')}">${r[5] != null ? f1(r[5]) : '–'}</td><td class="l ph-x">${esc(r[7] || 'Off')}</td><td class="bb-btns">${act}</td></tr>`; }).join('') || '<tr><td colspan="8" class="mute">No one matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-flmore="1">Show 25 more</button></p>' : ''}<p class="note">Points are by this league's scoring, over the weeks played so far.</p></div>`;
 }
@@ -495,7 +498,7 @@ function offer(x) {
   const h = S.H, mine = x.b === h.mine, theirs = mine || h.owner && T(x.b).bot, sent = x.a === h.mine, n = x.b, over = mine || theirs ? K.excess(n, x.give.map(p => p[0]), x.get.map(p => p[0])) : 0;
   const drops = theirs && over > 0 && x.st === 'offered' ? `<p class="small">${mine ? 'You' : nm(n)} would have too many players. Pick ${over} to drop:</p><div class="fl-picks">${lines(n).filter(r => !x.get.some(g => g[0] === r[0]) && r[4] !== 'IR').map(r => box('yes', r, S.yes?.id === x.id && S.yes.cut.includes(r[0]), x.id)).join('')}</div>` : '';
   return `<div class="card"><div class="head"><h2>${x.st === 'accepted' ? 'Accepted trade' : sent ? `Your offer to ${nm(x.b)}` : `Offer from ${nm(x.a)}`}</h2>${x.st === 'accepted' ? `<span class="mute small">${x.due * 1000 > Date.now() ? `Goes through ${when(x.due)}` : 'Goes through when nobody in it is playing'}</span>` : ''}</div>
-    <div class="fl-two"><div><h3>${nm(x.a)} gets</h3><p>${names(x.get)}</p></div><div><h3>${nm(x.b)} gets</h3><p>${names(x.give)}</p></div></div>${x.adrop.length + x.bdrop.length ? `<p class="small mute">Dropped to make room: ${[...x.adrop, ...x.bdrop].map(r => esc(r[1])).join(', ')}</p>` : ''}${drops}
+    <div class="fl-two"><div><h3>${nm(x.a)} gets</h3><p>${names(x.get)}</p></div><div><h3>${nm(x.b)} gets</h3><p>${names(x.give)}</p></div></div>${x.adrop.length + x.bdrop.length ? `<p class="small mute">Dropped to make room: ${[...x.adrop, ...x.bdrop].map(r => esc(r[1])).join(', ')}</p>` : ''}${HELP.offer(x)}${drops}
     <div class="controls bb-acts nofilt">${x.st === 'offered' ? `${theirs ? `<button class="btn on" data-flans="accept" data-id="${x.id}">${S.sure === 'accept' + x.id ? 'Yes, accept' : 'Accept'}</button><button class="btn" data-flans="decline" data-id="${x.id}">Decline</button>` : ''}${sent ? `<button class="btn" data-flans="cancel" data-id="${x.id}">Take it back</button>` : ''}` : h.owner ? `<button class="btn on" data-flans="approve" data-id="${x.id}">Approve now</button><button class="btn" data-flans="veto" data-id="${x.id}">${S.sure === 'veto' + x.id ? 'Yes, block it' : 'Block it'}</button>` : ''}</div></div>`;
 }
 const box = (set, r, on, id = '') => `<label class="fl-box${on ? ' on' : ''}"><input type="checkbox" data-flbox="${set}" data-id="${id}" value="${esc(r[0])}" ${on ? 'checked' : ''}><span>${esc(r[1])}${inj(r[0])}<small class="bb-line">${K.label(r)}</small></span></label>`;
@@ -510,7 +513,7 @@ function trades() {
       make = `<div class="card"><h2>Offer a trade</h2>${F.select('id="fl-with"', 'Trade with', [['', 'Pick a team'], ...h.teams.map((t, k) => [k, `${t.name}${t.user ? ` (${t.user})` : ''}`]).filter(([k]) => k !== i)], to ?? '')}
         ${to == null ? `<p class="note">Pick a team to see both rosters${K.isKeep() ? ', and the draft picks each side can trade' : ''}.</p>` : `<div class="fl-two"><div><h3>You give</h3><div class="fl-picks">${all(i).map(r => box('give', r, S.give.includes(r[0]))).join('')}</div></div><div><h3>You get</h3><div class="fl-picks">${all(to).map(r => box('get', r, S.get.includes(r[0]))).join('')}</div></div></div>
         ${over > 0 ? `<h3>You'd have too many players. Pick ${over} to drop</h3><div class="fl-picks">${lines(i).filter(r => !S.give.includes(r[0]) && r[4] !== 'IR').sort(by).map(r => box('cut', r, S.cut.includes(r[0]))).join('')}</div>` : ''}
-        <div class="controls bb-acts nofilt"><button class="btn on" data-floffer="1" ${S.give.length && S.get.length && (over <= 0 || S.cut.length === over) ? '' : 'disabled'}>Send offer</button></div>`}
+        ${HELP.trade(i, to, S.give, S.get, { cutA: S.cut, make: true })}<div class="controls bb-acts nofilt"><button class="btn on" data-floffer="1" ${S.give.length && S.get.length && (over <= 0 || S.cut.length === over) ? '' : 'disabled'}>Send offer</button></div>`}
         <p class="note">${h.rules.review ? `Once a trade is accepted, the commissioner has ${h.rules.review} hours to block it.` : 'An accepted trade goes through right away.'} ${h.off ? '' : 'Players whose games have started move once the week closes.'}${h.rules.deadline && !h.off ? ` The trade deadline is the end of week ${h.rules.deadline}.` : ''}${K.isDyn() ? ` ${R.CREDIT}` : ''}${R.S.L.practice ? ' Bots answer right away.' : ''}</p></div>`;
     }
   }
@@ -615,8 +618,8 @@ const GUIDE = { // per page: [what it's for, what to do, words]
   power: () => ['Who\'s really good?', ['The standings only count wins. This list looks at how well everyone is scoring, so a good team with bad luck still gets its due. The arrows show who moved since last week.'], ['seed']],
   odds: () => ['Your chance at the playoffs', ['We play out the rest of the season thousands of times and count how often each team gets in. 50% is a coin flip, so nothing is decided until it says Clinched.', 'Other teams\' games matter too, and this page says who to cheer for.'], ['proj', 'seed']],
   grades: () => ['Grades are just for fun', ['A steal is a player who was picked later than expected, and a reach was picked earlier. A bad grade doesn\'t mean a bad season, because most of a season is what you do after the draft.'], ['proj', 'bench']],
-  players: () => ['Finding new players', ['This is how you replace someone who\'s hurt, on a bye, or not scoring. Free players join your team right away.', 'If your roster is full, you\'ll pick someone to drop. Look for players whose points have been going up.'], ['free', 'waivers', 'drop', 'bye']],
-  trades: () => ['Making a trade', ['Offer players you can spare for ones you need. The best offers help both teams, like your extra receiver for their extra running back.', S.H.off ? 'Trading stops while the draft is on.' : S.H.rules.deadline ? `Trades stop after week ${S.H.rules.deadline}.` : 'You can trade all season.'], ['review', 'drop', 'pick']],
+  players: () => ['Finding new players', ['This is how you replace someone who\'s hurt, on a bye, or not scoring. Free players join your team right away.', 'Pickup picks shows who would help your team most. If your roster is full, you\'ll pick someone to drop.'], ['free', 'waivers', 'drop', 'bye']],
+  trades: () => ['Making a trade', ['Offer players you can spare for ones you need. The best offers help both teams, like your extra receiver for their extra running back.', 'Once there\'s a player on each side, the trade helper shows if it\'s fair and what it does to both lineups.', S.H.off ? 'Trading stops while the draft is on.' : S.H.rules.deadline ? `Trades stop after week ${S.H.rules.deadline}.` : 'You can trade all season.'], ['review', 'drop', 'pick']],
   schedule: () => ['The road to the title', [`The regular season runs through week ${S.H.pstart - 1}. Then the best ${S.H.rules.po} teams play until one is left, and a loss ends your run.`, ...S.H.low[0] ? ['Missing out isn\'t the end. The worst teams play a loser\'s bracket, where nobody wants to finish last.'] : []], ['seed']],
   draft_: () => ['Looking back at the draft', ['Every pick, in order, with a column for each team. Colors show positions.'], ['snake']],
   rivals: () => ['Pick someone to beat', ['Once a season, everyone plays a rival. Pick the friend you most want to beat, and if they pick you too, the game is on.', 'It counts in the standings like any other week.'], []],
@@ -663,6 +666,7 @@ function settings() {
 }
 
 /* ---------- looks, rivalry week, and the wrap-up (leaguefun.js) ---------- */
+const HELP = F.leagueHelp({ S, R, K, T, nm, link, lines, size, lab, f1, myTeam });
 const FUN = F.leagueFun({ S, T, nm, link, f1, f2, rec, row, league: () => R.S.L, weekGames, redraw, send, here });
 
 const RANK = F.leagueRank({ S, T, nm, link, f1, rec, row, lab, redraw, fun: () => FUN, league: () => R.S.L, who: R.who });
@@ -743,7 +747,7 @@ function swap(a, b) {
 }
 const forTeam = () => S.as != null ? { team: T(S.as).id } : {};
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore],[data-flcopy],[data-fltape],[data-flnew]'); if (!b || !here()) return;
+  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-fladd],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore],[data-flcopy],[data-fltape],[data-flnew]'); if (!b || !here()) return;
   if (b.dataset.flnew) { F.store.set('flnew', b.dataset.flnew === '1'); F.route(true); return; } // works before the draft too
   if (!S.H) return;
   const d = b.dataset, h = S.H; S.msg = '';
@@ -759,7 +763,8 @@ document.addEventListener('click', async e => {
   if (d.flauto) return send('auto', { on: d.flauto === '1' }, d.flauto === '1' ? 'Your lineup will set itself every week.' : 'You set your own lineup now.');
   if (d.flas != null) { S.as = d.flas === '' ? null : +d.flas; S.kp = null; S.mv = null; S.add = null; S.wk = 0; if (h.at !== h.wk) await load(S.code); redraw(); return; }
   if (d.fltrade) { S.to = +d.fltrade; S.give = []; S.cut = []; S.get = d.pid ? [d.pid] : []; S.as = null; if (at().tab === 'trades') redraw(); else location.hash = link('trades').slice(1); return; }
-  if (d.flpick != null) { S.add = d.flpick || null; S.out = ''; S.bid = ''; redraw(); document.getElementById('fl-addc')?.scrollIntoView({ block: 'center' }); return; }
+  if (d.flpick != null) { S.add = d.flpick || null; S.out = d.out || ''; S.bid = ''; redraw(); document.getElementById('fl-addc')?.scrollIntoView({ block: 'center' }); return; }
+  if (d.fladd) { if (!S[d.fladd].includes(d.pid)) S[d.fladd].push(d.pid); if (d.fladd === 'give') S.cut = S.cut.filter(p => p !== d.pid); redraw(); return; }
   if (d.flmore) { S.show += 25; redraw(); return; }
   if (d.flunclaim) return send('unclaim', { id: +d.flunclaim }, 'Claim canceled.');
   if (d.flup) { const ids = h.claims.map(x => x.id), k = +d.flup; [ids[k - 1], ids[k]] = [ids[k], ids[k - 1]]; return send('claims', { ids }); }
