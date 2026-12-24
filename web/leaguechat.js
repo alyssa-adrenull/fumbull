@@ -9,7 +9,7 @@
      redrawn then, so a half-written message is never lost. */
 {
 const F = window.Fumbull, { esc } = F, A = F.account;
-const FACES = ['👍', '😂', '🔥', '😬', '💀', '🐂']; // the same ones as REACTS in league_chat.py
+const FACES = ['👍', '👎', '😂', '🔥', '😬', '💀', '🐂']; // the same ones as REACTS in league_chat.py
 const C = { code: '', who: null, d: null, err: '', msg: '', n: 50, text: '', poll: null, face: 0, open: 0, sure: '', top: 0, busy: null, sending: false, stale: false };
 const me = () => A.me?.user?.name || '';
 const page = () => (/^league-([A-Z0-9]{6,12})-chat$/i.exec(F.page()) || [])[1]?.toUpperCase() || '';
@@ -45,7 +45,7 @@ const by = ([, who, , mine, , kind, x]) => BULL[kind] ? BULL[kind](x) : mine ? '
 const known = m => !m[5] || m[5] === 'poll' || !!BULL[m[5]]; // anything else is newer than this page
 const face = (id, k, on, inside, tip) => `<button type="button" class="ch-e${on ? ' on' : ''}" data-chdo="react" data-id="${id}" data-k="${k}" aria-pressed="${on}" ${tip}>${inside}</button>`;
 const faces = ([id, , , , , , , rx = []], pick = true) => (rx.length ? `<div class="ch-es">${rx.map(([k, n, on, names]) => { const who = `${names.map(x => on && x === me() ? 'You' : esc(x)).join(', ')}${n > names.length ? `, and ${n - names.length} more` : ''}`; return face(id, k, on, `${k} ${n}`, `title="${who}" aria-label="${k} ${n}: ${who}"`); }).join('')}</div>` : '')
-  + (pick && C.face === id ? `<div class="ch-es" role="group" aria-label="Pick a reaction">${FACES.map(k => face(id, k, rx.some(r => r[0] === k && r[2]), k, `aria-label="React with ${k}"`)).join('')}</div>` : '');
+  + (pick && C.face === id ? `<div class="ch-es ch-pk" role="group" aria-label="Pick a reaction">${FACES.map(k => face(id, k, rx.some(r => r[0] === k && r[2]), k, `aria-label="React with ${k}"`)).join('')}</div>` : '');
 const smile = m => extras() ? `<button type="button" class="ch-r" data-chdo="face" data-id="${m[0]}" aria-expanded="${C.face === m[0]}" aria-label="React to ${m[1] ? m[3] ? 'your' : esc(m[1]) + '\'s' : 'the Bull\'s'} message">🙂</button>` : '';
 function item(m) {
   const [, , team, mine, at, kind] = m, bull = !!BULL[kind];

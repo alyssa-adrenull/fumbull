@@ -21,7 +21,7 @@ import league_alerts
 A = None  # fumbull_accounts, set by use()
 LONGEST, LINES, KEPT, PAGE, MOST = 500, 12, 2000, 50, 500  # characters, lines, messages kept per league, and how many the page asks for
 JUNK = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]")  # controls and text direction tricks; joined emoji keep working
-REACTS = ("👍", "😂", "🔥", "😬", "💀", "🐂")  # leaguechat.js lists the same ones
+REACTS = ("👍", "👎", "😂", "🔥", "😬", "💀", "🐂")  # leaguechat.js lists the same ones
 PINS, OPTIONS, QUESTION, OPTION, DAYS = 3, 6, 200, 60, (1, 3, 7)  # pins per league; a poll's most options, longest question and option, and days open
 LOOKING = 20  # seconds since the page last asked, while it was in view
 _eyes = {}  # {(league id, user id): last time they had the chat in view}
