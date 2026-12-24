@@ -108,6 +108,8 @@ sq = load(os.path.join(DATA, "squares.json")) or {}
 check(all(k in sq and all(len(c) == 100 and sum(c) == 2 * sq[k]["n"] for c in sq[k]["c"]) for k in ("all", "post", "sb")), "squares.json: counts don't add up")
 props = (load(os.path.join(DATA, "superbowl-props.json")) or {"props": []})["props"]
 check(len(props) >= 20 and all(len({a["id"] for a in x["a"]}) == len(x["a"]) >= 2 for x in props), "superbowl-props.json: questions are missing or broken")
+bb = (load(os.path.join(DATA, "bestball.json")) or {"players": []})["players"]
+check(len(bb) >= 400 and len({p[0] for p in bb}) == len(bb) and all(len(p) == 7 and p[2] in ("QB", "RB", "WR", "TE") and all(finite(v) for v in p[5]) for p in bb), "bestball.json: players are missing or broken")
 nums = load(os.path.join(DATA, "numbers", "index.json")) or {"n": {}}
 check(len(nums["n"]) == 100 and all(v[0] >= 20 for v in nums["n"].values()), "numbers/index.json: a jersey number is missing its players")
 check(sum(v[1] for v in nums["n"].values()) >= 1000 or last < 2, "numbers/index.json: too few players on rosters now")
