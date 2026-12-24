@@ -32,6 +32,7 @@ themselves, so a deleted season leaves the history, and so does the name of some
 Keeper and dynasty leagues: players, teams, and traded draft picks carry over to the next season. All of that is in league_keep.py.
 Everything the commissioner does for another team is in the league's activity list (fl_log).
 League chat is in league_chat.py (the Bull posts a recap each time a week closes), and alerts are in league_alerts.py.
+Draft grades and the team strengths behind the playoff odds are in league_rank.py.
 """
 import datetime as dt
 import hashlib
@@ -45,6 +46,7 @@ import league_alerts
 import league_chat
 import league_fun
 import league_keep as keep
+import league_rank
 import league_plan
 
 A = None  # fumbull_accounts, set by use()
@@ -105,6 +107,7 @@ def tables(c):
     league_chat.tables(c)
     league_alerts.tables(c)
     league_fun.tables(c)
+    league_rank.tables(c)
     league_plan.tables(c)
 
 
@@ -252,11 +255,15 @@ class Season:
 
     def proj(self, pid, wk):
         """Projected points for a week: Fumbull's projection per game, moved toward what they've averaged. 0 with no game, or if they're out."""
-        if not hasattr(self, "_base"):
-            self._base = {p: x / 17 for p, _, x in A.bb_ranks(self.L)}
         g, _ = self.game_of(pid, wk)
         if wk and self.D["games"] and not g or self.S["live"] and hurt(pid) in HURT:
             return 0
+        return self.level(pid)
+
+    def level(self, pid):
+        """The same projection for a normal week, whoever they play and whether or not they're hurt."""
+        if not hasattr(self, "_base"):
+            self._base = {p: x / 17 for p, _, x in A.bb_ranks(self.L)}
         base, pts = self._base.get(pid, 0), self.so_far(pid)
         n = 4 if base > 0 else 0
         return round((base * n + sum(pts)) / (n + len(pts)), 1) if n + len(pts) else 0
@@ -581,6 +588,7 @@ class Season:
             self.autos()
         elif self.R["waivers"] != "none":
             self.put(hold=1)
+        league_rank.mark(self)
 
     def games(self, wk=None):
         keys = ("wk", "n", "a", "b", "kind", "ap", "bp", "done")
@@ -768,6 +776,7 @@ def use(server):
     A = keep.A = server
     keep.F = sys.modules[__name__]
     league_fun.use(server, sys.modules[__name__])
+    league_rank.use(server, sys.modules[__name__])
     A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
                      ("GET", "full/history"): history,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
@@ -780,8 +789,10 @@ def use(server):
 
 def drafted(c, L):
     """The draft just ended."""
-    Season(c, L).begin()
+    G = Season(c, L)
+    G.begin()
     league_fun.carry(c, L["id"])
+    league_rank.drafted(G)
 
 
 def undraft(c, lid):
@@ -789,6 +800,7 @@ def undraft(c, lid):
     if c.execute("SELECT 1 FROM fl_log WHERE league_id=? AND wk>0 AND kind NOT IN ('cut', 'rival', 'mate')", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
         raise A.Bad(409, "The season has started, so the draft is final.")
     wipe(c, lid)
+    league_rank.wipe(c, lid, draft=True)
 
 
 def wipe(c, lid):
@@ -799,6 +811,7 @@ def wipe(c, lid):
     league_chat.reset(c, lid)
     league_alerts.reset(c, lid)
     league_fun.wipe(c, lid)
+    league_rank.wipe(c, lid)
 
 
 def left(c, lid, tid):

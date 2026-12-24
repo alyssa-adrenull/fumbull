@@ -39,8 +39,8 @@ function poll(id, x) {
     return x.done ? `<li class="ch-o${most && x.n[k] === most ? ' won' : ''}">${inside}</li>` : `<li><button type="button" class="ch-o${x.mine === k ? ' on' : ''}" data-chdo="vote" data-id="${id}" data-k="${k}" aria-pressed="${x.mine === k}">${inside}</button></li>`; };
   return `<p class="ch-q">${esc(x.q)}</p><ul class="ch-os">${x.opts.map(opt).join('')}</ul><p class="small mute">${x.done ? `Final. ${votes(x.votes)}.` : `${votes(x.votes)} so far. ${x.mine == null ? 'Vote to see the results.' : 'You can change yours.'} Closes ${time(x.end)}.`}</p>`;
 }
-const said = ([id, , , , , kind, x]) => kind === 'poll' ? poll(id, x) : kind ? F.leagueChat.recap?.(x.wk)?.map(p => `<p>${p}</p>`).join('') || `<p>Week ${x.wk} is final. My recap is on the <a href="#league-${C.code}-awards">Awards page</a>.</p>` : `<p>${esc(x)}</p>`;
-const BULL = { recap: x => `The Bull's week ${x.wk} recap` }; // what he posts, by kind: its heading here, and its words in said()
+const said = ([id, , , , , kind, x]) => kind === 'poll' ? poll(id, x) : kind === 'grades' ? `<p>I graded the draft. One of you made me proud, and one of you made me hungry. <a href="#league-${C.code}-grades">See every grade and roast</a></p>` : kind ? F.leagueChat.recap?.(x.wk)?.map(p => `<p>${p}</p>`).join('') || `<p>Week ${x.wk} is final. My recap is on the <a href="#league-${C.code}-awards">Awards page</a>.</p>` : `<p>${esc(x)}</p>`;
+const BULL = { recap: x => `The Bull's week ${x.wk} recap`, grades: () => 'The Bull\'s draft grades' }; // what he posts, by kind: its heading here, and its words in said()
 const by = ([, who, , mine, , kind, x]) => BULL[kind] ? BULL[kind](x) : mine ? 'You' : esc(who || 'Someone');
 const known = m => !m[5] || m[5] === 'poll' || !!BULL[m[5]]; // anything else is newer than this page
 const face = (id, k, on, inside, tip) => `<button type="button" class="ch-e${on ? ' on' : ''}" data-chdo="react" data-id="${id}" data-k="${k}" aria-pressed="${on}" ${tip}>${inside}</button>`;
