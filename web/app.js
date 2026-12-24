@@ -1022,7 +1022,7 @@ function gameView(gid) {
     const qs = arr => (arr || []).some(x => x != null) ? `<div class="qs" aria-label="Points by quarter">${arr.map((x, i) => x == null ? '' : `<span><small>${i > 3 ? 'OT' : 'Q' + (i + 1)}</small>${x}</span>`).join('')}</div>` : '';
     const liveScore = L ? `<div class="score"><div><a href="${tNow(A)}">${tmb(A)}${esc(D.T[A].name)}</a><b class="${L.st !== 'final' ? '' : L.as < L.hs ? 'lose' : L.as === L.hs ? 'tie' : ''}">${L.as}</b>${qs(L.aq)}</div><span>${esc(liveTxt(L))}</span><div><a href="${tNow(H)}">${tmb(H)}${esc(D.T[H].name)}</a><b class="${L.st !== 'final' ? '' : L.hs < L.as ? 'lose' : L.as === L.hs ? 'tie' : ''}">${L.hs}</b>${qs(L.hq)}</div></div>
       ${L.st !== 'final' && L.wx ? `<p class="wx-line">${wxTxt(L.wx, true)} <span class="small">at the stadium now, from AccuWeather via ESPN</span></p>` : ''}
-      <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
+      <p class="note">${L.st === 'final' ? 'Final score. The full box score and play by play arrive with the next data update.' : 'Live score, updated every few seconds.'}${L.st === 'in_progress' && !FB.inApp && FB.pages.some(x => x.id === 'redzone') ? ' <a href="#redzone">Watch every live game on the Red Zone page</a>.' : ''}</p>` : '';
     return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#games">← Games</a>
       ${liveScore}<h1>${tmb(A)}${esc(D.T[A].name)} ${meta.wk === 22 ? 'vs.' : 'at'} ${tmb(H)}${esc(D.T[H].name)}</h1>${FB.pages.some(x => x.id === 'preview') ? `<p><a class="btn" href="#preview-${gid.replace(/_/g, '-')}">Full matchup preview</a> ${slot('gameActs', gid)}</p>` : ''}<p>${wkName(meta.wk, 1)}, ${dateTxt(meta.date)}. ${!L && LIVE[gid]?.wx ? `Forecast at kickoff: ${esc(wxLong(LIVE[gid].wx))}. ` : ''}${meta.spread != null ? `${meta.spread > 0 ? esc(H) : esc(A)} favoured by ${Math.abs(meta.spread)}, total ${meta.total}.` : ''} ${pickLine}</p>
       ${p ? `<div class="figs"><div class="fig"><b>${Math.round((1 - p.wp) * 100)}%</b><span>${esc(A)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${Math.round(p.wp * 100)}%</b><span>${esc(H)} win chance</span><small>Fumbull model</small></div><div class="fig"><b>${esc(p.pick)}</b><span>Pick to win</span><small>by ${f1(Math.abs(p.pred))} points</small></div><div class="fig"><b>${esc(p.ats || '–')}</b><span>Against the spread</span><small>${p.made ? 'Locked ' + esc(p.made) : ''}</small></div></div>` : ''}
@@ -1403,7 +1403,7 @@ const PAGES = [['home', 'Home', 'front page today'], ['games', 'Games', 'scores 
   ['glossary', 'Stat glossary', 'definitions what is epa cpoe'], ['support', 'Support Fumbull', 'donate ko-fi'], ['recap', 'Weekly recap', 'review summary'], ['trade', 'Trade calculator', 'trade value']];
 function searchResults(q0) {
   const raw = String(q0 || '').trim().toLowerCase(), q = normQ(q0); if (q.length < 2 && !/^\d$/.test(q)) return []; // one digit is a jersey number
-  const out = new Map(), add = (score, r) => { if (score > 0 && !(out.get(r.href)?.score >= score)) out.set(r.href, { ...r, score }); };
+  const out = new Map(), add = (score, r) => { if (score > 0 && !window.FumbullApp?.off(r.href) && !(out.get(r.href)?.score >= score)) out.set(r.href, { ...r, score }); };
   for (const t of D.teams) {
     const nick = normQ(t.name.split(' ').pop()), al = (TEAM_ALIAS[t.id] || '').split(' ').filter(Boolean);
     const ts = Math.max(fuzzy(q, normQ(t.name)), fuzzy(q, nick), t.id.toLowerCase() === q ? 100 : 0, ...al.map(a => fuzzy(q, a)));
@@ -1608,6 +1608,7 @@ function playerPicker({ is, list, idx, load, ok = () => true, pick }) {
 }
 
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
+  inApp: !!document.documentElement.dataset.app, // open in the Android app, which leaves some pages and sources out (appmode.js)
   // a team's two pages: #t-<team> spans every season (teamhist.js), #ts-<team>-<this season> is this season (teamView)
   tNow, onTeam: (id, now) => location.hash === tNow(id) || (!now && location.hash === '#t-' + id),
   getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing

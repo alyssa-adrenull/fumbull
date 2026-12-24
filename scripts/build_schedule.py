@@ -7,7 +7,8 @@
 
 Kickoff times are printed in Eastern time (what people search for and what Google reads); web/static.js
 rewrites <time class="ko"> into the reader's own timezone when it differs. TV channels come from
-web/data/tv.json (scripts/fetch_tv.py); a game without one just shows a dash.
+web/data/tv.json (scripts/fetch_tv.py); a game without one just shows a dash. The Android app hides them
+(web/appmode.js: the TV column, and class "tvch" elsewhere).
 build(...) returns (path, changefreq) pairs for the sitemap.
 """
 import json
@@ -164,7 +165,7 @@ def build(teams, meta, T, preds=None):
         lead = (f"Week {w} of the {season} NFL season runs {span}, with {len(gs)} games"
                 + (f" and {len(byes)} teams on bye ({', '.join(e(nick(b)) for b in byes)})" if byes else "") + ". "
                 + (f"All {done} games are final. " if done == len(gs) else f"{done} of {len(gs)} games are final. " if done else "")
-                + (f"Prime time: {'; '.join(f'{e(nick(g['away']))} at {e(nick(g['home']))}, {e(ko_text(g['ko']))}' + (f' on {e(tv[g['gid']])}' if g['gid'] in tv else '') for g in prime)}." if prime else ""))
+                + (f"Prime time: {'; '.join(f'{e(nick(g['away']))} at {e(nick(g['home']))}, {e(ko_text(g['ko']))}' + (f' <span class="tvch">on {e(tv[g['gid']])}</span>' if g['gid'] in tv else '') for g in prime)}." if prime else ""))
         tbd = any(not g.get("ko") for g in gs) or any(g["gid"] not in tv for g in gs if not g["done"])
         title = f"NFL Week {w} Schedule {season}: Kickoff Times, TV Channels, and {'Scores' if done else 'Picks'} | Fumbull"
         desc = (f"NFL week {w} {season} schedule ({span}): all {len(gs)} games with kickoff times, TV channels, and "
@@ -218,7 +219,7 @@ def build(teams, meta, T, preds=None):
             where = "vs." if nx["home"] == tid else "at"
             nx_txt = (f"Next up: week {nx['wk']}, {where} the {e(tname(opp_of(nx)))}"
                       + (f", {e(ko_text(nx['ko']))}" if nx.get("ko") else f", {e(long_date(nx['date']))}")
-                      + (f" on {e(tv[nx['gid']])}" if nx["gid"] in tv else "") + ".")
+                      + (f' <span class="tvch">on {e(tv[nx["gid"]])}</span>' if nx["gid"] in tv else "") + ".")
         lead = (f"The {e(t['name'])} are {rec(t)} in {season}" + (f" with {len(up)} game{'s' if len(up) != 1 else ''} left" if up else ", season complete")
                 + (f", and their remaining opponents are a combined {lw}-{ll}" if up else "") + ". "
                 + nx_txt + f" {homes} home games and {len(tg) - homes} on the road" + (f", with the bye in week {bye}." if bye else "."))
@@ -251,7 +252,7 @@ def build(teams, meta, T, preds=None):
                      + "</ul></div>" for dv, ts in sorted(divs.items()))
     nxt_g = sorted((g for g in games.values() if not g["done"] and g.get("ko") and g["ko"] >= now.strftime("%Y-%m-%dT%H:%MZ")), key=sortkey)
     soon = "".join(f'<li><a href="{g["path"]}">{e(tname(g["away"]))} at {e(tname(g["home"]))}</a> <span class="mute">{ko_html(g["ko"], True)}'
-                   f'{" · " + e(tv[g["gid"]]) if g["gid"] in tv else ""}</span></li>' for g in nxt_g[:8])
+                   f'{"<span class=tvch> · " + e(tv[g["gid"]]) + "</span>" if g["gid"] in tv else ""}</span></li>' for g in nxt_g[:8])
     path = "/schedule/"
     write(path, page(f"NFL Schedule {season}: Every Week and Team, With Kickoff Times and TV | Fumbull",
                      f"The full {season} NFL schedule: all 18 weeks and all 32 team schedules, with kickoff times, TV channels, final scores, and Fumbull's picks. Free on Fumbull.",

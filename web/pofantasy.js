@@ -241,9 +241,9 @@ let field = null;
 const nextOpen = () => field?.set && field.games.some(g => g.st === 'scheduled' && koOf(g) > new Date());
 const done = () => field?.set && field.games.some(g => g.rd === 'SB' && g.st === 'final');
 const promo = () => `<a class="card tv-home" href="#playoff-fantasy"><b>🏟️ Playoff fantasy</b><span>${nextOpen() ? 'Set your lineup before kickoff.' : field?.set ? 'See how your lineup did.' : 'Practice a wild card lineup on today\'s projected seeds.'} Nine spots a round, and every player only once. Free, with private leagues for friends.</span><span class="tv-go">${nextOpen() ? 'Set your lineup' : field?.set ? 'See the leaderboard' : 'Practice'}</span></a>`;
-(F.slots.gamesTop ||= []).push(() => done() ? '' : promo());
-(F.slots.playoffsTop ||= []).unshift(() => `<section class="sec"><div class="wrap">${promo()}</div></section>`);
-if (F.brSeason()) {
+if (!F.inApp) (F.slots.gamesTop ||= []).push(() => done() ? '' : promo());
+if (!F.inApp) (F.slots.playoffsTop ||= []).unshift(() => `<section class="sec"><div class="wrap">${promo()}</div></section>`);
+if (F.brSeason() && !F.inApp) {
   const w = F.brField().then(f => { field = f; }); if (!location.hash || location.hash === '#home') F.homeWait.push(w);
   (F.slots.home ||= []).push(() => nextOpen() ? `<section class="sec"><div class="wrap">${promo()}</div></section>` : '');
 }

@@ -2,9 +2,19 @@
    (localStorage fumbull.a11y). Loaded in each page's <head>, so the settings apply before the page draws;
    it also adds the "Aa" button beside the colour theme button, which opens the settings. Also opened by any
    element with data-a11y. CSS: :root[data-text] and :root[data-contrast] in app.css. Also remembers which footer
-   link groups are folded shut. */
+   link groups are folded shut. And it spots the Android app (android/), which shows these same pages: there it marks
+   <html data-app> and loads appmode.js, which leaves out what the app can't have. */
 (function () {
   if (window.FumbullPrefs) return;
+  // The app opens /?app=android, and any link it opens names the app as the referrer. Kept for this tab only
+  // (sessionStorage), because the app shares its other storage with Chrome, where the full site should stay.
+  var app = /^android-app:\/\/com\.fumbull\.app(\/|$)/.test(document.referrer) || /[?&]app=android(&|$)/.test(location.search);
+  try { if (app) sessionStorage.setItem('fumbull.app', '1'); else app = sessionStorage.getItem('fumbull.app') === '1'; } catch { /* no storage: the check above still works */ }
+  if (app) {
+    document.documentElement.dataset.app = 'android';
+    // written into the page so it runs before the page's own scripts
+    if (document.readyState === 'loading') document.write('<script src="/appmode.js"><\/script>');
+  }
   var d = document.documentElement, KEY = 'fumbull.a11y';
   var get = function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   var apply = function (p) {

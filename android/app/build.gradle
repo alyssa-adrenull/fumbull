@@ -1,0 +1,26 @@
+// The Android app: a Trusted Web Activity, which shows fumbull.com full screen in the phone's own browser engine.
+// Raise versionCode by one and versionName for every version that goes to Google Play.
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.fumbull.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.fumbull.app' // can never change once the app is on Google Play
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+    buildTypes {
+        release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

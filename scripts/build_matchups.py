@@ -278,7 +278,7 @@ def build(players, teams, meta, T):
             cta = f'<a class="btn" href="/#g-{g["gid"].replace("_", "-")}">Drive chart, win probability, and play-by-play</a>'
         else:
             lead = f"The {e(A['name'])} ({rec(A)}) visit the {e(Hm['name'])} ({rec(Hm)}) in week {wk} of the {season} season, on {nice(g['date'])}"
-            lead += (f" at {ko_html(g['ko'])}" if g.get("ko") else "") + (f" on {e(tv[g['gid']])}" if g["gid"] in tv else "")
+            lead += (f" at {ko_html(g['ko'])}" if g.get("ko") else "") + (f' <span class="tvch">on {e(tv[g["gid"]])}</span>' if g["gid"] in tv else "")
             lead += f", at {e(stadium)}." if stadium else "."
             if line:
                 lead += f" The betting line is {e(line)}" + (f", with a total of {g['total']:g} points." if g.get("total") else ".")

@@ -712,6 +712,8 @@ tr.sub td{font-size:0.8125rem;color:var(--mute)}tr.sub td:first-child{padding-le
 .controls>*{min-width:0;max-width:100%}.controls>.tabs{flex:1 1 100%}
 
 /* ---------- install, digest, embeds, column picker, clinch tracker, year in review ---------- */
+/* Left out of the Android app (appmode.js) */
+[data-offapp]{display:none!important}
 .offline{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;background:var(--deep);color:#fff;padding:8px 14px;border-radius:999px;font-size:0.875rem;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 body.has-tabbar .offline{bottom:84px}
 .inst-nudge{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

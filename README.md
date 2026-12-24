@@ -177,6 +177,14 @@ Accounts are optional: nothing else on the site needs one. `accounts/fumbull_acc
 
 `scripts/values_db.py` saves each day's Dynasty Dealer values to `/var/lib/fumbull-values/values.db` at 14:30 UTC and exports the per-player files in `web/data/vh/` for the value history charts. The first run backfills weekly estimates since 2019 from DynastyProcess (`scripts/backfill_dp.py`).
 
+### Android app
+
+`android/` is the Android app: a small wrapper (a Trusted Web Activity) that shows fumbull.com full screen, with its own icon, splash screen, and notifications. Changes to the site reach the app without an app update.
+
+- **App mode:** the app opens `/?app=android`. `web/prefs.js` spots that and loads `web/appmode.js`, which leaves out Ko-fi, ESPN, and OverTheCap: their data files never reach the page, and the pages built on them aren't offered. Inside the add-ons, `F.inApp` says whether the page is open in the app. A new page or data file that uses those sources has to be added to the lists at the top of `appmode.js`.
+- **Building:** the `android.yml` workflow builds unsigned files for every pull request that changes `android/`. Signing happens outside this repository, and signing keys must never be committed.
+- **Ownership proof:** `web/.well-known/assetlinks.json` lists the fingerprints of the keys allowed to sign the app. If a build's key isn't there, the app shows a browser address bar. Before the Google Play release, replace the test key's fingerprint with the one from Play Console.
+
 ### Backups
 
 `setup-backups.sh` installs `deploy/fumbull_backup.py` as `fumbull-backup` and runs it every night at 08:30 UTC. It copies the accounts, phone alerts, and value history databases while the site keeps running, adds the keys in `/etc/fumbull`, and has [restic](https://restic.net/) encrypt it all before sending it to a private Backblaze B2 bucket. Sign-in links and the email log are left out. Backups are kept for 30 days. On Sundays it also downloads the newest one and compares it, and a failed backup sends an email through Postmark.

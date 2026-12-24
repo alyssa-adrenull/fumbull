@@ -130,8 +130,8 @@ F.search.push(q => /prop|super ?bowl|mvp|gatorade|coin toss/.test(q) ? [{ href: 
 /* ---------- ways in, for this page and squares ---------- */
 const promo = txt => `<a class="card tv-home" href="#props"><b>🏈 Super Bowl prop sheet</b><span>${txt}</span><span class="tv-go">Prop sheet</span></a><a class="card tv-home" href="#squares"><b>🔢 Super Bowl squares</b><span>Start a free 10 by 10 grid, share the link with friends, and see how often each square hits.</span><span class="tv-go">Squares</span></a>`;
 const ASK = 'Call the first score, the longest touchdown, the MVP, and more, then see how you rank.';
-(F.slots.playoffsTop ||= []).push(() => `<section class="sec"><div class="wrap stack">${promo(ASK)}</div></section>`);
-if (F.brSeason()) {
+if (!F.inApp) (F.slots.playoffsTop ||= []).push(() => `<section class="sec"><div class="wrap stack">${promo(ASK)}</div></section>`);
+if (F.brSeason() && !F.inApp) {
   let game = null; const w = F.brField().then(f => { game = f?.games?.find(g => g.rd === 'SB') || null; });
   if (!location.hash || location.hash === '#home') F.homeWait.push(w);
   const soon = () => game && game.st !== 'final'; // from the conference title games to the final whistle
