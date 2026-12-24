@@ -1095,3 +1095,4 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 @media (prefers-reduced-motion:no-preference){.bbd-now{animation:bbd-p 1.6s ease-in-out infinite alternate}.bbd-last{animation:bbd-in .35s ease-out}}@keyframes bbd-p{to{background:#8E2F1E}}@keyframes bbd-in{from{transform:scale(.8);opacity:0}}
 .bbd-big{position:fixed;inset:0;z-index:150;border-radius:0;display:flex;flex-direction:column;margin:0!important}.bbd-big .bbd-s{max-height:none;flex:1}.bbd-big .bbd-g{min-height:100%}html:has(.bbd-big){overflow:hidden}
 @media (max-width:700px){.bbd{padding:10px}.bbd-s{max-height:52vh}.bbd-g{gap:3px}}
+#bb-boss h3{margin:16px 0 0}.bb-del{color:var(--bad);border-color:var(--bad)}
