@@ -64,7 +64,7 @@ function run() {
   if (kept) old.before(kept);
   old?.remove();
   targets = []; subs = [];
-  if (!view.querySelector('.gl-toc')) {
+  if (!view.querySelector('.gl-toc, [data-jnno]')) { // data-jnno: a page that needs its full width (the best ball draft room)
     const hs = [...view.querySelectorAll(HEAD)].filter(h => h.offsetParent && label(h));
     if (hs.length >= (view.querySelector('[data-jnall]') ? 2 : 4)) { // a page can ask for the links with fewer sections (data-jnall)
       targets = hs.map(h => h.closest('.card, [data-jnsec]'));

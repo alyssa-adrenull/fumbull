@@ -106,7 +106,7 @@ function view() {
   if (R && R.over) return `${hero}<section class="sec"><div class="wrap">${F.empty('The regular season is over', 'Every playoff spot is settled. See the bracket on the Playoff picture page.', '<a class="btn" href="#playoffs">Playoff picture</a>')}</div></section>`;
   if (!R || key !== k) {
     if (!busy) { busy = true; key = k; R = null; prog = 0; setTimeout(() => compute(() => { busy = false; F.store.set('clinch', { k, R }); if (location.hash.startsWith('#clinch')) F.route(true); }), 30); }
-    return `${hero}<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>Stress-testing every team's path to the playoffs… <b data-clprog>${Math.round(prog * 100)}%</b></div>`;
+    return `${hero}${F.loadingHTML('Stress-testing every team\'s path to the playoffs…', ` <b data-clprog>${Math.round(prog * 100)}%</b>`)}`;
   }
   const games = R.W.map(([a, h]) => `${esc(a)} at ${esc(h)}`).join(', ');
   return `${hero}<section class="sec"><div class="wrap stack">${confCard('AFC')}${confCard('NFC')}

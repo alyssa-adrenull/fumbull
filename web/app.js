@@ -1569,12 +1569,15 @@ function supportView() {
 
 // One look for every empty state: a title, a line of help, and an optional action.
 const empty = (title, text, action = '') => `<div class="empty"><b>${esc(title)}</b><p>${text}</p>${action}</div>`;
-const loadingHTML = (txt = 'Loading the latest NFL numbers…') => `<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>${esc(txt)}</div>`;
+// Loading: the bull stamps its lifted leg (bull-stamp.svg moves by itself; people who ask for less motion get bull-still.svg).
+// index.html has the same markup for the first load, so change both. more is extra HTML after the text, such as a percentage.
+const loadingHTML = (txt = 'Loading the latest NFL numbers…', more = '') => `<div class="wrap loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/bull-still.svg"><img src="/bull-stamp.svg" width="152" height="100" alt=""></picture><span>${esc(txt)}${more}</span></div>`;
 // Page not found. scripts/build_pages.py (not_found_page) draws the same thing for mistyped addresses, so change both.
+// The art is one file, bull-lost.svg, so the football hops exactly when the bull stamps.
 const notFound = (text = 'That link doesn\'t match a player, team, or game on Fumbull. Search for it, or pick up the ball from here.') => `<section class="hero nf"><div class="wrap"><div class="nf-txt"><span class="crumb">Page not found</span><h1>You fumbled the link</h1><p>${text}</p>
     <form class="nf-find" action="/" method="get" role="search"><input name="q" type="search" placeholder="Player, team, or stat" aria-label="Search Fumbull" autocomplete="off" required><button class="btn on">Search</button></form>
     <p class="acts"><a class="btn" href="#home">Home</a><a class="btn" href="#games">Games</a><a class="btn" href="#players">Players</a></p></div>
-    <svg class="nf-art" viewBox="0 0 520 290" aria-hidden="true"><ellipse cx="190" cy="274" rx="170" ry="9" fill="#0E2F36" opacity=".35"/><image href="/fumble-bull.webp" x="0" y="30" width="370" height="239"/><g class="nf-ball"><ellipse cx="452" cy="274" rx="42" ry="7" fill="#0E2F36" opacity=".35"/><g class="nf-spin"><path d="M400 238c14-27 36-34 52-34s38 7 52 34c-14 27-36 34-52 34s-38-7-52-34z" fill="#8C3020" stroke="#16181D" stroke-width="4" stroke-linejoin="round"/><path d="M420 214c6 15 6 33 0 48M484 214c-6 15-6 33 0 48" fill="none" stroke="#F4F2EC" stroke-width="5"/><path d="M434 232h36M441 226v12M452 226v12M463 226v12" fill="none" stroke="#F4F2EC" stroke-width="4" stroke-linecap="round"/></g></g></svg></div></section>`;
+    <picture class="nf-art"><source media="(prefers-reduced-motion: reduce)" srcset="/bull-lost-still.svg"><img src="/bull-lost.svg" width="526" height="290" alt=""></picture></div></section>`;
 
 /* ---------- add-ons (web/history.js, web/push.js) ---------- */
 // Other scripts add pages and bits of pages here, so app.js stays the one router.

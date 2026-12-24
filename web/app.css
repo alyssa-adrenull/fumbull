@@ -167,8 +167,8 @@ button,select,input{font:inherit;color:inherit}
 .empty p{max-width:52ch;margin:0 auto 14px}
 .empty .acts{justify-content:center}
 td.empty{text-align:center;padding:28px;background:none;border:0}
-.loading{padding:80px 16px;color:var(--mute);display:flex;align-items:center;justify-content:center;gap:12px}
-@keyframes spin{to{transform:rotate(360deg)}}
+.loading{padding:56px 16px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.loading img{display:block;width:152px;height:100px}
 
 /* ---------- tables ---------- */
 table{width:100%;border-collapse:collapse;font-size:0.9375rem;font-variant-numeric:tabular-nums}
