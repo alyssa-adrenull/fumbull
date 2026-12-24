@@ -23,7 +23,9 @@ function setup(t) {
   const d = document.createElement('details');
   d.className = 'cp';
   d.innerHTML = `<summary aria-label="Choose columns">Columns</summary><div class="cp-menu" id="${id}"><div class="cp-top"><b>Show columns</b><div class="cp-btns"><button type="button" class="btn sm" data-cp-all>Show all</button><button type="button" class="btn sm" data-cp-none>Clear all</button></div></div>${labels.map((l, i) => can[i] ? `<label><input type="checkbox" data-cpi="${i}"> ${esc(l)}</label>` : '').join('')}</div>`;
-  card.classList.add('cp-host'); card.prepend(d);
+  card.classList.add('cp-host');
+  if (card.firstElementChild?.contains(t)) card.classList.add('cp-bare'); // no title above the table: app.css gives the button its own row
+  card.prepend(d);
   const apply = () => {
     const off = new Set(all()[key] || []);
     ths.forEach((th, i) => {

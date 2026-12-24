@@ -731,6 +731,9 @@ details.cp{position:absolute;top:12px;right:14px;z-index:5}
 .card.scroll>details.cp>.cp-menu{top:calc(62px - var(--padt,20px));right:calc(14px - var(--in))}
 .card.flush.scroll>details.cp>summary,.card.flush.scroll>details.cp>.cp-menu{right:calc(8px - var(--in))}
 @media(max-width:600px){.card.scroll>details.cp{--padt:16px;--in:16px}.card.flush.scroll>details.cp{--in:10px}}
+/* No title above the table: keep a row free for the button so it doesn't cover the last column's heading */
+.card.cp-bare:not(.scroll){padding-top:60px}.card.scroll.cp-bare>details.cp{height:40px}
+.cp-host>h2:has(+p){min-height:40px} /* same for a line of text right under a short title */
 details.cp>summary{list-style:none;cursor:pointer;font-size:0.8125rem;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--accent);white-space:nowrap}
 details.cp>summary::-webkit-details-marker{display:none}
 details.cp>summary::after{content:"▾";margin-left:5px}
