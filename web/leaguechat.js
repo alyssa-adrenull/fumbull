@@ -28,9 +28,9 @@ function menu([id, who, , mine]) {
 }
 function item(m) {
   const [, who, team, mine, at, kind, x] = m;
-  if (kind && kind !== 'recap') return ''; // something newer than this page
-  const said = kind ? F.leagueChat.recap?.(x.wk)?.map(p => `<p>${p}</p>`).join('') || `<p>Week ${x.wk} is final. My recap is on the <a href="#league-${C.code}-awards">Awards page</a>.</p>` : `<p>${esc(x)}</p>`;
-  return `<li class="ch-i${mine ? ' mine' : ''}${kind ? ' bull' : ''}">${kind ? '<img src="/bull-still.svg" width="46" height="30" alt="">' : ''}<div class="ch-b"><div class="ch-h"><b>${kind ? `The Bull's week ${x.wk} recap` : mine ? 'You' : esc(who || 'Someone')}</b>${team && !mine ? `<span class="mute">${esc(team)}</span>` : ''}<time class="mute">${time(at)}</time>${menu(m)}</div>${said}</div></li>`;
+  if (kind && !['recap', 'grades'].includes(kind)) return ''; // something newer than this page
+  const graded = kind === 'grades', said = graded ? `<p>I graded the draft. One of you made me proud, and one of you made me hungry. <a href="#league-${C.code}-grades">See every grade and roast</a></p>` : kind ? F.leagueChat.recap?.(x.wk)?.map(p => `<p>${p}</p>`).join('') || `<p>Week ${x.wk} is final. My recap is on the <a href="#league-${C.code}-awards">Awards page</a>.</p>` : `<p>${esc(x)}</p>`;
+  return `<li class="ch-i${mine ? ' mine' : ''}${kind ? ' bull' : ''}">${kind ? '<img src="/bull-still.svg" width="46" height="30" alt="">' : ''}<div class="ch-b"><div class="ch-h"><b>${graded ? 'The Bull\'s draft grades' : kind ? `The Bull's week ${x.wk} recap` : mine ? 'You' : esc(who || 'Someone')}</b>${team && !mine ? `<span class="mute">${esc(team)}</span>` : ''}<time class="mute">${time(at)}</time>${menu(m)}</div>${said}</div></li>`;
 }
 const list = () => C.d.msgs.map(item).join('') + (C.d.more ? '<li class="ch-more"><button class="btn sm" data-chdo="more">Show earlier messages</button></li>' : '');
 const status = () => `<p class="small ${C.msg ? 'ac-ok' : 'mute'}" id="ch-msg" role="status">${esc(C.msg)}</p>`;

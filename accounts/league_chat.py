@@ -80,11 +80,13 @@ def spread(c, L, mid, author, title, body, by=None, hold=False):
         league_alerts.tell(c, L, uid, "chat", title, body, "chat", "chat-" + L["code"], 12 * 3600, hold)
 
 
-def bull(c, L, kind, by=None, **d):
-    """The Bull says something: leaguechat.js has the words for each kind. by: who set it off, if anyone, who isn't alerted."""
+def bull(c, L, kind, by=None, quiet=False, **d):
+    """The Bull says something: leaguechat.js has the words for each kind. by: who set it off, if anyone, who isn't alerted. quiet: nobody is."""
     mid = post(c, L["id"], None, kind, d=d)
     if kind == "recap":
         spread(c, L, mid, None, f"The Bull's week {d['wk']} recap", f"It's in the {L['name']} chat.", by, hold=by is None)
+    elif kind == "grades" and not quiet:
+        spread(c, L, mid, None, "The Bull graded your draft", f"See how every team did in {L['name']}.", by, hold=by is None)
 
 
 def reset(c, lid):

@@ -29,7 +29,7 @@ F.fantasyTabs = () => {
   if (!c) return { title: 'Fumbull Fantasy', tabs: [['home', 'Home'], ['leagues', 'Leagues', 'trophy'], ['players', 'Players'], ['account', 'Account', 'user']],
     more: [['Leagues', [['leagues', 'Full season'], ['bestball', 'Best ball']]], PLAN, you(), ABOUT] };
   return { title: esc(c.name), tabs: [['home', 'Home'], [at('team'), 'My team', 'team'], [at('sunday'), 'Sunday', 'sunday'], [at('players'), 'Players', 'players']],
-    more: [['This league', [['', 'League home'], ['chat', 'League chat'], ['matchups', 'Matchups'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['history', 'League history'], ['draft', 'Draft results'], ['settings', 'Settings']].map(([t, l]) => [at(t), l])],
+    more: [['This league', [['', 'League home'], ['chat', 'League chat'], ['matchups', 'Matchups'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['power', 'Power rankings'], ['odds', 'Playoff odds'], ['history', 'League history'], ['draft', 'Draft results'], ['grades', 'Draft grades'], ['settings', 'Settings']].map(([t, l]) => [at(t), l])],
       you(), ['Leagues', [['leagues', 'Full season'], ['bestball', 'Best ball']]], PLAN, ABOUT] };
 };
 let was = '';
