@@ -112,6 +112,9 @@ bb = (load(os.path.join(DATA, "bestball.json")) or {"players": []})["players"]
 check(len(bb) >= 400 and len({p[0] for p in bb}) == len(bb) and all(len(p) == 7 and p[2] in ("QB", "RB", "WR", "TE") and all(finite(v) for v in p[5]) for p in bb), "bestball.json: players are missing or broken")
 bp = load(os.path.join(DATA, "bestball-points", f"{meta.get('season')}.json")) or {"games": {}, "p": {}}
 check(len(bp["games"]) >= 250 and all(len(bp["p"].get(gid, {})) >= 8 for gid, g in bp["games"].items() if g[4]) and all(finite(v) for p in bp["p"].values() for s, _ in p.values() for v in s.values()) and all(sum(i.startswith("DEF-") for i in p) == 2 for p in bp["p"].values()), "bestball-points/: this season's games are missing or broken")
+for wk in sorted({g[0] for g in bp["games"].values() if g[4]}):  # every scored week has its big plays (Watch the tape)
+    big = load(os.path.join(DATA, "bigplays", f"{meta.get('season')}-{wk:02d}.json")) or {}
+    check(all(len(big.get(gid, [])) >= 3 and all(len(p) == 4 and p[2] and p[3] for p in big[gid]) for gid, g in bp["games"].items() if g[4] and g[0] == wk), f"bigplays: week {wk} is missing games or plays")
 bm = load(os.path.join(DATA, "bestball.json")) or {}
 check(sum(p[2] == "DEF" for p in bm.get("more", [])) == 32 and sum(p[2] == "K" for p in bm.get("more", [])) >= 28 and len(bm.get("st", {})) >= 300 and all(finite(v) for s in bm["st"].values() for v in s), "bestball.json: kickers, defenses, or projected stats are missing or broken")
 check(len((bm.get("bye") or [0, {}])[1]) == 32, "bestball.json: a team is missing its bye week")
