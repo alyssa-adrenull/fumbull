@@ -1072,7 +1072,7 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 /* best ball standings and lineups (bestball.js) */
 .bb-line{display:block;color:var(--mute);white-space:normal}.md-lu tr:has(.bb-line)>*{white-space:normal;vertical-align:top}.bb-sum{font:800 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}.bb-won{padding:0 16px}
 /* the draft board: a column per team, a color per position; .bbd-big covers the screen */
-.bb-top{padding-bottom:0}.bb-top .wrap{max-width:1500px}.bb-last{margin:6px 0 0}
+.bb-top{padding-bottom:var(--gap)}.bb-top .wrap{max-width:1506px}.bb-last{margin:6px 0 0}
 .bbd{padding:14px}.bbd .head{align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.bbd .head h2{margin:0}
 .bbd-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bbd-key span{font-size:.75rem;font-weight:700;border-radius:6px;padding:3px 9px}
 .bbd-s{overflow:auto;max-height:min(54vh,520px);border-radius:10px;overscroll-behavior-x:contain}
@@ -1096,3 +1096,15 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .bbd-big{position:fixed;inset:0;z-index:150;border-radius:0;display:flex;flex-direction:column;margin:0!important}.bbd-big .bbd-s{max-height:none;flex:1}.bbd-big .bbd-g{min-height:100%}html:has(.bbd-big){overflow:hidden}
 @media (max-width:700px){.bbd{padding:10px}.bbd-s{max-height:52vh}.bbd-g{gap:3px}}
 #bb-boss h3{margin:16px 0 0}.bb-del{color:var(--bad);border-color:var(--bad)}
+.bb-cust{flex:1 1 100%}.bb-cust summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}.bb-cust summary::before{content:"▸";color:var(--mute)}.bb-cust[open] summary::before{content:"▾"}.bb-cust h3{margin:16px 0 8px}
+.bb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end}.bb-grid label.small{display:flex;flex-direction:column;align-items:stretch;gap:4px;font-size:.875rem!important;flex:none!important}
+.bbd-K{background:color-mix(in srgb,#8B6BC7 40%,var(--card))}.bbd-DEF{background:color-mix(in srgb,#7C8B93 42%,var(--card))}
+.bb-open{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bb-open ul{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}.bb-open li{font-size:.75rem;font-weight:600;line-height:1.3;border-radius:7px;padding:3px 8px;white-space:nowrap}.bb-open li b{font-weight:800}
+.bbd-FLEX,.bbd-SFLEX,.bbd-BN{background:var(--bar2)}.bb-open .bb-full{color:var(--mute);background:none;border:1px solid var(--line);padding:2px 7px}
+/* the round being drafted, pinned under the header while the board is out of sight */
+.bb-bar{position:fixed;left:0;right:0;z-index:9;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.14);padding:8px 0}.bb-bar[hidden]{display:none}
+.bb-bar-h{display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;margin-bottom:6px}.bb-bar-h .link{color:var(--ink);text-decoration:none;font-size:.875rem;text-align:left}
+.bb-bar-r{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(84px,1fr);gap:4px;margin:0;padding:0;list-style:none;overflow-x:auto;position:relative;scrollbar-width:none}.bb-bar-r::-webkit-scrollbar{display:none}
+.bb-bar-r .bbd-c{min-height:42px;padding:4px 7px}.bb-bar-r .bbd-c span{font-size:.6875rem;padding:0}.bb-bar-r .bbd-c b{font-size:.8125rem;padding:0}.bb-bar-r .bbd-e b{font-weight:600;color:var(--mute)}.bb-bar-r .bbd-now strong{font-size:.9375rem;margin:0}
+.bb-top+.sec .sidelay,.bb-top+.sec .wrap{scroll-margin-top:100px}
+@media (max-width:700px){.bb-bar .bb-open{flex-wrap:nowrap;width:100%}.bb-bar .bb-open>span{display:none}.bb-bar .bb-open ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}

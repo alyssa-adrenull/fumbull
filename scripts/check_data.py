@@ -111,7 +111,9 @@ check(len(props) >= 20 and all(len({a["id"] for a in x["a"]}) == len(x["a"]) >= 
 bb = (load(os.path.join(DATA, "bestball.json")) or {"players": []})["players"]
 check(len(bb) >= 400 and len({p[0] for p in bb}) == len(bb) and all(len(p) == 7 and p[2] in ("QB", "RB", "WR", "TE") and all(finite(v) for v in p[5]) for p in bb), "bestball.json: players are missing or broken")
 bp = load(os.path.join(DATA, "bestball-points", f"{meta.get('season')}.json")) or {"games": {}, "p": {}}
-check(len(bp["games"]) >= 250 and all(len(bp["p"].get(gid, {})) >= 8 for gid, g in bp["games"].items() if g[4]) and all(finite(v) for p in bp["p"].values() for e in p.values() for v in e[:3]), "bestball-points/: this season's games are missing or broken")
+check(len(bp["games"]) >= 250 and all(len(bp["p"].get(gid, {})) >= 8 for gid, g in bp["games"].items() if g[4]) and all(finite(v) for p in bp["p"].values() for s, _ in p.values() for v in s.values()) and all(sum(i.startswith("DEF-") for i in p) == 2 for p in bp["p"].values()), "bestball-points/: this season's games are missing or broken")
+bm = load(os.path.join(DATA, "bestball.json")) or {}
+check(sum(p[2] == "DEF" for p in bm.get("more", [])) == 32 and sum(p[2] == "K" for p in bm.get("more", [])) >= 28 and len(bm.get("st", {})) >= 300 and all(finite(v) for s in bm["st"].values() for v in s), "bestball.json: kickers, defenses, or projected stats are missing or broken")
 nums = load(os.path.join(DATA, "numbers", "index.json")) or {"n": {}}
 check(len(nums["n"]) == 100 and all(v[0] >= 20 for v in nums["n"].values()), "numbers/index.json: a jersey number is missing its players")
 check(sum(v[1] for v in nums["n"].values()) >= 1000 or last < 2, "numbers/index.json: too few players on rosters now")

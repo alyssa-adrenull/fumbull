@@ -146,7 +146,8 @@ def roster_index():
         by_name.setdefault(("*", norm(r.get("name", ""))), r["id"])
     try:  # everyone on a roster, so rookies are found before their first stats
         with open(os.path.join(DATA, "bestball.json")) as f:
-            for pid, name, _, team, *_ in json.load(f)["players"]:
+            pool = json.load(f)
+            for pid, name, _, team, *_ in pool["players"] + [r for r in pool.get("more", []) if r[2] == "K"]:
                 by_name.setdefault((team, norm(name)), pid)
                 by_name.setdefault(("*", norm(name)), pid)
     except (OSError, ValueError, KeyError):
