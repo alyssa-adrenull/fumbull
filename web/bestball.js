@@ -1,6 +1,7 @@
 /* Best ball leagues and the draft room (#bestball, and #bestball-<code> for one league). Once a league has scores, that page is
    the season overview, #bestball-<code>-week is the newest week's lineups, and #bestball-<code>-w3 is week 3's.
    - You draft once, and your best lineup counts by itself every week: no waivers, trades, or lineups to set.
+   - #bestball-<code>-sheet is your cheat sheet for the draft (leaguelists.js). places() has the order it makes.
    - The accounts server (/api/bestball) keeps the league, the draft order, the clock, and everyone's queue. While a league
      is on screen this page asks for changes every second or two (sending the version it has, so most answers are tiny).
    - After the draft, bestball/scores has the standings, and either every week at once or one week's lineups, worked out on the
@@ -31,9 +32,10 @@ const PTNAME = { pyd: 'Passing yard', ptd: 'Passing touchdown', int: 'Intercepti
 const PTGROUPS = [['Offense', Object.keys(PTS).slice(0, 12)], ['Kickers', Object.keys(PTS).slice(12, 18)], ['Team defenses', Object.keys(PTS).slice(18)]];
 const NEW = { size: 12, rounds: 18, scoring: 'ppr', clock: 60 }, NEWFULL = { size: 10, rounds: 15, scoring: 'ppr', clock: 60, kind: 'full', cfg: { slots: FULL, pts: PTS } };
 const isFull = L => L?.kind === 'full', lineups = v => isFull(v) ? FULLUPS : LINEUPS, homeOf = L => isFull(L) ? 'leagues' : 'bestball', pageOf = L => (isFull(L) ? 'league-' : 'bestball-') + L.code;
-const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, heir: 0, show: 25, ranks: null, cust: false, sc: null, wk: null, cells: 'pts', drafted: false };
+const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, heir: 0, show: 25, ranks: null, cust: false, sc: null, wk: null, cells: 'pts', drafted: false, ord: '' };
 const route = F.page;
 const codeNow = () => (/^(?:bestball|league)-([A-Z0-9]{6,12})(-[a-z0-9]+)?$/i.exec(route()) || [])[1]?.toUpperCase() || '';
+const onSheet = () => /-sheet$/i.test(route());
 // What the page needs from bestball/scores: 'all' for the overview, '' for the newest week, or a week's number
 const viewNow = () => { const m = /-w(eek|\d{1,2})$/i.exec(route()); return !m ? 'all' : /eek/i.test(m[1]) ? '' : String(+m[1]); };
 const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.tried = false; S.see = null; }; // tried = false: the list of your leagues loads again the next time it's needed
@@ -108,7 +110,7 @@ function around(a) {
 }
 // Redraw without losing the search box, or the place in a long list. news: it came from the server, not from a tap here
 function redraw(news) {
-  if (!/^(bestball|league-)/.test(route()) || news && offseason(S.L)) return; // leagues.js keeps an offseason page up to date
+  if (!/^(bestball|league-)/.test(route()) || news && (offseason(S.L) || F.leagueLists.hold())) return; // leagues.js keeps an offseason page up to date
   const a = document.activeElement, id = a?.id && document.getElementById('view').contains(a) ? a.id : '', sel = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const typed = id && a.matches('input:not([type=search])') ? a.value : null, at = [...document.querySelectorAll('#view .scroll')].map(x => [x.scrollLeft, x.scrollTop]), bd = boardAt(), kept = [...document.querySelectorAll('#view form[id^="bb-"] [name]')].filter(x => x.tagName === 'SELECT' ? !x.selectedOptions[0]?.defaultSelected : x.value !== x.defaultValue).map(x => [x.form.id, x.name, x.value]);
   const cols = !!document.querySelector('.bb-av > .cp[open], .sth-cp .cp[open]'), stay = news && around(a);
@@ -175,6 +177,17 @@ const picksOf = (L, t) => [...keptOf(L, t), ...draftedBy(L, t)], draftedBy = (L,
 const mineRanks = L => S.ranks && S.ranks.key === rankKey(L) ? S.ranks.by : null;
 const proj = (L, id) => { const by = mineRanks(L); return (by ? by[id]?.p : S.P[id]?.proj[ix(L)]) || 0; };
 const rankOf = (L, p) => { const by = mineRanks(L); return by ? by[p.id]?.n : p.rank[ix(L)]; };
+// Your team's order for the draft: {list: every player's id, at: Map of id to place, own: whether you've changed it}. Your cheat sheet's players
+// come first, then the rest in the league's rankings, as in order() in accounts/league_lists.py
+let placed = null;
+function places(L) {
+  const sh = L.sheet || { ids: [], skip: [] }, by = mineRanks(L), k = L.code + L.scoring;
+  if (placed?.sh === sh && placed.by === by && placed.pool === S.pool && placed.k === k) return placed;
+  const ok = new Set(posOf(L)), rest = Object.values(S.P).filter(p => ok.has(p.pos) && rankOf(L, p)).sort((a, b) => rankOf(L, a) - rankOf(L, b)).map(p => p.id), can = new Set(rest), top = new Set(sh.ids.filter(id => can.has(id)));
+  const list = [...top, ...rest.filter(id => !top.has(id))];
+  return (placed = { sh, by, k, pool: S.pool, list, at: new Map(list.map((id, i) => [id, i + 1])), own: !!top.size });
+}
+const bySheet = L => places(L).own && S.ord !== 'rank', placeIn = (L, p) => bySheet(L) ? places(L).at.get(p.id) : rankOf(L, p);
 // Weeks off. Before the NFL releases the league's own season (May), these are the last schedule's, and say so.
 const byeOf = team => S.pool?.bye?.[1][team];
 const byeName = L => S.pool?.bye?.[0] === L.season ? 'bye' : `${S.pool?.bye?.[0]} bye`;
@@ -240,7 +253,7 @@ const weekPick = () => F.select('id="bb-wk"', 'Show', [['all', 'Season overview'
 const teamBtn = (r, see) => `<button class="btn sm${r.i === see ? ' on' : ''}" data-bbsee="${r.i}" aria-pressed="${r.i === see}">${esc(r.name)}</button>`;
 const liveTag = () => S.sc.live ? ' <span class="pill good">Live</span>' : '';
 // A short name for tight spots: J. Allen, or Vikings D/ST
-const brief = (id, nm, pos) => { const t = esc(pos === 'DEF' ? nm.split(' ').at(-2) + ' D/ST' : F.shortName(nm)); return F.D.P[id] ? `<a href="#p-${esc(id)}">${t}</a>` : t; };
+const brief = (id, nm, pos) => { const t = esc(F.rosterName(nm, pos)); return F.D.P[id] ? `<a href="#p-${esc(id)}">${t}</a>` : t; };
 const whose = (L, i) => i === L.mine ? 'Your team' : esc(L.teams[i].name);
 function standings(L, see) {
   const C = S.sc, lead = C.rows[0].pts, champs = C.rows.filter(r => r.rank === 1).map(r => esc(r.name));
@@ -345,19 +358,19 @@ function rosterCard(L, t) {
 }
 function queueCard(L) {
   const gone = goneOf(L), q = L.queue.filter(id => !gone.has(id) && S.P[id]);
-  return `<div class="card" data-fold="queue"><h2>Your queue</h2>${q.length ? `<ol class="bb-q">${q.map((id, i) => { const p = S.P[id]; return `<li><span>${pl(id, p.name)} <span class="mute small">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</span></span><span class="bb-qa">${canPick(L) ? `<button class="btn sm on" data-bbpick="${esc(id)}">Draft</button>` : ''}<button class="btn sm" data-bbq="up" data-id="${esc(id)}" aria-label="Move ${esc(p.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-bbq="off" data-id="${esc(id)}" aria-label="Take ${esc(p.name)} out of your queue">✕</button></span></li>`; }).join('')}</ol>` : '<p class="mute">Empty. Press Queue next to a player to line them up.</p>'}<p class="note">If your time runs out, autopick takes the first player here who's still free, then goes by the rankings. Only you can see your queue.</p></div>`;
+  return `<div class="card" data-fold="queue"><h2>Your queue</h2>${q.length ? `<ol class="bb-q">${q.map((id, i) => { const p = S.P[id]; return `<li><span>${pl(id, p.name)} <span class="mute small">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</span></span><span class="bb-qa">${canPick(L) ? `<button class="btn sm on" data-bbpick="${esc(id)}">Draft</button>` : ''}<button class="btn sm" data-bbq="up" data-id="${esc(id)}" aria-label="Move ${esc(p.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-bbq="off" data-id="${esc(id)}" aria-label="Take ${esc(p.name)} out of your queue">✕</button></span></li>`; }).join('')}</ol>` : '<p class="mute">Empty. Press Queue next to a player to line them up.</p>'}<p class="note">If your time runs out, autopick takes the first player here who's still free, then goes by ${places(L).own ? 'your cheat sheet' : 'the rankings, or by your cheat sheet if you make one'}. Only you can see your queue.</p>${F.leagueLists.card(L)}</div>`;
 }
 const matches = L => {
   const ok = new Set(posOf(L)), gone = goneOf(L), rook = S.pos === 'ROOK' && new Set(S.pool.rook), q = S.q.trim().toLowerCase();
-  return Object.values(S.P).filter(p => !gone.has(p.id) && ok.has(p.pos) && rankOf(L, p) && (S.pos === 'ALL' || (rook ? rook.has(p.id) : p.pos === S.pos)) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)).sort((a, b) => rankOf(L, a) - rankOf(L, b));
+  return Object.values(S.P).filter(p => !gone.has(p.id) && ok.has(p.pos) && rankOf(L, p) && (S.pos === 'ALL' || (rook ? rook.has(p.id) : p.pos === S.pos)) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q)).sort((a, b) => placeIn(L, a) - placeIn(L, b));
 };
 // Dynasty Dealer's numbers. Their terms ask for the link wherever they show
 const worth = id => S.pool?.dyn?.[id]?.toLocaleString('en-US') || '–', CREDIT = 'Values by <a href="https://www.dynastydealer.com" rel="noopener">Dynasty Dealer</a>.';
 function avail(L) {
-  const all = matches(L), rows = all.slice(0, S.show), can = canPick(L), inQ = new Set(L.queue), dyn = isDyn(L) && S.pool.dyn, them = can && slotOf(L, L.n) !== L.mine;
-  return `<div class="card flush scroll bb-av"><h2>${L.st === 'open' ? 'Players' : 'Best available'}</h2><table class="nocut"><thead><tr><th class="ph-x">Rank</th><th class="l stk">Player</th><th class="ph-x">Pos</th>${S.pool.bye ? `<th class="ph-x">${byeName(L) === 'bye' ? 'Bye' : byeName(L)}</th>` : ''}<th class="ph-x bb-age">Age</th><th>Proj</th>${dyn ? '<th>Value</th>' : ''}<th></th></tr></thead><tbody>${rows.map(p => `<tr><td class="ph-x">${rankOf(L, p)}</td><td class="l stk">${pl(p.id, p.name)} <span class="mute small ph-x">${esc(p.team)}</span><small class="bb-line ph-o">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</small></td><td class="ph-x">${lab(p.pos)}</td>${S.pool.bye ? `<td class="ph-x">${byeOf(p.team) || '–'}</td>` : ''}<td class="ph-x bb-age">${p.age || '–'}</td><td>${Math.round(proj(L, p.id)) || '–'}</td>${dyn ? `<td>${worth(p.id)}</td>` : ''}<td class="bb-btns">${can ? `<button class="btn sm on" data-bbpick="${esc(p.id)}">${them ? 'Pick for them' : 'Draft'}</button>` : ''}${L.mine != null ? `<button class="btn sm${inQ.has(p.id) ? ' on' : ''}" data-bbq="${inQ.has(p.id) ? 'off' : 'add'}" data-id="${esc(p.id)}" aria-pressed="${inQ.has(p.id)}">${inQ.has(p.id) ? 'Queued' : 'Queue'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No one left who matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-bbmore="1">Show 25 more</button></p>' : ''}${dyn ? `<p class="note">${CREDIT} They set the order here${slotsOf(L).SFLEX || slotsOf(L).QB > 1 ? '' : ', with quarterbacks moved down because only one starts'}.</p>` : ''}${byeNote(L) ? `<p class="note">${byeNote(L)}</p>` : ''}</div>`;
+  const all = matches(L), rows = all.slice(0, S.show), can = canPick(L), inQ = new Set(L.queue), dyn = isDyn(L) && S.pool.dyn, them = can && slotOf(L, L.n) !== L.mine, skip = new Set(L.sheet?.skip);
+  return `<div class="card flush scroll bb-av"><h2>${L.st === 'open' ? 'Players' : 'Best available'}</h2><table class="nocut"><thead><tr><th class="ph-x">${bySheet(L) ? 'Sheet' : 'Rank'}</th><th class="l stk">Player</th><th class="ph-x">Pos</th>${S.pool.bye ? `<th class="ph-x">${byeName(L) === 'bye' ? 'Bye' : byeName(L)}</th>` : ''}<th class="ph-x bb-age">Age</th><th>Proj</th>${dyn ? '<th>Value</th>' : ''}<th></th></tr></thead><tbody>${rows.map(p => `<tr><td class="ph-x">${placeIn(L, p)}</td><td class="l stk">${pl(p.id, p.name)}${skip.has(p.id) ? ' <span class="pill bad">Skip</span>' : ''} <span class="mute small ph-x">${esc(p.team)}</span><small class="bb-line ph-o">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</small></td><td class="ph-x">${lab(p.pos)}</td>${S.pool.bye ? `<td class="ph-x">${byeOf(p.team) || '–'}</td>` : ''}<td class="ph-x bb-age">${p.age || '–'}</td><td>${Math.round(proj(L, p.id)) || '–'}</td>${dyn ? `<td>${worth(p.id)}</td>` : ''}<td class="bb-btns">${can ? `<button class="btn sm on" data-bbpick="${esc(p.id)}">${them ? 'Pick for them' : 'Draft'}</button>` : ''}${L.mine != null ? `<button class="btn sm${inQ.has(p.id) ? ' on' : ''}" data-bbq="${inQ.has(p.id) ? 'off' : 'add'}" data-id="${esc(p.id)}" aria-pressed="${inQ.has(p.id)}">${inQ.has(p.id) ? 'Queued' : 'Queue'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No one left who matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-bbmore="1">Show 25 more</button></p>' : ''}${dyn ? `<p class="note">${CREDIT} ${bySheet(L) ? 'Your cheat sheet sets' : 'They set'} the order here${bySheet(L) || slotsOf(L).SFLEX || slotsOf(L).QB > 1 ? '' : ', with quarterbacks moved down because only one starts'}.</p>` : ''}${byeNote(L) ? `<p class="note">${byeNote(L)}</p>` : ''}</div>`;
 }
-const filters = L => `<div class="controls nofilt"><label class="small md-find">Find a player <input type="search" id="bb-find" value="${esc(S.q)}" placeholder="Name or team"></label>${F.seg('bbpos', ['ALL', ...posOf(L).map(p => [p, lab(p)]), ...isDyn(L) && S.pool.rook?.length ? [['ROOK', 'Rookies']] : []], S.pos, 'Position')}</div>`;
+const filters = L => `<div class="controls nofilt"><label class="small md-find">Find a player <input type="search" id="bb-find" value="${esc(S.q)}" placeholder="Name or team"></label>${F.seg('bbpos', ['ALL', ...posOf(L).map(p => [p, lab(p)]), ...isDyn(L) && S.pool.rook?.length ? [['ROOK', 'Rookies']] : []], S.pos, 'Position')}${places(L).own ? F.select('id="bb-ord"', 'Order by', [['', 'Your cheat sheet'], ['rank', 'Rankings']], S.ord) : ''}</div>`;
 // The draft board: a column per team, a row per round, and a color per position. Team names open that team's roster
 function board(L) {
   const here = new Set(L.here), live = L.st === 'draft' || L.st === 'paused', see = S.see ?? L.mine;
@@ -428,6 +441,7 @@ function leagueView(code) {
   if (S.code !== code) return hero + F.loadingHTML();
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
+  if (onSheet()) return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#${pageOf(L)}">← ${{ open: 'Back to the lobby', done: 'Back to the league' }[L.st] || 'Back to the draft'}</a><h1>${esc(L.name)}</h1><p>Draft cheat sheet</p></div></section><section class="sec"><div class="wrap">${L.st !== 'done' && L.mine != null ? F.leagueLists.filters(L) : ''}<div class="stack">${msg()}${F.leagueLists.body(L)}</div></div></section>`;
   const body = L.st === 'open' ? `${L.mine != null ? filters(L) : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? S.sc?.weeks.length ? S.sc.at === 'all' ? overview(L) : weekPage(L) : done(L) : `${filters(L)}${room(L)}`;
   return `${hero}${L.st === 'draft' || L.st === 'paused' ? top(L) : ''}<section class="sec"><div class="wrap">${body}</div></section>`;
 }
@@ -446,11 +460,12 @@ function keepForm() { // called while the page is being drawn, and runs once it'
 }
 for (const ev of ['input', 'change']) document.addEventListener(ev, e => { const f = e.target.form; if (f?.id === 'bb-new') queueMicrotask(() => { typed[formKey(f)] = [...f.elements].filter(x => x.name).map(x => [x.name, x.value]); }); });
 const hubNav = full => `<nav class="controls nofilt fl-nav" aria-label="Kind of league">${[['bestball', 'Best ball'], ['leagues', 'Full season']].map(([h, l], i) => `<a class="btn${!!i === full ? ' on' : ''}" href="#${h}" ${!!i === full ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+const seasonLine = l => l.done ? l.champ ? 'Champion 🏆' : `Season over, finished ${F.ord(l.rank)}` : `Week ${l.wk}, ${F.rec(l)}, ${F.ord(l.rank)} of ${l.size}`; // how someone's full season is going
 // Everything someone is in, from bestball/mine and full/mine (either can be missing if it didn't load)
 function hubMine(best, full) {
-  const ST = { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: 'Drafted' }, day = l => l.day && l.st === 'open' ? `Drafts ${F.leaguePlan.short(l.day)}` : '', rec = l => `${l.w}-${l.l}${l.t ? `-${l.t}` : ''}`;
+  const ST = { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: 'Drafted' }, day = l => l.day && l.st === 'open' ? `Drafts ${F.leaguePlan.short(l.day)}` : '';
   const inBest = l => l.rank ? `${F.ord(l.rank)} of ${l.size}, ${f2(l.pts)} points${l.practice ? ' (replay)' : l.over ? ', final' : ''}` : ST[l.st];
-  const inFull = l => l.st !== 'done' ? day(l) || (l.off ? 'Offseason' : ST[l.st]) : l.done ? l.champ ? 'Champion 🏆' : `Season over, finished ${F.ord(l.rank)}` : `Week ${l.wk}, ${rec(l)}, ${F.ord(l.rank)} of ${l.size}`;
+  const inFull = l => l.st !== 'done' ? day(l) || (l.off ? 'Offseason' : ST[l.st]) : seasonLine(l);
   const row = (l, isFull) => `<tr><td class="l"><a href="#${isFull ? 'league' : 'bestball'}-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${isFull ? 'Full season' : 'Best ball'}</td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${l.turn ? '<b class="dk-you">Your pick</b>' : (isFull ? inFull : inBest)(l)}</td></tr>`;
   const rows = [...(full?.leagues || []).map(l => row(l, true)), ...(best?.leagues || []).map(l => row(l, false))];
   return rows.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Kind</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '';
@@ -509,9 +524,9 @@ document.addEventListener('click', async e => {
   if (d.bbreport) { if (sure('rep' + d.bbreport)) send('report', { team: +d.bbreport || undefined }, 'Thanks. We\'ll take a look at that name.'); return; }
   if (d.bbleave) { if (sure('leave') && await send('leave', {})) { const to = homeOf(L); fresh(); location.hash = to; } return; }
   if (d.bbshare) {
-    const url = `${F.fantasy ? location.origin : 'https://fumbull.com'}/#${pageOf(L)}`;
+    const url = `${F.site}/#${pageOf(L)}`;
     if (navigator.share) { navigator.share({ title: L.name, text: `Join my ${isFull(L) ? 'fantasy' : 'best ball'} league, ${L.name}`, url }).catch(() => {}); return; }
-    S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied. Send it to your friends.', () => url); redraw(); return;
+    S.msg = await F.copy(url, 'Link copied. Send it to your friends.'); redraw(); return;
   }
   if (d.bbrun) {
     if (['start', 'undo', 'delete'].includes(d.bbrun) && !sure(d.bbrun)) return;
@@ -545,6 +560,7 @@ let qt = null;
 document.addEventListener('input', e => { if (e.target.id !== 'bb-find') return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.slice(0, 40); S.show = 25; redraw(); }, 150); });
 document.addEventListener('change', async e => {
   if (e.target.id === 'bb-see') { S.see = +e.target.value; redraw(); return; }
+  if (e.target.id === 'bb-ord') { S.ord = e.target.value; S.show = 25; redraw(); return; }
   if (e.target.id === 'bb-cells') { S.cells = e.target.value; redraw(); return; }
   if (e.target.id === 'bb-wk') location.hash = wkHref(S.L, e.target.value === 'all' ? 'all' : +e.target.value);
 });
@@ -591,8 +607,8 @@ setInterval(async () => {
 
 const after = () => setTimeout(() => { document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form'))); title(); if (S.L && !document.querySelector('.bbd-s')?.dataset.set) boardTo(); // a new page starts at the round being drafted
    pin(); }, 0);
-F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L)); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
+F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2})|-sheet)?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L) + (onSheet() ? '-sheet' : '')); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
 // For leagues.js: the lobby and draft room, the parts of its forms, and the player list
-F.draftRoom = { S, loadMine, mineStale, who, LOSERS, settingsCard, bossCard, alertNote, carryFields, isDyn, worth, CREDIT, KINDS, COSTS, offseason, code: codeNow, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
+F.draftRoom = { S, loadMine, mineStale, who, LOSERS, settingsCard, bossCard, alertNote, carryFields, isDyn, worth, CREDIT, KINDS, COSTS, offseason, places, rankOf, proj, goneOf, slotOf, posOf, byeOf, byeNote, pl, pageOf, redraw, code: codeNow, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, seasonLine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }, { href: '#leagues', l: 'Full season leagues', s: 'Lineups, waivers, and trades with friends (in testing)' }] : []);
 }

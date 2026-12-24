@@ -59,9 +59,10 @@ const { page, hashQ } = F;
 const loadMe = () => A.busy ||= api('me').then(setMe).catch(e => { A.me = null; if (e.code !== 429) A.up = false; }).finally(() => { A.busy = null; });
 const signedIn = () => !!A.me?.user;
 const named = () => !!A.me?.user?.name;
+F.profileHref = name => `#u-${encodeURIComponent(name)}`; // here, not in profile.js, since the header needs it as soon as the server answers
 F.account = { get me() { return A.me; }, signedIn, named, api, set: j => setMe(j), get up() { return A.up; }, ensure: () => A.me === undefined ? loadMe() : null, leagueOpts: sel => leagueOpts(sel), who: r => who(r), gate: why => gate(why), get msg() { return A.msg; }, join: () => joinFromLink() }; // minigames.js, profile.js, challenge.js, survivor.js, and standings.js use these
 // a leaderboard name links to its profile when that profile is public
-const who = r => r.pub && F.profileHref ? `<a href="${F.profileHref(r.name)}"><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`;
+const who = r => r.pub ? `<a href="${F.profileHref(r.name)}"><b>${esc(r.name)}</b></a>` : `<b>${esc(r.name)}</b>`;
 
 /* ---------- small pieces ---------- */
 const offCard = () => `<div class="card"><h2>Accounts are almost here</h2><p>Sign-in, pick'em, and the trivia and mini game leaderboards switch on as soon as the server side is set up. Everything else on Fumbull works without an account, as always.</p></div>`;
@@ -105,7 +106,7 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?)?|leagues|league-[A-Z0-9]{6,12}(-[a-z]+)?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : F.fantasy ? 'home' : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?)?|leagues|league-[A-Z0-9]{6,12}(-[a-z0-9]+)?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : F.fantasy ? 'home' : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
@@ -262,7 +263,7 @@ document.addEventListener('click', async e => {
       MP.picks[g.gid] = team || undefined; markPicks(A.pk); A.msg = ''; return;
     }
     if (d.pkretry) { A.pk = null; A.pkErr = ''; A.pkKey = ''; redraw(); return; }
-    if (d.accopy) { const link = inviteLink(d.accopy), txt = `Join my Fumbull pick'em league: ${link}`; if (navigator.share) navigator.share({ title: 'Fumbull pick\'em', text: txt }).catch(() => {}); else await navigator.clipboard?.writeText(link).then(() => { A.msg = 'Invite link copied.'; }, () => { A.msg = link; }); redraw(); return; }
+    if (d.accopy) { const link = inviteLink(d.accopy), txt = `Join my Fumbull pick'em league: ${link}`; if (navigator.share) navigator.share({ title: 'Fumbull pick\'em', text: txt }).catch(() => {}); else A.msg = await F.copy(link, 'Invite link copied.'); redraw(); return; }
     if (d.acout) { await api('auth/signout', {}).catch(() => {}); setMe({ user: null }); A.msg = 'Signed out.'; A.pk = null; A.board = null; A.tv = null; }
     else if (d.acdel === '1') A.delAsk = true;
     else if (d.acdel === '0') A.delAsk = false;

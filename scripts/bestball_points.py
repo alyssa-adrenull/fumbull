@@ -19,7 +19,6 @@ Standard library only.
 """
 import csv
 import datetime as dt
-import json
 import os
 import sys
 from zoneinfo import ZoneInfo

@@ -134,8 +134,7 @@ def enter(h, c, code, write=False):
 
 def size(q):
     """How many messages the page shows, from what it sent."""
-    n = str(q.get("n", ""))
-    return min(MOST, max(PAGE, int(n))) if n.isascii() and n.isdigit() and len(n) < 6 else PAGE
+    return min(MOST, max(PAGE, A.whole(q.get("n"))))
 
 
 def reactions(c, ids, uid):
@@ -187,8 +186,11 @@ def chat(h, c, q, b):
         if len(_eyes) > 20000:
             _eyes.clear()
         _eyes[L["id"], u["id"]] = time.time()
-        if unread(c, L["id"], u["id"]):
-            seen(c, L["id"], u["id"], c.execute("SELECT MAX(id) FROM lc_msgs WHERE league_id=?", (L["id"],)).fetchone()[0])
+        # The message behind the last alert may have been deleted. Looking still counts, or the next alert would never come
+        told = c.execute("SELECT told FROM lc_seen WHERE league_id=? AND user_id=? AND told > last", (L["id"], u["id"])).fetchone()
+        if told or unread(c, L["id"], u["id"]):
+            newest = c.execute("SELECT MAX(id) FROM lc_msgs WHERE league_id=?", (L["id"],)).fetchone()[0]
+            seen(c, L["id"], u["id"], max(newest or 0, told[0] if told else 0))
             c.commit()
     return {"key": out["key"]} if q.get("key") == out["key"] else out
 

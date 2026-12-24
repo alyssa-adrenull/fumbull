@@ -9,7 +9,6 @@ const SL_API = 'https://api.sleeper.app/v1';
 const P = { name: '', data: null, err: '', busy: null, fan: {}, msg: '' }; // fan: Sleeper data by "lid|uid"
 let cfbT = null; // college teams by id, for names and colours
 const link = name => `https://fumbull.com/#u-${encodeURIComponent(name)}`;
-F.profileHref = name => `#u-${encodeURIComponent(name)}`;
 const nameOf = h => { try { return decodeURIComponent(h.slice(2)); } catch { return ''; } };
 
 async function cfbLoad() { if (!cfbT) { const t = await F.getJSON('cfb/teams.json'); cfbT = Object.fromEntries((t || []).map(x => [x.id, x])); } }
@@ -72,7 +71,6 @@ const TC = { // each season-long game: icon, name, page, and its result in words
   leagues: ['👑', 'Fantasy leagues', 'leagues', x => `${many(x.n, 'league')}, ${many(x.weeks, 'week')} with the best lineup`],
 };
 const many = (n, w, ws) => `${n} ${n === 1 ? w : ws || `${w}s`}`;
-const andList = a => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a.at(-1)}`;
 const CUPS = { 1: ['gold', '1st place'], 2: ['silver', '2nd place'], 3: ['bronze', '3rd place'] };
 const dailyGame = id => id === 'trivia' ? { i: '🧠', t: 'Daily trivia' } : (F.mgGames || []).find(g => g.id === id) || { i: '🎮', t: id };
 /* [color, icon, title, what it was for, how many times] for every trophy in one season */
@@ -84,7 +82,7 @@ function trophies(s) {
   if (G.leagues?.weeks) out.push(['teal', '👑', 'Best lineup of the week', many(G.leagues.weeks, 'week'), G.leagues.weeks]);
   if (G.leagues?.riv) out.push(['teal', '⚔️', 'Rivalry week winner', 'Fantasy leagues', G.leagues.riv]);
   if (G.bracket?.hit) out.push(['teal', '🏆', 'Called the champion', `Picked the ${F.nick(G.bracket.champ)}`, 1]);
-  if (G.pickem?.weeks.length) out.push(['teal', '🏈', 'Pick\'em week winner', `Week${G.pickem.weeks.length > 1 ? 's' : ''} ${andList(G.pickem.weeks)}`, G.pickem.weeks.length]);
+  if (G.pickem?.weeks.length) out.push(['teal', '🏈', 'Pick\'em week winner', `Week${G.pickem.weeks.length > 1 ? 's' : ''} ${F.and(G.pickem.weeks)}`, G.pickem.weeks.length]);
   if (G.bingo?.first) out.push(['teal', '🎱', 'First to bingo', many(G.bingo.first, 'game'), G.bingo.first]);
   if (G.squares?.won) out.push(['teal', '🔢', 'Winning square', `${many(G.squares.won, 'quarter')} of the Super Bowl`, G.squares.won]);
   for (const [id, x] of Object.entries(s.daily)) if (x.top) out.push(['teal', dailyGame(id).i, 'Best of the day', dailyGame(id).t, x.top]);
@@ -204,7 +202,7 @@ document.addEventListener('submit', async e => {
   try { F.account.set(await F.account.api('me/profile', body)); P.name = ''; F.route(true); setTimeout(() => { const n = document.getElementById('pf-emsg'); if (n) n.textContent = 'Saved.'; }); }
   catch (err) { if (m) m.textContent = err.message; }
 });
-const copy = async (txt, el) => { const m = document.getElementById(el); try { await navigator.clipboard.writeText(txt); if (m) m.textContent = 'Link copied.'; } catch { if (m) m.textContent = txt; } };
+const copy = async (txt, el) => { const said = await F.copy(txt, 'Link copied.'), m = document.getElementById(el); if (m) m.textContent = said; };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pfcard],[data-pflink],[data-pfcopy],[data-pfuse]'); if (!b) return;
   if (b.dataset.pfuse) { const s = document.getElementById(b.dataset.pfuse === 'cfb' ? 'pf-cfb' : 'pf-nfl'); if (s) s.value = b.dataset.v; b.remove(); return; }

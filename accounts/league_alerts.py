@@ -1,4 +1,4 @@
-"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, league chat, and draft day (league_plan.py).
+"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, league chat, draft day (league_plan.py), and watchlists (league_lists.py).
 
 Loaded by full_leagues.py. A is fumbull_accounts, whose push_to() sends them. Each kind has a switch on #notifications (web/push.js).
 
@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 A = FL = None  # fumbull_accounts and full_leagues, set by use()
-KINDS = ("chat", "trade", "waiver", "lineup", "matchup", "draftday")
+KINDS = ("chat", "trade", "waiver", "lineup", "matchup", "draftday", "watch")
 MORNING, BEFORE, CLOSE = 8, 2 * 3600, 10  # the hour alerts from overnight go out, how early the lineup warning comes, and a close matchup in points
 GAME = 11400  # about how long an NFL game takes, in seconds
 
@@ -161,8 +161,8 @@ def lineups(c, G):
 
 def side(G, tid):
     """(points so far, projected finish, starters done, starters still going or to come) for a team's week."""
-    wk = G.S["wk"]
-    on = [(p, pos) for p, pos in G.roster(tid) if G.spots(tid).get(p) not in (None, "IR")]
+    wk, spots = G.S["wk"], G.spots(tid)
+    on = [(p, pos) for p, pos in G.roster(tid) if spots.get(p) not in (None, "IR")]
     worth, extra = G.worth(on, wk), G.adj(wk).get(tid, 0)
     now, more, done, left = sum(worth.values()) + extra, 0, 0, 0
     for p, _ in on:
@@ -246,6 +246,7 @@ def watch():
                     last = time.time()
                     FL.league_plan.remind(c)
                     scan(c)
+                    FL.league_lists.hurt(c)
             except Exception as e:  # noqa: BLE001 (alerts have to keep going)
                 c.rollback()
                 A.log(f"league alerts: {type(e).__name__}: {e}")

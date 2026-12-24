@@ -295,6 +295,12 @@ def iso(s):
         return None
 
 
+def whole(s):
+    """A whole number from an address's settings, or 0 for anything else."""
+    s = str(s or "")
+    return int(s) if s.isascii() and s.isdigit() and len(s) < 10 else 0
+
+
 def schedule():
     """{gid: {wk, home, away, ko (unix), hs, as, st}} for every regular season game, with live.json on top."""
     teams = data("teams.json") or []
@@ -847,7 +853,7 @@ def league_scope(h, c, q):
     lid = q.get("league")
     if not lid:
         return u, None
-    if not lid.isdigit() or not u or not member_of(c, u["id"], int(lid)):
+    if not u or not member_of(c, u["id"], whole(lid)):
         raise Bad(403, "That league's board is for its members.")
     return u, int(lid)
 
@@ -2646,7 +2652,7 @@ def bb_payload(c, L, u):
     mine = bb_my(T, uid)
     host = c.execute("SELECT name FROM users WHERE id=?", (L["owner"],)).fetchone()
     return {**{k: L[k] for k in ("code", "season", "name", "size", "rounds", "scoring", "clock", "st", "n", "v")}, "cfg": bb_cfg(L), "kind": L["kind"], "rules": full_leagues.rules(L) if L["kind"] == "full" else None, "practice": bool(L["practice"]),
-            **full_leagues.keep.draft_info(c, L, ix), **full_leagues.league_plan.lobby(c, L, mine, uid),
+            **full_leagues.keep.draft_info(c, L, ix), **full_leagues.league_plan.lobby(c, L, mine, uid), "sheet": full_leagues.league_lists.seen(c, mine),
             "host": host[0] if host else None, "owner": uid == L["owner"], "left": bb_left(L, t), "mine": ix[mine["id"]] if mine else None,
             "teams": [{"id": x["id"], "name": x["name"], "user": x["user"], "co": x["co"], "auto": bool(x["auto"]), "bot": x["uid"] is None} for x in T],
             "picks": [[ix[a], *rest] for a, *rest in c.execute("SELECT team_id, pid, name, pos, nfl, auto FROM bb_picks WHERE league_id=? ORDER BY n", (L["id"],))],
@@ -2685,8 +2691,8 @@ def bb_gap(slots, have):
 
 
 def bb_choose(c, L, team):
-    """The player autopick takes: the first in the team's queue who is still there, else the best by the league's rankings that
-    the roster has room for. It always leaves enough picks to fill the lineup and, in a longer draft, a backup or two."""
+    """The player autopick takes: the first in the team's queue who is still there, else the best by the team's cheat sheet
+    (league_lists.py), or by the league's rankings if it hasn't made one, that the roster has room for. It always leaves enough picks to fill the lineup and, in a longer draft, a backup or two."""
     P, S, taken, have = bb_pool(), bb_cfg(L)["slots"], set(), dict.fromkeys(BB_POS, 0)
     for tid, pid, pos in c.execute("SELECT team_id, pid, pos FROM bb_picks WHERE league_id=?", (L["id"],)):
         taken.add(pid)
@@ -2705,8 +2711,10 @@ def bb_choose(c, L, team):
     for pid in json.loads(team["queue"]):
         if pid in P["by"] and pid not in taken and P["by"][pid][1] in fits:
             return pid
-    ranks = [(pid, pos) for pid, pos, _ in bb_ranks(L) if pid not in taken]
+    ids, skip = full_leagues.league_lists.sheet(c, team["id"])
+    ranks = [(pid, pos) for pid, pos, _ in full_leagues.league_lists.order(bb_ranks(L), ids) if pid not in taken]
     free = [x for x in ranks if x[1] in fits] or ranks
+    free = [x for x in free if x[0] not in skip] or free
     # a kicker, a defense, and a second quarterback or tight end can wait
     kd = sum(max(0, S[p] - have[p]) for p in ("K", "DEF"))
     wait = {p for p in ("QB", "TE") if have[p] >= max(1, qbs if p == "QB" else S[p]) and sum(have.values()) < 8} | ({"K", "DEF"} if left > kd + 2 else set())
@@ -2811,6 +2819,7 @@ def bb_drop(c, lid, uid):
     L = bb_row(c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE id=?", (lid,)).fetchone())
     T = bb_teams(c, lid)
     team, rest = bb_mine(T, uid), [t for t in T if t["uid"] and t["uid"] != uid]
+    full_leagues.league_lists.left(c, lid, uid, None if team["co_uid"] else team["id"])
     if team["co_uid"]:
         c.execute("DELETE FROM bb_mates WHERE team_id=?", (team["id"],))
         if uid == team["uid"]:
@@ -3213,7 +3222,8 @@ def bestball_scores(h, c, q, b):
     S = bb_score(c, L)
     if not S["weeks"]:
         return {**S, "at": None, "teams": []}
-    at = "all" if q.get("wk") == "all" else int(q["wk"]) if q.get("wk", "").isdigit() and int(q["wk"]) in S["weeks"] else S["weeks"][-1]
+    wk = whole(q.get("wk"))
+    at = "all" if q.get("wk") == "all" else wk if wk in S["weeks"] else S["weeks"][-1]
     if q.get("key") == S["key"] and q.get("at") == str(at):
         return {"key": S["key"]}
     D, cfg, now_wk = bb_points(S["season"]), bb_cfg(L), at == S["weeks"][-1]
@@ -3403,7 +3413,7 @@ def main():
         for i, name, body, n, up in full_leagues.league_chat.reported(c):
             print(f"message {i}", f"by {name}", f"{body!r}", "still up" if up else "already deleted", f"{n} reports", sep="\t")
         return 0
-    if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and sys.argv[2].isdigit():
+    if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and whole(sys.argv[2]):
         ok = full_leagues.league_chat.settle(c, int(sys.argv[2]), cmd == "remove-message")
         print(("Removed." if cmd == "remove-message" else "Kept, and its reports are cleared.") if ok else "Not found.")
         return 0 if ok else 1
@@ -3420,7 +3430,7 @@ def main():
             if cmd == "rename-league":
                 row = c.execute("SELECT id, 0 FROM bb_leagues WHERE code=?", (sys.argv[2].upper(),)).fetchone()
             else:
-                row = c.execute("SELECT league_id, id FROM bb_teams WHERE id=?", (int(sys.argv[2]),)).fetchone()
+                row = c.execute("SELECT league_id, id FROM bb_teams WHERE id=?", (whole(sys.argv[2]),)).fetchone()
             if row:
                 c.execute(*(("UPDATE bb_teams SET name=? WHERE id=?", (sys.argv[3], row[1])) if row[1] else ("UPDATE bb_leagues SET name=? WHERE id=?", (sys.argv[3], row[0]))))
                 c.execute("DELETE FROM bb_reports WHERE league_id=? AND team_id=?", row)

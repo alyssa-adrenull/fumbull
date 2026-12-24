@@ -17,7 +17,7 @@ from datetime import date
 from itertools import combinations
 
 from build_pages import DATA, SITE, WEB, e, load, page, tmb
-from build_schedule import event_ld, ko_html, ko_text, long_date
+from build_schedule import event_ld, ko_html, ko_text, long_date, season_games
 from ogcard import card
 
 FPOS = ["QB", "RB", "WR", "TE"]
@@ -142,20 +142,7 @@ def build(players, teams, meta, T):
     pr = load("predictions.json")["games"] if (DATA / "predictions.json").exists() else []
     PR = {g["gid"]: g for g in pr}
     H2H = load("h2h.json") if (DATA / "h2h.json").exists() else {}
-    games = {}
-    for t in teams:
-        for g in t["games"]:
-            gid = g.get("gid")
-            if not gid or gid in games:
-                continue
-            home = t["id"] if g["home"] else g["opp"]
-            away = g["opp"] if g["home"] else t["id"]
-            hs, as_ = (g.get("pf"), g.get("pa")) if g["home"] else (g.get("pa"), g.get("pf"))
-            sp = g.get("spread")
-            games[gid] = {"gid": gid, "wk": g["wk"], "date": g["date"], "ko": g.get("ko"), "home": home, "away": away, "hs": hs, "as": as_,
-                          "done": bool(g.get("res")), "spread": (sp if g["home"] else -sp) if sp is not None else None, "total": g.get("total")}
-    for g in games.values():
-        g["path"] = f"/matchup/{season}-week-{g['wk']}-{g['away'].lower()}-at-{g['home'].lower()}/"
+    games = season_games(teams, season)
 
     def side_players(tid, wk):
         out = []

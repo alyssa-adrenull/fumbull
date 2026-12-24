@@ -204,7 +204,7 @@ document.addEventListener('click', async e => {
   } else if (d.bcclear) { S.p = none(); save(); redraw(); }
   else if (d.bcshare) F.share(shareCard(S.p));
   else if (d.bcback) { S.view = null; redraw(); }
-  else if (d.bcinvite) { const link = `https://fumbull.com/#bracket?join=${d.bcinvite}`; await navigator.clipboard?.writeText(link).then(() => { S.msg = 'Invite link copied.'; }, () => { S.msg = link; }); redraw(); }
+  else if (d.bcinvite) { const link = `https://fumbull.com/#bracket?join=${d.bcinvite}`; S.msg = await F.copy(link, 'Invite link copied.'); redraw(); }
   else if (d.bcview) { try { S.view = await A.api('bracket/view?name=' + encodeURIComponent(d.bcview)); } catch (err) { S.msg = err.message; } redraw(); scrollTo(0, 0); }
 });
 document.addEventListener('change', e => {

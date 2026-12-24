@@ -7,8 +7,8 @@
 const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, X = { inv: null };
 const when = t => F.dtf(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(t * 1000));
 const short = t => F.dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t * 1000));
-const names = (L, is) => is.map(i => esc(L.teams[i].name)).join(', ').replace(/, ([^,]*)$/, is.length > 2 ? ', and $1' : ' and $1');
-const linkOf = L => `${F.fantasy ? location.origin : 'https://fumbull.com'}/#league-${L.code}-co${L.invite}`;
+const names = (L, is) => F.and(is.map(i => esc(L.teams[i].name)));
+const linkOf = L => `${F.site}/#league-${L.code}-co${L.invite}`;
 
 /* ---------- co-managers ---------- */
 function mateCard(L) {
@@ -62,7 +62,7 @@ document.addEventListener('click', async e => {
   if (d.lpmate === 'share') {
     const url = linkOf(L);
     if (navigator.share) { navigator.share({ title: L.name, text: `Run ${L.teams[L.mine].name} with me in ${L.name}`, url }).catch(() => {}); return; }
-    b.textContent = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied', () => 'Copy it from above'); return;
+    b.textContent = await F.copy(url, 'Link copied', 'Copy it from above'); return;
   }
   if (d.lpmate === 'remove' && !R.sure('comate')) return;
   const key = d.lpmate === 'accept' ? /-co([a-z0-9]{12})$/i.exec(F.page())?.[1] : undefined;

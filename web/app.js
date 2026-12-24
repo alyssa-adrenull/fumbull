@@ -1658,6 +1658,12 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   tint: (v, full) => { const a = Math.min(1, Math.abs(v || 0) / full) * 42; return a < 4 ? '' : ` data-s="background-color:color-mix(in srgb, var(${v > 0 ? '--c0' : '--c1'}) ${a.toFixed(0)}%, transparent)"`; },
   onPlayer: id => ['p-' + id, 'c-' + id].includes(FB.page()), // on this player's page (this season's or career)
   teamName: id => D?.T[id]?.name || id, nick: id => FB.teamName(id).split(' ').pop(), wlt,
+  and: xs => xs.length > 2 ? `${xs.slice(0, -1).join(', ')}, and ${xs.at(-1)}` : xs.join(' and '), // "a", "a and b", or "a, b, and c"
+  // a fantasy roster's short name: "J. Allen", or "Bills D/ST" for "Buffalo Bills D/ST"
+  rosterName: (name, pos) => pos === 'DEF' ? `${name.split(' ').at(-2)} D/ST` : shortName(name),
+  // Copy some text, then resolve to what to tell people: ok, or if copying isn't allowed, no (the text itself unless given)
+  copy: (text, ok, no = text) => (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => ok, () => no),
+  site: document.documentElement.dataset.app === 'fantasy' ? location.origin : 'https://fumbull.com', // where a league's links should open
   phiN: x => phiN(x), shardKey: id => String(shardOf(id)).padStart(2, '0'), playerPicker: o => playerPicker(o),
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },

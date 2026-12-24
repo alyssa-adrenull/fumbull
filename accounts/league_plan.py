@@ -196,11 +196,19 @@ def remind(c):
         due = [r for r in REMIND if at - r <= t and r < told]
         if not due:
             continue
-        r, L = min(due), A.bb_league(c, code)
-        c.execute("UPDATE fl_draftday SET told=? WHERE league_id=?", (r, L["id"]))
-        if t <= at - r + LATE:
-            if r:
-                tell(c, L, None, "Draft day is tomorrow" if r == 86400 else "You draft in an hour", f"{L['name']} drafts {when(at)}. Line up your queue before then.", ttl=min(at - t, 6 * 3600))
-            else:
-                tell(c, L, None, "It's draft time", f"{L['name']} is about to draft. Come on in.", ttl=3600, boss=f"Everyone is waiting on you. Start the {L['name']} draft when they're in.")
-        c.commit()
+        try:
+            remind_one(c, A.bb_league(c, code), at, min(due), t)
+            c.commit()
+        except Exception as e:  # noqa: BLE001 (one league's trouble must not stop the others)
+            c.rollback()
+            A.log(f"draft reminders {code}: {type(e).__name__}: {e}")
+
+
+def remind_one(c, L, at, r, t):
+    """The reminder for r seconds before a draft, unless it's too late for it to be any use."""
+    c.execute("UPDATE fl_draftday SET told=? WHERE league_id=?", (r, L["id"]))
+    if t <= at - r + LATE:
+        if r:
+            tell(c, L, None, "Draft day is tomorrow" if r == 86400 else "You draft in an hour", f"{L['name']} drafts {when(at)}. Line up your queue before then.", ttl=min(at - t, 6 * 3600))
+        else:
+            tell(c, L, None, "It's draft time", f"{L['name']} is about to draft. Come on in.", ttl=3600, boss=f"Everyone is waiting on you. Start the {L['name']} draft when they're in.")

@@ -126,7 +126,7 @@ document.addEventListener('click', async e => {
   if (d.svpick) pick(d.svpick);
   else if (d.svwk) go(+d.svwk);
   else if (d.svretry) reload().then(redraw);
-  else if (d.svinvite) { const link = `https://fumbull.com/#survivor?join=${d.svinvite}`; await navigator.clipboard?.writeText(link).then(() => { S.msg = 'Invite link copied.'; }, () => { S.msg = link; }); redraw(); }
+  else if (d.svinvite) { const link = `https://fumbull.com/#survivor?join=${d.svinvite}`; S.msg = await F.copy(link, 'Invite link copied.'); redraw(); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'sv-wk') go(+e.target.value);

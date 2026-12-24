@@ -827,13 +827,13 @@ document.addEventListener('click', e => {
     const url = `https://fumbull.com/#play-${g}?n=${n}&vs=${sc}&vl=${encodeURIComponent(st.lab)}${nm ? `&vn=${encodeURIComponent(nm)}` : ''}`;
     const t = `Beat my ${st.lab} on Fumbull ${GBY[g].t} #${n}?`;
     if (navigator.share) navigator.share({ title: `Fumbull ${GBY[g].t}`, text: t, url }).catch(() => {});
-    else navigator.clipboard?.writeText(`${t} ${url}`).then(() => say('Challenge link copied! Send it to a friend.'), () => say(url));
+    else F.copy(`${t} ${url}`, 'Challenge link copied! Send it to a friend.', url).then(say);
     return;
   }
   if (d.mgshare) {
     const t = shareText(g, n, st);
     if (navigator.share) navigator.share({ title: `Fumbull ${GBY[g].t}`, text: t }).catch(() => {});
-    else navigator.clipboard?.writeText(t).then(() => say('Copied! Paste it anywhere.'), () => say(t));
+    else F.copy(t, 'Copied! Paste it anywhere.').then(say);
     return;
   }
   if (d.mghl && !st.show && !st.done) { st.a.push(d.mghl); const ok = d.mghl === hlRight(day.hl[st.a.length - 1]); if (!ok || st.a.length >= day.hl.length) finish(g, n, st); else { st.show = true; save(); } }

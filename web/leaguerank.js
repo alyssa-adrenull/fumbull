@@ -191,7 +191,7 @@ function rooting(i, O) {
   const rows = rest.map(([a, b, x, y]) => x[i] >= y[i] ? [a, b, x[i], y[i]] : [b, a, y[i], x[i]]).sort((p, q) => q[2] - q[3] - (p[2] - p[3])), big = rows.filter(r => r[2] - r[3] >= .01), meh = rows.filter(r => r[2] - r[3] < .01);
   const own = g && (g[0] === i ? [g[1], g[4][i], g[5][i]] : [g[0], g[5][i], g[4][i]]);
   return `<div class="card"><h2>Who to root for in week ${h.wk}</h2>${own ? `<p class="lr-own">${you ? 'Yourself, first of all' : `<b>${nm(i)}</b>, first of all`}. ${pct(own[1]) === pct(own[2]) ? `Win or lose against <b>${nm(own[0])}</b>, ${whose} chance is <b>${pct(own[1])}</b>.` : `Beat <b>${nm(own[0])}</b>, and ${whose} chance is <b>${pct(own[1])}</b>. Lose, and it's <b>${pct(own[2])}</b>.`}</p>` : ''}
-    ${big.length ? `<ul class="lr-root">${big.map(([a, b, x, y]) => `<li><div>${mark(a, 30)}<span><b>${nm(a)}</b> <small class="mute">over ${nm(b)}</small></span></div><small>${pct(x)} if they win, ${pct(y)} if they don't</small></li>`).join('')}</ul>` : ''}${meh.length ? `<p class="note">${big.length ? 'The other' : 'The'} ${meh.length === 1 ? 'matchup doesn\'t' : 'matchups don\'t'} move ${whose} chance by much: ${meh.map(([a, b]) => `${nm(a)} vs. ${nm(b)}`).join(', ').replace(/, ([^,]*)$/, meh.length > 2 ? ', and $1' : ' and $1')}.</p>` : ''}</div>`;
+    ${big.length ? `<ul class="lr-root">${big.map(([a, b, x, y]) => `<li><div>${mark(a, 30)}<span><b>${nm(a)}</b> <small class="mute">over ${nm(b)}</small></span></div><small>${pct(x)} if they win, ${pct(y)} if they don't</small></li>`).join('')}</ul>` : ''}${meh.length ? `<p class="note">${big.length ? 'The other' : 'The'} ${meh.length === 1 ? 'matchup doesn\'t' : 'matchups don\'t'} move ${whose} chance by much: ${F.and(meh.map(([a, b]) => `${nm(a)} vs. ${nm(b)}`))}.</p>` : ''}</div>`;
 }
 function oddsPage() {
   const h = H(); if (h.over) return h.champ == null ? F.empty('No playoffs this season', 'The draft finished too late in the year.') : F.empty('The season is over', `${nm(h.champ)} won it all, whatever the odds said.`);
@@ -230,7 +230,7 @@ document.addEventListener('click', async e => {
   let t;
   if (b.dataset.lrcopy === 'grades') { const G = X.d.grades, say = roastOf(G); t = `The Bull grades the draft\n${order(G).map(x => `\n${x.g}  ${T(x.i).name}: ${say[x.i]}`).join('')}`; }
   else { const P = shown(power()), say = quips(P); t = `${title(P)}\n${P.rows.map(r => `\n${r.n}. ${T(r.i).name}${r.d ? ` (${r.d > 0 ? '▲' : '▼'}${Math.abs(r.d)})` : ''}: ${say[r.i]}`).join('')}`; }
-  b.textContent = await (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => 'Copied', () => 'Couldn\'t copy');
+  b.textContent = await F.copy(t, 'Copied', 'Couldn\'t copy');
 });
 return { bull, need, grades, power: powerPage, odds: oddsPage, homeCard, filters };
 };
