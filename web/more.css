@@ -1166,3 +1166,12 @@ form:not(:has(#bb-waivers option[value=faab]:checked)) .bb-bud{display:none}
 :root[data-app=fantasy] :is([data-cmp-p],[data-cmp-t]){display:none} /* no compare page */
 .fa-turn{border-color:var(--teal);border-width:2px}.fa-now{color:var(--teal)}
 @media (max-width:700px){.fa-mark .logo{width:40px;height:40px}.fa-mark .fa-name{height:40px}:root[data-app=fantasy] .a11y-btn{display:none}} /* display settings are in the menu there */
+/* league chat (leaguechat.js): the list runs upward, so it opens at the newest message */
+.ch-l{list-style:none;margin:0 0 12px;padding:2px;display:flex;flex-direction:column-reverse;gap:10px;max-height:min(60vh,620px);overflow-y:auto;overscroll-behavior:contain}
+.ch-i{display:flex;gap:8px;align-items:flex-start;max-width:min(85%,640px)}.ch-i.mine{align-self:flex-end}.ch-i.bull{max-width:100%}.ch-i>img{flex:none;margin-top:8px}
+.ch-b{border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0}.ch-i.mine .ch-b{border-color:var(--accent)}.ch-i.bull .ch-b{border-left:4px solid var(--accent)}
+.ch-b p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.ch-h{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:.875rem}
+.ch-m{margin-left:auto}.ch-m summary{list-style:none;padding:0 8px;min-height:28px;min-width:28px;justify-content:center;border-radius:6px;font-weight:700}.ch-m summary::-webkit-details-marker{display:none}.ch-m[open] summary{margin:0 0 4px auto;width:max-content}.ch-m>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.ch-h:has(.ch-m[open]){align-items:flex-start}
+.ch-more{align-self:center}.ch-f{display:flex;gap:8px;align-items:flex-end}.ch-f textarea{flex:1;min-width:0;font:inherit;font-size:1rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;resize:vertical}
+.ch-off{list-style:none;margin:0;padding:0;display:grid;gap:8px}.ch-off li{display:flex;justify-content:space-between;align-items:center;gap:12px}.fl-tochat{margin:0}
+@media (max-width:700px){.ch-i{max-width:92%}.ch-i.bull>img{display:none}.ch-m summary{min-height:36px;min-width:36px}}

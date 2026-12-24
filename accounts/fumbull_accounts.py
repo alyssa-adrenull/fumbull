@@ -10,7 +10,8 @@ https://fumbull.com/api/.
   rename ID NAME        change a player's display name (moderation)
   delete ID             delete an account and everything it saved (moderation)
   users                 list accounts (id, display name, joined); emails are never printed
-  reports               list reported best ball league and team names
+  reports               list reported league names, team names, and chat messages
+  remove-message ID, keep-message ID   take down a reported chat message, or leave it up; its reports are cleared
   tester NAME, untester NAME   let an account start full leagues while they're being tested, or stop
   rename-league CODE NAME, rename-team ID NAME   change one (moderation); its reports are cleared
 
@@ -61,7 +62,7 @@ from web/data/bestball-points/<season>.json and bestball-live.json (scripts/best
 so stat corrections count by themselves. Practice leagues get a replay of the season before instead. Anyone with a league's link can see it; queues are only sent to their owner.
 
 Full leagues (web/leagues.js): the same leagues and draft room with kind='full', then a season of weekly lineups, matchups,
-waivers, trades, and playoffs. All of that is in full_leagues.py.
+waivers, trades, and playoffs. All of that is in full_leagues.py, with their chat in league_chat.py and their alerts in league_alerts.py.
 
 Alerts about someone's own leagues: a signed-in browser with notifications on tells us its push address (me/device, kept in
 push_devices with the session, so signing out or deleting the account unlinks it). push_to() hands a message to the alert
@@ -537,8 +538,8 @@ class API(BaseHTTPRequestHandler):
     def handle_req(self, method):
         c = None
         try:
-            # a draft room asks for changes every second or two, and a whole house can be drafting on one connection
-            if limited("draft:" + self.ip(), 900) if urlparse(self.path).path == "/api/bestball/draft" else limited(self.ip(), 120):
+            # a draft room asks for changes every second or two, and an open chat every few seconds, and a whole house can be drafting on one connection
+            if limited("draft:" + self.ip(), 900) if urlparse(self.path).path in ("/api/bestball/draft", "/api/full/chat") else limited(self.ip(), 120):
                 raise Bad(429, "Too many requests. Wait a minute and try again.")
             path, q = self.route(method)
             body = {}
@@ -3276,6 +3277,7 @@ def serve():
     threading.Thread(target=bb_clock, daemon=True).start()
     threading.Thread(target=bb_watch, daemon=True).start()
     threading.Thread(target=full_leagues.clock, daemon=True).start()
+    threading.Thread(target=full_leagues.league_alerts.watch, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), API)
     log(f"Fumbull accounts API on 127.0.0.1:{PORT} (db {DB}, data {DATA})")
     srv.serve_forever()
@@ -3311,7 +3313,13 @@ def main():
         for x in c.execute("""SELECT l.code, COALESCE(t.id, '-'), r.name, COALESCE(t.name, l.name), COUNT(*) FROM bb_reports r JOIN bb_leagues l ON l.id = r.league_id
                               LEFT JOIN bb_teams t ON t.id = r.team_id GROUP BY r.league_id, r.team_id ORDER BY COUNT(*) DESC"""):
             print("league " + x[0], f"team {x[1]}", f"reported as {x[2]!r}", f"now {x[3]!r}", f"{x[4]} reports", sep="\t")
+        for i, name, body, n, up in full_leagues.league_chat.reported(c):
+            print(f"message {i}", f"by {name}", f"{body!r}", "still up" if up else "already deleted", f"{n} reports", sep="\t")
         return 0
+    if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and sys.argv[2].isdigit():
+        ok = full_leagues.league_chat.settle(c, int(sys.argv[2]), cmd == "remove-message")
+        print(("Removed." if cmd == "remove-message" else "Kept, and its reports are cleared.") if ok else "Not found.")
+        return 0 if ok else 1
     if cmd in ("rename-league", "rename-team") and len(sys.argv) == 4:
         with c:
             if cmd == "rename-league":

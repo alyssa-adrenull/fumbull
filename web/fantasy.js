@@ -29,7 +29,7 @@ F.fantasyTabs = () => {
   if (!c) return { title: 'Fumbull Fantasy', tabs: [['home', 'Home'], ['leagues', 'Leagues', 'trophy'], ['players', 'Players'], ['account', 'Account', 'user']],
     more: [['Leagues', [['leagues', 'Full season'], ['bestball', 'Best ball']]], PLAN, you(), ABOUT] };
   return { title: esc(c.name), tabs: [['home', 'Home'], [at('team'), 'My team', 'team'], [at('sunday'), 'Sunday', 'sunday'], [at('players'), 'Players', 'players']],
-    more: [['This league', [['', 'League home'], ['matchups', 'Matchups'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['history', 'League history'], ['draft', 'Draft results'], ['settings', 'Settings']].map(([t, l]) => [at(t), l])],
+    more: [['This league', [['', 'League home'], ['chat', 'League chat'], ['matchups', 'Matchups'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['history', 'League history'], ['draft', 'Draft results'], ['settings', 'Settings']].map(([t, l]) => [at(t), l])],
       you(), ['Leagues', [['leagues', 'Full season'], ['bestball', 'Best ball']]], PLAN, ABOUT] };
 };
 let was = '';
@@ -48,7 +48,7 @@ function stand(l, full) {
 function card(l, full) {
   const to = `#${full ? 'league' : 'bestball'}-${esc(l.code)}`, go = (t, n) => `<a class="btn sm" href="${to}${t}">${n}</a>`;
   return `<div class="card fa-lg${l.turn ? ' fa-turn' : ''}"><h2 data-jnno><a href="${to}">${esc(l.name)}</a></h2><p class="mute small">${full ? 'Full season' : 'Best ball'}, ${l.season}${l.practice ? ' practice' : ''}${l.owner ? '. You run it' : ''}</p>
-    <p><b>${esc(l.team)}</b><br>${stand(l, full)}</p><div class="acts">${!inSeason(l) ? go('', l.st === 'open' ? 'Open league' : 'Go to the draft') : full ? go('', 'League home') + (l.done ? go('-history', 'League history') : go('-team', 'My team') + go('-sunday', 'Sunday screen')) : go('', 'Standings')}</div></div>`;
+    <p><b>${esc(l.team)}</b><br>${stand(l, full)}</p>${l.chat ? `<p class="small"><a href="${to}-chat">${l.chat} new ${l.chat === 1 ? 'message' : 'messages'} in the chat</a></p>` : ''}<div class="acts">${!inSeason(l) ? go('', l.st === 'open' ? 'Open league' : 'Go to the draft') : full ? go('', 'League home') + (l.done ? go('-history', 'League history') : go('-team', 'My team') + go('-sunday', 'Sunday screen')) : go('', 'Standings')}</div></div>`;
 }
 const joinCard = () => `<div class="card"><h2>Join a league</h2><form id="fa-join" class="ac-form" autocomplete="off"><label class="grow">League code or link <input id="fa-code" name="code" maxlength="90" required placeholder="From whoever runs the league" autocapitalize="characters"></label><button class="btn" type="submit">Go</button></form><p class="mute small" id="fa-msg" role="status"></p></div>`;
 function home() {
