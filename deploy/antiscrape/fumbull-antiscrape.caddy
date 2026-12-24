@@ -20,6 +20,7 @@ handle @badbot {
 	path /data/*
 	not header Sec-Fetch-Site same-origin
 	not header Referer https://fumbull.com/*
+	not header Referer https://fantasy.fumbull.com/*
 	not header_regexp User-Agent (?i)(Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|bingbot|BingPreview|DuckDuckBot|Applebot|YandexBot)
 }
 handle @dataoutside {

@@ -18,7 +18,7 @@ Sign-in: POST /api/auth/start {email} emails a one-time link (https://fumbull.co
 in the URL fragment, so it never reaches a server log, and it only works through a POST from the page, so mail
 scanners that open links can't use it up. It lasts 15 minutes and works once. Only its SHA-256 is stored.
 The session is a random id in an HttpOnly, Secure, SameSite=Lax cookie limited to /api/ (also stored hashed).
-Every POST must come from https://fumbull.com (Origin check) as JSON.
+Every POST must come from https://fumbull.com or https://fantasy.fumbull.com (Origin check) as JSON.
 
 Pick'em: one pick (the winner) per regular season game. Games come from web/data/teams.json and lock at
 kickoff (teams.json "ko") or as soon as data/live.json says the game has started, whichever is first. Graded
@@ -118,6 +118,7 @@ DATA = os.environ.get("FUMBULL_DATA", os.path.join(ROOT, "web", "data"))
 DB = os.environ.get("FUMBULL_ACCOUNTS_DB", "/var/lib/fumbull-accounts/accounts.db")
 PORT = int(os.environ.get("FUMBULL_ACCOUNTS_PORT", "8809"))
 SITE = os.environ.get("FUMBULL_SITE", "https://fumbull.com")
+FANTASY = os.environ.get("FUMBULL_FANTASY", "https://fantasy.fumbull.com")  # Fumbull Fantasy: same server, own sign-in
 DEV = os.environ.get("FUMBULL_ACCOUNTS_DEV") == "1"  # local testing only: prints sign-in links instead of mailing
 MAIL_CAP = int(os.environ.get("MAIL_DAILY_CAP", "90"))
 PUSH_KEY = os.environ.get("FUMBULL_PUSH_KEY", "/etc/fumbull/push-vapid.pem")
@@ -411,15 +412,15 @@ def send_mail(to, subject, text, html):
         return False
 
 
-def signin_mail(link):
-    text = (f"Here's your link to sign in to Fumbull:\n\n{link}\n\nIt works once, for the next 15 minutes, in the browser "
+def signin_mail(link, name="Fumbull"):
+    text = (f"Here's your link to sign in to {name}:\n\n{link}\n\nIt works once, for the next 15 minutes, in the browser "
             "where you asked for it or any other.\n\nIf you didn't ask to sign in, you can ignore this email. Nobody can "
             "sign in without this link.\n\nFumbull, never fumble the stats\nhttps://fumbull.com")
     html = (f'<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#17242a;max-width:480px">'
-            f'<p style="font-size:20px;font-weight:bold;margin:0 0 12px">Sign in to Fumbull 🐂</p>'
+            f'<p style="font-size:20px;font-weight:bold;margin:0 0 12px">Sign in to {name} 🐂</p>'
             f'<p>Tap the button to sign in. It works once, for the next 15 minutes.</p>'
             f'<p><a href="{link}" style="display:inline-block;background:#C9533A;color:#fff;text-decoration:none;'
-            f'padding:12px 22px;border-radius:8px;font-weight:bold">Sign in to Fumbull</a></p>'
+            f'padding:12px 22px;border-radius:8px;font-weight:bold">Sign in to {name}</a></p>'
             f'<p style="font-size:13px;color:#56656b">Or paste this link into your browser:<br>{link}</p>'
             f'<p style="font-size:13px;color:#56656b">If you didn\'t ask to sign in, ignore this email. Nobody can sign in '
             f'without this link.</p></div>')
@@ -544,7 +545,7 @@ class API(BaseHTTPRequestHandler):
             if method == "POST":
                 # Cross-site requests can't post here: the cookie is SameSite=Lax and the Origin has to be the site.
                 origin = self.headers.get("Origin")
-                if origin and origin != SITE and not (DEV and origin.startswith("http://localhost")):
+                if origin and origin not in (SITE, FANTASY) and not (DEV and origin.startswith("http://localhost")):
                     raise Bad(403, "bad origin")
                 if not (self.headers.get("Content-Type") or "").startswith("application/json"):
                     raise Bad(415, "send JSON")
@@ -601,8 +602,11 @@ def auth_start(h, c, q, b):
     c.execute("INSERT INTO tokens (hash, email, expires) VALUES (?,?,?)", (sha(token), email, t + TOKEN_TTL))
     c.execute("INSERT INTO mail_log (at, ip, email) VALUES (?,?,?)", (t, sha(ip), sha(email)))
     c.commit()
-    text, html = signin_mail(f"{SITE}/#signin?t={token}")
-    if not send_mail(email, "Your Fumbull sign-in link", text, html):
+    # the link goes back to the site that asked, so it opens the right app
+    fan = h.headers.get("Origin") == FANTASY
+    name = "Fumbull Fantasy" if fan else "Fumbull"
+    text, html = signin_mail(f"{FANTASY if fan else SITE}/#signin?t={token}", name)
+    if not send_mail(email, f"Your {name} sign-in link", text, html):
         raise Bad(503, "We couldn't send the email just now. Try again in a few minutes.")
     return {"ok": True}
 

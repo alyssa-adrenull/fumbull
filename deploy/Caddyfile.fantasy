@@ -1,0 +1,54 @@
+# Fumbull Fantasy: the same files and servers as fumbull.com, opening web/fantasy-app/index.html instead of the stats
+# site. setup-fantasy.sh fills in the two ports and puts this in /etc/caddy/Caddyfile. After changing it, run that script again.
+# Start Fumbull Fantasy
+fantasy.fumbull.com {
+	# Scraping protection, once setup-antiscrape.sh has put it there (does nothing until then).
+	import /etc/caddy/fumbull-antiscrape*.caddy
+	reverse_proxy /push/* 127.0.0.1:PUSH_PORT
+	reverse_proxy /api/* 127.0.0.1:API_PORT
+	root * /opt/fumbull/web
+	encode zstd gzip
+
+	# Its own page, icons, and manifest
+	rewrite / /fantasy-app/index.html
+	@own {
+		path_regexp ^/[^/]+\.(png|ico|webmanifest|txt)$
+		file /fantasy-app{path}
+	}
+	rewrite @own /fantasy-app{path}
+
+	# Player pages, the privacy policy, and every other written page live on fumbull.com
+	@elsewhere {
+		not path / /fantasy-app/* /data/* /api/* /push/* /fonts/* /.well-known/* *.js *.css *.svg *.webp *.png *.ico *.webmanifest *.txt
+	}
+	redir @elsewhere https://fumbull.com{uri}
+
+	@asset {
+		path *.js *.css
+		not path /data/* /min/*
+	}
+	try_files @asset /min{path} {path}
+	file_server
+
+	@data path /data/*
+	header @data Cache-Control "public, max-age=600"
+	@code not path /data/* *.png *.ico *.webp *.woff2
+	header @code Cache-Control "no-cache"
+	@fonts path /fonts/*
+	header @fonts Cache-Control "public, max-age=31536000, immutable"
+	@img path *.png *.ico *.webp
+	header @img Cache-Control "public, max-age=2592000"
+
+	# The same security headers as fumbull.com (Caddyfile.fumbull explains them)
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		X-Robots-Tag "noindex"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'sha256-u3tG45fiG4LpY+tHryKB6t39YTCXyfHR41mPsVKDeQw='; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.sleeper.app; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+	}
+}
+# End Fumbull Fantasy

@@ -7,6 +7,7 @@ const F = window.Fumbull;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const android = /Android/.test(navigator.userAgent);
+const NAME = F.fantasy ? 'Fumbull Fantasy' : 'Fumbull';
 let prompt = null, done = false;
 
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -21,17 +22,18 @@ async function install() {
   prompt = null; if (outcome === 'accepted') { done = true; F.store.set('installed', true); }
   redraw();
 }
-const btn = (cls = '') => `<button class="btn ${cls}" data-install><span class="bi" aria-hidden="true">📲</span>Install Fumbull</button>`;
+const btn = (cls = '') => `<button class="btn ${cls}" data-install><span class="bi" aria-hidden="true">📲</span>Install ${NAME}</button>`;
 
 function steps() {
-  if (standalone()) return '<p><b>You\'re using the app.</b> Fumbull is on your home screen and keeps an offline copy of what you\'ve looked at.</p>';
-  if (done) return '<p><b>Installed.</b> Open Fumbull from your home screen or app list.</p>';
-  if (prompt) return `<p>Your browser can install Fumbull in one tap.</p><p class="mt">${btn('on')}</p>`;
-  if (ios) return `<ol class="inst"><li>Open fumbull.com in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="small mute">Phone alerts on iPhone and iPad also need Fumbull opened from the Home Screen.</p>`;
-  if (android) return `<ol class="inst"><li>Open fumbull.com in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li></ol>`;
-  return `<ol class="inst"><li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar, or open the menu and choose <b>Install Fumbull</b> (Edge: <b>Apps &gt; Install this site as an app</b>).</li><li><b>Safari on a Mac:</b> <b>File &gt; Add to Dock</b>.</li><li><b>Firefox:</b> it doesn't install sites as apps yet, but bookmarks and the offline copy still work.</li></ol>`;
+  if (standalone()) return `<p><b>You're using the app.</b> ${NAME} is on your home screen and keeps an offline copy of what you've looked at.</p>`;
+  if (done) return `<p><b>Installed.</b> Open ${NAME} from your home screen or app list.</p>`;
+  if (prompt) return `<p>Your browser can install ${NAME} in one tap.</p><p class="mt">${btn('on')}</p>`;
+  if (ios) return `<ol class="inst"><li>Open ${location.host} in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="small mute">Phone alerts on iPhone and iPad also need ${NAME} opened from the Home Screen.</p>`;
+  if (android) return `<ol class="inst"><li>Open ${location.host} in <b>Chrome</b>.</li><li>Tap the <b>⋮</b> menu.</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li></ol>`;
+  return `<ol class="inst"><li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar, or open the menu and choose <b>Install ${NAME}</b> (Edge: <b>Apps &gt; Install this site as an app</b>).</li><li><b>Safari on a Mac:</b> <b>File &gt; Add to Dock</b>.</li><li><b>Firefox:</b> it doesn't install sites as apps yet, but bookmarks and the offline copy still work.</li></ol>`;
 }
 function view() {
+  if (F.fantasy) return `<section class="hero ink"><div class="wrap"><h1>Install Fumbull Fantasy</h1><p>Put your leagues on your home screen like any other app, with their own icon and window. Free, with no app store.</p></div></section><section class="sec"><div class="wrap"><div class="card"><h2>How to install</h2>${steps()}</div></div></section>`;
   return `<section class="hero ink"><div class="wrap"><h1>Install Fumbull</h1><p>Put Fumbull on your home screen like any other app: its own icon and window, no app store, nothing to pay, and it still opens when you lose signal at the stadium.</p></div></section>
   <section class="sec"><div class="wrap grid2">
     <div class="card"><h2>How to install</h2>${steps()}</div>
@@ -47,7 +49,7 @@ function view() {
 // a small, dismissible nudge on Home when the browser offers install
 (F.slots.home ||= []).push(() => {
   if (standalone() || done || !prompt || F.store.get('installHide', false)) return '';
-  return `<div class="card inst-nudge"><div><b>Get the Fumbull app</b><p class="small mute">Home screen icon, offline stats, and phone alerts. Free, no app store.</p></div><div class="acts">${btn('on sm')}<button class="btn sm" data-install-hide>Not now</button></div></div>`;
+  return `<div class="card inst-nudge"><div><b>Get the ${NAME} app</b><p class="small mute">Home screen icon, offline stats, and phone alerts. Free, no app store.</p></div><div class="acts">${btn('on sm')}<button class="btn sm" data-install-hide>Not now</button></div></div>`;
 });
 
 document.addEventListener('click', e => {

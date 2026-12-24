@@ -1,0 +1,3 @@
+# Fumbull Fantasy is the league app for https://fumbull.com. Its pages need a sign-in, so there's nothing here to index.
+User-agent: *
+Disallow: /

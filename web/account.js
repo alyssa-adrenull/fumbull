@@ -66,7 +66,7 @@ const who = r => r.pub && F.profileHref ? `<a href="${F.profileHref(r.name)}"><b
 /* ---------- small pieces ---------- */
 const offCard = () => `<div class="card"><h2>Accounts are almost here</h2><p>Sign-in, pick'em, and the trivia and mini game leaderboards switch on as soon as the server side is set up. Everything else on Fumbull works without an account, as always.</p></div>`;
 const signInForm = why => `<div class="card ac-card"><h2>Sign in or create an account</h2>
-  <p>${why || 'Optional, free, and only for pick\'em and leaderboards. Every other part of Fumbull works without one.'}</p>
+  <p>${why || (F.fantasy ? 'It\'s free, and it\'s the same account you use on fumbull.com.' : 'Optional, free, and only for pick\'em and leaderboards. Every other part of Fumbull works without one.')}</p>
   ${A.sent ? `<p class="ac-ok" role="status"><b>Check your email.</b> We sent a sign-in link to ${esc(A.sent)}. It works once, for 15 minutes. Not there? Look in spam, or send another below.</p>` : ''}
   <form id="ac-email" class="ac-form" autocomplete="on"><label class="grow">Email <input id="ac-em" type="email" name="email" autocomplete="email" inputmode="email" maxlength="254" required placeholder="you@example.com"></label><button class="btn on" type="submit">Email me a link</button></form>
   <p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>
@@ -81,7 +81,7 @@ const pct = (w, l) => w + l ? (w / (w + l) * 100).toFixed(0) + '%' : '–';
 
 /* ---------- #account ---------- */
 function accountView() {
-  const hero = `<section class="hero ink"><div class="wrap"><h1>Your Fumbull account</h1><p>Optional. Sign in to play pick'em, get on the daily trivia and mini game leaderboards, and keep your streaks. Everything else works without an account.</p></div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap"><h1>Your Fumbull account</h1><p>${F.fantasy ? 'One account for Fumbull Fantasy and fumbull.com. Your leagues, name, and trophies are the same in both.' : 'Optional. Sign in to play pick\'em, get on the daily trivia and mini game leaderboards, and keep your streaks. Everything else works without an account.'}</p></div></section>`;
   if (A.me === undefined) return hero + F.loadingHTML('Checking your account…');
   const g = gate();
   if (g) return `${hero}<section class="sec"><div class="wrap stack">${g}${F.notifCard?.() || ''}</div></section>`;
@@ -96,7 +96,7 @@ function accountView() {
   const del = `<div class="card"><h2>Delete account</h2><p>Deletes your account, your picks, your survivor pool entry, your standings predictions, your playoff bracket, your playoff fantasy lineups, your bingo cards, your Super Bowl squares and prop sheet, your trivia and mini game results, your league memberships, and your best ball and fantasy league teams right away. Leagues you run pass to another member, squares grids you run pass to another player, and in a best ball or fantasy league that has started drafting, your roster stays without your name.</p>
     ${A.delAsk ? '<div class="controls"><button class="btn on ac-danger" data-acdel="2">Yes, delete everything</button><button class="btn ghost" data-acdel="0">Keep my account</button></div>' : '<button class="btn ghost" data-acdel="1">Delete my account</button>'}</div>`;
   const extra = (F.slots.account || []).map(f => { try { return f(A.me) || ''; } catch (e) { console.error(e); return ''; } }).join('');
-  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${F.notifCard?.() || ''}${extra}${leagues}${del}</div></section>`;
+  return `${hero}<section class="sec"><div class="wrap stack"><p class="mute small" id="ac-msg" aria-live="polite">${esc(A.msg)}</p>${prof}${F.notifCard?.() || ''}${extra}${F.fantasy ? '' : leagues}${del}</div></section>`;
 }
 
 /* ---------- #signin?t=... ---------- */
@@ -105,14 +105,14 @@ function signinNeed() {
   if (t) {
     history.replaceState(null, '', '#signin'); // the token never stays in the address bar or history
     A.verify = api('auth/verify', { t }).then(j => { setMe(j); A.err = ''; A.sent = ''; }).catch(e => { A.err = e.message; if (e.code === 404) A.up = false; })
-      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?)?|leagues|league-[A-Z0-9]{6,12}(-[a-z]+)?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : 'account')); } });
+      .then(() => { if (signedIn()) { const back = F.store.get('acctBack', ''); F.store.set('acctBack', ''); location.replace('#' + (/^(pickem|survivor|predict-standings|bracket|playoff-fantasy|bingo(-\d{4}-\d{2}-[A-Z]{2,3}-[A-Z]{2,3})?|trivia|squares(-[A-Z0-9]{6,12})?|props|bestball(-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?)?|leagues|league-[A-Z0-9]{6,12}(-[a-z]+)?|account|minigames(-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))?|play-(cointoss|lineup|rollout|journeyman|boxscore|gridiron|routes|scramble|laundry|nameplate))(\?join=[A-Z0-9]{4,12})?$/.test(back) ? back : F.fantasy ? 'home' : 'account')); } });
     return A.verify;
   }
   return A.me === undefined ? loadMe() : null;
 }
 function signinView() {
   const msg = A.err ? `<div class="card ac-card"><h2>That link didn't work</h2><p>${esc(A.err)}</p></div>${signInForm()}` : signedIn() ? '<div class="card"><h2>You\'re signed in</h2><p><a href="#account">Go to your account</a>.</p></div>' : signInForm();
-  return `<section class="hero ink"><div class="wrap"><h1>Sign in to Fumbull</h1></div></section><section class="sec"><div class="wrap stack">${msg}</div></section>`;
+  return `<section class="hero ink"><div class="wrap"><h1>Sign in to ${F.fantasy ? 'Fumbull Fantasy' : 'Fumbull'}</h1></div></section><section class="sec"><div class="wrap stack">${msg}</div></section>`;
 }
 
 /* ---------- #pickem ---------- */

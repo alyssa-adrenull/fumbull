@@ -1,16 +1,30 @@
-// The Android app: a Trusted Web Activity, which shows fumbull.com full screen in the phone's own browser engine.
-// Raise versionCode by one and versionName for every version that goes to Google Play.
+// The two Android apps, Fumbull and Fumbull Fantasy. Each is a Trusted Web Activity, which shows its site full screen in the
+// phone's own browser engine. They share everything in src/main; src/fantasy has Fumbull Fantasy's name, icon, and pictures.
+// Raise an app's versionCode by one and its versionName for every version that goes to Google Play.
 plugins { id 'com.android.application' }
 
 android {
     namespace 'com.fumbull.app'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.fumbull.app' // can never change once the app is on Google Play
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '0.1.0'
+    }
+    flavorDimensions = ['app']
+    productFlavors {
+        // An applicationId can never change once the app is on Google Play
+        fumbull {
+            applicationId 'com.fumbull.app'
+            versionCode 1
+            versionName '0.1.0'
+            manifestPlaceholders = [host: 'fumbull.com', start: 'https://fumbull.com/?app=android'] // ?app=android turns on app mode (web/prefs.js, web/appmode.js)
+        }
+        fantasy {
+            applicationId 'com.fumbull.fantasy'
+            versionCode 1
+            versionName '0.1.0'
+            manifestPlaceholders = [host: 'fantasy.fumbull.com', start: 'https://fantasy.fumbull.com/'] // its own page, web/fantasy-app/
+        }
     }
     buildTypes {
         release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') }

@@ -190,13 +190,21 @@ Accounts are optional: nothing else on the site needs one. `accounts/fumbull_acc
 
 `scripts/values_db.py` saves each day's Dynasty Dealer values to `/var/lib/fumbull-values/values.db` at 14:30 UTC and exports the per-player files in `web/data/vh/` for the value history charts. The first run backfills weekly estimates since 2019 from DynastyProcess (`scripts/backfill_dp.py`).
 
-### Android app
+### Fumbull Fantasy
 
-`android/` is the Android app: a small wrapper (a Trusted Web Activity) that shows fumbull.com full screen, with its own icon, splash screen, and notifications. Changes to the site reach the app without an app update.
+fantasy.fumbull.com is the league app: the same league pages, accounts, and servers as fumbull.com, with their own address so sign-in links, alerts, and app links open the right app. Phones and computers can install it from the browser, and `android/` builds an Android app from it.
 
-- **App mode:** the app opens `/?app=android`. `web/prefs.js` spots that and loads `web/appmode.js`, which leaves out Ko-fi, ESPN, and OverTheCap: their data files never reach the page, and the pages built on them aren't offered. Inside the add-ons, `F.inApp` says whether the page is open in the app. A new page or data file that uses those sources has to be added to the lists at the top of `appmode.js`.
-- **Building:** the `android.yml` workflow builds unsigned files for every pull request that changes `android/`. Signing happens outside this repository, and signing keys must never be committed.
-- **Ownership proof:** `web/.well-known/assetlinks.json` lists the fingerprints of the keys allowed to sign the app. If a build's key isn't there, the app shows a browser address bar. Before the Google Play release, replace the test key's fingerprint with the one from Play Console.
+- **The page:** Caddy serves `web/fantasy-app/index.html` there, with the icons and manifest from the same folder, and sends every other written page to fumbull.com (`deploy/Caddyfile.fantasy`). It loads only the scripts the league pages use, so a league page that needs a new script has to be added there too.
+- **What's different:** `web/fantasy.js` has the home page and the phone menu. `web/appmode.js` runs in fantasy mode: only the pages in `KEEP` are offered, and nothing from ESPN or OverTheCap loads. In the add-ons, `F.fantasy` says whether the page is open there.
+- **Setup:** add an A record for `fantasy` (same address as fumbull.com), then run `sudo bash /opt/fumbull/deploy/setup-fantasy.sh`. Run it again if `Caddyfile.fantasy` changes.
+
+### Android apps
+
+`android/` builds two apps, Fumbull (`com.fumbull.app`) and Fumbull Fantasy (`com.fumbull.fantasy`), from the same code. `app/build.gradle` sets each one's address and version, and `app/src/fantasy/` has Fumbull Fantasy's name, icon, and pictures. Fumbull is a small wrapper (a Trusted Web Activity) that shows fumbull.com full screen, with its own icon, splash screen, and notifications. Changes to the site reach the app without an app update.
+
+- **App mode:** the Fumbull app opens `/?app=android`. `web/prefs.js` spots that and loads `web/appmode.js`, which leaves out Ko-fi, ESPN, and OverTheCap: their data files never reach the page, and the pages built on them aren't offered. Inside the add-ons, `F.inApp` says whether the page is open in the app. A new page or data file that uses those sources has to be added to the lists at the top of `appmode.js`.
+- **Building:** the `android.yml` workflow builds unsigned files of both apps for every pull request that changes `android/`. Signing happens outside this repository, and signing keys must never be committed.
+- **Ownership proof:** `web/.well-known/assetlinks.json` lists the fingerprints of the keys allowed to sign each app. Both addresses serve this file. If a build's key isn't there, the app shows a browser address bar. Before the Google Play release, replace the test key's fingerprint with the one from Play Console.
 
 ### Backups
 

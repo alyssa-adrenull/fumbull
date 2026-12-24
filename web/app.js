@@ -1612,6 +1612,7 @@ function playerPicker({ is, list, idx, load, ok = () => true, pick }) {
 
 const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   inApp: !!document.documentElement.dataset.app, // open in the Android app, which leaves some pages and sources out (appmode.js)
+  fantasy: document.documentElement.dataset.app === 'fantasy', // on Fumbull Fantasy (fantasy.fumbull.com, fantasy.js)
   // a team's two pages: #t-<team> spans every season (teamhist.js), #ts-<team>-<this season> is this season (teamView)
   tNow, onTeam: (id, now) => location.hash === tNow(id) || (!now && location.hash === '#t-' + id),
   getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing
@@ -2095,7 +2096,7 @@ function route(keepScroll) {
   if (keepScroll ? y : lastY) scrollTo(0, keepScroll ? y : 0);
   lastY = keepScroll ? y : 0; // the scroll event lands later; a redraw before it must not jump back to where the last page was
   const yr = h.match(/^ts-\w+-(\d{4})$/)?.[1], name = (yr ? yr + ' ' : '') + ($('#view h1')?.textContent || '');
-  document.title = name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull: Free NFL Stats, Fantasy Tools, and Live Scores';
+  document.title = FB.fantasy ? (name && h !== 'home' ? `${name} · ` : '') + 'Fumbull Fantasy' : name && h !== 'home' ? `${name} · Fumbull` : 'Fumbull: Free NFL Stats, Fantasy Tools, and Live Scores';
 }
 
 FB.search.push(q => /trade/.test(q) ? [{ href: '#trade', l: 'Trade calculator', s: 'Rest-of-season trade values and lineup impact' }] : []);
