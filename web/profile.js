@@ -69,6 +69,7 @@ const TC = { // each season-long game: icon, name, page, and its result in words
   props: ['📋', 'Super Bowl prop sheet', 'props', x => `${x.pts} of ${x.done} right`],
   squares: ['🔢', 'Super Bowl squares', 'squares', x => `${many(x.squares, 'square')}, ${many(x.won, 'quarter')} won`],
   bingo: ['🎱', 'Football bingo', 'bingo', x => `${many(x.won, 'bingo')} in ${many(x.games, 'game')}`],
+  leagues: ['👑', 'Fantasy leagues', 'leagues', x => `${many(x.n, 'league')}, ${many(x.weeks, 'week')} with the best lineup`],
 };
 const many = (n, w, ws) => `${n} ${n === 1 ? w : ws || `${w}s`}`;
 const andList = a => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a.at(-1)}`;
@@ -79,6 +80,8 @@ function trophies(s) {
   const G = s.games, out = [];
   for (const k in TC) if (G[k]?.cup) out.push([CUPS[G[k].cup][0], TC[k][0], CUPS[G[k].cup][1], TC[k][1], 1]);
   out.sort((a, b) => a[2].localeCompare(b[2]));
+  G.leagues?.places.forEach((n, i) => n && out.push([CUPS[i + 1][0], '👑', i ? CUPS[i + 1][1] : 'League champion', 'Fantasy leagues', n]));
+  if (G.leagues?.weeks) out.push(['teal', '👑', 'Best lineup of the week', many(G.leagues.weeks, 'week'), G.leagues.weeks]);
   if (G.bracket?.hit) out.push(['teal', '🏆', 'Called the champion', `Picked the ${F.nick(G.bracket.champ)}`, 1]);
   if (G.pickem?.weeks.length) out.push(['teal', '🏈', 'Pick\'em week winner', `Week${G.pickem.weeks.length > 1 ? 's' : ''} ${andList(G.pickem.weeks)}`, G.pickem.weeks.length]);
   if (G.bingo?.first) out.push(['teal', '🎱', 'First to bingo', many(G.bingo.first, 'game'), G.bingo.first]);
@@ -88,6 +91,7 @@ function trophies(s) {
 }
 const trophyCount = d => (d.trophies || []).reduce((n, s) => n + trophies(s).reduce((a, t) => a + t[4], 0), 0);
 const cupSVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="h" d="M17 12H6c0 13 5 20 14 21M47 12h11c0 13-5 20-14 21"/><path d="M15 6h34v14c0 12-7 20-17 20S15 32 15 20z"/><path d="M28 39h8v9h-8z"/><path d="M19 48h26v8H19z"/></svg>`;
+F.cupSVG = cupSVG; // the league page's champion
 function trophyCase(d) {
   const all = d.trophies; // not sent when it's switched off
   if (!all || (!all.length && !d.own)) return '';
@@ -105,7 +109,7 @@ function trophyCase(d) {
   };
   return `<div class="card tc" id="trophy-case"><div class="head"><h2>Trophy case</h2>${n ? `<b class="tc-n">🏆 ${n}</b>` : ''}</div>
     ${all.map(season).join('') || '<p>Your results for the whole season go here once you play: <a href="#pickem">pick\'em</a>, the <a href="#bracket">playoff bracket</a>, <a href="#bingo">bingo</a>, the <a href="#minigames">mini games</a>, and more.</p>'}
-    <p class="note">Gold, silver, and bronze cups are for a top three finish once a season-long game is over. Teal cups are for winning a pick'em week, having the best result of the day in a daily game, being first to a bingo, winning a quarter in Super Bowl squares, or calling the champion in the bracket. Finishing first only counts with someone behind you. A season runs from March through February.</p></div>`;
+    <p class="note">Gold, silver, and bronze cups are for a top three finish once a season-long game is over. Teal cups are for winning a pick'em week, having the best result of the day in a daily game, the week's best lineup in a fantasy league, being first to a bingo, winning a quarter in Super Bowl squares, or calling the champion in the bracket. Finishing first only counts with someone behind you. A season runs from March through February.</p></div>`;
 }
 
 function view(h) {
