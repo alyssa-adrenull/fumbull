@@ -584,6 +584,7 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 1.0625rem var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
 /* landscape side panel (web/sidepanel.js) */
 .sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;align-items:start}
+.sidelay.two{grid-template-columns:minmax(200px,250px) minmax(0,1fr) 220px} /* filters on the right (data-right), and the left panel stays where other pages have it */
 .sidef{position:sticky;top:calc(var(--hdrh,0px) + var(--barh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - var(--barh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
 .sidef-h{margin:0;font:800 0.8125rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .sidef>*{margin:0!important}
@@ -609,6 +610,7 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .sidef .fd-yrs{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
 .sidef .fd-yrs>select{width:100%}.sidef .fd-yrs>.fd-yl{grid-column:1/-1}.sidef .fd-yrs>span{color:var(--mute);font-weight:600}
 .wrap:has(.sidelay){max-width:calc(1240px + 266px)} /* the side panel adds its own width, so the table keeps its full size */
+.wrap:has(>.sidelay.two){--jl:max(0px,calc((100% - 1506px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1742px)}
 .sv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .sidef .sv{position:relative}
 .sidef .controls .sidesel{align-items:stretch}

@@ -1,12 +1,14 @@
 /* Side panel: on desktop, wide screens and phones or tablets held sideways, the sort and filter controls
    that sit above a table (search, position chips, team filter, saved views, stat tabs) move into a sticky
    column on the left, so they stay in reach while the table scrolls. Works on any page whose list starts with
-   those controls; nothing changes in portrait or on desktop. */
+   those controls; nothing changes in portrait or on desktop. Controls marked data-right (a league's Players page) get
+   their own column on the right instead when there's room, where other pages have On this page. */
 {
 const view = document.getElementById('view');
 const MQ = matchMedia('(min-width: 900px), (orientation: landscape) and (min-width: 640px)');
 const FILT = '.controls,.tf,.tfsearch,.sv,.tabs,.weeks';
 const isFilt = el => el.matches(FILT) && !el.querySelector('.scroll,table');
+const ROOM = matchMedia('(min-width: 1260px)');
 const plainDiv = el => el?.tagName === 'DIV' && !el.className;
 
 function wrap(c) {
@@ -31,6 +33,12 @@ function wrap(c) {
     if (m) { ks.slice(0, m).forEach(k => side.appendChild(k)); break; }
   }
   lay.append(side, main);
+  const far = ROOM.matches && side.querySelector(':scope > [data-right]');
+  if (far) {
+    const right = document.createElement('aside'); right.className = 'sidef'; right.setAttribute('aria-label', 'Sort and filter');
+    right.innerHTML = '<p class="sidef-h">Sort and filter</p>'; right.append(far); lay.append(right); lay.classList.add('two');
+    side.setAttribute('aria-label', 'Pages');
+  }
   const q = side.querySelector('.tfsearch'); if (q) side.firstChild.after(q); // the name search goes first
   dropify(side);
   if (a && lay.contains(a) && document.activeElement !== a) { a.focus({ preventScroll: true }); if (sel) try { a.setSelectionRange(...sel); } catch {} }
@@ -75,6 +83,6 @@ const hdrh = () => document.documentElement.style.setProperty('--hdrh', (hd && g
 if (hd) new ResizeObserver(hdrh).observe(hd);
 addEventListener('resize', hdrh, { passive: true });
 new MutationObserver(run).observe(view, { childList: true });
-MQ.addEventListener('change', () => window.Fumbull?.route(true));
+for (const m of [MQ, ROOM]) m.addEventListener('change', () => (m === MQ || view.querySelector('[data-right]')) && window.Fumbull?.route(true));
 run();
 }
