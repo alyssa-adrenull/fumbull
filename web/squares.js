@@ -134,7 +134,7 @@ document.addEventListener('click', async e => {
   else if (d.sqshare) {
     const url = `https://fumbull.com/#squares-${g.code}`;
     if (navigator.share) { navigator.share({ title: g.name, text: `Claim your squares on ${g.name}`, url }).catch(() => {}); return; }
-    S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied. Anyone who has it can see the grid.', () => url); redraw();
+    S.msg = await F.copy(url, 'Link copied. Anyone who has it can see the grid.'); redraw();
   } else if (d.sqdo) {
     const ask = { draw: 'Drawing the numbers locks every square and can\'t be undone. Press Draw the numbers again to go ahead.', delete: 'This deletes the grid for everyone on it. Press Delete grid again to go ahead.', fill: 'This gives every empty square to someone already on the grid. Press Deal out the empty squares again to go ahead.' };
     if (S.sure !== d.sqdo) { S.sure = d.sqdo; S.msg = ask[d.sqdo]; redraw(); return; }

@@ -60,6 +60,7 @@ SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 1, "SFLEX": 0, "K": 1, "DEF
 RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1, "type": "redraft", "keep": 3, "cost": "same", "rookie": 4, "rivalry": 12, "losers": 1}
 WAIVERS, REVIEW, PO, ROUNDS = ("faab", "order", "none"), (0, 24, 48), (2, 4, 6, 8), {2: 1, 4: 2, 6: 3, 8: 3}
 HURT = ("IR", "Out")  # who can go on injured reserve
+SIDES = ("give", "get", "adrop", "bdrop")  # the lists in a trade: what each team sends, and who each drops to make room
 CLAIMS, OFFERS, SIDE = 20, 15, 8  # open claims and trade offers per team, and players and picks on each side of a trade
 FITS = {"FLEX": ("RB", "WR", "TE"), "SFLEX": ("QB", "RB", "WR", "TE")}
 SETTLE, FORCE = 28 * 3600, 30 * 3600  # from the last kickoff to the close (then the next 5 AM), and how long it waits for official stats
@@ -133,7 +134,7 @@ def check_rules(b, size, was=None):
     if not isinstance(r, dict) or not set(r) <= set(RULES):
         raise A.Bad(400, "Those league settings don't work. Reload the page and try again.")
     r = {**(json.loads(was["rules"]) if was and was["rules"] else {}), **r}
-    if r.get("po", usual(size)) > size:
+    if type(r.get("po")) is int and r["po"] > size:
         r["po"] = usual(size)
     x = {**RULES, "po": usual(size), **r}
     ok = lambda k, lo, hi: type(x[k]) is int and lo <= x[k] <= hi
@@ -436,21 +437,25 @@ class Season:
                 continue
             self.c.execute("UPDATE fl_teams SET prio = prio - 1 WHERE league_id=? AND prio > ?", (self.lid, purse[x["team"]][1]))
             self.c.execute("UPDATE fl_teams SET prio=?, budget = budget - ? WHERE team_id=?", (len(self.T) - 1, x["bid"] if faab else 0, x["team"]))
-            others = [y for y in left if y["pid"] == x["pid"]]
-            for y in others:
+            lost = {}  # {team: its best bid} for everyone else who wanted them. A team can have two claims for one player, dropping someone different in each
+            for y in [y for y in left if y["pid"] == x["pid"]]:
                 left.remove(y)
                 gone(y)
-                self.log("miss", y["team"], own=True, pid=x["pid"], name=name, why=f"They went to {self.T[self.ix[x['team']]]['name']}.")
-                res[y["team"]][1].append(name)
+                if y["team"] != x["team"]:
+                    lost[y["team"]] = max(y["bid"], lost.get(y["team"], 0))
+            for tid in lost:
+                self.log("miss", tid, own=True, pid=x["pid"], name=name, why=f"They went to {self.T[self.ix[x['team']]]['name']}.")
+                res[tid][1].append(name)
             res[x["team"]][0].append(name)
-            self.log("claim", x["team"], pid=x["pid"], name=name, out=out, bid=x["bid"] if faab else None, lost=[[self.ix[y["team"]], y["bid"]] for y in others])
+            self.log("claim", x["team"], pid=x["pid"], name=name, out=out, bid=x["bid"] if faab else None, lost=[[self.ix[tid], bid] for tid, bid in lost.items()])
         self.c.execute("DELETE FROM fl_wire WHERE league_id=? AND (? OR until<=?)", (self.lid, int(everyone), self.t))
         own = self.owners()  # claims for someone who was picked up another way
         for x in self.claims():
             if x["pid"] in own:
                 gone(x)
-                self.log("miss", x["team"], own=True, pid=x["pid"], name=self.info(x["pid"])[0], why="They're already on a team.")
-                res[x["team"]][1].append(self.info(x["pid"])[0])
+                if own[x["pid"]] != x["team"]:
+                    self.log("miss", x["team"], own=True, pid=x["pid"], name=self.info(x["pid"])[0], why="They're already on a team.")
+                    res[x["team"]][1].append(self.info(x["pid"])[0])
         league_alerts.waivers(self, res)
         self.put(hold=0, run=self.t)
 
@@ -458,11 +463,15 @@ class Season:
     def trades(self, *st):
         keys = ("id", "a", "b", "give", "get", "adrop", "bdrop", "st", "at", "due")
         rows = self.c.execute(f"SELECT {', '.join(keys)} FROM fl_trades WHERE league_id=? AND st IN ({', '.join('?' * len(st))}) ORDER BY id", (self.lid, *st))
-        return [{**dict(zip(keys, r)), **{k: json.loads(r[keys.index(k)]) for k in ("give", "get", "adrop", "bdrop")}} for r in rows]
+        return [{**dict(zip(keys, r)), **{k: json.loads(r[keys.index(k)]) for k in SIDES}} for r in rows]
+
+    def busy(self, x):
+        """Whether anyone in a trade is locked, so it has to wait."""
+        return any(self.locked(p) for k in SIDES for p in x[k])
 
     def trade_go(self, x, quiet=False):
         """Carry out an accepted trade. False while someone in it is locked. quiet: accept() does the alerts."""
-        if any(self.locked(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]):
+        if self.busy(x):
             return False
         try:
             own = self.owners()
@@ -475,7 +484,7 @@ class Season:
             self.log("off", x["a"], to=self.ix[x["b"]], why=e.msg)
             league_alerts.trade(self, x, "off", e.msg)
             return True
-        who = {p: self.info(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]}
+        who = {p: self.info(p) for k in SIDES for p in x[k]}
         rds = dict(self.c.execute("SELECT pid, rd FROM fl_roster WHERE league_id=?", (self.lid,)))
         for tid, ps, cut in ((x["a"], x["give"], x["adrop"]), (x["b"], x["get"], x["bdrop"])):
             for p in keep.players(ps):
@@ -603,13 +612,20 @@ class Season:
 
     def alive(self, wk):
         """The playoff teams still in it when a week starts, best seed first."""
-        seed = dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))
-        out = {g["b"] if self.winner(g, seed) == g["a"] else g["a"] for g in self.games() if g["kind"] == "po" and g["wk"] < wk}
+        seed = self.seeds()
+        out = {self.loser(g, seed) for g in self.games() if g["kind"] == "po" and g["wk"] < wk}
         return [t for t in sorted(seed, key=seed.get) if seed[t] <= self.R["po"] and t not in out]
+
+    def seeds(self):
+        return dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))
 
     @staticmethod
     def winner(g, seed):
+        """Who won a playoff game. The better seed wins a tie."""
         return g["a"] if (g["ap"], -seed[g["a"]]) > (g["bp"], -seed[g["b"]]) else g["b"]
+
+    def loser(self, g, seed):
+        return g["b"] if self.winner(g, seed) == g["a"] else g["a"]
 
     def pair(self, wk):
         """A playoff round. Top seeds rest when the field isn't a power of two, and the losing semifinalists play for third."""
@@ -633,7 +649,7 @@ class Season:
         games = [g for g in self.games() if g["kind"] == "low"]
         if not n or wk < first or wk > first and not games:  # not yet, or it was turned on too late
             return
-        seed = dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))
+        seed = self.seeds()
         safe = {self.winner(g, seed) for g in games}
         left = [t for t in sorted(seed, key=seed.get)[-n:] if t not in safe]
         left = left[2 if len(left) == 6 else 0:]
@@ -645,7 +661,7 @@ class Season:
         g = next((g for g in self.games(LAST) if g["kind"] == "low" and g["done"]), None)
         if not g:
             return None
-        return g["b"] if self.winner(g, dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))) == g["a"] else g["a"]
+        return self.loser(g, self.seeds())
 
     # --- awards ---
     def week_awards(self, only=None):
@@ -698,14 +714,13 @@ class Season:
         """{team id: 1, 2, or 3} once the season is over."""
         if not self.S["champ"]:
             return {}
-        seed = dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))
+        seed = self.seeds()
         out = {}
         for g in self.games(LAST):
-            w = self.winner(g, seed) if g["b"] else None
             if g["kind"] == "po":
-                out[w], out[g["b"] if w == g["a"] else g["a"]] = 1, 2
+                out[self.winner(g, seed)], out[self.loser(g, seed)] = 1, 2
             elif g["kind"] == "third":
-                out[w] = 3
+                out[self.winner(g, seed)] = 3
         return out
 
     def save_cups(self):
@@ -755,7 +770,7 @@ class Season:
         """Whether the clock has something to do."""
         if self.S["done"]:
             return False
-        if any(x["due"] <= self.t and not any(self.locked(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]) for x in self.trades("accepted")) or keep.trim_due(self):
+        if any(x["due"] <= self.t and not self.busy(x) for x in self.trades("accepted")) or keep.trim_due(self):
             return True
         return bool(self.S["live"]) and (five(self.t) > self.S["run"] or self.can_close(self.S["wk"]))
 
@@ -969,6 +984,19 @@ def done(c, G, u):
     return view(c, A.bb_league(c, G.L["code"]), u)
 
 
+def versus(g, nfl):
+    """An NFL team's opponent in game g, if there is one: "vs. BUF" at home, "at BUF" away."""
+    return g and (f"vs. {g['a']}" if g["h"] == nfl else f"at {g['h']}")
+
+
+def played(c, L):
+    """A full league's season, or Bad if it doesn't have one yet."""
+    G = Season(c, L) if L["kind"] == "full" else None
+    if not G or not G.S:
+        raise A.Bad(409, "The season starts after the draft.")
+    return G
+
+
 def one(b, k):
     v = b.get(k)
     if v is not None and (not isinstance(v, str) or not A.PID.match(v)):
@@ -1008,7 +1036,7 @@ def mine(h, c, q, b):
 def home(h, c, q, b):
     """Everything the league's pages show, except the player list. "wk" picks the week whose lineups come with it."""
     L = A.bb_league(c, q.get("code", ""))
-    wk = int(q["wk"]) if q.get("wk", "").isdigit() else 0
+    wk = A.whole(q.get("wk"))
     return view(c, L, h.user(c), wk, q.get("key"))
 
 
@@ -1047,7 +1075,7 @@ def view(c, L, u, wk=0, was=None):
                 nm, _, nfl = G.info(p)
                 g, _ = G.game_of(p, wk)
                 st = "off" if not g and G.D["games"] else "next" if not S["live"] or not g else "live" if g["st"] == "live" else "later" if not G.locked(p) else "played" if p in worth else "live" if g["st"] == "scheduled" else "out"
-                rows.append([p, nm, pos, nfl, spots.get(p), worth.get(p), stats[p][1] if p in worth else "", st, G.proj(p, wk), f"{'vs. ' if g['h'] == nfl else 'at '}{g['a'] if g['h'] == nfl else g['h']}" if g else None, g["ko"] if g and S["live"] else None])
+                rows.append([p, nm, pos, nfl, spots.get(p), worth.get(p), stats[p][1] if p in worth else "", st, G.proj(p, wk), versus(g, nfl), g["ko"] if g and S["live"] else None])
             score[x["id"]] = round(sum(worth.get(p, 0) for p, s in spots.items() if s != "IR") + extra.get(x["id"], 0), 2)
             lines.append(rows)
         else:
@@ -1056,7 +1084,7 @@ def view(c, L, u, wk=0, was=None):
     own = lambda x: me and me["id"] in (x["a"], x["b"])
     names = lambda ps: [[p, *G.info(p)[:2]] for p in ps]
     then = after(c, L, u)
-    trades = [{**x, "a": ix[x["a"]], "b": ix[x["b"]], **{k: names(x[k]) for k in ("give", "get", "adrop", "bdrop")}} for x in G.trades("offered", "accepted") if x["st"] == "accepted" or own(x) or boss and G.T[ix[x["b"]]]["uid"] is None]
+    trades = [{**x, "a": ix[x["a"]], "b": ix[x["b"]], **{k: names(x[k]) for k in SIDES}} for x in G.trades("offered", "accepted") if x["st"] == "accepted" or own(x) or boss and G.T[ix[x["b"]]]["uid"] is None]
     logs = [[i, w, at, k, ix.get(tid), json.loads(d)] for i, w, at, k, tid, d in c.execute(
         "SELECT id, wk, at, kind, team_id, d FROM fl_log WHERE league_id=? AND (own=0 OR team_id=?) ORDER BY id DESC LIMIT 60", (G.lid, me["id"] if me else 0))]
     claims = [{"id": x["id"], "pid": x["pid"], "name": G.info(x["pid"])[0], "pos": G.info(x["pid"])[1], "drop": x["drop"] and G.info(x["drop"])[0], "bid": x["bid"]} for x in G.claims(me["id"])] if me else []
@@ -1073,18 +1101,14 @@ def view(c, L, u, wk=0, was=None):
 def awards(h, c, q, b):
     """Every closed week's awards and ratings."""
     L = A.bb_league(c, q.get("code", ""))
-    G = Season(c, L) if L["kind"] == "full" else None
-    if not G or not G.S:
-        raise A.Bad(409, "The season starts after the draft.")
+    G = played(c, L)
     return {"weeks": G.week_awards()}
 
 
 def players(h, c, q, b):
     """Everyone this league could roster: [id, team or null, how to add them, points so far, games, last week, projected, opponent, status, free again at]."""
     L = A.bb_league(c, q.get("code", ""))
-    G = Season(c, L) if L["kind"] == "full" else None
-    if not G or not G.S:
-        raise A.Bad(409, "The season starts after the draft.")
+    G = played(c, L)
     own, wire, wk, book, out = G.owners(), G.wire(), G.S["wk"], G.book(), []
     for pid, (_, pos, nfl) in A.bb_pool()["by"].items():
         if not A.bb_can(G.cfg["slots"], pos):
@@ -1092,7 +1116,7 @@ def players(h, c, q, b):
         pts, g = G.so_far(pid), G.game_of(pid, wk)[0]
         st = "" if pid in own else G.standing(pid, wire)
         out.append([pid, G.ix.get(own.get(pid)), st, round(sum(pts), 2), len(pts), book.get(wk - 1, {}).get(pid), G.proj(pid, wk),
-                    f"{'vs. ' if g['h'] == nfl else 'at '}{g['a'] if g['h'] == nfl else g['h']}" if g else None, hurt(pid), wire[pid] if st == "wire" and G.t < wire.get(pid, 0) < 1 << 40 else None])
+                    versus(g, nfl), hurt(pid), wire[pid] if st == "wire" and G.t < wire.get(pid, 0) < 1 << 40 else None])
     out.sort(key=lambda r: (-r[6], -r[3]))
     return {"wk": wk, "v": L["v"], "players": out}
 
@@ -1137,7 +1161,7 @@ def add(h, c, q, b):
     M = [x for x in M if (x["pid"], x["drop"]) != (pid, out)]
     if len(M) >= CLAIMS:
         raise A.Bad(409, f"You can have {CLAIMS} claims at a time.")
-    if not out and len(G.roster(t["id"])) - sum(s == "IR" for s in G.spots(t["id"]).values()) >= G.L["rounds"]:
+    if not out and G.active(t["id"]) >= G.L["rounds"]:
         raise A.Bad(409, "Your roster is full. Pick someone to drop.")
     c.execute("DELETE FROM fl_claims WHERE team_id=? AND pid=? AND dropped IS ?", (t["id"], pid, out))
     c.execute("INSERT INTO fl_claims (league_id, team_id, pid, dropped, bid, ord, at) VALUES (?,?,?,?,?,?,?)", (G.lid, t["id"], pid, out, bid, max([x["ord"] for x in M], default=0) + 1, G.t))
@@ -1147,7 +1171,9 @@ def add(h, c, q, b):
 def drop(h, c, q, b):
     u, G, t, force = begin(h, c, b, off=True)
     pid = one(b, "pid")
-    name = G.info(pid)[0] if pid else ""
+    if not pid:
+        raise A.Bad(400, "Pick a player.")
+    name = G.info(pid)[0]
     G.fit(t["id"], [], [pid], force)
     G.take_out(t["id"], pid)
     G.tidy_trades()
@@ -1174,11 +1200,15 @@ def order(h, c, q, b):
     return done(c, G, u)
 
 
+def in_time(G):
+    if G.R["deadline"] and G.S["wk"] > G.R["deadline"]:
+        raise A.Bad(409, f"The trade deadline was week {G.R['deadline']}.")
+
+
 def trade(h, c, q, b):
     """Offer a trade: "give" from your team for "get" from team "to", players and draft picks alike. "drop" makes room on your side."""
     u, G, t, _ = begin(h, c, {**b, "team": None}, off=True)
-    if G.R["deadline"] and G.S["wk"] > G.R["deadline"]:
-        raise A.Bad(409, f"The trade deadline was week {G.R['deadline']}.")
+    in_time(G)
     to = next((x for x in G.T if x["id"] == b.get("to") and x is not t), None)
     give, get, cut = many(b, "give"), many(b, "get"), many(b, "drop")
     if not to or not give or not get:
@@ -1207,8 +1237,7 @@ def trade(h, c, q, b):
 
 def accept(G, x, cut):
     """The other side says yes. A practice bot (cut is None) drops its lowest-ranked players to make room."""
-    if G.R["deadline"] and G.S["wk"] > G.R["deadline"]:
-        raise A.Bad(409, f"The trade deadline was week {G.R['deadline']}.")
+    in_time(G)
     R, spots = [p for p, _ in G.roster(x["b"])], G.spots(x["b"])
     if cut is None:
         rank = G.rank() if G.R["type"] == "dynasty" else {}

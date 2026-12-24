@@ -100,7 +100,7 @@ const SIX = Object.fromEntries(SIGNS.map((s, i) => [s[1], i]));
 const UNITS = [['', 'Whole team'], ['o', 'Offense'], ['d', 'Defense'], ['s', 'Special teams']];
 let ZT = null, ztLoad = null;
 const loadZT = () => ztLoad ||= F.getJSON('zodiac-teams.json').then(j => { ZT = j || {}; });
-const who = list => list.length > 8 ? `${list.slice(0, 8).join(', ')}, and ${list.length - 8} more` : list.length > 2 ? `${list.slice(0, -1).join(', ')}, and ${list.at(-1)}` : list.join(' and ');
+const who = list => list.length > 8 ? `${list.slice(0, 8).join(', ')}, and ${list.length - 8} more` : F.and(list);
 function pie(rows, title) {
   const by = SIGNS.map(() => []);
   for (const r of rows) by[SIX[F.zodiac(r[4]).name]].push(`${r[1]} (${r[2]})`);

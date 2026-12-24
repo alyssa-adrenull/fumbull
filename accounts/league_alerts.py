@@ -161,8 +161,8 @@ def lineups(c, G):
 
 def side(G, tid):
     """(points so far, projected finish, starters done, starters still going or to come) for a team's week."""
-    wk = G.S["wk"]
-    on = [(p, pos) for p, pos in G.roster(tid) if G.spots(tid).get(p) not in (None, "IR")]
+    wk, spots = G.S["wk"], G.spots(tid)
+    on = [(p, pos) for p, pos in G.roster(tid) if spots.get(p) not in (None, "IR")]
     worth, extra = G.worth(on, wk), G.adj(wk).get(tid, 0)
     now, more, done, left = sum(worth.values()) + extra, 0, 0, 0
     for p, _ in on:

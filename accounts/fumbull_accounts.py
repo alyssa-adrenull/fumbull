@@ -295,6 +295,12 @@ def iso(s):
         return None
 
 
+def whole(s):
+    """A whole number from an address's settings, or 0 for anything else."""
+    s = str(s or "")
+    return int(s) if s.isascii() and s.isdigit() and len(s) < 10 else 0
+
+
 def schedule():
     """{gid: {wk, home, away, ko (unix), hs, as, st}} for every regular season game, with live.json on top."""
     teams = data("teams.json") or []
@@ -847,7 +853,7 @@ def league_scope(h, c, q):
     lid = q.get("league")
     if not lid:
         return u, None
-    if not lid.isdigit() or not u or not member_of(c, u["id"], int(lid)):
+    if not u or not member_of(c, u["id"], whole(lid)):
         raise Bad(403, "That league's board is for its members.")
     return u, int(lid)
 
@@ -3216,7 +3222,8 @@ def bestball_scores(h, c, q, b):
     S = bb_score(c, L)
     if not S["weeks"]:
         return {**S, "at": None, "teams": []}
-    at = "all" if q.get("wk") == "all" else int(q["wk"]) if q.get("wk", "").isdigit() and int(q["wk"]) in S["weeks"] else S["weeks"][-1]
+    wk = whole(q.get("wk"))
+    at = "all" if q.get("wk") == "all" else wk if wk in S["weeks"] else S["weeks"][-1]
     if q.get("key") == S["key"] and q.get("at") == str(at):
         return {"key": S["key"]}
     D, cfg, now_wk = bb_points(S["season"]), bb_cfg(L), at == S["weeks"][-1]
@@ -3406,7 +3413,7 @@ def main():
         for i, name, body, n, up in full_leagues.league_chat.reported(c):
             print(f"message {i}", f"by {name}", f"{body!r}", "still up" if up else "already deleted", f"{n} reports", sep="\t")
         return 0
-    if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and sys.argv[2].isdigit():
+    if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and whole(sys.argv[2]):
         ok = full_leagues.league_chat.settle(c, int(sys.argv[2]), cmd == "remove-message")
         print(("Removed." if cmd == "remove-message" else "Kept, and its reports are cleared.") if ok else "Not found.")
         return 0 if ok else 1
@@ -3423,7 +3430,7 @@ def main():
             if cmd == "rename-league":
                 row = c.execute("SELECT id, 0 FROM bb_leagues WHERE code=?", (sys.argv[2].upper(),)).fetchone()
             else:
-                row = c.execute("SELECT league_id, id FROM bb_teams WHERE id=?", (int(sys.argv[2]),)).fetchone()
+                row = c.execute("SELECT league_id, id FROM bb_teams WHERE id=?", (whole(sys.argv[2]),)).fetchone()
             if row:
                 c.execute(*(("UPDATE bb_teams SET name=? WHERE id=?", (sys.argv[3], row[1])) if row[1] else ("UPDATE bb_leagues SET name=? WHERE id=?", (sys.argv[3], row[0]))))
                 c.execute("DELETE FROM bb_reports WHERE league_id=? AND team_id=?", row)

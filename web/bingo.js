@@ -222,7 +222,7 @@ document.addEventListener('click', async e => {
   if (x.bginvite) {
     const url = 'https://fumbull.com/' + href(gid), t = `Play ${nick(g.awayT)} at ${nick(g.homeT)} bingo with me on Fumbull`;
     if (navigator.share) { navigator.share({ title: 'Football bingo', text: t, url }).catch(() => {}); return; }
-    S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied. Everyone who opens it gets their own card.', () => url); redraw(); return;
+    S.msg = await F.copy(url, 'Link copied. Everyone who opens it gets their own card.'); redraw(); return;
   }
   if (kind === 'party') { // a second press when marks would be lost
     const c = DB().g[gid];

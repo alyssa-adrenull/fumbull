@@ -10,10 +10,10 @@ const F = window.Fumbull, { esc } = F;
 const LAST = 17, FLEX = ['RB', 'WR', 'TE'], MIN = 2; // MIN: the fewest points over the rest of the season worth suggesting someone for
 const weigh = v => Math.pow(Math.max(0, v) / 100, 1.5) * 100; // the trade calculators' star weighting
 
-F.leagueHelp = ({ S, R, K, T, nm, link, lines, size, lab, f1, myTeam }) => {
+F.leagueHelp = ({ S, R, K, nm, lines, size, lab, f1, myTeam }) => {
 const H = () => S.H, L = () => R.S.L, slots = () => L().cfg.slots, info = id => R.S.P[id] || {};
-const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, and = xs => xs.length > 2 ? `${xs.slice(0, -1).join(', ')}, and ${xs.at(-1)}` : xs.join(' and ');
-const short = id => esc(info(id).pos === 'DEF' ? `${info(id).name.split(' ').at(-2)} D/ST` : F.shortName(info(id).name || ''));
+const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, { and } = F;
+const short = id => esc(F.rosterName(info(id).name || '', info(id).pos));
 
 /* ---------- projections and lineups ---------- */
 let memo = {}, memoFor = null;
