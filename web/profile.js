@@ -110,7 +110,7 @@ function trophyCase(d) {
 
 function view(h) {
   const name = nameOf(h);
-  if (P.busy || P.name !== name) return F.loadingHTML('Loading profile…');
+  if (P.busy || P.name !== name) return F.loadingHTML();
   const d = P.data;
   if (!d) return `<section class="hero ink"><div class="wrap"><h1>Profile not found</h1><p>${esc(P.err)}</p><p><a class="btn on" href="#account">Make your own profile</a></p></div></section>`;
   const T = d.nfl && F.D.T[d.nfl], C = d.cfb && cfbT?.[d.cfb];

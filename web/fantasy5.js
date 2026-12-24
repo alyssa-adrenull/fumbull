@@ -23,7 +23,7 @@ F.dynLeagueTab = () => {
   if (!F.SL) return connectCard('Pull in your dynasty league from Sleeper to see every roster\'s total market value, its age curve, and where your team ranks.');
   F.slEnsure();
   const s = F.slState();
-  if (!s) return `<div class="card">${F.loadingHTML('Loading your league from Sleeper…')}</div>`;
+  if (!s) return `<div class="card">${F.loadingHTML()}</div>`;
   const A = Object.fromEntries(F.mvAssets().map(a => [a.k, a]));
   const teams = [s.mine, ...s.teams].filter(Boolean).map(r => {
     const ps = (r.players || []).map(id => A[s.M[id]?.id] || A['sl:' + id]).filter(Boolean).sort((a, b) => b.v - a.v);

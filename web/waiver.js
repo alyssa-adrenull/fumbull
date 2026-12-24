@@ -91,7 +91,7 @@ function view() {
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}<p class="note">No Sleeper league? The <a href="#fantasy">Fantasy hub</a>'s Waiver risers tab lists players outside the season's top scorers whose role is growing.</p></div></section>`;
   F.slEnsure(); loadLeague();
   const s = F.slState();
-  if (!s || (S.busy && !S.lg)) return hero(esc(F.SL.lname)) + F.loadingHTML('Loading your league from Sleeper…');
+  if (!s || (S.busy && !S.lg)) return hero(esc(F.SL.lname)) + F.loadingHTML();
   if (!s.mine) return hero(esc(F.SL.lname)) + `<section class="sec"><div class="wrap">${F.empty('No team found', `We couldn't find a team for ${esc(F.SL.user)} in this league.`, '<a class="btn" href="#fantasy">Open the Fantasy hub</a>')}</div></section>`;
   const c = compute(s), nw = c.ws.length, posList = ['ALL', ...['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(p => c.need.some(n => n.pos === p))];
   const nT = s.teams.length + 1, third = Math.max(1, Math.floor(nT / 3));

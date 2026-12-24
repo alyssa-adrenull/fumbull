@@ -64,10 +64,10 @@ const yearLbl = y => { const c = R.idx?.cur; return y === c ? `Class of ${y} (si
 
 /* ---------- #college-recruiting ---------- */
 function view() {
-  if (R.idx === undefined) { loadIdx().then(() => F.route(true)); return F.loadingHTML('Loading recruiting classes…'); }
+  if (R.idx === undefined) { loadIdx().then(() => F.route(true)); return F.loadingHTML(); }
   if (!R.idx) return `<section class="sec"><div class="wrap">${empty('Recruiting classes aren\'t ready yet', 'The first recruiting build hasn\'t run. Check back soon.')}</div></section>`;
   const y = R.idx.years.includes(ru.year) ? ru.year : R.idx.cur, d = R.Y[y];
-  if (d === undefined) { loadYear(y).then(() => F.route(true)); return F.loadingHTML(`Loading the class of ${y}…`); }
+  if (d === undefined) { loadYear(y).then(() => F.route(true)); return F.loadingHTML(); }
   if (!d) return `<section class="sec"><div class="wrap">${empty('That class didn\'t load', 'Try again in a moment.')}</div></section>`;
   if (!X.C.players) X.loadPlayers().then(() => { if (location.hash === '#college-recruiting') F.route(true); });
   const n = nextUp(), cur = y === R.idx.cur, my = X.myTeam();

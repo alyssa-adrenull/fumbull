@@ -156,7 +156,7 @@ function view() {
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#pickem">← Pick'em</a><h1>Predict the standings</h1><p>Guess every NFL team's record before the season starts, then see who came closest. Free, with private leagues for friends.</p></div></section>`;
   const wrap = x => `${hero}<section class="sec"><div class="wrap">${x}</div></section>`;
   if (A.up === false) return wrap(`<div class="stack">${A.gate()}</div>`);
-  if (!S.d) return S.err ? wrap(`<div class="card"><h2>Predict the standings didn't load</h2><p>${esc(S.err)}</p><button class="btn" data-stretry="1">Try again</button></div>`) : hero + F.loadingHTML('Loading the standings…');
+  if (!S.d) return S.err ? wrap(`<div class="card"><h2>Predict the standings didn't load</h2><p>${esc(S.err)}</p><button class="btn" data-stretry="1">Try again</button></div>`) : hero + F.loadingHTML();
   const { season, seasons } = f(), L = locked(), n = count(S.p), lg = S.lg && A.me?.leagues.find(l => String(l.id) === S.lg), msg = S.msg ? `<p class="ac-ok" role="status">${esc(S.msg)}</p>` : '';
   if (S.view && L) return wrap(`<div class="stack"><div class="head"><h2>${esc(S.view.name)}'s ${season} standings</h2><button class="btn sm" data-stback="1">Back to the leaderboard</button></div>
     <div class="card"><div class="kv pk-sum"><div><span>Games off</span><b>${score(S.view.wins)}</b></div><div><span>Teams picked</span><b>${count(S.view.wins)} of ${total()}</b></div></div></div>${sheet((c, d) => seenDiv(c, d, S.view.wins))}</div>`);

@@ -69,7 +69,7 @@ function refView(sl) {
 }
 
 function view(h) {
-  if (!R) { load(); return F.loadingHTML('Loading referee crews…'); }
+  if (!R) { load(); return F.loadingHTML(); }
   if (!R.seasons.length) return F.empty('No crew stats yet', 'Referee crew stats appear after the next data refresh.');
   if (h.startsWith('ref-')) return refView(h.slice(4));
   return listView(+(h.split('-')[1] || R.cur));

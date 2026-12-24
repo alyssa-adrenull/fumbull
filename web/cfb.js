@@ -412,7 +412,7 @@ function seasonLine(p) {
 }
 const PGROUPS = [['ALL', 'All positions'], ['QB', 'Quarterbacks'], ['RB', 'Running backs'], ['WR', 'Wide receivers'], ['TE', 'Tight ends'], ['OL', 'Offensive line'], ['DL', 'Defensive line'], ['LB', 'Linebackers'], ['DB', 'Defensive backs'], ['K', 'Kickers'], ['P', 'Punters']];
 function playersView() {
-  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading college players…'); }
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML(); }
   const q = (cu.pq || '').trim().toLowerCase();
   if (cu.pteam && cu.lconf && C.T[cu.pteam]?.conf !== cu.lconf) cu.pteam = '';
   let rows = C.players.players.filter(p => (!cu.lconf || C.T[p[3]]?.conf === cu.lconf) && (!cu.pteam || p[3] === +cu.pteam)
@@ -450,7 +450,7 @@ function tugRows(rows) {
 const MAINCAT = { QB: 'passing', RB: 'rushing', WR: 'receiving', TE: 'receiving', K: 'kicking', P: 'punting' };
 function compareView() {
   const players = cu.cm !== 'teams';
-  if (players && !C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading college players…'); }
+  if (players && !C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML(); }
   if (players) PDL ||= `<datalist id="cf-plist">${C.players.players.map(p => `<option value="${esc(pLabel(p))}">`).join('')}</datalist>`;
   const tl = `<datalist id="cf-tlist">${C.teams.map(t => `<option value="${esc(t.school)}">`).join('')}</datalist>`;
   const A = players ? C.P[cu.ca] : C.T[cu.ta], B = players ? C.P[cu.cb] : C.T[cu.tb];
@@ -560,7 +560,7 @@ const loadHist = y => y == null
 // Same layout as NFL History (history.js): a grid of season tiles you click into, then a season page with
 // week-by-week scores, leaders, standings, and the postseason.
 function historyView() {
-  if (H.index === undefined) { loadHist().then(() => F.route(true)); return F.loadingHTML('Loading past seasons…'); }
+  if (H.index === undefined) { loadHist().then(() => F.route(true)); return F.loadingHTML(); }
   const first = H.index?.length ? H.index[H.index.length - 1].y : 1978;
   const head = `<section class="hero ink"><div class="wrap"><h1>College football history since ${first}</h1><p>Every top-division season from ${first} to ${H.index?.[0]?.y || 'last year'}: the national champion, the final AP Top 25, week-by-week scores, conference title games, bowls, and standings, with stat leaders from 2004 on. Click a season.</p><p class="mt pl-links"><a class="btn" href="#college-awards"><span class="bi" aria-hidden="true">🏆</span>Heisman and other awards</a></p></div></section>`;
   if (!H.index?.length) return head + `<section class="sec"><div class="wrap">${empty('Past seasons are on the way', 'The first history build hasn\'t run yet. Check back soon.')}</div></section>`;
@@ -581,7 +581,7 @@ function historyView() {
 const BOX_FROM = 2004; // ESPN's game summaries (box scores, plays) for past seasons start here
 function historyGame(y, id) {
   const hash = `#college-history-${y}-g-${id}`;
-  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML('Loading the game…'); }
+  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML(); }
   const d = H.Y[y], x = d?.all?.find(r => r[9] === id); if (!x) return F.notFound();
   const T = Object.fromEntries(d.teams.map(t => [t[0], t]));
   const g = { id, wk: x[0], st: x[1] ? 'postseason' : 'regular', date: x[8], h: x[2], a: x[3], hn: T[x[2]]?.[1] || x[6], an: T[x[3]]?.[1] || x[7], neutral: !!x[15], done: true,
@@ -594,7 +594,7 @@ function historyGame(y, id) {
   return gamePage(id, { g, y, hash, when: when_, tape });
 }
 function historySeason(y) {
-  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML(`Loading ${y}…`); }
+  if (H.index === undefined || H.Y[y] === undefined) { Promise.all([loadHist(), loadHist(y)]).then(() => F.route(true)); return F.loadingHTML(); }
   const d = H.Y[y]; if (!d) return F.notFound();
   const T = Object.fromEntries(d.teams.map(t => [t[0], t]));
   const years = (H.index || []).map(r => r.y), i = years.indexOf(y), prev = years[i + 1], next = years[i - 1];
@@ -687,7 +687,7 @@ const EXTRA = {
 const statObj = (p, cat) => { const a = p[4][cat]; if (!a) return null; return Object.fromEntries(C.players.cats[cat].map((k, i) => [k, a[i] ?? 0])); };
 const posGroup = pos => ({ QB: 'QB', RB: 'RB', FB: 'RB', WR: 'WR', TE: 'TE', OL: 'OL', OT: 'OL', OG: 'OL', C: 'OL', DL: 'DL', DE: 'DL', DT: 'DL', NT: 'DL', EDGE: 'DL', LB: 'LB', ILB: 'LB', OLB: 'LB', MLB: 'LB', DB: 'DB', CB: 'DB', S: 'DB', SAF: 'DB', FS: 'DB', SS: 'DB', PK: 'K', K: 'K', P: 'P' }[pos] || 'Other');
 function leadersView() {
-  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading player stats…'); }
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML(); }
   const cat = cu.lcat, keys = C.players.cats[cat], ex = EXTRA[cat] || [];
   const cols = [...keys.map(k => [ST_L[k] || k, v => v[k], k === 'SACKS' ? 1 : 0, null, k]), ...ex.map(e => [e[0], e[1], e[2], e[3], e[0]])];
   const sortKey = cu.lsort && cols.some(c => c[4] === cu.lsort) ? cu.lsort : MAIN[cat];
@@ -738,7 +738,7 @@ const ALIAS = { olemiss: 'mississippi', lsu: 'louisianast', usc: 'southerncalifo
 const sameSchool = (cfbName, nflCollege) => { const a = norm(cfbName), b = (nflCollege || '').split(';').map(norm); return b.includes(a) || b.includes(ALIAS[a]); };
 function teamView(id) {
   const t = C.T[id]; if (!t) return F.notFound();
-  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading the team…'); }
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML(); }
   if (!F.SX) { F.loadStats().then(() => F.route(true)).catch(() => {}); }
   const gs = C.games.filter(g => g.h === id || g.a === id);
   const played = gs.filter(g => g.done), r = apRank(id);
@@ -775,7 +775,7 @@ function teamView(id) {
 
 /* ---------- player page ---------- */
 function playerView(id) {
-  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML('Loading the player…'); }
+  if (!C.players) { loadPlayers().then(() => F.route(true)); return F.loadingHTML(); }
   const p = C.P[id]; if (!p) return F.notFound();
   const t = C.T[p[3]];
   const cats = Object.keys(C.players.cats).filter(c => p[4][c]);

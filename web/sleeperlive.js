@@ -59,7 +59,7 @@ function view() {
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}</div></section>`;
   F.slEnsure();
   const s = F.slState();
-  if (!SB.mu || !s) { load(); return hero(`${esc(F.SL.lname)}`) + (SB.err ? `<section class="sec"><div class="wrap">${F.empty('Couldn\'t load the scoreboard', esc(SB.err), '<button class="btn" data-sbre>Try again</button>')}</div></section>` : F.loadingHTML('Loading your league from Sleeper…')); }
+  if (!SB.mu || !s) { load(); return hero(`${esc(F.SL.lname)}`) + (SB.err ? `<section class="sec"><div class="wrap">${F.empty('Couldn\'t load the scoreboard', esc(SB.err), '<button class="btn" data-sbre>Try again</button>')}</div></section>` : F.loadingHTML()); }
   s.all = [s.mine, ...s.teams].filter(Boolean);
   const mine = SB.mu.find(m => m.roster_id === s.mine?.roster_id), opp = mine && SB.mu.find(m => m.matchup_id === mine.matchup_id && m !== mine);
   const groups = {}; for (const m of SB.mu) if (m.matchup_id != null) (groups[m.matchup_id] ||= []).push(m);

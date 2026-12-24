@@ -167,7 +167,7 @@ function shareCard(rd) {
 /* ---------- page ---------- */
 function view() {
   const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff fantasy</h1><p>Set a lineup for each playoff round, but use every player only once. Save a star for the Super Bowl, or play them now in case their team goes home? Free, with private leagues for friends.</p></div></section>';
-  if (!S.loaded) return hero + F.loadingHTML('Loading playoff fantasy…');
+  if (!S.loaded) return hero + F.loadingHTML();
   if (S.view) { const v = S.view, all = RDS.filter(r => v.lineups[r]);
     return `${hero}<section class="sec"><div class="wrap stack"><div class="head"><h2>${esc(v.name)}'s lineups</h2><button class="btn sm" data-pfback="1">Back to the leaderboard</button></div>
       ${all.reverse().map(r => `<div class="card"><div class="head"><h2>${NAME[r]}</h2><b>${f1(total(r, v.lineups[r], v.pts))} points</b></div>${grid(r, v.lineups[r], v.pts, false)}</div>`).join('')}</div></section>`; }

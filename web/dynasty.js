@@ -147,7 +147,7 @@ function rookiesTab() {
 const ord = n => F.ord(n);
 
 function devyTab() {
-  if (!CFB?.p) { loadCfb().then(() => F.route(true)); return F.loadingHTML ? F.loadingHTML('Loading college stats…') : ''; }
+  if (!CFB?.p) { loadCfb().then(() => F.route(true)); return F.loadingHTML ? F.loadingHTML() : ''; }
   const cats = CFB.p.cats, ix = c => Object.fromEntries(cats[c].map((k, i) => [k, i]));
   const g = (st, c, k) => st[c]?.[ix(c)[k]] || 0;
   const score = st => g(st, 'passing', 'YDS') / 25 + g(st, 'passing', 'TD') * 4 - g(st, 'passing', 'INT') * 2 + g(st, 'rushing', 'YDS') / 10 + g(st, 'rushing', 'TD') * 6 + g(st, 'receiving', 'REC') * (F.fmt === 'ppr' ? 1 : F.fmt === 'half' ? 0.5 : F.fmt === 'custom' ? F.SCU.rec : 0) + g(st, 'receiving', 'YDS') / 10 + g(st, 'receiving', 'TD') * 6;

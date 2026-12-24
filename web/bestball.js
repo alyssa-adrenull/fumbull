@@ -335,7 +335,7 @@ function leagueView(code) {
   const L = S.code === code ? S.L : null;
   const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: L.practice || !S.sc?.weeks.length ? 'Drafted' : S.sc.over ? 'Season over' : `Week ${S.sc.weeks.at(-1)}` }[L.st];
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#bestball">← Best ball</a><h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Starters: ${slotText(slotsOf(L))}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L && ptsText(L) ? `<p>Changed points: ${esc(ptsText(L))}.</p>` : ''}${L?.owner ? '<p class="acts"><button class="btn" data-bbboss="1">Manage league</button></p>' : ''}</div></section>`;
-  if (S.code !== code) return hero + F.loadingHTML('Loading the league…');
+  if (S.code !== code) return hero + F.loadingHTML();
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
   const body = L.st === 'open' ? `${L.mine != null ? filters(L) : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? S.sc?.weeks.length ? season(L) : done(L) : `${filters(L)}${room(L)}`;

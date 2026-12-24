@@ -70,7 +70,7 @@ function detail(g, R) {
 function gridView(code) {
   const g = S.code === code ? S.g : null;
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#squares">← Super Bowl squares</a><h1>${g ? esc(g.name) : 'Super Bowl squares'}</h1><p>${g ? `${g.host ? `Started by ${esc(g.host)}. ` : ''}${g.sb.locked ? '' : g.sb.ko ? `Kickoff ${esc(F.koTxt({ ko: new Date(g.sb.ko * 1000).toISOString() }))}. ` : ''}Just for fun: no entry fee and no prizes.` : 'A 10 by 10 grid to share with friends.'}</p></div></section>`;
-  if (S.code !== code) return hero + F.loadingHTML('Loading the grid…');
+  if (S.code !== code) return hero + F.loadingHTML();
   if (!g) return `${hero}<section class="sec"><div class="wrap">${F.empty('This grid didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   const R = results(g), taken = g.squares.filter(x => x != null).length, open = !g.afc && !g.sb.locked, [a, n] = teams(g);
   const cnt = g.names.map((p, k) => ({ ...p, n: g.squares.filter(x => x === k).length, w: g.squares.reduce((t, x, i) => t + (x === k ? R.won[i]?.length || 0 : 0), 0) })).sort((x, y) => y.w - x.w || y.n - x.n || x.name.localeCompare(y.name));

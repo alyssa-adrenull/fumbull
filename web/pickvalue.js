@@ -32,7 +32,7 @@ const parse = h => { const m = h.match(/^pickvalue-([\w.]*)~([\w.]*)$/); if (m) 
 const link = () => `#pickvalue-${S.a.join('.')}~${S.b.join('.')}`;
 
 function view(h) {
-  if (!PV) { load(); return F.loadingHTML('Loading the pick value chart…'); }
+  if (!PV) { load(); return F.loadingHTML(); }
   parse(h);
   const od = OD(), live = DR?.picks?.length >= 32;
   const A = S.a.map(t => pickOf(t, od)).filter(Boolean), B = S.b.map(t => pickOf(t, od)).filter(Boolean);

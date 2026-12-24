@@ -23,7 +23,7 @@ const early = y => I.early.includes(y) ? `<p class="note">Early grade: the ${y} 
 
 function yearView(y) {
   const T = I.t[y]; if (!T) return F.notFound();
-  if (!Y[y]) { loadY(y); return F.loadingHTML(`Loading the ${y} draft…`); }
+  if (!Y[y]) { loadY(y); return F.loadingHTML(); }
   const ps = Y[y].p, top = {};
   for (const p of ps) if (!top[p[0]] || p[6] > top[p[0]][6]) top[p[0]] = p;
   const rows = Object.entries(T).sort((a, b) => a[1][2] - b[1][2]);
@@ -59,7 +59,7 @@ function teamView(t) {
 
 function classView(t, y) {
   const r = I.t[y]?.[t]; if (!r) return F.notFound();
-  if (!Y[y]) { loadY(y); return F.loadingHTML(`Loading the ${y} draft…`); }
+  if (!Y[y]) { loadY(y); return F.loadingHTML(); }
   const ps = Y[y].p.filter(p => p[0] === t);
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#draftgrades-${esc(t.toLowerCase())}">← ${esc(tName(t))} draft classes</a><h1>${esc(tName(t))}, ${y} draft</h1><p>${badge(r[1])} ${F.ord(r[2])} of 32 teams in ${y}: ${ps.length} pick${ps.length === 1 ? '' : 's'} with ${r[4]} career AV, against ${r[5]} expected from the same slots.</p></div></section>
   <section class="sec"><div class="wrap">
@@ -86,7 +86,7 @@ function homeView() {
 }
 
 function view(h) {
-  if (!I) { load(); return F.loadingHTML('Loading draft report cards…'); }
+  if (!I) { load(); return F.loadingHTML(); }
   if (!I.years.length) return F.empty('No report cards yet', 'Draft report cards appear after the next data refresh.');
   let m;
   if ((m = h.match(/^draftclass-([a-z]{2,3})-(\d{4})$/))) return classView(m[1].toUpperCase(), +m[2]);

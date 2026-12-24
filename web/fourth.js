@@ -77,7 +77,7 @@ function coachView(sl) {
   const C = IDX.coaches[name], seasons = Object.keys(C.seasons).map(Number).sort((a, b) => b - a);
   const s = S.cs && C.seasons[S.cs] ? S.cs : seasons[0];
   const d = SEA[s];
-  if (!d) { loadSeason(s); return F.loadingHTML('Loading fourth down calls…'); }
+  if (!d) { loadSeason(s); return F.loadingHTML(); }
   const r = d.coaches[name] || { n: 0, w: 0, r: 0, t: 0, games: 0, lost: 0, goShould: 0, goDid: 0, teams: [] }, G = grades(d);
   let plays = rowsOf(d).filter(p => d.games[p.gid]?.[p.team]?.[0] === name);
   if (S.show === 'wrong') plays = plays.filter(p => p.verdict === 'w');
@@ -100,12 +100,12 @@ function coachView(sl) {
 }
 
 function view(h) {
-  if (!IDX) { loadIdx(); return F.loadingHTML('Loading fourth down grades…'); }
+  if (!IDX) { loadIdx(); return F.loadingHTML(); }
   if (!IDX.seasons.length) return F.empty('No grades yet', 'Fourth down grades appear after the next data refresh.');
   if (h.startsWith('coach4-')) return coachView(h.slice(7));
   const s = +(h.split('-')[1] || IDX.seasons[IDX.seasons.length - 1]);
   if (!IDX.seasons.includes(s)) return F.notFound();
-  if (!SEA[s]) { loadSeason(s); return F.loadingHTML('Loading fourth down grades…'); }
+  if (!SEA[s]) { loadSeason(s); return F.loadingHTML(); }
   return leagueView(s);
 }
 

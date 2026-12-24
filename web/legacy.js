@@ -266,7 +266,7 @@ function shView() {
   if (!SL) return `${hero('Past champions, all-time standings, and rivalries for your Sleeper league, back to its first season on Sleeper.')}<section class="sec"><div class="wrap"><div class="card"><h2>Connect your Sleeper league first</h2><p>Open the Fantasy page's Sleeper league tab, enter your Sleeper username, and pick your league. Then come back here.</p><p><a class="btn" href="#fantasy">Go to Fantasy</a></p></div></div></section>`;
   if (SH.lid !== SL.lid) { SH.data = null; SH.lid = SL.lid; }
   if (!SH.data && !SH.busy && !SH.err) setTimeout(() => shLoad(false));
-  if (!SH.data) return `${hero('Reading every past season of your league from Sleeper. A first visit takes a few seconds; finished seasons are kept in this browser after that.')}<section class="sec"><div class="wrap"><div class="card">${SH.err ? `<p class="bad">${esc(SH.err)}</p><button class="btn" data-shload="1">Try again</button>` : F.loadingHTML('Loading your league history from Sleeper…')}</div></div></section>`;
+  if (!SH.data) return `${hero('Reading every past season of your league from Sleeper. A first visit takes a few seconds; finished seasons are kept in this browser after that.')}<section class="sec"><div class="wrap"><div class="card">${SH.err ? `<p class="bad">${esc(SH.err)}</p><button class="btn" data-shload="1">Try again</button>` : F.loadingHTML()}</div></div></section>`;
   const S = SH.data, { O, H2, name } = shStats(S), me = SL.uid;
   const fin = S.filter(s => s.champ != null);
   const own = (s, rid) => s.rosters.find(r => r.rid === rid)?.own || `r${rid}`;

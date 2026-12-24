@@ -65,7 +65,7 @@ function view() {
   </div></section>`;
 }
 
-const guard = fn => h => A ? fn(h) : F.loadingHTML('Loading college awards…');
+const guard = fn => h => A ? fn(h) : F.loadingHTML();
 F.pages.push({ id: 'college-awards', match: h => h === 'college-awards', nav: 'college-history', need: () => A ? null : load(), view: guard(view) });
 document.addEventListener('change', e => { const k = e.target.dataset?.cawsel; if (!k) return; S[k] = e.target.value; F.route(true); });
 document.addEventListener('click', e => {

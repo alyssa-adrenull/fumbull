@@ -168,7 +168,7 @@ const seasonEnd = () => { const [y, m, d] = F.allGames().filter(g => g.wk <= 18)
 function view() {
   const real = field(), lk = locked(), year = S.f?.season || F.D.meta.season;
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff bracket challenge</h1><p>Pick every NFL playoff game, all the way to the Super Bowl champion, and see who knows January best. Free, with private leagues for friends.</p></div></section>`;
-  if (!S.loaded || !S.p) return hero + F.loadingHTML('Loading the bracket…');
+  if (!S.loaded || !S.p) return hero + F.loadingHTML();
   if (S.view) { const v = S.view;
     return `${hero}<section class="sec"><div class="wrap stack"><div class="card bk"><div class="head"><h2>${esc(v.name)}'s bracket</h2><button class="btn sm" data-bcback="1">Back to the leaderboard</button></div>
       <div class="kv pk-sum"><div><span>Points</span><b>${v.pts}</b></div><div><span>Best possible</span><b>${v.best}</b></div><div><span>Tiebreaker</span><b>${v.tb ?? '–'}</b></div></div>${bracket(v.picks, false)}</div></div></section>`; }

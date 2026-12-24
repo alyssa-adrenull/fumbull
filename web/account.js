@@ -168,7 +168,7 @@ function boardTable(rows, week) {
 }
 function pickemView() {
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#picks">← Fumbull picks</a><h1>Pick'em</h1><p>Pick the winner of every game. Picks lock at kickoff, one point for each right pick, and the leaderboard keeps score all season. Can you beat Fumbull's model?</p></div></section>`;
-  if (A.me === undefined || (A.up !== false && !A.pk && !A.pkErr)) return hero + F.loadingHTML('Loading pick\'em…');
+  if (A.me === undefined || (A.up !== false && !A.pk && !A.pkErr)) return hero + F.loadingHTML();
   if (A.up === false) return `${hero}<section class="sec"><div class="wrap stack">${offCard()}</div></section>`;
   const W = A.pk, B = A.board, me = named();
   if (!W) return `${hero}<section class="sec"><div class="wrap stack"><div class="card"><h2>Pick'em didn't load</h2><p>${esc(A.pkErr)}</p><button class="btn" data-pkretry="1">Try again</button></div></div></section>`;
