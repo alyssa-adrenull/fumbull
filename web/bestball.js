@@ -32,7 +32,7 @@ const route = F.page;
 const codeNow = () => (/^(?:bestball|league)-([A-Z0-9]{6,12})(-[a-z0-9]+)?$/i.exec(route()) || [])[1]?.toUpperCase() || '';
 // What the page needs from bestball/scores: 'all' for the overview, '' for the newest week, or a week's number
 const viewNow = () => { const m = /-w(eek|\d{1,2})$/i.exec(route()); return !m ? 'all' : /eek/i.test(m[1]) ? '' : String(+m[1]); };
-const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
+const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.full = null; S.tried = false; S.see = null; };
 const name = () => A.me?.user?.name || '';
 
 /* ---------- loading ---------- */
@@ -65,7 +65,7 @@ async function loadScores(code) {
 async function loadView(code) { S.wk = viewNow(); if (!await loadScores(code) && S.sc && (S.sc.at === 'all') !== (S.wk === 'all')) { S.sc = null; S.msg = 'The scores didn\'t load. Refresh the page to try again.'; } }
 async function loadMine() {
   S.who = name();
-  try { S.mine = S.who ? await A.api('bestball/mine') : { leagues: [] }; } catch { S.mine = null; }
+  [S.mine, S.full] = S.who ? await Promise.all(['bestball/mine', 'full/mine'].map(p => A.api(p).catch(() => null))) : [{ leagues: [] }, null];
   S.tried = true;
 }
 function need() {
@@ -392,7 +392,7 @@ function leagueView(code) {
   const L = S.code === code ? S.L : null;
   const scored = L?.st === 'done' && S.sc?.weeks.length, weekly = scored && S.sc.at !== 'all';
   const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: L.practice || !S.sc?.weeks.length ? 'Drafted' : S.sc.over ? 'Season over' : `Week ${S.sc.weeks.at(-1)}` }[L.st];
-  const hero = `<section class="hero ink"><div class="wrap">${weekly ? `<a class="crumb" href="#bestball-${L.code}">← League overview</a>` : isFull(L) || /^league-/.test(route()) ? '<a class="crumb" href="#leagues">← Fantasy leagues</a>' : '<a class="crumb" href="#bestball">← Best ball</a>'}<h1>${L ? esc(L.name) : /^league-/.test(route()) ? 'Fantasy league' : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Starters: ${slotText(slotsOf(L))}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L && ptsText(L) ? `<p>Changed points: ${esc(ptsText(L))}.</p>` : ''}${scored && !weekly || L?.owner && !weekly ? `<p class="acts">${scored ? `<a class="btn" href="#bestball-${L.code}-week">Weekly lineups</a>` : ''}${L.owner ? '<button class="btn" data-bbboss="1">Manage league</button>' : ''}</p>` : ''}</div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap">${weekly ? `<a class="crumb" href="#bestball-${L.code}">← League overview</a>` : isFull(L) || /^league-/.test(route()) ? '<a class="crumb" href="#leagues">← Leagues</a>' : '<a class="crumb" href="#bestball">← Leagues</a>'}<h1>${L ? esc(L.name) : /^league-/.test(route()) ? 'Fantasy league' : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Starters: ${slotText(slotsOf(L))}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L && ptsText(L) ? `<p>Changed points: ${esc(ptsText(L))}.</p>` : ''}${scored && !weekly || L?.owner && !weekly ? `<p class="acts">${scored ? `<a class="btn" href="#bestball-${L.code}-week">Weekly lineups</a>` : ''}${L.owner ? '<button class="btn" data-bbboss="1">Manage league</button>' : ''}</p>` : ''}</div></section>`;
   if (S.code !== code) return hero + F.loadingHTML();
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
@@ -400,16 +400,24 @@ function leagueView(code) {
   return `${hero}${L.st === 'draft' || L.st === 'paused' ? top(L) : ''}<section class="sec"><div class="wrap">${body}</div></section>`;
 }
 
-/* ---------- the hub ---------- */
+/* ---------- the hub: one page for both kinds of league (#bestball, and #leagues in leagues.js) ---------- */
+const hubNav = full => `<nav class="controls nofilt fl-nav" aria-label="Kind of league">${[['bestball', 'Best ball'], ['leagues', 'Full season']].map(([h, l], i) => `<a class="btn${!!i === full ? ' on' : ''}" href="#${h}" ${!!i === full ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+// Everything someone is in, from bestball/mine and full/mine (either can be missing if it didn't load)
+function hubMine(best, full) {
+  const ST = { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: 'Drafted' }, rec = l => `${l.w}-${l.l}${l.t ? `-${l.t}` : ''}`;
+  const inBest = l => l.rank ? `${F.ord(l.rank)} of ${l.size}, ${f2(l.pts)} points${l.practice ? ' (replay)' : l.over ? ', final' : ''}` : ST[l.st];
+  const inFull = l => l.st !== 'done' ? ST[l.st] : l.done ? l.champ ? 'Champion 🏆' : `Season over, finished ${F.ord(l.rank)}` : `Week ${l.wk}, ${rec(l)}, ${F.ord(l.rank)} of ${l.size}`;
+  const row = (l, isFull) => `<tr><td class="l"><a href="#${isFull ? 'league' : 'bestball'}-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${isFull ? 'Full season' : 'Best ball'}</td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${l.turn ? '<b class="dk-you">Your pick</b>' : (isFull ? inFull : inBest)(l)}</td></tr>`;
+  const rows = [...(full?.leagues || []).map(l => row(l, true)), ...(best?.leagues || []).map(l => row(l, false))];
+  return rows.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Kind</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '';
+}
 function hubView() {
   const Y = S.pool?.season || F.D.meta.season + 1, M = S.mine, prac = M?.practice ?? Date.now() < Date.UTC(Y, 7, 1, 4);
   const gate = A.gate('Sign in to start or join a league. It\'s free, and there\'s no password.');
-  const ST = { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Paused', done: 'Drafted' };
-  const mine = M?.leagues?.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${M.leagues.map(l => `<tr><td class="l"><a href="#bestball-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${l.turn ? '<b class="dk-you">Your pick</b>' : l.rank ? `${F.ord(l.rank)} of ${l.size}, ${f2(l.pts)} points${l.practice ? ' (replay)' : l.over ? ', final' : ''}` : ST[l.st]}</td></tr>`).join('')}</tbody></table></div>` : '';
   const make = gate || (!M ? F.empty('Best ball isn\'t answering', 'Check back soon.') : `<div class="card"><h2>Start a ${prac ? 'practice ' : ''}league</h2><form id="bb-new" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-lname" name="name" maxlength="30" minlength="3" required placeholder="Sunday regulars"></label><label class="grow">Your team's name <input id="bb-nteam" name="team" maxlength="30" minlength="3" required value="${esc(name())}"></label>${fields(NEW)}${M.slots ? custom(NEW) : ''}<button class="btn on" type="submit">Start league</button></form>${msg()}<p class="note">You'll get a link to send to friends. Settings can change until the draft starts.</p></div>`);
-  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Best ball</h1><p>Draft once with friends, and your best lineup counts by itself every week. No waivers, no trades, and no lineups to set. Free, with no entry fee and no prizes beyond a trophy.</p></div></section>
-  <section class="sec"><div class="wrap stack">${prac ? `<div class="card"><h2>Practice drafts are open</h2><p>Leagues for the ${Y} season open on August 1, once rosters have settled. Until then you can run real drafts for practice, with friends, bots, or both. They don't count, but once you've drafted you can see how each team would have done with this season's real points.</p></div>` : ''}${make}${mine}
-    <div class="card"><h2>How it works</h2><ul><li>Start a league, send friends the link, and draft in turns. The order snakes, so whoever picks last in one round picks first in the next.</li><li>Every week your best quarterback, two running backs, three receivers, tight end, and flex (a running back, receiver, or tight end) count. You never set a lineup.</li><li>Want a kicker, a team defense, or superflex? Whoever starts the league can choose how many of each spot count, and the points for every stat, until the draft starts.</li><li>Points update during games, and official stats replace them the next morning. Most total points over weeks 1 to 17 wins.</li><li>Out of time? Autopick takes the first free player in your queue, then goes by Fumbull's rankings. Miss two in a row and it stays on until you turn it off.</li></ul><p class="note">Want to practise alone? Try the <a href="#mockdraft">mock draft against bots</a>.</p></div></div></section>`;
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Leagues</h1><p><b>Best ball:</b> draft once with friends, and your best lineup counts by itself every week. No waivers, no trades, and no lineups to set. Free, with no entry fee and no prizes beyond a trophy.</p></div></section>
+  <section class="sec"><div class="wrap">${hubNav(false)}<div class="stack">${hubMine(M, S.full)}${prac ? `<div class="card"><h2>Practice drafts are open</h2><p>Leagues for the ${Y} season open on August 1, once rosters have settled. Until then you can run real drafts for practice, with friends, bots, or both. They don't count, but once you've drafted you can see how each team would have done with this season's real points.</p></div>` : ''}${make}
+    <div class="card"><h2>How it works</h2><ul><li>Start a league, send friends the link, and draft in turns. The order snakes, so whoever picks last in one round picks first in the next.</li><li>Every week your best quarterback, two running backs, three receivers, tight end, and flex (a running back, receiver, or tight end) count. You never set a lineup.</li><li>Want a kicker, a team defense, or superflex? Whoever starts the league can choose how many of each spot count, and the points for every stat, until the draft starts.</li><li>Points update during games, and official stats replace them the next morning. Most total points over weeks 1 to 17 wins.</li><li>Out of time? Autopick takes the first free player in your queue, then goes by Fumbull's rankings. Miss two in a row and it stays on until you turn it off.</li></ul><p class="note">Want to practise alone? Try the <a href="#mockdraft">mock draft against bots</a>.</p></div></div></div></section>`;
 }
 
 /* ---------- events ---------- */
@@ -539,6 +547,6 @@ const after = () => setTimeout(() => { document.querySelectorAll('[data-bbcust]'
    pin(); }, 0);
 F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L)); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
 // For leagues.js: the lobby and draft room, the parts of its forms, and the player list
-F.draftRoom = { S, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, slotText, teamCard, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
-F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }] : []);
+F.draftRoom = { S, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, slotText, teamCard, hubNav, hubMine, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
+F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }, { href: '#leagues', l: 'Full season leagues', s: 'Lineups, waivers, and trades with friends (in testing)' }] : []);
 }
