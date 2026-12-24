@@ -1078,12 +1078,12 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .bbd-s{overflow:auto;max-height:min(54vh,520px);border-radius:10px;overscroll-behavior-x:contain}
 .bbd-g{display:grid;gap:4px;width:100%}.bbd-g>[role=row]{display:contents}.bbd-g>[role=row][hidden]{display:none}
 .bbd-g[data-n="4"]{min-width:406px;grid-template-columns:34px repeat(4,minmax(0,1fr))}.bbd-g[data-n="6"]{min-width:590px;grid-template-columns:34px repeat(6,minmax(0,1fr))}.bbd-g[data-n="8"]{min-width:774px;grid-template-columns:34px repeat(8,minmax(0,1fr))}.bbd-g[data-n="10"]{min-width:958px;grid-template-columns:34px repeat(10,minmax(0,1fr))}.bbd-g[data-n="12"]{min-width:1142px;grid-template-columns:34px repeat(12,minmax(0,1fr))}.bbd-g[data-n="14"]{min-width:1326px;grid-template-columns:34px repeat(14,minmax(0,1fr))}
-.bbd-t{position:sticky;top:0;z-index:2;background:#0E2F36;color:#fff;border-radius:8px;font-size:.75rem;padding:6px;min-height:46px;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
+.bbd-t{position:sticky;top:0;z-index:2;background:var(--deep);color:#fff;border-radius:8px;font-size:.75rem;padding:6px;min-height:46px;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 .bbd-t b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbd-t small{display:block;color:#A9BEC2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbd-t .mute{color:#A9BEC2}
 .bbd-t button{all:unset;cursor:pointer;display:block;margin:-6px;padding:6px;border-radius:8px}.bbd-t button:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}.bbd-t button[aria-pressed=true] b{text-decoration:underline;text-underline-offset:3px}
 .bbd-t.bbd-me{background:#1E6C7B}.bbd-t.bbd-me small{color:#E3EFF1}.bbd-t.bbd-up{background:#B4412B}.bbd-t.bbd-up small{color:#fff}
 .bbd-rd{position:sticky;left:0;z-index:1;background:var(--card);font:800 .875rem var(--display);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}.bbd-rd small{color:var(--mute);font-size:.75rem}
-.bbd-rd.bbd-t{z-index:3;background:#0E2F36;color:#fff}
+.bbd-rd.bbd-t{z-index:3;background:var(--deep);color:#fff}
 .bbd-c{position:relative;min-height:60px;padding:6px 8px;border-radius:8px;font-size:.75rem;line-height:1.25;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .bbd-c i{position:absolute;top:4px;right:6px;font-style:normal;font-size:.6875rem;color:var(--ink);opacity:.75;font-variant-numeric:tabular-nums}
 .bbd-c span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:28px;min-height:1.25em}.bbd-c b{font-size:.875rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbd-c small{font-size:.6875rem}
@@ -1146,6 +1146,20 @@ form:not(:has(#bb-waivers option[value=faab]:checked)) .bb-bud{display:none}
 @media (max-width:700px){.fl-run .fl-spot{display:none}.fl-chk li{gap:8px}.fl-stamp{font-size:.625rem;padding:4px 5px}.fl-row .btn,.fl-bull:not(.open) .btn{flex:1 1 auto}}
 
 /* ---------- Fumbull Fantasy (fantasy.js, web/fantasy-app/) ---------- */
+/* Fumbull Fantasy's own colors: the header, title band, and phone menu are its icon's orange, buttons are the teal of
+   its football, and dark mode's page and cards are dark rust. Good, bad, and accent colors stay Fumbull's. */
+:root[data-app=fantasy]{--deep:#B0432B;--ink2:#96371F;--ink3:#8A3220;--edge:#D98E7B;--amber-fill:#1E6C7B}
+:root[data-app=fantasy]:not([data-contrast=high]){--onink:#FFEFEA;--onink2:#FFE6DE;--amber-hero:#FFE6DE;
+  --bg:light-dark(#F4F2EC,#3A1810);--card:light-dark(#FFFFFF,#4A2318);--soft:light-dark(#F8F6F1,#552A1E);
+  --mute:light-dark(#5E5A52,#DDBFB5);--line:light-dark(#E2DDD2,#744537);--bar2:light-dark(#D6D0C2,#7D4F41);
+  --accent:light-dark(#1E6C7B,#7CCBD8);--bar:light-dark(#1E6C7B,#7CCBD8);--bad:light-dark(#B4412B,#FF9E8A)}
+:root[data-app=fantasy][data-contrast=high]{--deep:#7A2A18}
+:root[data-app=fantasy] .hero{background:var(--deep)}
+:root[data-app=fantasy] :is(.hero p,.bbd-t small,.bbd-t .mute){color:var(--onink2)}
+:root[data-app=fantasy] .search input::placeholder{color:var(--onink2)}
+:root[data-app=fantasy] :is(.nav a.on,.tabbar .on svg){background:#7A2A18}
+:root[data-app=fantasy] :is(.top,.tabbar) :focus-visible{outline-color:#fff}
+:root[data-app=fantasy] :is(.fa-now,button.link){color:var(--accent)}
 .fa-mark .logo{width:44px;height:44px}.fa-mark .fa-name{display:block;height:44px;width:auto}
 .fa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
 .fa-lg{display:flex;flex-direction:column}.fa-lg h2{margin-bottom:0}.fa-lg h2 a{color:inherit}.fa-lg .acts{margin-top:auto}

@@ -21,8 +21,8 @@ android {
         }
         fantasy {
             applicationId 'com.fumbull.fantasy'
-            versionCode 1
-            versionName '0.1.0'
+            versionCode 2
+            versionName '0.1.1'
             manifestPlaceholders = [host: 'fantasy.fumbull.com', start: 'https://fantasy.fumbull.com/'] // its own page, web/fantasy-app/
         }
     }
