@@ -1,4 +1,4 @@
-/* Full fantasy leagues (#leagues, and #league-<code> with -sunday, -team, -matchups, -awards, -players, -trades, -schedule, -draft, and -settings).
+/* Full fantasy leagues (#leagues, and #league-<code> with -sunday, -team, -matchups, -tape, -awards, -players, -trades, -schedule, -draft, and -settings).
    - In testing: the server only lets a few accounts start one (M.can), and anyone with a league's link can join it.
    - The lobby and the draft room are bestball.js's, through F.draftRoom. Once the draft is over this file draws the season.
    - The accounts server (/api/full, accounts/full_leagues.py) has the rules and everything about the season. H is what it sends:
@@ -10,10 +10,10 @@
 {
 const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R;
 const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
-const TABS = [['', 'League home'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['awards', 'Awards'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['draft', 'Draft results'], ['settings', 'Settings']];
-const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, pos: 'ALL', q: '', own: 'free', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '' };
+const TABS = [['', 'League home'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['draft', 'Draft results'], ['settings', 'Settings']];
+const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, tw: 0, tape: null, pos: 'ALL', q: '', own: 'free', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '' };
 const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
-const PAGE = /^league-([A-Z0-9]{6,12})(?:-(sunday|team|matchups|awards|players|trades|schedule|draft|settings))?$/i;
+const PAGE = /^league-([A-Z0-9]{6,12})(?:-(sunday|team|matchups|tape|awards|players|trades|schedule|draft|settings))?$/i;
 const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
 const me = () => A.me?.user?.name || '';
 const link = tab => `#league-${S.code}${tab ? '-' + tab : ''}`;
@@ -39,7 +39,7 @@ async function loadAwards() {
 }
 async function loadMine() { S.mWho = me(); [S.M, S.B] = S.mWho ? await Promise.all(['full/mine', 'bestball/mine'].map(p => A.api(p).catch(() => null))) : [{ leagues: [] }, null]; }
 const once = f => S.busy ||= f().finally(() => { S.busy = null; });
-function clear() { Object.assign(S, { H: null, chk: false, wk: 0, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '' }); }
+function clear() { Object.assign(S, { H: null, chk: false, wk: 0, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, tw: 0, tape: null, add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '' }); }
 function needHub() {
   const w = A.me === undefined ? A.ensure() : null;
   return w ? w.then(needHub) : S.mWho === me() ? null : once(loadMine);
@@ -52,6 +52,7 @@ function need() {
   if (S.who !== me()) return once(() => load(code)).then(need);
   if (tab === 'players' && S.H && S.pV !== S.code + S.H.key) return once(loadPlayers);
   if ((tab === 'awards' || !tab) && S.H && S.wV !== S.code + S.H.v) return once(loadAwards);
+  if (tab === 'tape' && S.H && tapeWeek() && S.tape?.k !== tapeKey()) return once(loadTape);
   return null;
 }
 // Redraw without losing what's being typed or picked
@@ -148,9 +149,9 @@ const activity = n => `<div class="card"><h2>Activity</h2>${S.H.log.length ? `<u
 function home() {
   const h = S.H, w = h.over ? 17 : h.wk, gs = weekGames(h.at), waiting = h.trades.filter(x => x.st === 'offered' && x.b === h.mine).length;
   return `${h.champ != null ? `<div class="card fl-champ">${F.cupSVG || ''}<div><h2>${nm(h.champ)} won the league</h2><p>${R.S.L.practice ? `This was practice, so it doesn't count.${h.owner ? ' You can restart the season with the same draft from Settings.' : ''}` : h.champ === h.mine ? 'Congratulations! The trophy is in the trophy case on your profile.' : `Congratulations${T(h.champ).user ? `, ${esc(T(h.champ).user)}` : ''}!`}</p></div></div>` : h.over ? `<div class="card"><h2>No season to play</h2><p>This draft finished after the ${h.season} fantasy season was too far along.</p></div>` : ''}
-    ${waiting ? `<div class="card fl-note"><p><b>You have ${waiting === 1 ? 'a trade offer' : `${waiting} trade offers`}.</b> <a href="${link('trades')}">See ${waiting === 1 ? 'it' : 'them'}</a></p></div>` : ''}${gameDay()}${replayCard()}${takeCard()}
+    ${waiting ? `<div class="card fl-note"><p><b>You have ${waiting === 1 ? 'a trade offer' : `${waiting} trade offers`}.</b> <a href="${link('trades')}">See ${waiting === 1 ? 'it' : 'them'}</a></p></div>` : ''}${gameDay()}${lastResult()}${replayCard()}${takeCard()}
     ${gs.length ? `<div class="card"><div class="head"><h2>Week ${h.at}${kindOf(w) ? `: ${kindOf(w).toLowerCase()}` : ''}${h.on ? ' <span class="pill good">Live</span>' : ''}</h2></div><div class="fl-gs">${gs.map(g => gameCard(g)).join('')}</div><p class="note">Pick a matchup to see both lineups.</p></div>` : ''}
-    ${lastAwards()}${standings()}${activity(12)}`;
+    ${recap(awardWeeks()[0])}${lastAwards()}${standings()}${activity(12)}`;
 }
 
 /* ---------- weekly awards and ratings ---------- */
@@ -172,9 +173,123 @@ function awards() {
   if (!w) return S.W ? F.empty('No awards yet', 'They come out each time a week closes.') : F.empty('The awards didn\'t load', 'Check your connection and reload the page.');
   const sum = h.teams.map((t, i) => { const r = { i, avg: 0, n: 0 }; for (const x of ws) { const y = S.W[x].rate.find(z => z[0] === i); if (y) { r.avg += y[1]; r.n++; } for (const [k, ts] of S.W[x].awards) if (ts.includes(i)) r[k] = (r[k] || 0) + 1; } r.avg = r.n ? r.avg / r.n : 0; return r; }).sort((a, b) => b.avg - a.avg);
   const team = i => `<td class="l"><a href="${link('team')}" data-flsee="${i}"><b>${nm(i)}</b></a></td>`, mine = i => i === h.mine ? ' class="me"' : '', cols = Object.keys(AWARDS);
-  return `<div class="card"><h2>Week ${w} awards</h2>${awardCards(S.W[w].awards)}</div>
+  return `${recap(w)}<div class="card"><h2>Week ${w} awards</h2>${awardCards(S.W[w].awards)}</div>
     <div class="card flush scroll"><h2>Week ${w} team ratings</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th>Rating</th><th>Points</th><th class="ph-x">Best possible</th><th class="ph-x">Lineup</th></tr></thead><tbody>${S.W[w].rate.map(([i, n, p, most, share], k) => `<tr${mine(i)}><td>${k + 1}</td>${team(i)}<td><b>${n}</b></td><td>${f2(p)}</td><td class="ph-x">${f2(most)}</td><td class="ph-x">${share}%</td></tr>`).join('')}</tbody></table><p class="note">Out of 100. Half is a team's points next to the week's top score, and half is how close its starters came to its best possible lineup.</p></div>
     <div class="card flush scroll"><h2>Season so far</h2><table class="nocut"><thead><tr><th class="l stk">Team</th><th>Average rating</th>${cols.map(k => `<th title="${AWARDS[k][1]}"><span aria-hidden="true">${AWARDS[k][0]}</span><span class="vh">${AWARDS[k][1]}</span></th>`).join('')}</tr></thead><tbody>${sum.map(r => `<tr${mine(r.i)}>${team(r.i).replace('"l"', '"l stk"')}<td><b>${r.n ? f1(r.avg) : '–'}</b></td>${cols.map(k => `<td>${r[k] || '<span class="mute">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${cols.map(k => `${AWARDS[k][0]} ${AWARDS[k][1]}`).join(', ')}.</p></div>`;
+}
+
+/* ---------- watch the tape: why a matchup went the way it did ---------- */
+const doneWeeks = () => [...new Set(S.H.games.filter(g => g[6] && g[2] != null).map(g => g[0]))].sort((a, b) => b - a);
+const tapeWeek = () => { const ws = doneWeeks(); return ws.includes(S.tw) ? S.tw : ws[0]; };
+const tapeKey = () => `${S.code}-${tapeWeek()}-${S.H.v}`;
+async function loadTape() {
+  const k = tapeKey(), w = tapeWeek();
+  const [t, plays] = await Promise.all([A.api(`full/home?code=${S.code}&wk=${w}`).catch(() => null), fetch(`data/bigplays/${S.H.season}-${String(w).padStart(2, '0')}.json`).then(r => r.ok ? r.json() : null).catch(() => null)]);
+  S.tape = { k, w, plays, lines: t?.lines };
+}
+const points = r => r?.[5] || 0, short = r => `<b>${esc(r[2] === 'DEF' ? r[1].split(' ').at(-2) + ' D/ST' : F.shortName(r[1]))}</b>`;
+// The most a lineup could have scored, hindsight included. Fills spots the way the server's bb_lineup does.
+function hindsight(rows) {
+  const room = { ...slots() }, used = new Set(), free = rows.filter(r => r[4] !== 'IR').sort((a, b) => points(b) - points(a)); let sum = 0;
+  for (const fit of [p => p, p => FITS.FLEX.includes(p) && 'FLEX', p => FITS.SFLEX.includes(p) && 'SFLEX']) for (const r of free) { const s = fit(r[2]); if (s && !used.has(r) && room[s] > 0 && (points(r) > 0 || r[4])) { room[s]--; used.add(r); sum += points(r); } }
+  return { sum, fresh: [...used].filter(r => !r[4]).length };
+}
+// Each starting spot with who was in it, for one team's rows
+function spotsOf(rows) {
+  const left = rows.filter(r => r[4] && r[4] !== 'IR');
+  return SPOTS.flatMap(s => Array.from({ length: slots()[s] }, () => { const k = left.findIndex(r => r[4] === s); return [s, k < 0 ? null : left.splice(k, 1)[0]]; }));
+}
+// The one bench player who would have added the most, and who they should have started over
+function oneSwap(rows) {
+  let best = null;
+  for (const [s, r] of spotsOf(rows)) for (const b of rows.filter(x => !x[4])) if ((FITS[s] || [s]).includes(b[2])) { const n = points(b) - points(r); if (n > 0 && n > (best?.n || 0)) best = { n, s, r, b }; }
+  return best;
+}
+// The week's big plays by either team's starters: [{q, t, said, a, b}], a and b being what each side got from it in this league's scoring
+function tapePlays(A_, B_) {
+  const P = R.S.L.cfg.pts, on = rows => new Map(rows.filter(r => r[4] && r[4] !== 'IR').map(r => [r[0], r[2]])), [x, y] = [on(A_), on(B_)];
+  const got = (side, who) => Object.entries(who).reduce((t, [id, s]) => side.has(id) ? t + Object.entries(s).reduce((n, [k, v]) => n + v * (P[k] || 0), 0) + (side.get(id) === 'TE' ? (s.rec || 0) * (P.recte || 0) : 0) : t, 0);
+  return Object.values(S.tape.plays || {}).flatMap(g => g.map(([q, t, said, who]) => ({ q, t, said, a: got(x, who), b: got(y, who) }))).filter(p => p.a || p.b);
+}
+function tape() {
+  const h = S.H, w = tapeWeek(), t = S.tape;
+  if (!w) return F.empty('No tape yet', 'Once a week closes, this page shows what decided each matchup.');
+  if (!t?.lines) return F.empty('The tape didn\'t load', 'Check your connection and reload the page.');
+  const gs = weekGames(w).filter(g => g[2] != null), g = gs.find(x => S.game != null && (x[1] === S.game || x[2] === S.game)) || gs.find(x => x[1] === h.mine || x[2] === h.mine) || gs[0];
+  const flip = g[2] === h.mine, [a, b, p, q] = flip ? [g[2], g[1], g[5], g[4]] : [g[1], g[2], g[4], g[5]], yours = a === h.mine;
+  const [X, Y] = [t.lines[a], t.lines[b]], gap = Math.round(Math.abs(p - q) * 100) / 100, won = p > q, tie = !gap, [win, lose, WR, LR, wp, lp] = won ? [a, b, X, Y, p, q] : [b, a, Y, X, q, p];
+  const you = i => i === h.mine, name = i => you(i) ? 'you' : `<b>${nm(i)}</b>`, Name = i => you(i) ? 'You' : `<b>${nm(i)}</b>`, whose = i => you(i) ? 'your' : `<b>${nm(i)}</b>'s`, Whose = i => you(i) ? 'Your' : `<b>${nm(i)}</b>'s`;
+  const plays = tapePlays(X, Y), swing = z => won ? z.a - z.b : z.b - z.a, big = plays.reduce((m, z) => !m || swing(z) > swing(m) ? z : m, null);
+  // Points by position, and where the winner gained the most
+  const sums = SPOTS.filter(s => slots()[s]).map(s => [s, ...[X, Y].map(rs => rs.filter(r => r[4] === s).reduce((n, r) => n + points(r), 0))]), edge = z => won ? z[1] - z[2] : z[2] - z[1], top = sums.reduce((m, z) => edge(z) > edge(m) ? z : m);
+  const swap = oneSwap(LR), most = hindsight(LR), most2 = most.sum + (lp - LR.filter(r => r[4] && r[4] !== 'IR').reduce((n, r) => n + points(r), 0));
+  const why = []; // [weight, icon, title, what happened]
+  if (!tie) {
+    const over = z => z.r ? `${short(z.b)} (${f2(points(z.b))}) over ${short(z.r)} (${f2(points(z.r))})` : `${short(z.b)} (${f2(points(z.b))}) in the empty ${lab(z.s)} spot`;
+    if (swap && swap.n > gap) why.push([3, '🪑', 'One lineup call', `Starting ${over(swap)} would have won it for ${name(lose)} by ${f2(swap.n - gap)}.`]);
+    else if (most2 > wp) why.push([most.fresh > 2 ? .9 : 2.5, '🪑', 'The win was on the bench', `${Whose(lose)} best possible lineup scored ${f2(most2)}, enough to win. It would have taken ${most.fresh} ${most.fresh === 1 ? 'player' : 'players'} from the bench.`]);
+    else why.push([0, '🪑', 'The bench couldn\'t have saved it', swap ? `Even ${whose(lose)} best possible lineup scored ${f2(most2)}, still ${f2(wp - most2)} short.` : `${Name(lose)} started ${you(lose) ? 'your' : 'their'} best possible lineup.`]);
+    if (big && swing(big) > 0) why.push([swing(big) > gap ? 2 : .5, '🎬', swing(big) > gap ? 'One play was the difference' : 'The biggest play', `${esc(big.said)}: ${/^(8|11\.|18\.)/.test(f2(swing(big))) ? 'an' : 'a'} ${f2(swing(big))}-point swing to ${name(win)}${swing(big) > gap ? `, and the final margin was ${f2(gap)}` : ''}.`]);
+    if (edge(top) > 0) why.push([edge(top) > gap ? 1.5 : 1, '📋', `${lab(top[0])} decided it`.replace('decided it', edge(top) > gap ? 'decided it' : 'was the biggest edge'), `${Name(win)} got ${f2(won ? top[1] : top[2])} points there, and ${name(lose)} got ${f2(won ? top[2] : top[1])}.`]);
+    const star = WR.filter(r => r[4] && r[4] !== 'IR').sort((m, n) => points(n) - points(m))[0]; if (star) why.push([.2, '⭐', 'The star', `${short(star)} scored ${f2(points(star))} for ${name(win)}${star[6] ? ` (${esc(star[6])})` : ''}.`]);
+    why.sort((m, n) => n[0] - m[0]);
+  }
+  const cut = k => plays.filter(z => z[k] > 0).sort((m, n) => n[k] - m[k]).slice(0, 4), clock = z => `${z.q > 4 ? 'OT' : `Q${z.q}`} ${z.t.replace(/^0/, '')}`;
+  const reel = (k, i) => `<div><h3>${you(i) ? 'Your team' : nm(i)}</h3><ul class="fl-reel">${cut(k).map(z => `<li><div>${esc(z.said)}<small>${clock(z)}</small></div><em>+${f2(z[k])}</em></li>`).join('') || '<li class="mute small">No big plays</li>'}</ul></div>`;
+  const head = tie ? `${yours ? 'You' : `<b>${nm(a)}</b>`} and ${nm(b)} tied` : yours ? won ? 'Why you won' : 'Why you lost' : `Why ${nm(lose)} lost`;
+  return `<div class="card fl-tape"><div class="fl-vs"><div class="${yours ? 'mine' : ''}"><small class="fl-side">${yours ? 'Your team' : rec(row(a))}</small><b>${nm(a)}</b><em>${f2(p)}</em></div><div><small class="fl-side">${yours ? 'Your opponent' : rec(row(b))}</small><b>${nm(b)}</b><em>${f2(q)}</em></div></div>
+      <h2>${head}</h2>${tie ? '<p>Not a single play, sit, or start separated them.</p>' : `<ol class="fl-why">${why.map(([, ic, ti, tx], k) => `<li class="${k ? '' : 'lead'}"><i aria-hidden="true">${ic}</i><div>${k ? '' : '<small>What swung it</small>'}<h3>${ti}</h3><p>${tx}</p></div></li>`).join('')}</ol>`}</div>
+    ${t.plays ? `<div class="card"><h2>The biggest plays</h2><div class="fl-two fl-reels">${reel('a', a)}${reel('b', b)}</div><p class="note">What each play was worth to that team's starters, by this league's scoring. A quarterback and receiver on the same team both count.</p></div>` : ''}
+    <div class="card flush scroll"><h2>Spot by spot</h2><table class="nocut"><thead><tr><th class="l">Spot</th><th>${yours ? 'You' : nm(a)}</th><th>${nm(b)}</th><th>Edge</th></tr></thead><tbody>${sums.map(([s, m, n]) => `<tr><td class="l">${lab(s)}</td><td>${f2(m)}</td><td>${f2(n)}</td><td><b class="${m >= n ? 'fl-up' : 'fl-dn'}">${m > n ? '+' : m < n ? '−' : ''}${f2(Math.abs(m - n))}</b></td></tr>`).join('')}</tbody></table></div>
+    ${gs.length > 1 ? `<div class="card"><h2>Week ${w} matchups</h2><div class="fl-gs">${gs.map(z => gameCard(z, z === g)).join('')}</div><p class="note">Pick any matchup to watch its tape.</p></div>` : ''}`;
+}
+
+/* ---------- the Bull's weekly recap ---------- */
+// Written ahead of time and filled in from the week's awards. Everyone in a league reads the same one, and a line doesn't come
+// back until the others in its set have had a turn. T: teams, n: a number, x: another team or a player.
+const BULL = {
+  open: [w => `Snort. Stomp. Week ${w} is in the books, and I've watched the tape.`, w => `I charged through every box score in week ${w} so you don't have to.`, w => `The dust has settled on week ${w}. Most of it was mine.`,
+    w => `Gather round the pasture. We need to talk about week ${w}.`, w => `I chewed on week ${w} all night, and I have notes.`, w => `Week ${w} is over. Some of you managed a team. Some of you just managed.`],
+  best: [(T, n) => `${T} put up ${n}, the most in the league, and will be mentioning it at every meal until Sunday.`, (T, n) => `${T} led the herd with ${n}. Take a lap. Not in the good pasture.`, (T, n) => `Nobody touched ${T} this week. ${n} points, and I felt every hoof.`,
+    (T, n) => `${n} points for ${T}. I'd clap, but, you know. Hooves.`, (T, n) => `${T} scored ${n} and made it look like grazing.`, (T, n) => `Top of the field: ${T}, with ${n}. Somebody ring a cowbell.`],
+  star: [(T, n, x) => `${x} did the heavy lifting, with ${n} for ${T}.`, (T, n, x) => `${x} dropped ${n} for ${T}. Get that player some fresh hay.`, (T, n, x) => `The best starter anywhere was ${x}: ${n} points for ${T}.`,
+    (T, n, x) => `${x} saw red and scored ${n} for ${T}.`, (T, n, x) => `Tip your horns to ${x}, who gave ${T} ${n} points.`, (T, n, x) => `${x} went for ${n}. ${T} mostly had to watch, which is the dream.`],
+  close: [(T, n, x) => `${T} got past ${x} by ${n}. I've had sneezes bigger than that.`, (T, n, x) => `Only ${n} separated ${T} and ${x}. ${x} will be thinking about that in the shower.`, (T, n, x) => `${T} beat ${x} by ${n}, a win by a whisker, and I know whiskers.`,
+    (T, n, x) => `${n}. That's how close ${x} came to beating ${T}. Be nice to ${x} today.`, (T, n, x) => `${T} squeezed through the gate ahead of ${x} by ${n}.`, (T, n, x) => `If you heard a scream, that was ${x}, losing to ${T} by ${n}.`],
+  rout: [(T, n, x) => `${T} trampled ${x} by ${n}. I looked away, and I'm a bull.`, (T, n, x) => `${T} beat ${x} by ${n}. That's not a matchup, that's a stampede.`, (T, n, x) => `Somebody check on ${x}, who lost to ${T} by ${n}.`,
+    (T, n, x) => `${T} over ${x} by ${n}. The china shop had a better week.`, (T, n, x) => `${x} showed up. ${T} showed up ${n} points more.`, (T, n, x) => `${T} ran ${x} clean out of the pasture, by ${n}.`],
+  tough: [(T, n) => `${T} scored ${n} and still lost. The schedule has no heart.`, (T, n) => `Pour one out at the trough for ${T}: ${n} points, and nothing to show for it.`, (T, n) => `${n} points should win you something. All ${T} won is my sympathy.`,
+    (T, n) => `Wrong week to run into the wrong team: ${T} lost with ${n}.`, (T, n) => `${T} did almost everything right, scored ${n}, and lost anyway. That's football.`, (T, n) => `${T} lost with ${n}. I'd file a complaint, but I ate the form.`],
+  worst: [(T, n) => `${T} scored ${n}. We'll speak of it once, here, and then never again.`, (T, n) => `Down at the muddy end of the field, ${T} finished with ${n}.`, (T, n) => `${T} managed ${n}. I've seen livelier fence posts.`,
+    (T, n) => `And then there's ${T}, with ${n}. It's a long season. Usually that's a comfort.`, (T, n) => `${n} points for ${T}. The lineup was set. That's the nicest thing I can say.`, (T, n) => `${T} scored ${n}, and the cows have stopped making eye contact.`],
+  bench: [(T, n) => `${T} left ${n} points on the bench. That bench deserves a raise.`, (T, n) => `${T} had ${n} more points sitting down. There's a button for that. It's called Startabull.`, (T, n) => `The best team in week-long naps: ${T}'s bench, hiding ${n} extra points.`,
+    (T, n) => `${n} points stayed in the barn for ${T}.`, (T, n) => `${T} benched ${n} points. Unstartabull behavior.`, (T, n) => `Hindsight says ${T} could have had ${n} more. Hindsight never sets its lineup on time, either.`],
+  sharp: [(T, n) => `Sharpest horns of the week: ${T}, with ${n}% of the points they could have scored.`, (T, n) => `${T} pushed nearly every right button, getting ${n}% out of the roster.`, (T, n) => `Manager of the week is ${T}. ${n}% of the best possible lineup is no accident.`,
+    (T, n) => `${T} got ${n}% of what was there to get. That's how you set a lineup.`, (T, n) => `Lineup of the week goes to ${T}, at ${n}% of perfect.`, (T, n) => `Take notes from ${T}: ${n}% of their best possible score.`],
+  perfect: [T => `${T} set a perfect lineup. Not one point left behind. I'm a little scared.`, T => `Every call ${T} made was right. Every single one. Suspicious.`, T => `${T} couldn't have set a better lineup with a time machine.`],
+  bye: ['That\'s all I\'ve got. Set your lineups.', 'Now get off my grass.', 'See you next week. Wipe your hooves.', 'Until next week, keep your horns up.', 'I\'ll be in the pasture if anyone wants to argue.', 'Back to chewing.'],
+  champ: [T => `And that's the season. ${T} won it all. I'd bow, but the horns get stuck.`],
+};
+const seed = s => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7);
+function bullLines(w) {
+  const aw = S.W[w].awards, first = k => aw.find(x => x[0] === k), line = (k, ...v) => { const xs = BULL[k], z = xs[(seed(S.code + k) + w) % xs.length]; return typeof z === 'string' ? z : z(...v); };
+  const T_ = ts => ts.map(i => `<b>${nm(i)}</b>`).join(', ').replace(/, ([^,]*)$/, ts.length > 2 ? ', and $1' : ' and $1'), say = (k, x) => { const r = first(k); return r ? line(k, T_(r[1]), k === 'sharp' ? r[2] : f2(r[2]), x ? x(r[3]) : '') : ''; };
+  const foe = i => `<b>${nm(i)}</b>`, [close, rout, tough, sharp, best] = ['close', 'rout', 'tough', 'sharp', 'best'].map(first);
+  const same = close && close[2] < 12 && rout && close[1][0] === rout[1][0] && close[3] === rout[3], final = w === 17 && S.H.champ != null;
+  return [[line('open', w), say('best'), say('star', n => `<b>${esc(n)}</b>`)],
+    [close && close[2] < 12 ? say('close', foe) : '', same ? '' : say('rout', foe), tough && tough[2] > best[2] * .75 ? say('tough') : ''],
+    [say('worst'), say('bench'), sharp ? sharp[2] >= 100 ? line('perfect', T_(sharp[1])) : say('sharp') : ''],
+    [final ? line('champ', foe(S.H.champ)) : line('bye')]].map(p => p.filter(Boolean).join(' ')).filter(Boolean);
+}
+function recap(w) {
+  if (!w || !S.W?.[w]) return '';
+  return `<div class="card fl-recap"><img src="/bull-still.svg" width="76" height="50" alt=""><div><h2>The Bull's week ${w} recap</h2><div id="fl-said">${bullLines(w).map(p => `<p>${p}</p>`).join('')}</div><div class="controls bb-acts nofilt"><button class="btn sm" data-flcopy="${w}">Copy for the group chat</button><a class="btn sm" href="${link('tape')}">Watch the tape</a></div></div></div>`;
+}
+// On league home: your last result, with the reason one tap away
+function lastResult() {
+  const h = S.H, w = doneWeeks()[0], g = w && weekGames(w).find(x => x[2] != null && (x[1] === h.mine || x[2] === h.mine)); if (!g || h.mine == null) return '';
+  const [p, q, foe] = g[1] === h.mine ? [g[4], g[5], g[2]] : [g[5], g[4], g[1]];
+  return `<div class="card fl-note fl-row"><p>${p === q ? `You tied ${nm(foe)}` : `You ${p > q ? 'beat' : 'lost to'} <b>${nm(foe)}</b> by ${f2(Math.abs(p - q))}`} in week ${w}.</p><a class="btn" href="${link('tape')}" data-fltape="1">See why</a></div>`;
 }
 
 /* ---------- a team and its lineup ---------- */
@@ -411,12 +526,13 @@ function filters(tab) {
   if (tab === 'team' && S.as == null) out.push(F.select('id="fl-see"', 'Team', h.table.map(r => [r.i, `${r.rank}. ${T(r.i).name}`]), S.see ?? h.mine ?? h.table[0].i));
   if (tab === 'team' || tab === 'matchups') out.push(F.select('id="fl-wk"', 'Week', Array.from({ length: (tab === 'matchups' ? Math.max(...h.games.map(g => g[0]), h.wk) : h.wk) - h.start + 1 }, (_, k) => h.start + k).map(w => [w, `Week ${w}${w === h.wk && active() ? ' (now)' : ''}`]), h.at));
   if (tab === 'sunday' && !S.H.over) out.push(F.select('id="fl-by"', 'Line up starters by', [['pos', 'Position'], ['time', 'Kickoff time']], S.by));
+  if (tab === 'tape' && tapeWeek()) out.push(F.select('id="fl-tw"', 'Week', doneWeeks().map(w => [w, `Week ${w}`]), tapeWeek()));
   if (tab === 'awards' && awardWeek()) out.push(F.select('id="fl-aw"', 'Week', awardWeeks().map(w => [w, `Week ${w}`]), awardWeek()));
   if (tab === 'players') out.push(`<label class="small md-find">Find a player <input type="search" id="fl-q" value="${esc(S.q)}" placeholder="Name or team" autocomplete="off"></label>`, F.select('id="fl-own"', 'Show', [['free', 'Available'], ...myTeam() != null ? [['mine', S.as != null ? 'Their players' : 'Your players']] : [], ['all', 'Everyone']], S.own), F.select('id="fl-pos"', 'Position', [['ALL', 'All'], ...['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(p => R.canStart(slots(), p)).map(p => [p, lab(p)])], S.pos));
   return out.length ? `<div class="controls nofilt">${out.join('')}</div>` : '';
 }
 function season(tab) {
-  const h = S.H, L = R.S.L, body = { '': home, sunday, team, matchups, awards, players, trades, schedule, draft: () => R.board(L), settings }[tab];
+  const h = S.H, L = R.S.L, body = { '': home, sunday, team, matchups, tape, awards, players, trades, schedule, draft: () => R.board(L), settings }[tab];
   const as = S.as != null ? `<div class="card fl-note"><p><b>You're managing ${nm(S.as)} as commissioner.</b> Locks and waivers don't apply, and changes show in the league's activity.</p><div class="controls bb-acts nofilt"><button class="btn" data-flas="">Stop</button></div></div>` : '';
   if (tab !== 'team' && tab !== 'matchups' && h.at !== h.wk) { S.wk = 0; once(() => load(S.code)).then(redraw); return F.loadingHTML(); }
   if (tab === 'draft') setTimeout(() => R.trim(), 0);
@@ -449,12 +565,14 @@ function swap(a, b) {
 }
 const forTeam = () => S.as != null ? { team: T(S.as).id } : {};
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore]'); if (!b || !S.H || !here()) return;
+  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore],[data-flcopy],[data-fltape]'); if (!b || !S.H || !here()) return;
   const d = b.dataset, h = S.H; S.msg = '';
   if (d.flsee) { S.see = +d.flsee; S.as = null; return; } // the link does the rest
   if (d.flneed) { S.pos = FITS[d.flneed] ? 'ALL' : d.flneed; S.own = 'free'; S.q = ''; S.show = 25; return; } // so does this one
   if (d.flchk) { S.chk = d.flchk === '1'; if (at().tab !== 'team') { S.see = null; location.hash = link('team').slice(1); } else redraw(); if (S.chk) document.getElementById('fl-bull')?.scrollIntoView({ block: 'nearest' }); return; }
-  if (d.flgame) { S.game = +d.flgame; if (['matchups', 'sunday'].includes(at().tab)) redraw(); else location.hash = link('matchups').slice(1); return; }
+  if (d.flgame) { S.game = +d.flgame; if (['matchups', 'sunday', 'tape'].includes(at().tab)) redraw(); else location.hash = link('matchups').slice(1); return; }
+  if (d.fltape) { S.game = null; S.tw = 0; return; } // the link opens your last game
+  if (d.flcopy) { const t = `${R.S.L.name}, week ${d.flcopy}\n\n${[...document.querySelectorAll('#fl-said p')].map(p => p.textContent).join('\n\n')}\n\nThe Bull, fumbull.com`; await (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Copying is blocked here'; }); return; }
   if (d.flmv) { S.mv = S.mv === +d.flmv ? null : +d.flmv; redraw(); return; }
   if (d.flto) { const spots = swap(S.mv, +d.flto); S.mv = null; return send('lineup', { wk: h.wk, spots, ...forTeam() }, 'Lineup saved.'); }
   if (d.flbest) { S.mv = null; if (d.flbest === 'bull') S.chk = true; return send('lineup', { wk: h.wk, best: true, ...forTeam() }, 'Your best projected lineup is set.'); }
@@ -505,6 +623,7 @@ document.addEventListener('change', async e => {
   if (x.id === 'fl-see') { S.see = +v; S.mv = null; redraw(); }
   else if (x.id === 'fl-wk') { S.wk = +v === S.H.wk ? 0 : +v; S.mv = null; S.game = null; await load(S.code); redraw(); }
   else if (x.id === 'fl-by') { S.by = v; redraw(); }
+  else if (x.id === 'fl-tw') { S.tw = +v; F.route(true); }
   else if (x.id === 'fl-aw') { S.aw = +v; redraw(); }
   else if (x.id === 'fl-own' || x.id === 'fl-pos') { S[x.id.slice(3)] = v; S.show = 25; redraw(); }
   else if (x.id === 'fl-out') S.out = v;
