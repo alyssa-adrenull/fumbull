@@ -1076,7 +1076,7 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .bbd{padding:14px}.bbd .head{align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.bbd .head h2{margin:0}
 .bbd-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bbd-key span{font-size:.75rem;font-weight:700;border-radius:6px;padding:3px 9px}
 .bbd-s{overflow:auto;max-height:min(54vh,520px);border-radius:10px;overscroll-behavior-x:contain}
-.bbd-g{display:grid;gap:4px;width:100%}.bbd-g>[role=row]{display:contents}
+.bbd-g{display:grid;gap:4px;width:100%}.bbd-g>[role=row]{display:contents}.bbd-g>[role=row][hidden]{display:none}
 .bbd-g[data-n="4"]{min-width:406px;grid-template-columns:34px repeat(4,minmax(0,1fr))}.bbd-g[data-n="6"]{min-width:590px;grid-template-columns:34px repeat(6,minmax(0,1fr))}.bbd-g[data-n="8"]{min-width:774px;grid-template-columns:34px repeat(8,minmax(0,1fr))}.bbd-g[data-n="10"]{min-width:958px;grid-template-columns:34px repeat(10,minmax(0,1fr))}.bbd-g[data-n="12"]{min-width:1142px;grid-template-columns:34px repeat(12,minmax(0,1fr))}.bbd-g[data-n="14"]{min-width:1326px;grid-template-columns:34px repeat(14,minmax(0,1fr))}
 .bbd-t{position:sticky;top:0;z-index:2;background:#0E2F36;color:#fff;border-radius:8px;font-size:.75rem;padding:6px;min-height:46px;display:flex;flex-direction:column;justify-content:center;text-align:center;overflow:hidden}
 .bbd-t b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbd-t small{display:block;color:#A9BEC2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bbd-t .mute{color:#A9BEC2}
@@ -1108,3 +1108,10 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .bb-bar-r .bbd-c{min-height:42px;padding:4px 7px}.bb-bar-r .bbd-c span{font-size:.6875rem;padding:0}.bb-bar-r .bbd-c b{font-size:.8125rem;padding:0}.bb-bar-r .bbd-e b{font-weight:600;color:var(--mute)}.bb-bar-r .bbd-now strong{font-size:.9375rem;margin:0}
 .bb-top+.sec .sidelay,.bb-top+.sec .wrap{scroll-margin-top:100px}
 @media (max-width:700px){.bb-bar .bb-open{flex-wrap:nowrap;width:100%}.bb-bar .bb-open>span{display:none}.bb-bar .bb-open ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+@media (max-width:700px){.bb-av .stk{white-space:normal;min-width:0}.bb-av th,.bb-av td{padding-left:6px;padding-right:6px}.bb-av .bb-btns .btn{padding-left:9px;padding-right:9px}}
+/* the draft room: your roster fills in at the right, in view while the players scroll */
+.bb-ros .head{align-items:center;gap:8px;margin-bottom:4px}.bb-ros .head h2{margin:0}.bb-ros table{table-layout:fixed}.bb-ros thead .gq{display:none}.bb-ros th,.bb-ros td{padding:5px 3px}.bb-ros thead th.l{width:auto}.bb-ros th:first-child{width:40px}.bb-ros .md-lu+p{margin:8px 0 0}.bb-ros .md-lu~p+p{margin:4px 0 0}.bb-ros td:not(.l),.bb-ros thead th:not(.l):not(:first-child){text-align:right;width:38px;font-variant-numeric:tabular-nums}.bb-ros td.l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bb-line.ph-o{display:none}@media (max-width:700px){.bb-line.ph-o{display:block}}
+@media (min-width:1240px) and (max-width:1420px){.bb-age{display:none}.bb-room .bb-av th,.bb-room .bb-av td{padding-left:6px;padding-right:6px}}
+.bb-room{display:flex;flex-direction:column;gap:var(--gap)}.bb-room>.stack{display:contents}.bb-room>.stack>*{order:2}.bb-room>.stack>:first-child{order:0}.bb-side{order:1;min-width:0}
+@media (min-width:1240px){.bb-room{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start}.bb-room>.stack{display:flex;flex-direction:column;min-width:0}.bb-side{position:sticky;top:calc(var(--hdrh,0px) + var(--barh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - var(--barh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;border-radius:14px}.bb-side .card{padding:12px 14px}.bb-side .md-lu td,.bb-side .md-lu th{padding-top:2px;padding-bottom:2px;font-size:.8125rem}}

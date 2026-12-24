@@ -4,15 +4,18 @@ accounts server, which checks picks against it, ranks it for each league's own l
 
   {"season": 2027, "players": [[id, name, pos, team, age next September, [proj PPR, half, standard], [rank PPR, half, standard]], ...],
    "more": the same rows for kickers and team defenses, unranked, for leagues that use them,
-   "cols": {"skill": [stats], "K": [...], "DEF": [...]}, "st": {id: [projected season total for each of those stats]}}
+   "cols": {"skill": [stats], "K": [...], "DEF": [...]}, "st": {id: [projected season total for each of those stats]},
+   "bye": [season, {team: week off}]}
 
 The last stat in each list, "other", is points that no setting changes (2-point conversions, return touchdowns, and what last
 season's totals don't break down; for defenses, points allowed). Projections follow the draft kit (web/draftkit.js): points per
 game this season and last (last counts half), weighted by games played, times 17, adjusted for age. The rank is by points
 over the last player a 12-team best ball league would start or lean on at the position. Players on a roster without enough
 games to project are listed after everyone else, with a projection of 0, so they can still be drafted by name.
+The weeks off are this season's until the NFL releases the next schedule in May; the draft room says which year they are.
 Kickers and defenses repeat little of one season in the next, so theirs keep a third of the gap to the average (STEADY).
-Usage: python3 scripts/build_bestball.py   (after build_data.py; raw/roster.csv and raw/roster_next.csv add the players without stats)
+Usage: python3 scripts/build_bestball.py   (after build_data.py; raw/games.csv has the schedule; raw/roster.csv and
+raw/roster_next.csv add the players without stats)
 """
 import csv
 import json
@@ -97,6 +100,23 @@ def kickers_and_defenses(st):
     return sorted(rows, key=lambda r: (-r[5][0], r[1]))
 
 
+def byes(season):
+    """[season, {team: its week off}] from raw/games.csv: next season's once the whole schedule is in, else this season's."""
+    with open(os.path.join(RAW, "games.csv"), newline="") as f:
+        reg = [g for g in csv.DictReader(f) if g["game_type"] == "REG" and g["season"] in (str(season), str(season + 1))]
+    for y in (season + 1, season):
+        weeks = {}
+        for g in reg:
+            if g["season"] == str(y):
+                for t in (g["home_team"], g["away_team"]):
+                    weeks.setdefault(t, set()).add(int(g["week"]))
+        last = max((max(w) for w in weeks.values()), default=0)
+        off = {t: [k for k in range(1, last + 1) if k not in w] for t, w in sorted(weeks.items())}
+        if len(off) == 32 and all(len(x) == 1 for x in off.values()):
+            return [y, {t: x[0] for t, x in off.items()}]
+    return [season, {}]
+
+
 def main():
     season, trends = load("meta.json")["season"], load(os.path.join("history", "trends.json"))
     pool = {}
@@ -139,7 +159,7 @@ def main():
     rows.sort(key=lambda r: r[6][0])
     more = kickers_and_defenses(st)
     with open(os.path.join(DATA, "bestball.json"), "w") as f:
-        json.dump({"season": season + 1, "players": rows, "more": more, "cols": COLS, "st": st}, f, separators=(",", ":"), ensure_ascii=False)
+        json.dump({"season": season + 1, "players": rows, "more": more, "cols": COLS, "st": st, "bye": byes(season)}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"bestball: {len(rows)} players for {season + 1}, {sum(r[5][0] > 0 for r in rows)} projected, plus {len(more)} kickers and defenses")
 
 
