@@ -657,10 +657,13 @@ const FUN = F.leagueFun({ S, T, nm, link, f1, f2, rec, row, league: () => R.S.L,
 
 /* ---------- the page ---------- */
 const OFF = ['', 'chat', 'team', 'trades', 'history', 'settings']; // the pages an offseason has
-// One dropdown on every screen size, so the list never pushes the page down. A page with something new also gets its own button.
+// The pages: a list of buttons on computers. Phones, tablets, and Fumbull Fantasy get one dropdown, so the list never pushes the page
+// down, and a page with something new also gets its own button there.
+const TOUCH = matchMedia('(max-width:700px), (pointer:coarse)');
 function nav(tab) {
   const fresh = t => t === 'trades' && S.H.trades.some(x => x.st === 'offered' && x.b === S.H.mine) || t === 'chat' && !!S.H.chat && tab !== 'chat';
   const list = TABS.filter(([t]) => (t !== 'chat' || S.H.mine != null) && (!S.H.off || OFF.includes(t))).map(([t, l]) => [t, t === 'team' && S.H.mine == null ? 'Teams' : l]);
+  if (!F.fantasy && !TOUCH.matches) return `<nav class="controls nofilt fl-nav" aria-label="League pages">${list.map(([t, l]) => `<a class="btn${t === tab ? ' on' : ''}" href="${link(t)}" ${t === tab ? 'aria-current="page"' : ''}>${l}${fresh(t) ? ' <span class="pill good">New</span>' : ''}</a>`).join('')}</nav>`;
   return `<nav class="controls nofilt fl-nav fl-pick" aria-label="League pages">${F.select('id="fl-go"', 'League page', list.map(([t, l]) => [t, l + (fresh(t) ? ' (new)' : '')]), tab)}${list.filter(([t]) => t !== tab && fresh(t)).map(([t, l]) => `<a class="btn" href="${link(t)}">${l} <span class="pill good">New</span></a>`).join('')}</nav>`;
 }
 function filters(tab) {
