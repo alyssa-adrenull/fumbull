@@ -52,7 +52,7 @@ F.slots.home.unshift(() => {
   const n = gs.filter(x => x.L?.st === 'in_progress').length;
   return `<details class="card tk" data-ticker ${open() ? 'open' : ''}><summary><b data-jnh>${n ? `<span class="live" aria-hidden="true">●</span> Live now` : 'Today’s games'}</b><span class="mute small">${n ? `${n} game${n > 1 ? 's' : ''} in progress` : `${gs.length} game${gs.length > 1 ? 's' : ''}`}</span></summary>
     <div class="tk-rail">${gs.map(card).join('')}</div>
-    ${n ? '<p class="note">Updates every 15 seconds. Tap a game for the full box score' + (F.inApp ? '.' : ', or <a href="#redzone">open the Red Zone</a> to watch every game and the field for any team inside the 20.') + '</p>' : ''}</details>`;
+    ${n ? '<p class="note">Updates every 15 seconds. Tap a game for the full box score' + (!F.sources ? '.' : ', or <a href="#redzone">open the Red Zone</a> to watch every game and the field for any team inside the 20.') + '</p>' : ''}</details>`;
 });
 document.addEventListener('toggle', e => { if (e.target.matches?.('[data-ticker]')) F.store.set('ticker', e.target.open); }, true);
 }

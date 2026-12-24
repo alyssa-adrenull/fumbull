@@ -218,9 +218,9 @@ setInterval(() => { if (here() && !document.hidden && locked() && !S.view && S.f
 F.pages.push({ id: 'bracket', match: h => h === 'bracket', nav: 'play', need, view });
 const promo = () => `<a class="card tv-home" href="#bracket"><b>🏆 Playoff bracket challenge</b><span>${field() ? `Pick every playoff game before ${esc(lockTxt())}.` : 'Pick the whole NFL playoff bracket. Practice on today\'s projected seeds until the field is set.'} Free, with private leagues for friends.</span><span class="tv-go">${field() ? 'Fill in your bracket' : 'Practice'}</span></a>`;
 // Games page from now on, and the home page while brackets are open
-if (!F.inApp) (F.slots.gamesTop ||= []).push(() => locked() ? '' : promo());
-if (!F.inApp) (F.slots.playoffsTop ||= []).unshift(() => `<section class="sec"><div class="wrap">${locked() ? '<a class="btn" href="#bracket">🏆 Bracket challenge leaderboard</a>' : promo()}</div></section>`);
-if (F.brSeason() && !F.inApp) {
+if (F.sources) (F.slots.gamesTop ||= []).push(() => locked() ? '' : promo());
+if (F.sources) (F.slots.playoffsTop ||= []).unshift(() => `<section class="sec"><div class="wrap">${locked() ? '<a class="btn" href="#bracket">🏆 Bracket challenge leaderboard</a>' : promo()}</div></section>`);
+if (F.brSeason() && F.sources) {
   const w = F.brField().then(f => { S.f ||= f; }); if (!location.hash || location.hash === '#home') F.homeWait.push(w);
   (F.slots.home ||= []).push(() => { if (!field() || locked()) return '';
     return `<section class="sec"><div class="wrap"><a class="card tv-home" href="#bracket"><b>🏆 Playoff bracket challenge</b><span>The field is set. Pick every game before the first wild card kickoff and compete with friends.</span><span class="tv-go">Fill in your bracket</span></a></div></section>`; });
