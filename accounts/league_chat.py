@@ -88,8 +88,8 @@ def post(c, lid, uid, kind="", body="", d=None):
 def spread(c, L, mid, author, title, body, by=None, hold=False):
     """Tell the league about a new message: everyone but its author (and by, who set it off), at most once until they look again."""
     t = time.time()
-    for (uid,) in c.execute("""SELECT t.user_id FROM bb_teams t LEFT JOIN lc_seen s ON s.league_id = t.league_id AND s.user_id = t.user_id
-                               WHERE t.league_id=? AND t.user_id IS NOT NULL AND t.user_id IS NOT ? AND t.user_id IS NOT ? AND COALESCE(s.told, 0) <= COALESCE(s.last, 0)
+    for (uid,) in c.execute("""SELECT t.user_id FROM bb_seats t LEFT JOIN lc_seen s ON s.league_id = t.league_id AND s.user_id = t.user_id
+                               WHERE t.league_id=? AND t.user_id IS NOT ? AND t.user_id IS NOT ? AND COALESCE(s.told, 0) <= COALESCE(s.last, 0)
                                AND NOT EXISTS (SELECT 1 FROM lc_blocks b WHERE b.user_id = t.user_id AND b.who IS ?)""", (L["id"], author, by, author)).fetchall():
         if t - _eyes.get((L["id"], uid), 0) < LOOKING:
             continue
@@ -111,8 +111,8 @@ def reset(c, lid):
 
 # ---------- requests ----------
 def team_of(c, L, uid):
-    """The id of this person's team in the league, or None."""
-    r = c.execute("SELECT id FROM bb_teams WHERE league_id=? AND user_id=?", (L["id"], uid)).fetchone()
+    """The id of the team this person runs or co-manages in the league, or None."""
+    r = c.execute("SELECT team_id FROM bb_seats WHERE league_id=? AND user_id=?", (L["id"], uid)).fetchone()
     return r[0] if r else None
 
 
@@ -163,7 +163,7 @@ def polls(c, rows, tid):
 def view(c, L, u, n=PAGE):
     """The newest n messages, newest first: [id, who, team, mine, when, kind, text or facts, reactions]. Pinned ones come separately too."""
     pick = f"""SELECT m.id, u.name, t.name, m.user_id IS :uid, m.at, m.kind, m.body, m.d FROM lc_msgs m LEFT JOIN users u ON u.id = m.user_id
-                         LEFT JOIN bb_teams t ON t.league_id = m.league_id AND t.user_id = m.user_id
+                         LEFT JOIN bb_seats s ON s.league_id = m.league_id AND s.user_id = m.user_id LEFT JOIN bb_teams t ON t.id = s.team_id
                 WHERE {MINE}"""
     at = {"lid": L["id"], "uid": u["id"], "n": n + 1}
     rows = c.execute(pick + " ORDER BY m.id DESC LIMIT :n", at).fetchall()

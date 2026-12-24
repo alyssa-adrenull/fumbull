@@ -1,4 +1,4 @@
-"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, and league chat.
+"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, league chat, and draft day (league_plan.py).
 
 Loaded by full_leagues.py. A is fumbull_accounts, whose push_to() sends them. Each kind has a switch on #notifications (web/push.js).
 
@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 A = FL = None  # fumbull_accounts and full_leagues, set by use()
-KINDS = ("chat", "trade", "waiver", "lineup", "matchup")
+KINDS = ("chat", "trade", "waiver", "lineup", "matchup", "draftday")
 MORNING, BEFORE, CLOSE = 8, 2 * 3600, 10  # the hour alerts from overnight go out, how early the lineup warning comes, and a close matchup in points
 GAME = 11400  # about how long an NFL game takes, in seconds
 
@@ -53,10 +53,10 @@ def tell(c, L, uid, kind, title, body, tab, tag, ttl, hold=False):
 
 
 def team(G, tid, *a, **kw):
-    """tell() for whoever runs a team, if they aren't the one doing this."""
-    uid = G.T[G.ix[tid]]["uid"]
-    if uid and uid != G.by:
-        tell(G.c, G.L, uid, *a, hold=G.by is None, **kw)
+    """tell() for everyone who runs a team, except the one doing this."""
+    for uid in G.T[G.ix[tid]]["uids"]:
+        if uid != G.by:
+            tell(G.c, G.L, uid, *a, hold=G.by is None, **kw)
 
 
 def reset(c, lid):
@@ -155,7 +155,8 @@ def lineups(c, G):
         tick_off(c, G, t["id"], "lineup", " ".join(sorted(was | set(bad))))
         what = words(bad.values())
         when = dt.datetime.fromtimestamp(by, FL.ET).strftime("%I:%M %p").lstrip("0")
-        tell(c, G.L, t["uid"], "lineup", "Your lineup is Unstartabull", f"{what[0].upper()}{what[1:]}. Fix it by {when} ET in {G.L['name']}.", "team", "lineup-" + G.L["code"], by - G.t)
+        for uid in t["uids"]:
+            tell(c, G.L, uid, "lineup", "Your lineup is Unstartabull", f"{what[0].upper()}{what[1:]}. Fix it by {when} ET in {G.L['name']}.", "team", "lineup-" + G.L["code"], by - G.t)
 
 
 def side(G, tid):
@@ -187,8 +188,8 @@ def matchups(c, G):
             continue
         tick_off(c, G, g["a"], "matchup")
         for me, them in ((g["a"], g["b"]), (g["b"], g["a"])):
-            uid, edge = G.T[G.ix[me]]["uid"], X[me][1] - X[them][1]
-            if uid:
+            edge = X[me][1] - X[them][1]
+            for uid in G.T[G.ix[me]]["uids"]:
                 nm = lambda t: f"{G.T[G.ix[t]]['name']} {X[t][0]:.2f}"
                 call = "It's too close to call" if gap < 1 else f"You're projected to {'win' if edge > 0 else 'lose'} by {gap:.1f}"
                 tell(c, G.L, uid, "matchup", "Your matchup is close", f"{nm(me)}, {nm(them)}. {call}, with {left} {'starter' if left == 1 else 'starters'} left between you. {G.L['name']}.",
@@ -227,7 +228,7 @@ def due(c):
     t, out = A.now(), []
     for i, lid, uid, kind, msg, until in c.execute("SELECT id, league_id, user_id, kind, msg, until FROM la_queue WHERE send<=? ORDER BY id", (t,)).fetchall():
         c.execute("DELETE FROM la_queue WHERE id=?", (i,))
-        here = c.execute("SELECT 1 FROM bb_teams WHERE league_id=? AND user_id=?", (lid, uid)).fetchone()
+        here = c.execute("SELECT 1 FROM bb_seats WHERE league_id=? AND user_id=?", (lid, uid)).fetchone()
         if here and until > t and (kind != "chat" or FL.league_chat.unread(c, lid, uid)):  # they may have read it, or left, since
             out.append((uid, kind, json.loads(msg), until - t))
     c.commit()
@@ -243,6 +244,7 @@ def watch():
                     pool.submit(A.push_to, *x)
                 if time.time() - last >= 60:
                     last = time.time()
+                    FL.league_plan.remind(c)
                     scan(c)
             except Exception as e:  # noqa: BLE001 (alerts have to keep going)
                 c.rollback()
