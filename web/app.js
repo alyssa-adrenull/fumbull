@@ -1994,7 +1994,7 @@ const FOLDPAGE = /^((ts?|p|c|college-p)-|special(-|$))/;
 // so a team page isn't 20 screens long. Cards marked data-phshut (a mini game's stats and rules) fold and start folded on any page.
 // What a visitor opens or folds is remembered by kind of page and heading (fumbull.phfold).
 const PHONE = matchMedia('(max-width:700px)');
-const NOPHFOLD = /^(home|college|play-.*|minigames.*|trivia|pickem|bracket|props|squares.*|bingo.*|survivor|playoff-fantasy|predict-standings|trade|fantasy|mockdraft|bestball.*|scoring|account|signin|install|embed|alltime-.*|u-.*)$/;
+const NOPHFOLD = /^(home|college|play-.*|minigames.*|trivia|pickem|bracket|props|squares.*|bingo.*|survivor|playoff-fantasy|predict-standings|trade|fantasy|mockdraft|bestball.*|scoring|account|notifications|signin|install|embed|alltime-.*|u-.*)$/;
 const phKind = h => h.replace(/^(college-[a-z]+|[a-z0-9]+)-.*/, '$1');
 function foldPhone(root, h) {
   const kind = phKind(h), saved = store.get('phfold', {})[kind] || {};
