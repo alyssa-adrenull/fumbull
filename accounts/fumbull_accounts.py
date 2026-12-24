@@ -221,6 +221,12 @@ def db():
                                            auto INTEGER NOT NULL DEFAULT 0, missed INTEGER NOT NULL DEFAULT 0, queue TEXT NOT NULL DEFAULT '[]',
                                            UNIQUE (league_id, user_id));
       CREATE INDEX IF NOT EXISTS bb_teams_user ON bb_teams (user_id);
+      CREATE TABLE IF NOT EXISTS bb_mates (team_id INTEGER PRIMARY KEY REFERENCES bb_teams(id) ON DELETE CASCADE,
+                                           league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE,
+                                           user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, at INTEGER NOT NULL, UNIQUE (league_id, user_id));
+      CREATE INDEX IF NOT EXISTS bb_mates_user ON bb_mates (user_id);
+      CREATE VIEW IF NOT EXISTS bb_seats AS SELECT league_id, id AS team_id, user_id, 1 AS lead FROM bb_teams WHERE user_id IS NOT NULL
+                                            UNION ALL SELECT league_id, team_id, user_id, 0 FROM bb_mates;
       CREATE TABLE IF NOT EXISTS bb_picks (league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE, n INTEGER NOT NULL,
                                            team_id INTEGER NOT NULL REFERENCES bb_teams(id) ON DELETE CASCADE, pid TEXT NOT NULL,
                                            name TEXT NOT NULL, pos TEXT NOT NULL, nfl TEXT NOT NULL, auto INTEGER NOT NULL, at INTEGER NOT NULL,
@@ -740,7 +746,7 @@ def delete_user(c, uid):
         nxt = c.execute("SELECT user_id FROM sq_squares WHERE grid_id=? AND user_id<>? ORDER BY rowid LIMIT 1", (gid, uid)).fetchone()
         if nxt:
             c.execute("UPDATE sq_grids SET owner=? WHERE id=?", (nxt[0], gid))
-    for (lid,) in c.execute("SELECT league_id FROM bb_teams WHERE user_id=?", (uid,)).fetchall():
+    for (lid,) in c.execute("SELECT league_id FROM bb_seats WHERE user_id=?", (uid,)).fetchall():
         bb_drop(c, lid, uid)
     c.execute("DELETE FROM users WHERE id=?", (uid,))  # picks, trivia, sessions, memberships cascade
     c.commit()
@@ -2550,9 +2556,18 @@ def bb_row(r):
 
 
 def bb_teams(c, lid):
-    return [dict(zip(("id", "uid", "name", "slot", "auto", "missed", "queue", "user"), r)) for r in c.execute(
-        """SELECT t.id, t.user_id, t.name, t.slot, t.auto, t.missed, t.queue, u.name FROM bb_teams t LEFT JOIN users u ON u.id = t.user_id
-           WHERE t.league_id=? ORDER BY t.slot""", (lid,))]
+    """Every team, in draft order. uid and user are its manager, co_uid and co its co-manager (league_plan.py), and uids is everyone who runs it."""
+    T = [dict(zip(("id", "uid", "name", "slot", "auto", "missed", "queue", "user", "co_uid", "co"), r)) for r in c.execute(
+        """SELECT t.id, t.user_id, t.name, t.slot, t.auto, t.missed, t.queue, u.name, m.user_id, w.name FROM bb_teams t LEFT JOIN users u ON u.id = t.user_id
+           LEFT JOIN bb_mates m ON m.team_id = t.id LEFT JOIN users w ON w.id = m.user_id WHERE t.league_id=? ORDER BY t.slot""", (lid,))]
+    for t in T:
+        t["uids"] = [x for x in (t["uid"], t["co_uid"]) if x]
+    return T
+
+
+def bb_my(T, uid):
+    """The team this person runs, as its manager or co-manager, or None."""
+    return next((t for t in T if uid and uid in t["uids"]), None)
 
 
 def bb_bump(c, lid):
@@ -2603,7 +2618,7 @@ def bb_begin(h, c, b, owner=False):
 
 
 def bb_mine(T, uid):
-    t = next((t for t in T if t["uid"] == uid), None)
+    t = bb_my(T, uid)
     if not t:
         raise Bad(403, "You don't have a team in this league.")
     return t
@@ -2619,12 +2634,12 @@ def bb_payload(c, L, u):
     T, t = bb_teams(c, L["id"]), now()
     uid = u and u["id"]
     ix = {x["id"]: i for i, x in enumerate(T)}
-    mine = next((x for x in T if uid and x["uid"] == uid), None)
+    mine = bb_my(T, uid)
     host = c.execute("SELECT name FROM users WHERE id=?", (L["owner"],)).fetchone()
     return {**{k: L[k] for k in ("code", "season", "name", "size", "rounds", "scoring", "clock", "st", "n", "v")}, "cfg": bb_cfg(L), "kind": L["kind"], "rules": full_leagues.rules(L) if L["kind"] == "full" else None, "practice": bool(L["practice"]),
-            **full_leagues.keep.draft_info(c, L, ix),
+            **full_leagues.keep.draft_info(c, L, ix), **full_leagues.league_plan.lobby(c, L, mine, uid),
             "host": host[0] if host else None, "owner": uid == L["owner"], "left": bb_left(L, t), "mine": ix[mine["id"]] if mine else None,
-            "teams": [{"id": x["id"], "name": x["name"], "user": x["user"], "auto": bool(x["auto"]), "bot": x["uid"] is None} for x in T],
+            "teams": [{"id": x["id"], "name": x["name"], "user": x["user"], "co": x["co"], "auto": bool(x["auto"]), "bot": x["uid"] is None} for x in T],
             "picks": [[ix[a], *rest] for a, *rest in c.execute("SELECT team_id, pid, name, pos, nfl, auto FROM bb_picks WHERE league_id=? ORDER BY n", (L["id"],))],
             "queue": json.loads(mine["queue"]) if mine else [], "here": bb_here(L["id"], T, t)}
 
@@ -2635,7 +2650,7 @@ def bb_left(L, t):
 
 
 def bb_here(lid, T, t):
-    return [i for i, x in enumerate(T) if x["uid"] and t - _bb_seen.get((lid, x["uid"]), 0) < 12]
+    return [i for i, x in enumerate(T) if any(t - _bb_seen.get((lid, uid), 0) < 12 for uid in x["uids"])]
 
 
 def bb_turn(c, L, T, n):
@@ -2754,15 +2769,15 @@ def bb_alerts(c, turns, t=None):
         team = bb_teams(c, lid)[bb_slot(L, n)]
         if team["uid"] is None or team["auto"]:
             continue
-        seen, left = _bb_eyes.get((lid, team["uid"]), 0), int(due - t)
+        seen, left = max(_bb_eyes.get((lid, uid), 0) for uid in team["uids"]), int(due - t)
         # the page asks every second or two in a fast draft, and every ten in a slow one
         if seen < turns[lid][1] and t - max(seen, _bb_up) < (15 if clock >= 3600 else 5):
             continue
         done = c.execute("UPDATE bb_leagues SET told=? WHERE id=? AND n=? AND st='draft'", (n, lid, n)).rowcount
         c.commit()  # saved before sending: a crash never sends twice
         if done and seen < turns[lid][1] and left >= 5:
-            out.append((team["uid"], {"title": "You're on the clock", "body": f"Pick {bb_no(L, n)} in {name}. You have {bb_span(left)}.",
-                                      "url": f"{SITE}/#bestball-{code}", "tag": "turn-" + code, "renotify": True}, left))
+            msg = {"title": "You're on the clock", "body": f"Pick {bb_no(L, n)} in {name}. You have {bb_span(left)}.", "url": f"{SITE}/#bestball-{code}", "tag": "turn-" + code, "renotify": True}
+            out += [(uid, msg, left) for uid in team["uids"]]
     for lid in set(turns) - live:
         del turns[lid]
     return out
@@ -2782,10 +2797,19 @@ def bb_watch():
 
 def bb_drop(c, lid, uid):
     """Someone leaves a league or deletes their account. Before the draft their seat opens up; after that autopick or the
-    drafted roster carries on without their name. The league passes to someone else, or goes if no one is left."""
+    drafted roster carries on without their name. The league passes to someone else, or goes if no one is left.
+    A team with a co-manager is theirs from then on, and so is the league if the manager ran it."""
     L = bb_row(c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE id=?", (lid,)).fetchone())
     T = bb_teams(c, lid)
     team, rest = bb_mine(T, uid), [t for t in T if t["uid"] and t["uid"] != uid]
+    if team["co_uid"]:
+        c.execute("DELETE FROM bb_mates WHERE team_id=?", (team["id"],))
+        if uid == team["uid"]:
+            c.execute("UPDATE bb_teams SET user_id=? WHERE id=?", (team["co_uid"], team["id"]))
+            c.execute("UPDATE bb_leagues SET owner=? WHERE id=? AND owner=?", (team["co_uid"], lid, uid))
+        bb_bump(c, lid)
+        return
+    c.execute("DELETE FROM bb_invites WHERE team_id=?", (team["id"],))
     if not rest:
         c.execute("DELETE FROM bb_leagues WHERE id=?", (lid,))
         return
@@ -2901,13 +2925,13 @@ def bb_new(c, u, season, practice, name, size, rounds, scoring, clock, cfg, kind
 
 
 def bb_room(c, uid, season):
-    if c.execute("SELECT COUNT(*) FROM bb_teams t JOIN bb_leagues l ON l.id = t.league_id WHERE t.user_id=? AND l.season=?", (uid, season)).fetchone()[0] >= BB_IN:
+    if c.execute("SELECT COUNT(*) FROM bb_seats t JOIN bb_leagues l ON l.id = t.league_id WHERE t.user_id=? AND l.season=?", (uid, season)).fetchone()[0] >= BB_IN:
         raise Bad(400, f"You can be in up to {BB_IN} leagues a season.")
 
 
 def bestball_join(h, c, q, b):
     u, L, T = bb_begin(h, c, b)
-    if any(t["uid"] == u["id"] for t in T):
+    if bb_my(T, u["id"]):
         return bb_payload(c, L, u)
     if L["st"] != "open":
         raise Bad(409, "This league has already drafted or is drafting now.")
@@ -3037,7 +3061,7 @@ def bestball_pick(h, c, q, b):
     team, pid, P = T[bb_slot(L, L["n"])], str(b.get("pid", "")), bb_pool()
     if b.get("n") != L["n"]:
         raise Bad(409, "That pick was just made. Look again.")
-    if team["uid"] != u["id"] and not (b.get("for") is True and L["owner"] == u["id"]):
+    if u["id"] not in team["uids"] and not (b.get("for") is True and L["owner"] == u["id"]):
         raise Bad(409, "It's not your turn.")
     if pid not in P["by"]:
         raise Bad(400, "That player isn't in this draft.")
@@ -3045,7 +3069,7 @@ def bestball_pick(h, c, q, b):
         raise Bad(400, "This league's lineup has no spot for that position.")
     if c.execute("SELECT 1 FROM bb_picks WHERE league_id=? AND pid=?", (L["id"], pid)).fetchone() or pid in {p for _, p, _ in full_leagues.keep.base(c, L)}:
         raise Bad(409, "That player is already taken.")
-    if team["uid"] == u["id"]:
+    if u["id"] in team["uids"]:
         c.execute("UPDATE bb_teams SET missed=0, auto=0 WHERE id=?", (team["id"],))
         team["auto"] = 0
     bb_take(c, L, T, team, pid, P["by"][pid], False)

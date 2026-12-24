@@ -71,8 +71,8 @@ def post(c, lid, uid, kind="", body="", d=None):
 def spread(c, L, mid, author, title, body, by=None, hold=False):
     """Tell the league about a new message: everyone but its author (and by, who set it off), at most once until they look again."""
     t = time.time()
-    for (uid,) in c.execute("""SELECT t.user_id FROM bb_teams t LEFT JOIN lc_seen s ON s.league_id = t.league_id AND s.user_id = t.user_id
-                               WHERE t.league_id=? AND t.user_id IS NOT NULL AND t.user_id IS NOT ? AND t.user_id IS NOT ? AND COALESCE(s.told, 0) <= COALESCE(s.last, 0)
+    for (uid,) in c.execute("""SELECT t.user_id FROM bb_seats t LEFT JOIN lc_seen s ON s.league_id = t.league_id AND s.user_id = t.user_id
+                               WHERE t.league_id=? AND t.user_id IS NOT ? AND t.user_id IS NOT ? AND COALESCE(s.told, 0) <= COALESCE(s.last, 0)
                                AND NOT EXISTS (SELECT 1 FROM lc_blocks b WHERE b.user_id = t.user_id AND b.who IS ?)""", (L["id"], author, by, author)).fetchall():
         if t - _eyes.get((L["id"], uid), 0) < LOOKING:
             continue
@@ -102,7 +102,7 @@ def enter(h, c, code, write=False):
     L = A.bb_league(c, code)
     if L["kind"] != "full":
         raise A.Bad(404, "No full league has that link. Check it with whoever sent it.")
-    if not c.execute("SELECT 1 FROM bb_teams WHERE league_id=? AND user_id=?", (L["id"], u["id"])).fetchone():
+    if not c.execute("SELECT 1 FROM bb_seats WHERE league_id=? AND user_id=?", (L["id"], u["id"])).fetchone():
         raise A.Bad(403, "The chat is only for people with a team in this league.")
     return u, L
 
@@ -110,7 +110,7 @@ def enter(h, c, code, write=False):
 def view(c, L, u, n=PAGE):
     """The newest n messages, newest first: [id, who, team, mine, when, kind, text or facts]."""
     rows = c.execute(f"""SELECT m.id, u.name, t.name, m.user_id IS :uid, m.at, m.kind, m.body, m.d FROM lc_msgs m LEFT JOIN users u ON u.id = m.user_id
-                         LEFT JOIN bb_teams t ON t.league_id = m.league_id AND t.user_id = m.user_id
+                         LEFT JOIN bb_seats s ON s.league_id = m.league_id AND s.user_id = m.user_id LEFT JOIN bb_teams t ON t.id = s.team_id
                          WHERE {MINE} ORDER BY m.id DESC LIMIT :n""", {"lid": L["id"], "uid": u["id"], "n": n + 1}).fetchall()
     out = {"msgs": [[i, who, team, bool(me), at, kind, json.loads(d) if d else body] for i, who, team, me, at, kind, body, d in rows[:n]], "more": len(rows) > n and n < MOST,
            "boss": L["owner"] == u["id"], "blocked": [r[0] for r in c.execute("SELECT u.name FROM lc_blocks b JOIN users u ON u.id = b.who WHERE b.user_id=? ORDER BY u.name", (u["id"],))]}

@@ -26,7 +26,8 @@ const ALL = [
     ['matchup', 'Close matchup', 'When your week is coming down to the last few players.'],
     ['trade', 'Trades', 'A new offer, an answer to yours, and when a trade goes through or gets blocked.'],
     ['waiver', 'Waiver results', 'Who you got and who you missed. Results from overnight wait until 8 AM ET.'],
-    ['chat', 'League chat', 'New messages and the Bull\'s weekly recap. One alert per league until you read them.']]],
+    ['chat', 'League chat', 'New messages and the Bull\'s weekly recap. One alert per league until you read them.'],
+    ['draftday', 'Draft day', 'Times to vote on, reminders before your league drafts, and when a co-manager joins your team.']]],
   ['league', 'Around the NFL', [
     ['close', 'Close finishes', 'Any game within one score in the last five minutes.'],
     ['scorigami', 'Scorigami', 'A final score that has never happened before.']]],
@@ -36,7 +37,7 @@ const ALL = [
     ['digest', 'Weekly digest', 'How your players and team did, after Monday night\'s game.']]],
 ];
 const GROUPS = F.fantasy ? ALL.filter(g => g[0] === 'drafts' || g[0] === 'players').reverse() : F.inApp ? ALL.filter(g => g[0] !== 'drafts') : ALL; // Fumbull Fantasy: only what helps with a league. The Fumbull app: no leagues, since they're in Fumbull Fantasy
-const DEF = { inj: true, big: true, turn: true, lineup: true, matchup: true, trade: true, waiver: true, chat: true }; // injuries and big games came before the page existed, and leagues are ones you joined; everything else starts off
+const DEF = { inj: true, big: true, turn: true, lineup: true, matchup: true, trade: true, waiver: true, chat: true, draftday: true }; // injuries and big games came before the page existed, and leagues are ones you joined; everything else starts off
 const isOn = k => k === 'digest' ? !!F.store.get('digest', false) : F.store.get('alertKinds', {})[k] ?? DEF[k] ?? false;
 const st = { kinds: [], key: undefined, on: !!F.store.get('push', null), busy: false, msg: '' };
 const post = (path, body) => fetch('/push/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
