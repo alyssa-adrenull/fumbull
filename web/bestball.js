@@ -66,16 +66,40 @@ function need() {
   if (w.length) return Promise.all(w).then(go);
   return go() || null;
 }
-// Redraw without losing the search box, or the place in a long list
-function redraw() {
+// While someone is using a dropdown or the filters, news from the server is drawn around them: replacing an open
+// dropdown closes it. Returns false when the page has to be redrawn whole.
+function around(a) {
+  const view = document.getElementById('view'), side = a?.closest?.('.sidef, .controls.nofilt'), old = view.querySelector('.sec:not(.bb-top) .stack');
+  if (!old || !view.contains(a) || !side && a.tagName !== 'SELECT') return false;
+  const t = document.createElement('template'); t.innerHTML = leagueView(S.code);
+  const now = t.content.querySelector('.sec:not(.bb-top) .stack'), tops = [view, t.content].map(x => x.querySelector('.bb-top'));
+  if (!now || !tops[0] !== !tops[1]) return false;
+  const card = side ? null : [...old.children].find(x => x.contains(a)), twin = card && [...now.children].find(x => a.id && x.querySelector('#' + a.id));
+  if (!side && !twin) return false;
+  view.querySelector('.hero').replaceWith(t.content.querySelector('.hero'));
+  tops[0]?.replaceWith(tops[1]);
+  const ros = [view, t.content].map(x => x.querySelector('.bb-side')); if (ros[0] && ros[1]) ros[0].replaceWith(ros[1]);
+  if (!card) old.replaceChildren(...now.children);
+  else {
+    const kids = [...now.children], i = kids.indexOf(twin);
+    [...old.children].forEach(x => x !== card && x.remove());
+    card.before(...kids.slice(0, i)); card.after(...kids.slice(i + 1));
+  }
+  return true;
+}
+// Redraw without losing the search box, or the place in a long list. news: it came from the server, not from a tap here
+function redraw(news) {
   if (!/^bestball/.test(route())) return;
   const a = document.activeElement, id = a?.id && document.getElementById('view').contains(a) ? a.id : '', sel = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const typed = id && a.matches('input:not([type=search])') ? a.value : null, at = [...document.querySelectorAll('#view .scroll')].map(x => [x.scrollLeft, x.scrollTop]), bd = boardAt(), kept = [...document.querySelectorAll('#view form[id^="bb-"] [name]')].filter(x => x.tagName === 'SELECT' ? !x.selectedOptions[0]?.defaultSelected : x.value !== x.defaultValue).map(x => [x.form.id, x.name, x.value]);
-  F.route(true);
+  const cols = !!document.querySelector('.bb-av > .cp[open], .sth-cp .cp[open]'), stay = news && around(a);
+  if (!stay) F.route(true);
+  if (cols) setTimeout(() => { const d = document.querySelector('.bb-av > .cp, .sth-cp .cp'); if (d) d.open = true; }, 60); // the Columns menu too, once colpick.js has made it again
   document.querySelectorAll('#view .scroll').forEach((x, i) => { if (at[i]) [x.scrollLeft, x.scrollTop] = at[i]; });
   kept.forEach(([f, n, v]) => { const x = document.getElementById(f)?.elements[n]; if (x) x.value = v; });
   document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form')));
   boardTo(bd); pin();
+  if (stay) return;
   const b = id && document.getElementById(id); if (!b) return;
   if (typed != null) b.value = typed;
   b.focus({ preventScroll: true }); if (sel) try { b.setSelectionRange(...sel); } catch { /* not a text box */ }
@@ -88,12 +112,13 @@ const boardAt = () => { const x = document.querySelector('.bbd-s'), c = x?.query
 // scrolling and carry the current round out of view; full screen shows every round.
 function trim() {
   const x = document.querySelector('.bbd-s'), c = x?.querySelector('.bbd-now'); if (!c || S.big) return;
-  const rows = [...x.querySelectorAll('.bbd-g>[role=row]')].slice(1), cur = rows.indexOf(c.parentElement);
+  const rows = [...x.querySelectorAll('.bbd-g>[role=row]')].slice(1), cur = rows.indexOf(c.parentElement), y = x.scrollTop;
   x.style.maxHeight = '';
   const head = x.querySelector('.bbd-t').offsetHeight, step = c.offsetHeight + (parseFloat(getComputedStyle(c.closest('.bbd-g')).rowGap) || 0), edge = x.offsetHeight - x.clientHeight;
   const fit = Math.max(2, Math.floor((parseFloat(getComputedStyle(x).maxHeight) - head - edge) / step));
   x.style.maxHeight = head + fit * step + edge + 'px';
   rows.forEach((r, i) => { r.hidden = i >= Math.max(fit, cur + fit - 1); });
+  x.scrollTop = y; // measuring the full height can move it
 }
 function boardTo(was) {
   trim();
@@ -103,7 +128,7 @@ function boardTo(was) {
   if (!c || was && !was.follow && was.big === S.big) return;
   const a = x.getBoundingClientRect(), b = c.getBoundingClientRect(), round = x.querySelector('.bbd-rd').offsetWidth, head = x.querySelector('.bbd-t').offsetHeight;
   if (b.left < a.left + round || b.right > a.right) x.scrollLeft += b.left - a.left - (a.width + round - b.width) / 2;
-  if (b.top < a.top + head || b.bottom + b.height > a.bottom) x.scrollTop += b.top - a.top - head - b.height;
+  if (b.top < a.top + head || b.bottom + b.height > a.bottom) x.scrollTop += b.top - a.top - head - b.height - 2 * (parseFloat(getComputedStyle(c.closest('.bbd-g')).rowGap) || 0);
 }
 
 /* ---------- shared pieces ---------- */
@@ -118,6 +143,10 @@ const picksOf = (L, t) => L.picks.map((p, n) => ({ n, t: p[0], id: p[1], name: p
 const mineRanks = L => S.ranks && S.ranks.key === rankKey(L) ? S.ranks.by : null;
 const proj = (L, id) => { const by = mineRanks(L); return (by ? by[id]?.p : S.P[id]?.proj[ix(L)]) || 0; };
 const rankOf = (L, p) => { const by = mineRanks(L); return by ? by[p.id]?.n : p.rank[ix(L)]; };
+// Weeks off. Before the NFL releases the league's own season (May), these are the last schedule's, and say so.
+const byeOf = team => S.pool?.bye?.[1][team];
+const byeName = L => S.pool?.bye?.[0] === L.season ? 'bye' : `${S.pool?.bye?.[0]} bye`;
+const byeNote = L => !S.pool?.bye || S.pool.bye[0] === L.season ? '' : `Bye weeks are from the ${S.pool.bye[0]} schedule until the NFL releases the ${L.season} one in May.`;
 const slotsOf = L => L.cfg?.slots || SLOTS;
 const lineupOf = L => SPOTS.flatMap(s => Array(slotsOf(L)[s]).fill(s));
 const canStart = (sl, p) => !!(sl[p] || FLEX.includes(p) && sl.FLEX || !['K', 'DEF'].includes(p) && sl.SFLEX);
@@ -221,13 +250,15 @@ function onClock(L) {
     ${openSpots(L)}${last ? `<p class="small mute bb-last">Last pick: ${esc(L.teams[last[0]].name)} took <b>${esc(last[2])}</b> (${lab(last[3])}, ${esc(last[4])})${last[5] ? ' on autopick' : ''}.</p>` : ''}</div>`;
 }
 function rosterCard(L, t) {
-  const rs = picksOf(L, t), B = best(L, rs), n = Object.fromEntries(posOf(L).map(p => [p, rs.filter(r => r.pos === p).length]));
-  const row = (s, r) => `<tr${s === 'BN' ? ' class="mute"' : ''}><th>${lab(s)}</th><td class="l">${r ? `${pl(r.id, r.name)} <span class="mute small">${['BN', 'FLEX', 'SFLEX'].includes(s) ? lab(r.pos) + ' · ' : ''}${esc(r.nfl)}</span>` : '<span class="mute">Empty</span>'}</td><td>${r ? Math.round(r.proj) || '–' : ''}</td></tr>`;
-  return `<div class="card" data-fold="roster"><h2>${t === L.mine ? 'Your team' : esc(L.teams[t].name)}</h2><p class="small mute">${posOf(L).map(p => `${lab(p)} ${n[p]}`).join(' · ')}</p><table class="md-lu nocut"><tbody>${B.start.map(([s, r]) => row(s, r)).join('')}${B.bench.map(r => row('BN', r)).join('')}</tbody></table><p class="small mute">Projected best lineup: <b>${Math.round(B.pts)}</b> points over ${L.season}</p></div>`;
+  const rs = picksOf(L, t), B = best(L, rs), offs = Object.entries(rs.reduce((o, r) => { const w = byeOf(r.nfl); if (w) o[w] = (o[w] || 0) + 1; return o; }, {})), n = Object.fromEntries(posOf(L).map(p => [p, rs.filter(r => r.pos === p).length]));
+  const row = (s, r) => `<tr${s === 'BN' ? ' class="mute"' : ''}><th scope="row">${lab(s)}</th><td class="l" title="${r ? esc(r.name) : ''}">${r ? `${tiny(r)} <span class="mute small">${lab(r.pos)} · ${esc(r.nfl)}</span>` : '<span class="mute">Empty</span>'}</td>${S.pool.bye ? `<td>${r ? byeOf(r.nfl) || '–' : ''}</td>` : ''}<td>${r ? Math.round(r.proj) || '–' : ''}</td></tr>`;
+  const tiny = r => { const nm = esc(r.pos === 'DEF' ? r.name.split(' ').at(-2) : F.shortName(r.name)); return F.D.P[r.id] ? `<a href="#p-${esc(r.id)}"><b>${nm}</b></a>` : `<b>${nm}</b>`; };
+  const cols = `<thead><tr><th>Spot</th><th class="l">Player</th>${S.pool.bye ? '<th>Bye</th>' : ''}<th title="Projected points">Pts</th></tr></thead>`, back = L.st !== 'done' && L.mine != null && t !== L.mine ? '<button class="btn sm" data-bbsee="' + L.mine + '">Back to your team</button>' : '';
+  return `<div class="card bb-ros" data-fold="roster"><div class="head"><h2>${t === L.mine ? 'Your team' : esc(L.teams[t].name)}</h2>${back}</div><p class="small mute">${posOf(L).map(p => `${lab(p)} ${n[p]}`).join(' · ')}</p><table class="md-lu nocut">${cols}<tbody>${B.start.map(([s, r]) => row(s, r)).join('')}${B.bench.map(r => row('BN', r)).join('')}${L.st === 'done' ? '' : Array(Math.max(0, L.rounds - rs.length - B.start.filter(x => !x[1]).length)).fill(row('BN', null)).join('')}</tbody></table>${offs.length ? `<p class="small">${byeName(L) === 'bye' ? 'Byes' : `${S.pool.bye[0]} byes`}: ${offs.map(([w, k]) => `week ${w} (${k})`).join(', ')}</p>` : ''}<p class="small mute">Projected best lineup: <b>${Math.round(B.pts)}</b> points</p></div>`;
 }
 function queueCard(L) {
   const gone = new Set(L.picks.map(p => p[1])), q = L.queue.filter(id => !gone.has(id) && S.P[id]);
-  return `<div class="card" data-fold="queue"><h2>Your queue</h2>${q.length ? `<ol class="bb-q">${q.map((id, i) => { const p = S.P[id]; return `<li><span>${pl(id, p.name)} <span class="mute small">${lab(p.pos)} · ${esc(p.team)}</span></span><span class="bb-qa">${canPick(L) ? `<button class="btn sm on" data-bbpick="${esc(id)}">Draft</button>` : ''}<button class="btn sm" data-bbq="up" data-id="${esc(id)}" aria-label="Move ${esc(p.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-bbq="off" data-id="${esc(id)}" aria-label="Take ${esc(p.name)} out of your queue">✕</button></span></li>`; }).join('')}</ol>` : '<p class="mute">Empty. Press Queue next to a player to line them up.</p>'}<p class="note">If your time runs out, autopick takes the first player here who's still free, then goes by the rankings. Only you can see your queue.</p></div>`;
+  return `<div class="card" data-fold="queue"><h2>Your queue</h2>${q.length ? `<ol class="bb-q">${q.map((id, i) => { const p = S.P[id]; return `<li><span>${pl(id, p.name)} <span class="mute small">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</span></span><span class="bb-qa">${canPick(L) ? `<button class="btn sm on" data-bbpick="${esc(id)}">Draft</button>` : ''}<button class="btn sm" data-bbq="up" data-id="${esc(id)}" aria-label="Move ${esc(p.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="btn sm ghost" data-bbq="off" data-id="${esc(id)}" aria-label="Take ${esc(p.name)} out of your queue">✕</button></span></li>`; }).join('')}</ol>` : '<p class="mute">Empty. Press Queue next to a player to line them up.</p>'}<p class="note">If your time runs out, autopick takes the first player here who's still free, then goes by the rankings. Only you can see your queue.</p></div>`;
 }
 const matches = L => {
   const ok = new Set(posOf(L)), gone = new Set(L.picks.map(p => p[1])), q = S.q.trim().toLowerCase();
@@ -235,7 +266,7 @@ const matches = L => {
 };
 function avail(L) {
   const all = matches(L), rows = all.slice(0, S.show), can = canPick(L), inQ = new Set(L.queue), them = can && slotOf(L, L.n) !== L.mine;
-  return `<div class="card flush scroll"><h2>${L.st === 'open' ? 'Players' : 'Best available'}</h2><table class="nocut"><thead><tr><th class="ph-x">Rank</th><th class="l stk">Player</th><th>Pos</th><th class="ph-x">Age</th><th>Proj</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td class="ph-x">${rankOf(L, p)}</td><td class="l stk">${pl(p.id, p.name)} <span class="mute small">${esc(p.team)}</span></td><td>${lab(p.pos)}</td><td class="ph-x">${p.age || '–'}</td><td>${Math.round(proj(L, p.id)) || '–'}</td><td class="bb-btns">${can ? `<button class="btn sm on" data-bbpick="${esc(p.id)}">${them ? 'Pick for them' : 'Draft'}</button>` : ''}${L.mine != null ? `<button class="btn sm${inQ.has(p.id) ? ' on' : ''}" data-bbq="${inQ.has(p.id) ? 'off' : 'add'}" data-id="${esc(p.id)}" aria-pressed="${inQ.has(p.id)}">${inQ.has(p.id) ? 'Queued' : 'Queue'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No one left who matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-bbmore="1">Show 25 more</button></p>' : ''}</div>`;
+  return `<div class="card flush scroll bb-av"><h2>${L.st === 'open' ? 'Players' : 'Best available'}</h2><table class="nocut"><thead><tr><th class="ph-x">Rank</th><th class="l stk">Player</th><th class="ph-x">Pos</th>${S.pool.bye ? `<th class="ph-x">${byeName(L) === 'bye' ? 'Bye' : byeName(L)}</th>` : ''}<th class="ph-x bb-age">Age</th><th>Proj</th><th></th></tr></thead><tbody>${rows.map(p => `<tr><td class="ph-x">${rankOf(L, p)}</td><td class="l stk">${pl(p.id, p.name)} <span class="mute small ph-x">${esc(p.team)}</span><small class="bb-line ph-o">${lab(p.pos)} · ${esc(p.team)}${byeOf(p.team) ? ` · bye ${byeOf(p.team)}` : ''}</small></td><td class="ph-x">${lab(p.pos)}</td>${S.pool.bye ? `<td class="ph-x">${byeOf(p.team) || '–'}</td>` : ''}<td class="ph-x bb-age">${p.age || '–'}</td><td>${Math.round(proj(L, p.id)) || '–'}</td><td class="bb-btns">${can ? `<button class="btn sm on" data-bbpick="${esc(p.id)}">${them ? 'Pick for them' : 'Draft'}</button>` : ''}${L.mine != null ? `<button class="btn sm${inQ.has(p.id) ? ' on' : ''}" data-bbq="${inQ.has(p.id) ? 'off' : 'add'}" data-id="${esc(p.id)}" aria-pressed="${inQ.has(p.id)}">${inQ.has(p.id) ? 'Queued' : 'Queue'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">No one left who matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-bbmore="1">Show 25 more</button></p>' : ''}${byeNote(L) ? `<p class="note">${byeNote(L)}</p>` : ''}</div>`;
 }
 const filters = L => `<div class="controls nofilt"><label class="small md-find">Find a player <input type="search" id="bb-find" value="${esc(S.q)}" placeholder="Name or team"></label>${F.seg('bbpos', ['ALL', ...posOf(L).map(p => [p, lab(p)])], S.pos, 'Position')}</div>`;
 // The draft board: a column per team, a row per round, and a color per position. Team names open that team's roster
@@ -249,7 +280,7 @@ function board(L) {
     const i = rd * L.size + (rd % 2 ? L.size - 1 - k : k), p = L.picks[i], no = `<i>${pickNo(L, i)}</i>`, me = k === L.mine ? ' bbd-me' : '';
     if (!p) return live && i === L.n ? `<div role="cell" class="bbd-c bbd-now${me}">${no}<b>${L.st === 'paused' ? 'Paused' : 'On the clock'}</b><strong data-bbtime>${hms(leftNow())}</strong></div>` : `<div role="cell" class="bbd-c bbd-e${me}">${no}</div>`;
     const [first, ...rest] = p[3] === 'DEF' ? [p[2].split(' ').slice(0, -2).join(' '), p[2].split(' ').at(-2)] : p[2].split(' ');
-    return `<div role="cell" class="bbd-c bbd-${p[3]}${me}${i === L.n - 1 && live ? ' bbd-last' : ''}" title="${esc(p[2])}${p[5] ? ' (autopick)' : ''}">${no}<span>${esc(rest.length ? first : '')}</span><b>${esc(rest.join(' ') || first)}</b><small>${lab(p[3])} · ${esc(p[4])}</small></div>`;
+    return `<div role="cell" class="bbd-c bbd-${p[3]}${me}${i === L.n - 1 && live ? ' bbd-last' : ''}" title="${esc(p[2])}${byeOf(p[4]) ? `, ${byeName(L)} week ${byeOf(p[4])}` : ''}${p[5] ? ' (autopick)' : ''}">${no}<span>${esc(rest.length ? first : '')}</span><b>${esc(rest.join(' ') || first)}</b><small>${lab(p[3])} · ${esc(p[4])}${byeOf(p[4]) ? ` · ${byeOf(p[4])}` : ''}</small></div>`;
   };
   const rows = Array.from({ length: L.rounds }, (_, rd) => `<div role="row"><div role="rowheader" class="bbd-rd">${rd + 1}<small aria-hidden="true">${rd % 2 ? '◂' : '▸'}</small></div>${T.map((_, k) => cell(rd, k)).join('')}</div>`).join('');
   return `<div class="card bbd${S.big ? ' bbd-big' : ''}"><div class="head"><h2>Draft board</h2><div class="bbd-key">${posOf(L).map(p => `<span class="bbd-${p}">${lab(p)}</span>`).join('')}<button class="btn sm" data-bbbig="${S.big ? 0 : 1}">${S.big ? 'Close full screen' : 'Full screen'}</button></div></div>
@@ -287,7 +318,8 @@ addEventListener('resize', trim, { passive: true });
 const top = L => `<section class="sec bb-top" data-jnno><div class="wrap stack">${msg()}${onClock(L)}${L.mine != null ? '' : '<p class="mute">You\'re watching this draft.</p>'}${board(L)}</div>${bar(L)}</section>`;
 function room(L) {
   const me = L.mine != null, see = S.see ?? L.mine;
-  return `<div class="stack">${avail(L)}${see != null ? `<div class="${me ? 'grid2' : ''}">${rosterCard(L, see)}${me ? queueCard(L) : ''}</div>` : ''}${bossCard(L)}${me ? teamCard(L) : ''}</div>`;
+  // your roster sits to the right of the players on wide screens, and under them on narrow ones (.bb-room in more.css)
+  return `<div class="bb-room"><div class="stack">${avail(L)}${me ? queueCard(L) : ''}${bossCard(L)}${me ? teamCard(L) : ''}</div>${see != null ? `<aside class="bb-side" aria-label="Roster">${rosterCard(L, see)}</aside>` : ''}</div>`;
 }
 const byProj = L => L.teams.map((t, i) => ({ t, i, B: best(L, picksOf(L, i)) })).sort((a, b) => b.B.pts - a.B.pts);
 function projected(L, see) {
@@ -439,7 +471,8 @@ setInterval(async () => {
   try {
     const r = await A.api(`bestball/draft?code=${code}&v=${L.v}`);
     if (S.sending || S.code !== code || S.L !== L) return;
-    if (r.teams) { await loadRanks(r); if (S.sending || S.code !== code || S.L !== L) return; if (r.owner && !L.owner) S.msg = 'You\'re the commissioner now. Manage league has the controls.'; take(r); if (r.st === 'done') await loadScores(code); redraw(); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; redraw(); } }
+    const same = r.st === L.st && r.owner === L.owner;
+    if (r.teams) { await loadRanks(r); if (S.sending || S.code !== code || S.L !== L) return; if (r.owner && !L.owner) S.msg = 'You\'re the commissioner now. Manage league has the controls.'; take(r); if (r.st === 'done') await loadScores(code); redraw(same); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; redraw(true); } }
   } catch (e) { if (e.code === 404) { S.L = null; S.err = 'The commissioner deleted this league.'; redraw(); } } // anything else: try again next time
   finally { asking = false; }
 }, 700);
