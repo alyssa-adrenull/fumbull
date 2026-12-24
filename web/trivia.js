@@ -190,7 +190,7 @@ document.addEventListener('click', e => {
   else if (d.tvshare || d.tvchal) {
     const link = challengeLink(n, st), txt = d.tvchal ? `${st.won ? `I got Fumbull trivia #${n} in ${st.g.length}/${MAX}.` : `Fumbull trivia #${n} beat me.`} Think you can do better? ${link}` : `Fumbull trivia #${n} ${st.won ? st.g.length : 'X'}/${MAX}\n${squares(st, t)}\n${link}`;
     if (d.tvchal && navigator.share) navigator.share({ title: `Fumbull trivia #${n}`, text: txt }).catch(() => {});
-    else navigator.clipboard?.writeText(txt).then(() => msg(d.tvchal ? 'Challenge link copied! Send it to a friend.' : 'Copied! Paste it anywhere.'), () => msg(txt));
+    else F.copy(txt, d.tvchal ? 'Challenge link copied! Send it to a friend.' : 'Copied! Paste it anywhere.').then(msg);
     return;
   }
   else if (d.tvcard) { F.share(resultCard(n, st)); return; }

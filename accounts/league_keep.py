@@ -129,7 +129,7 @@ def worth(G, ps):
 def finish(G):
     """The teams from the worst finish to the champion: the ones that missed the playoffs by record, then the rest by how far they got."""
     rank = {G.T[r["i"]]["id"]: k for k, r in enumerate(G.table())}
-    seed, place, out = dict(G.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (G.lid,))), G.places(), {}
+    seed, place, out = G.seeds(), G.places(), {}
     for g in G.games():
         if g["kind"] == "po" and g["done"]:
             out[g["b"] if G.winner(g, seed) == g["a"] else g["a"]] = g["wk"]

@@ -53,7 +53,6 @@ async function key() {
 }
 async function reg() { return navigator.serviceWorker.register('/sw.js'); }
 async function current() { if (!ok) return null; const r = await navigator.serviceWorker.getRegistration('/'); return r ? r.pushManager.getSubscription() : null; }
-// the alert server knows PPR, half, and standard; custom scoring is sent as the closest of those
 // Marks that make a reminder pointless: "p2026-17" once this week's picks are in (account.js), "d8" once a daily game is finished.
 function doneMarks() {
   const n = Math.floor((new Date().setHours(12, 0, 0, 0) - new Date(2026, 11, 17, 12)) / 864e5 + 1.5), pk = F.store.get('pkDone', ''); // the puzzle number, as in minigames.js
@@ -61,6 +60,7 @@ function doneMarks() {
   return [...(pk ? ['p' + pk] : []), ...(played ? ['d' + n] : [])];
 }
 const allKinds = () => GROUPS.flatMap(g => g[2].map(k => k[0])).filter(k => k !== 'digest');
+// the alert server knows PPR, half, and standard; custom scoring is sent as the closest of those
 const payload = sub => ({ sub: sub.toJSON(), kinds: allKinds().filter(isOn), app: !!F.inApp, cfteam: +F.store.get('cfmyteam', 0) || 0, done: doneMarks(), players: [...F.follow], digest: !!F.store.get('digest', false), team: F.myTeam?.() || '', fmt: F.fmt === 'custom' ? (F.SCU.rec >= 0.75 ? 'ppr' : F.SCU.rec >= 0.25 ? 'half' : 'std') : F.fmt });
 
 // Alerts about your own leagues need to know whose device this is: tell the accounts server while you're signed in.

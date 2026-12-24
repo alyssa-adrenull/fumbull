@@ -220,7 +220,7 @@ document.addEventListener('click', async e => {
   else if (d.pfclear) { const L = S.L[S.rd]; for (const s of KEYS) if (L[s] && !lockedP(S.rd, L[s])) delete L[s]; save(S.rd); redraw(); }
   else if (d.pfshare) F.share(shareCard(S.rd));
   else if (d.pfback) { S.view = null; redraw(); }
-  else if (d.pfinvite) { const link = `https://fumbull.com/#playoff-fantasy?join=${d.pfinvite}`; await navigator.clipboard?.writeText(link).then(() => { S.msg = 'Invite link copied.'; }, () => { S.msg = link; }); redraw(); }
+  else if (d.pfinvite) { const link = `https://fumbull.com/#playoff-fantasy?join=${d.pfinvite}`; S.msg = await F.copy(link, 'Invite link copied.'); redraw(); }
   else if (d.pfview) { try { S.view = await A.api('pofantasy/view?name=' + encodeURIComponent(d.pfview)); } catch (err) { S.msg = err.message; } redraw(); scrollTo(0, 0); }
 });
 document.addEventListener('change', e => {
