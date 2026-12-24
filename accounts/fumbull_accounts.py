@@ -2432,6 +2432,8 @@ def trophy_case(c, uid, cfg):
     sb_over = sb_state()["st"] == "final"
     for season, line in tc_bingo(c, uid).items():
         add(season)["games"]["bingo"] = {**line, "over": sb_over}
+    for season, line in full_leagues.cups(c, uid).items():
+        add(season)["games"]["leagues"] = line
     for season, lines in tc_daily(c, uid, cfg["trivia"], cfg["games"]).items():
         add(season)["daily"] = lines
     for s in by.values():

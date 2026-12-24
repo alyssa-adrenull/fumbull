@@ -19,6 +19,9 @@ Roster moves: a free player joins right away. A player who was just dropped, or 
 teams put in claims: the highest bid wins (faab), or the team first in line (order). With waivers off, it's first come, first served.
 Trades: offered, accepted, then held for the league's review time, when the commissioner can block them. They go through once nobody in them is locked.
 Playoffs end in week 17. Seeds go by record, then points, and are paired again each round, best against worst. A tied playoff game goes to the better seed.
+Awards: every closed week has a best and worst starting lineup, a few more like them, and a rating for each team (Season.week_awards).
+They're worked out from the stored lineups, never saved. In leagues that count, fl_cups keeps each manager's finish and week wins for
+the trophy case, and stays if the league is deleted later.
 Everything the commissioner does for another team is in the league's activity list (fl_log).
 """
 import datetime as dt
@@ -75,6 +78,9 @@ def tables(c):
       CREATE INDEX IF NOT EXISTS fl_trades_league ON fl_trades (league_id, st);
       CREATE TABLE IF NOT EXISTS fl_log (id INTEGER PRIMARY KEY, league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE,
                                          wk INTEGER NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, team_id INTEGER, own INTEGER NOT NULL DEFAULT 0, d TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS fl_cups (league_id INTEGER NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL,
+                                          season INTEGER NOT NULL, place INTEGER, weeks INTEGER NOT NULL, done INTEGER NOT NULL, PRIMARY KEY (code, user_id));
+      CREATE INDEX IF NOT EXISTS fl_cups_user ON fl_cups (user_id);
       CREATE INDEX IF NOT EXISTS fl_log_league ON fl_log (league_id, id);
     """)
 
@@ -493,11 +499,13 @@ class Season:
             champ = self.alive(LAST + 1)[0]
             self.put(done=1, champ=champ, hold=0)
             self.log("champ", champ)
+            self.save_cups()
             return
         if wk + 1 >= self.pstart:
             self.pair(wk + 1)
         was_live = self.S["live"]
         self.open(wk + 1)
+        self.save_cups()
         if was_live:
             self.run_trades()
             self.run_waivers()
@@ -529,6 +537,80 @@ class Season:
             rows.append((*[t for g in semis for t in (g["a"], g["b"]) if t not in left], "third"))
         for n, r in enumerate(rows):
             self.c.execute("INSERT INTO fl_games (league_id, wk, n, a, b, kind) VALUES (?,?,?,?,?,?)", (self.lid, wk, n, *r))
+
+    # --- awards ---
+    def week_awards(self, only=None):
+        """{week: {"awards": [[kind, team places, number, extra]], "rate": [[team place, rating, points, best possible, share of it]]}} for
+        every closed week, or just one. Only teams with a game that week are in it, so nobody already out of the playoffs is. A tie is shared.
+        A rating is out of 100: half is the team's points next to the week's top score, half how much of its best possible lineup it started."""
+        out, by = {}, {}
+        for g in self.games(only):
+            if g["done"] and g["b"]:
+                by.setdefault(g["wk"], []).append(g)
+        rows = {}
+        for wk, tid, final, pts in self.c.execute("SELECT wk, team_id, final, pts FROM fl_lineups WHERE league_id=? AND final IS NOT NULL", (self.lid,)):
+            rows[wk, tid] = json.loads(final), pts
+        for wk, games in by.items():
+            X = {}
+            for tid in (t for g in games for t in (g["a"], g["b"])):
+                R, pts = rows[wk, tid]
+                worth = {r[0]: r[5] for r in R if r[5] is not None}
+                used = round(sum(worth.get(r[0], 0) for r in R if r[4] and r[4] != "IR"), 2)
+                # whoever was on injured reserve couldn't start
+                most = max(used, A.bb_lineup([(r[0], r[2]) for r in R if r[4] != "IR"], worth, self.cfg["slots"])[0])
+                X[tid] = {"pts": pts, "most": most, "left": round(most - used, 2), "share": max(0, used) / most if most > 0 else 1, "R": R}
+            top = max(x["pts"] for x in X.values())
+            pick = lambda k, best, of=None: [t for t in (of or X) if X[t][k] == best(X[u][k] for u in (of or X))]
+            won = [(g["a"], g["b"], round(g["ap"] - g["bp"], 2)) if g["ap"] > g["bp"] else (g["b"], g["a"], round(g["bp"] - g["ap"], 2)) for g in games if g["ap"] != g["bp"]]
+            lost = [y for _, y, _ in won]
+            stars = [(r[5], t, r[1]) for t, x in X.items() for r in x["R"] if r[4] and r[4] != "IR" and r[5] is not None]
+            said = []
+            say = lambda kind, ts, n, extra=None: said.append([kind, [self.ix[t] for t in ts], n, extra])
+            say("best", pick("pts", max), top)
+            say("worst", pick("pts", min), min(x["pts"] for x in X.values()))
+            if stars:
+                n = max(stars)[0]
+                for name in dict.fromkeys(s[2] for s in stars if s[0] == n):
+                    say("star", [s[1] for s in stars if s[0] == n and s[2] == name], n, name)
+            say("sharp", pick("share", max), round(100 * max(x["share"] for x in X.values())))
+            if max(x["left"] for x in X.values()) > 0:
+                say("bench", pick("left", max), max(x["left"] for x in X.values()))
+            if len(won) > 1:
+                for kind, f in (("close", min), ("rout", max)):
+                    n = f(m for *_, m in won)
+                    for a, b, _ in (w for w in won if w[2] == n):
+                        say(kind, [a], n, self.ix[b])
+                say("tough", pick("pts", max, lost), max(X[t]["pts"] for t in lost))
+            rate = [[self.ix[t], round(50 * (max(0, x["pts"]) / top if top > 0 else 0) + 50 * x["share"]), x["pts"], x["most"], round(100 * x["share"])] for t, x in X.items()]
+            out[wk] = {"awards": said, "rate": sorted(rate, key=lambda r: (-r[1], -r[2]))}
+        return out
+
+    def places(self):
+        """{team id: 1, 2, or 3} once the season is over."""
+        if not self.S["champ"]:
+            return {}
+        seed = dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))
+        out = {}
+        for g in self.games(LAST):
+            w = self.winner(g, seed) if g["b"] else None
+            if g["kind"] == "po":
+                out[w], out[g["b"] if w == g["a"] else g["a"]] = 1, 2
+            elif g["kind"] == "third":
+                out[w] = 3
+        return out
+
+    def save_cups(self):
+        """Each manager's finish and week wins so far, for the trophy case. Practice doesn't count."""
+        if self.L["practice"]:
+            return
+        self.load()
+        best, place, code = {}, self.places(), self.L["code"]
+        for w in self.week_awards().values():
+            for i in w["awards"][0][1]:
+                best[i] = best.get(i, 0) + 1
+        self.c.execute("DELETE FROM fl_cups WHERE code=?", (code,))
+        self.c.executemany("INSERT INTO fl_cups (league_id, user_id, code, season, place, weeks, done) VALUES (?,?,?,?,?,?,?)",
+                           [(self.lid, t["uid"], code, self.season, place.get(t["id"]), best.get(i, 0), self.S["done"]) for i, t in enumerate(self.T) if t["uid"]])
 
     def table(self):
         """Regular season standings: record, then points."""
@@ -585,7 +667,7 @@ def hurt(pid):
 def use(server):
     global A
     A = server
-    A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players,
+    A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
                      ("POST", "full/auto"): auto, ("POST", "full/boss"): boss})
@@ -638,6 +720,19 @@ def tick(c):
         except Exception as e:  # noqa: BLE001 (one league's trouble must not stop the others)
             c.rollback()
             A.log(f"full league {code}: {type(e).__name__}: {e}")
+
+
+def cups(c, uid):
+    """{season: line} for the trophy case: leagues played, first, second, and third places, and weeks with the best lineup."""
+    out = {}
+    for season, place, weeks, over in c.execute("SELECT season, place, weeks, done FROM fl_cups WHERE user_id=?", (uid,)):
+        r = out.setdefault(season, {"n": 0, "places": [0, 0, 0], "weeks": 0, "over": True})
+        r["n"] += 1
+        r["weeks"] += weeks
+        r["over"] = r["over"] and bool(over)
+        if place:
+            r["places"][place - 1] += 1
+    return out
 
 
 def tester(c, uid):
@@ -756,12 +851,21 @@ def view(c, L, u, wk=0, was=None):
     logs = [[i, w, at, k, ix.get(tid), json.loads(d)] for i, w, at, k, tid, d in c.execute(
         "SELECT id, wk, at, kind, team_id, d FROM fl_log WHERE league_id=? AND (own=0 OR team_id=?) ORDER BY id DESC LIMIT 60", (G.lid, me["id"] if me else 0))]
     claims = [{"id": x["id"], "pid": x["pid"], "name": G.info(x["pid"])[0], "pos": G.info(x["pid"])[1], "drop": x["drop"] and G.info(x["drop"])[0], "bid": x["bid"]} for x in G.claims(me["id"])] if me else []
-    return {"key": key, "season": G.season, "wk": now_wk, "at": wk, "start": S["start"], "pstart": G.pstart, "live": bool(S["live"]), "hold": bool(S["hold"]), "over": bool(S["done"]),
+    return {"key": key, "v": L["v"], "season": G.season, "wk": now_wk, "at": wk, "start": S["start"], "pstart": G.pstart, "live": bool(S["live"]), "hold": bool(S["hold"]), "over": bool(S["done"]),
             "on": sum(g["st"] == "live" for g in on), "champ": ix.get(S["champ"]), "rules": G.R, "mine": ix[me["id"]] if me else None, "owner": boss, "teams": teams,
             "table": G.table(), "games": games, "lines": lines, "score": [score.get(x["id"]) for x in G.T], "adj": [extra.get(x["id"], 0) for x in G.T],
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
             "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {}}
+
+
+def awards(h, c, q, b):
+    """Every closed week's awards and ratings."""
+    L = A.bb_league(c, q.get("code", ""))
+    G = Season(c, L) if L["kind"] == "full" else None
+    if not G or not G.S:
+        raise A.Bad(409, "The season starts after the draft.")
+    return {"weeks": G.week_awards()}
 
 
 def players(h, c, q, b):
@@ -997,6 +1101,7 @@ def boss(h, c, q, b):
             c.execute("UPDATE fl_lineups SET pts=ROUND(pts + ?, 2) WHERE league_id=? AND wk=? AND team_id=?", (pts - was, G.lid, wk, t["id"]))
             for side, col in (("a", "ap"), ("b", "bp")):
                 c.execute(f"UPDATE fl_games SET {col}=ROUND({col} + ?, 2) WHERE league_id=? AND wk=? AND {side}=?", (pts - was, G.lid, wk, t["id"]))
+            G.save_cups()
         G.log("score", t["id"], at=wk, pts=pts, boss=True)
     elif do == "budget":
         n = b.get("n")
