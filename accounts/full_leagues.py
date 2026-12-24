@@ -33,6 +33,7 @@ Keeper and dynasty leagues: players, teams, and traded draft picks carry over to
 Everything the commissioner does for another team is in the league's activity list (fl_log).
 League chat is in league_chat.py (the Bull posts a recap each time a week closes), and alerts are in league_alerts.py.
 Draft grades and the team strengths behind the playoff odds are in league_rank.py.
+The bench of shame and the lineup side of the records book are in league_records.py.
 """
 import datetime as dt
 import hashlib
@@ -47,6 +48,7 @@ import league_chat
 import league_fun
 import league_keep as keep
 import league_rank
+import league_records
 import league_plan
 
 A = None  # fumbull_accounts, set by use()
@@ -641,6 +643,12 @@ class Season:
         return g["b"] if self.winner(g, dict(self.c.execute("SELECT team_id, seed FROM fl_teams WHERE league_id=?", (self.lid,)))) == g["a"] else g["a"]
 
     # --- awards ---
+    def could(self, R):
+        """For a stored lineup: ({player id: points}, its starters' points, the most it could have scored). Whoever was on injured reserve couldn't start."""
+        worth = {r[0]: r[5] for r in R if r[5] is not None}
+        used = round(sum(worth.get(r[0], 0) for r in R if r[4] and r[4] != "IR"), 2)
+        return worth, used, max(used, A.bb_lineup([(r[0], r[2]) for r in R if r[4] != "IR"], worth, self.cfg["slots"])[0])
+
     def week_awards(self, only=None):
         """{week: {"awards": [[kind, team places, number, extra]], "rate": [[team place, rating, points, best possible, share of it]]}} for
         every closed week, or just one. Only teams with a game that week are in it, so nobody already out of the playoffs is. A tie is shared.
@@ -656,10 +664,7 @@ class Season:
             X = {}
             for tid in (t for g in games for t in (g["a"], g["b"])):
                 R, pts = rows[wk, tid]
-                worth = {r[0]: r[5] for r in R if r[5] is not None}
-                used = round(sum(worth.get(r[0], 0) for r in R if r[4] and r[4] != "IR"), 2)
-                # whoever was on injured reserve couldn't start
-                most = max(used, A.bb_lineup([(r[0], r[2]) for r in R if r[4] != "IR"], worth, self.cfg["slots"])[0])
+                _, used, most = self.could(R)
                 X[tid] = {"pts": pts, "most": most, "left": round(most - used, 2), "share": max(0, used) / most if most > 0 else 1, "R": R}
             top = max(x["pts"] for x in X.values())
             pick = lambda k, best, of=None: [t for t in (of or X) if X[t][k] == best(X[u][k] for u in (of or X))]
@@ -777,6 +782,7 @@ def use(server):
     keep.F = sys.modules[__name__]
     league_fun.use(server, sys.modules[__name__])
     league_rank.use(server, sys.modules[__name__])
+    league_records.use(server, sys.modules[__name__])
     A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
                      ("GET", "full/history"): history,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
@@ -908,7 +914,7 @@ def tester(c, uid):
 
 # ---------- requests ----------
 def history(h, c, q, b):
-    """Every season of this league, for the history page. Only closed weeks count. "who" is a number for each manager that stays the
+    """Every season of this league, for the history page and the records book. Only closed weeks count. "who" is a number for each manager that stays the
     same from season to season, and null for a team nobody runs."""
     L, u = A.bb_league(c, q.get("code", "")), h.user(c)
     if L["kind"] != "full" or L["st"] != "done" and not L["carry"]:
@@ -919,14 +925,9 @@ def history(h, c, q, b):
         G = Season(c, X) if X["st"] == "done" else None
         if not G or not G.S:
             continue
-        star = None
-        for wk, tid, final in c.execute("SELECT wk, team_id, final FROM fl_lineups WHERE league_id=? AND final IS NOT NULL", (G.lid,)):
-            for r in json.loads(final):
-                if r[4] and r[4] != "IR" and r[5] is not None and (not star or r[5] > star[0]):
-                    star = [r[5], G.ix[tid], wk, r[1], r[6]]
         place, last = {G.ix[t]: n for t, n in G.places().items()}, G.last()
         mine = (A.bb_my(G.T, u and u["id"]) or {"uid": mine})["uid"]  # a co-manager sees the team's history as theirs
-        out.append({"code": code, "season": G.season, "over": bool(G.S["done"]), "pstart": G.pstart, "star": star, "last": G.ix.get(last),
+        out.append({"code": code, "season": G.season, "over": bool(G.S["done"]), "pstart": G.pstart, **league_records.tops(G), "last": G.ix.get(last),
                     "teams": [{"name": t["name"], "user": t["user"], "who": who.setdefault(t["uid"], len(who)) if t["uid"] else None, "place": place.get(i)} for i, t in enumerate(G.T)],
                     "games": [[g["wk"], G.ix[g["a"]], G.ix[g["b"]], g["kind"], g["ap"], g["bp"]] for g in G.games() if g["done"] and g["b"]]})
     return {"seasons": out, "me": who.get(mine), "practice": bool(L["practice"])}

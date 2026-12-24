@@ -13,6 +13,8 @@ Looks and rivals carry over when the league starts its next season.
 import json
 import secrets
 
+import league_records
+
 A = FL = None  # fumbull_accounts and full_leagues, set by use()
 COLORS = ("teal", "navy", "blue", "sky", "green", "lime", "gold", "orange", "rust", "red", "pink", "purple", "brown", "black", "silver", "cream")
 BULLS = ("stomper", "ringer", "shaggy", "wide", "blitz", "cool", "king", "rookie", "bot", "steam", "sheriff", "punk")
@@ -194,14 +196,13 @@ def wrap(G):
             swap, stars = None, {}
             for wk, p, o, q in mine:
                 R = rows[wk, t["id"]]
-                on, off = [r for r in R if r[4] and r[4] != "IR"], [r for r in R if not r[4]]
-                for r in on:
-                    s = stars.setdefault(r[0], [r[1], 0, 0])
-                    s[1], s[2] = round(s[1] + (r[5] or 0), 2), s[2] + 1
-                    for y in off:
-                        n = round((y[5] or 0) - (r[5] or 0), 2)
-                        if y[2] in FL.FITS.get(r[4], (r[4],)) and n > (swap[5] if swap else 0):
-                            swap = [wk, y[1], y[5], r[1], r[5] or 0, n, p < q < p + n]  # the last one: it cost them the game
+                for r in R:
+                    if r[4] and r[4] != "IR":
+                        s = stars.setdefault(r[0], [r[1], 0, 0])
+                        s[1], s[2] = round(s[1] + (r[5] or 0), 2), s[2] + 1
+                sat = league_records.worst_sit(R)
+                if sat and sat[4] > (swap[5] if swap else 0):
+                    swap = [wk, *sat, p < q < p + sat[4]]  # the last one: it cost them the game
             x["bench"], x["star"] = swap, max(stars.values(), key=lambda s: s[1], default=None)
             foes = {}
             for _, p, o, q in mine:

@@ -232,6 +232,6 @@ document.addEventListener('click', async e => {
   else { const P = shown(power()), say = quips(P); t = `${title(P)}\n${P.rows.map(r => `\n${r.n}. ${T(r.i).name}${r.d ? ` (${r.d > 0 ? '▲' : '▼'}${Math.abs(r.d)})` : ''}: ${say[r.i]}`).join('')}`; }
   b.textContent = await (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => 'Copied', () => 'Couldn\'t copy');
 });
-return { need, grades, power: powerPage, odds: oddsPage, homeCard, filters };
+return { bull, need, grades, power: powerPage, odds: oddsPage, homeCard, filters };
 };
 }
