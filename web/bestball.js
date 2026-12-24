@@ -11,7 +11,7 @@ const SIZES = [4, 6, 8, 10, 12, 14], ROUNDS = Array.from({ length: 11 }, (_, i) 
 const CLOCKS = [[30, '30 seconds'], [60, '1 minute'], [90, '90 seconds'], [120, '2 minutes'], [3600, '1 hour (slow draft)'], [14400, '4 hours (slow draft)'], [28800, '8 hours (slow draft)'], [86400, '24 hours (slow draft)']];
 const LINEUP = ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX'], POS = ['QB', 'RB', 'WR', 'TE'], FLEX = ['RB', 'WR', 'TE'];
 const NEW = { size: 12, rounds: 18, scoring: 'ppr', clock: 60 };
-const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, show: 25 };
+const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, heir: 0, show: 25 };
 const route = F.page;
 const codeNow = () => (/^bestball-([A-Z0-9]{6,12})$/i.exec(route()) || [])[1]?.toUpperCase() || '';
 const fresh = () => { S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
@@ -99,8 +99,15 @@ function lobby(L) {
 const report = t => `<button class="btn sm ghost" data-bbreport="${t ? t.id : 0}">${S.sure === 'rep' + (t ? t.id : 0) ? 'Yes, report this name' : t ? 'Report name' : 'Report league name'}</button>`;
 const teamCard = L => `<div class="card"><h2>Team settings</h2><form id="bb-team" class="ac-form" autocomplete="off"><label class="grow">Team name <input id="bb-tname" name="team" maxlength="30" minlength="3" required value="${esc(L.teams[L.mine].name)}"></label><button class="btn" type="submit">Rename</button></form>
   <div class="controls bb-acts"><button class="btn ghost" data-bbleave="1">${S.sure === 'leave' ? 'Yes, leave' : 'Leave this league'}</button>${L.owner ? '' : report()}</div></div>`;
-const bossCard = L => L.owner ? `<div class="card"><h2>Commissioner</h2><div class="controls bb-acts">${L.st === 'draft' ? '<button class="btn" data-bbrun="pause">Pause</button>' : L.st === 'paused' ? '<button class="btn on" data-bbrun="resume">Resume</button>' : ''}${L.n ? `<button class="btn" data-bbrun="undo">${S.sure === 'undo' ? 'Yes, undo it' : 'Undo the last pick'}</button>` : ''}<button class="btn ghost" data-bbrun="delete">${S.sure === 'delete' ? 'Yes, delete it for everyone' : 'Delete league'}</button></div>
-  <p class="note">${L.n ? 'Undoing a pick pauses the draft, so press Resume when you\'re ready. ' : ''}${L.st === 'draft' ? 'If someone is stuck, you can pick for them: the Draft buttons work for whoever is on the clock once you press Pick for them. ' : ''}Deleting can't be undone.</p></div>` : '';
+// The commissioner's card: run the draft, hand the league to someone else, or delete it
+function bossCard(L) {
+  if (!L.owner) return '';
+  const heirs = L.teams.filter((t, i) => t.user && i !== L.mine), heir = heirs.find(t => t.id === S.heir);
+  const run = `${L.st === 'draft' ? '<button class="btn" data-bbrun="pause">Pause</button>' : L.st === 'paused' ? '<button class="btn on" data-bbrun="resume">Resume</button>' : ''}${L.n ? `<button class="btn" data-bbrun="undo">${S.sure === 'undo' ? 'Yes, undo it' : 'Undo the last pick'}</button>` : ''}`;
+  return `<div class="card" id="bb-boss"><h2>Manage league</h2>${run ? `<h3>Draft</h3><div class="controls bb-acts">${run}</div><p class="note">${L.n ? 'Undoing a pick pauses the draft, so press Resume when you\'re ready. ' : ''}${L.st === 'draft' ? 'If someone is stuck, press Pick for them, and the Draft buttons work for whoever is on the clock.' : ''}</p>` : ''}
+    <h3>Transfer ownership</h3>${heirs.length ? `<div class="controls bb-acts">${F.select('id="bb-heir"', 'New commissioner', [['', 'Pick someone'], ...heirs.map(t => [t.id, `${t.user} (${t.name})`])], heir?.id || '')}<button class="btn" data-bbgive="1" ${heir ? '' : 'disabled'}>${heir && S.sure === 'give' ? `Yes, make ${esc(heir.user)} commissioner` : 'Transfer ownership'}</button></div><p class="note">They take over running the league right away. You keep your team, and only they can hand it back.</p>` : '<p class="mute">No one else is in this league yet, so there\'s no one to hand it to.</p>'}
+    <h3>Delete league</h3><div class="controls bb-acts"><button class="btn bb-del" data-bbrun="delete">${S.sure === 'delete' ? 'Yes, delete it for everyone' : 'Delete league'}</button></div><p class="note">This removes the league, its teams, and its draft for everyone, and can't be undone.</p></div>`;
+}
 
 /* ---------- the draft room ---------- */
 const canPick = L => L.st === 'draft' && (slotOf(L, L.n) === L.mine || L.owner && S.forThem === L.n);
@@ -163,7 +170,7 @@ function done(L) {
 function leagueView(code) {
   const L = S.code === code ? S.L : null;
   const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: 'Drafted' }[L.st];
-  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#bestball">← Best ball</a><h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p></div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#bestball">← Best ball</a><h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L?.owner ? '<p class="acts"><button class="btn" data-bbboss="1">Manage league</button></p>' : ''}</div></section>`;
   if (S.code !== code) return hero + F.loadingHTML('Loading the league…');
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
@@ -199,10 +206,16 @@ async function setQueue(ids) { // shown right away, and put back if the server s
 }
 const sure = k => { if (S.sure === k) return true; S.sure = k; redraw(); return false; };
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-bbpos],[data-bbpick],[data-bbq],[data-bbauto],[data-bbfor],[data-bbrun],[data-bbmove],[data-bbshuffle],[data-bbout],[data-bbleave],[data-bbshare],[data-bbsee],[data-bbreport],[data-bbmore],[data-bbbig],[data-bbgo]'); if (!b || !S.L) return;
+  const b = e.target.closest?.('[data-bbpos],[data-bbpick],[data-bbq],[data-bbauto],[data-bbfor],[data-bbrun],[data-bbmove],[data-bbshuffle],[data-bbout],[data-bbleave],[data-bbshare],[data-bbsee],[data-bbreport],[data-bbmore],[data-bbbig],[data-bbgo],[data-bbgive],[data-bbboss]'); if (!b || !S.L) return;
   const d = b.dataset, L = S.L;
   if (d.bbpos) { S.pos = d.bbpos; S.show = 25; redraw(); return; }
   if (d.bbmore) { S.show += 25; redraw(); return; }
+  if (d.bbboss) { document.getElementById('bb-boss')?.scrollIntoView({ block: 'start' }); return; }
+  if (d.bbgive) {
+    const t = L.teams.find(x => x.id === S.heir);
+    if (t && sure('give')) { S.heir = 0; await send('transfer', { team: t.id }, `${t.user} runs this league now.`); document.getElementById('bb-msg')?.scrollIntoView({ block: 'center' }); }
+    return;
+  }
   if (d.bbgo) { document.getElementById('bb-find')?.closest('.sidelay, .wrap').scrollIntoView({ block: 'start' }); return; }
   if (d.bbbig) { big(d.bbbig === '1'); return; }
   if (d.bbsee) { S.see = +d.bbsee; redraw(); return; }
@@ -239,6 +252,7 @@ document.addEventListener('submit', async e => {
   try { const r = await A.api('bestball/create', { ...formVals(e.target), team: e.target.elements.team.value }); fresh(); S.msg = ''; location.hash = 'bestball-' + r.code; }
   catch (err) { const m = document.getElementById('bb-msg'); if (m) { m.textContent = err.message; m.className = 'ac-ok'; } }
 });
+document.addEventListener('change', e => { if (e.target.id === 'bb-heir') { S.heir = +e.target.value; S.sure = ''; redraw(); } });
 let qt = null;
 document.addEventListener('input', e => { if (e.target.id !== 'bb-find') return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.slice(0, 40); S.show = 25; redraw(); }, 150); });
 // Full screen covers the page, and the whole screen where the browser allows it (good for a TV)
@@ -249,7 +263,7 @@ function big(on) {
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.big) big(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.big) big(false); });
-addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.show = 25; if (S.big) big(false); fresh(); title(); });
+addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.heir = 0; S.show = 25; if (S.big) big(false); fresh(); title(); });
 
 /* ---------- keeping up ---------- */
 // "Your pick" in the tab's title, for anyone drafting with other tabs open
@@ -273,7 +287,7 @@ setInterval(async () => {
   try {
     const r = await A.api(`bestball/draft?code=${code}&v=${L.v}`);
     if (S.sending || S.code !== code || S.L !== L) return;
-    if (r.teams) { take(r); redraw(); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; redraw(); } }
+    if (r.teams) { if (r.owner && !L.owner) S.msg = 'You\'re the commissioner now. Manage league has the controls.'; take(r); redraw(); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; redraw(); } }
   } catch (e) { if (e.code === 404) { S.L = null; S.err = 'The commissioner deleted this league.'; redraw(); } } // anything else: try again next time
   finally { asking = false; }
 }, 700);
