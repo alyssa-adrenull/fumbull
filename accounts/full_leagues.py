@@ -22,6 +22,9 @@ Playoffs end in week 17. Seeds go by record, then points, and are paired again e
 Awards: every closed week has a best and worst starting lineup, a few more like them, and a rating for each team (Season.week_awards).
 They're worked out from the stored lineups, never saved. In leagues that count, fl_cups keeps each manager's finish and week wins for
 the trophy case, and stays if the league is deleted later.
+History: a league is one season. "renew" starts the next one with the same settings, and fl_family ties them together, so the history
+page can show every season's champion, the records, and how managers have done against each other. It's read from the leagues
+themselves, so a deleted season leaves the history, and so does the name of someone who left. Practice and real seasons never mix.
 Everything the commissioner does for another team is in the league's activity list (fl_log).
 """
 import datetime as dt
@@ -80,6 +83,8 @@ def tables(c):
                                          wk INTEGER NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, team_id INTEGER, own INTEGER NOT NULL DEFAULT 0, d TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS fl_cups (league_id INTEGER NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL,
                                           season INTEGER NOT NULL, place INTEGER, weeks INTEGER NOT NULL, done INTEGER NOT NULL, PRIMARY KEY (code, user_id));
+      CREATE TABLE IF NOT EXISTS fl_family (league_id INTEGER PRIMARY KEY REFERENCES bb_leagues(id) ON DELETE CASCADE, family TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS fl_family_name ON fl_family (family);
       CREATE INDEX IF NOT EXISTS fl_cups_user ON fl_cups (user_id);
       CREATE INDEX IF NOT EXISTS fl_log_league ON fl_log (league_id, id);
     """)
@@ -668,6 +673,7 @@ def use(server):
     global A
     A = server
     A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
+                     ("GET", "full/history"): history,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
                      ("POST", "full/auto"): auto, ("POST", "full/boss"): boss})
@@ -735,11 +741,72 @@ def cups(c, uid):
     return out
 
 
+# ---------- one league, year after year ----------
+def seasons(c, L):
+    """[(league id, code)] for every season of this league, oldest first. Practice seasons only go with practice ones."""
+    return c.execute("""SELECT l.id, l.code FROM fl_family f JOIN fl_family x ON x.family = f.family JOIN bb_leagues l ON l.id = x.league_id
+                        WHERE f.league_id=? AND l.practice=? ORDER BY l.id""", (L["id"], L["practice"])).fetchall() or [(L["id"], L["code"])]
+
+
+def after(c, L, u):
+    """The season that follows this one, if the commissioner has started it, and whether you're in it."""
+    r = c.execute("""SELECT l.id, l.code, l.season, l.st FROM fl_family f JOIN fl_family x ON x.family = f.family JOIN bb_leagues l ON l.id = x.league_id
+                     WHERE f.league_id=? AND l.id>? ORDER BY l.id LIMIT 1""", (L["id"], L["id"])).fetchone()
+    return r and {"code": r[1], "season": r[2], "st": r[3], "in": bool(u) and c.execute("SELECT 1 FROM bb_teams WHERE league_id=? AND user_id=?", (r[0], u["id"])).fetchone() is not None}
+
+
+def can_renew(L):
+    """A real league waits for next season's players. Practice can go again right away."""
+    return bool(L["practice"]) or A.bb_pool()["season"] > L["season"]
+
+
+def renew(c, G, u):
+    """Start the next season: a new league with the same name and settings. Everyone else joins with its link."""
+    L = G.L
+    if not G.S["done"]:
+        raise A.Bad(409, "Finish this season first.")
+    if not tester(c, u["id"]):
+        raise A.Bad(403, "Full leagues are still being tested, so only a few accounts can start one.")
+    if after(c, L, u):
+        raise A.Bad(409, "The next season is already set up.")
+    if not can_renew(L):
+        raise A.Bad(409, "Next season's players aren't in yet. Check back after the Super Bowl.")
+    team = next((t["name"] for t in G.T if t["uid"] == u["id"]), u["name"])
+    lid, _ = A.bb_start(c, u, A.bb_pool()["season"], L["name"], team, L["size"], L["rounds"], L["scoring"], L["clock"], L["cfg"], "full", L["rules"])
+    c.execute("INSERT OR IGNORE INTO fl_family (league_id, family) VALUES (?,?)", (L["id"], L["code"]))
+    c.execute("INSERT INTO fl_family (league_id, family) SELECT ?, family FROM fl_family WHERE league_id=?", (lid, L["id"]))
+    return done(c, G, u)
+
+
 def tester(c, uid):
     return c.execute("SELECT 1 FROM fl_testers WHERE user_id=?", (uid,)).fetchone() is not None
 
 
 # ---------- requests ----------
+def history(h, c, q, b):
+    """Every season of this league, for the history page. Only closed weeks count. "who" is a number for each manager that stays the
+    same from season to season, and null for a team nobody runs."""
+    L, u = A.bb_league(c, q.get("code", "")), h.user(c)
+    if L["kind"] != "full" or L["st"] != "done":
+        raise A.Bad(409, "The season starts after the draft.")
+    who, out = {}, []
+    for _, code in seasons(c, L):
+        X = A.bb_league(c, code)
+        G = Season(c, X) if X["st"] == "done" else None
+        if not G or not G.S:
+            continue
+        star = None
+        for wk, tid, final in c.execute("SELECT wk, team_id, final FROM fl_lineups WHERE league_id=? AND final IS NOT NULL", (G.lid,)):
+            for r in json.loads(final):
+                if r[4] and r[4] != "IR" and r[5] is not None and (not star or r[5] > star[0]):
+                    star = [r[5], G.ix[tid], wk, r[1], r[6]]
+        place = {G.ix[t]: n for t, n in G.places().items()}
+        out.append({"code": code, "season": G.season, "over": bool(G.S["done"]), "pstart": G.pstart, "star": star,
+                    "teams": [{"name": t["name"], "user": t["user"], "who": who.setdefault(t["uid"], len(who)) if t["uid"] else None, "place": place.get(i)} for i, t in enumerate(G.T)],
+                    "games": [[g["wk"], G.ix[g["a"]], G.ix[g["b"]], g["kind"], g["ap"], g["bp"]] for g in G.games() if g["done"] and g["b"]]})
+    return {"seasons": out, "me": who.get(u["id"]) if u else None, "practice": bool(L["practice"])}
+
+
 def begin(h, c, b, boss=False):
     """(user, season, the team this is for, whether the commissioner is acting for someone else), with the database locked."""
     u, L, T = A.bb_begin(h, c, b, owner=boss)
@@ -847,6 +914,7 @@ def view(c, L, u, wk=0, was=None):
     games = [[g["wk"], ix[g["a"]], ix.get(g["b"]), g["kind"], g["ap"], g["bp"], g["done"]] for g in G.games()]
     own = lambda x: me and me["id"] in (x["a"], x["b"])
     names = lambda ps: [[p, *G.info(p)[:2]] for p in ps]
+    then = after(c, L, u)
     trades = [{**x, "a": ix[x["a"]], "b": ix[x["b"]], **{k: names(x[k]) for k in ("give", "get", "adrop", "bdrop")}} for x in G.trades("offered", "accepted") if x["st"] == "accepted" or own(x) or boss and G.T[ix[x["b"]]]["uid"] is None]
     logs = [[i, w, at, k, ix.get(tid), json.loads(d)] for i, w, at, k, tid, d in c.execute(
         "SELECT id, wk, at, kind, team_id, d FROM fl_log WHERE league_id=? AND (own=0 OR team_id=?) ORDER BY id DESC LIMIT 60", (G.lid, me["id"] if me else 0))]
@@ -856,6 +924,7 @@ def view(c, L, u, wk=0, was=None):
             "table": G.table(), "games": games, "lines": lines, "score": [score.get(x["id"]) for x in G.T], "adj": [extra.get(x["id"], 0) for x in G.T],
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
+            "next": then, "again": bool(boss and S["done"] and not then and tester(c, uid) and can_renew(L)), "past": len(seasons(c, L)) > 1,
             "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {}}
 
 
@@ -1075,6 +1144,8 @@ def boss(h, c, q, b):
         wipe(c, G.lid)
         drafted(c, G.L)
         return done(c, Season(c, G.L), u)
+    if do == "renew":
+        return renew(c, G, u)
     if S["done"]:
         raise A.Bad(409, "The season is over.")
     if do in ("play", "waivers"):

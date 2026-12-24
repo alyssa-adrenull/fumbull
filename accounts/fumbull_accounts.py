@@ -2836,15 +2836,21 @@ def bestball_create(h, c, q, b):
     if full and not full_leagues.tester(c, u["id"]):
         raise Bad(403, "Full leagues are still being tested, so only a few accounts can start one.")
     rules = full_leagues.check_rules(b, size) if full else None
-    bb_room(c, u["id"], P["season"])
-    if c.execute("SELECT COUNT(*) FROM bb_leagues WHERE owner=? AND season=?", (u["id"], P["season"])).fetchone()[0] >= BB_RUN:
+    _, code = bb_start(c, u, P["season"], name, team, size, rounds, scoring, clock, cfg, "full" if full else "", rules)
+    c.commit()
+    return {"code": code}
+
+
+def bb_start(c, u, season, name, team, size, rounds, scoring, clock, cfg, kind, rules):
+    """A new league with its first team in it, if this person has room for one: (id, code)."""
+    bb_room(c, u["id"], season)
+    if c.execute("SELECT COUNT(*) FROM bb_leagues WHERE owner=? AND season=?", (u["id"], season)).fetchone()[0] >= BB_RUN:
         raise Bad(400, f"You can run up to {BB_RUN} leagues a season. Delete one to start another.")
     code = "".join(secrets.choice(CODE_ABC) for _ in range(10))
     lid = c.execute("INSERT INTO bb_leagues (code, season, practice, name, owner, size, rounds, scoring, clock, cfg, created, kind, rules) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (code, P["season"], int(bb_practice(P["season"])), name, u["id"], size, rounds, scoring, clock, cfg, now(), "full" if full else "", rules)).lastrowid
+                    (code, season, int(bb_practice(season)), name, u["id"], size, rounds, scoring, clock, cfg, now(), kind, rules)).lastrowid
     c.execute("INSERT INTO bb_teams (league_id, user_id, name, slot) VALUES (?,?,?,0)", (lid, u["id"], team))
-    c.commit()
-    return {"code": code}
+    return lid, code
 
 
 def bb_room(c, uid, season):
