@@ -11,7 +11,7 @@
 const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R;
 const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
 const TABS = [['', 'League home'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['awards', 'Awards'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['draft', 'Draft results'], ['settings', 'Settings']];
-const S = { H: null, chk: false, code: '', who: null, wk: 0, err: '', msg: '', M: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, pos: 'ALL', q: '', own: 'free', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '' };
+const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', W: null, wV: '', aw: 0, pos: 'ALL', q: '', own: 'free', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '' };
 const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
 const PAGE = /^league-([A-Z0-9]{6,12})(?:-(sunday|team|matchups|awards|players|trades|schedule|draft|settings))?$/i;
 const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
@@ -281,11 +281,17 @@ function sunday() {
   rs.filter(x => x.r[7] === 'off').forEach(x => put('No game this week', x));
   const one = ({ r }) => `<li><span class="fl-spot bbd-${r[4]}">${lab(r[4])}</span><div>${brief(r)}${inj(r[0])}<small>${esc([r[3], r[9]].filter(Boolean).join(' '))}${r[6] && going ? `<br>${esc(r[6])}` : ''}</small></div><em>${going && ['live', 'played'].includes(r[7]) ? f2(r[5]) : r[7] === 'out' ? '0.00' : `<span class="mute">${f1(r[8])}</span>`}</em></li>`;
   const col = (xs, i) => `<ul class="fl-run" aria-label="${esc(T(i).name)}">${xs.filter(x => x.i === i).map(one).join('') || '<li class="mute small">Nobody</li>'}</ul>`;
+  const byTime = `<div class="fl-two fl-cols"><b>${yours ? 'Your team' : nm(a)}</b><b>${nm(b)}</b></div>${[...groups].map(([k, xs]) => `<section class="fl-when"><h3>${k === 'Playing now' ? `<span class="live">${k}</span>` : k}</h3><div class="fl-two">${col(xs, a)}${col(xs, b)}</div></section>`).join('')}`;
+  // Spot against spot, with when each player's game is
+  const [x, y] = [a, b].map(i => sheet(i).filter(([s]) => s !== 'BN' && s !== 'IR')), num = r => !r ? '' : going && ['live', 'played', 'out'].includes(r[7]) ? `<b>${f2(r[5])}</b>` : `<span class="mute">${f1(r[8])}</span>`;
+  const time = r => ({ live: '<b class="live">Playing now</b>', played: 'Final', out: 'Didn\'t play', off: 'No game this week' }[r[7]] || (r[10] ? when(r[10]) : ''));
+  const cell = r => r ? `${brief(r)}${inj(r[0])}<small class="bb-line">${[esc([r[3], r[9]].filter(Boolean).join(' ')), time(r), going && r[6] ? esc(r[6]) : ''].filter(Boolean).join('<br>')}</small>` : '<span class="mute">Empty</span>';
+  const byPos = `<table class="nocut fl-h2h"><thead><tr><th class="l" colspan="2" scope="col">${yours ? 'Your team' : nm(a)}</th><th scope="col"><span class="vh">Spot</span></th><th class="r" colspan="2" scope="col">${nm(b)}</th></tr></thead><tbody>${x.map(([s, r], k) => `<tr><td class="l">${cell(r)}</td><td>${num(r)}</td><th scope="row">${lab(s)}</th><td>${num(y[k][1])}</td><td class="r">${cell(y[k][1])}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="card fl-sun"><div class="head"><h2>Week ${h.at}${kindOf(h.at) ? `: ${kindOf(h.at).toLowerCase()}` : ''}${h.on ? ' <span class="pill good">Live</span>' : ''}</h2></div><div class="fl-vs">${side(a)}${side(b)}</div>
       <svg class="fl-bar" width="100%" height="10" role="img" aria-label="Projected share of the points: ${esc(T(a).name)} ${pct}%, ${esc(T(b).name)} ${100 - pct}%"><rect class="b" width="100%" height="10"/><rect class="a" width="${pct}%" height="10"/></svg>
       <div class="fl-need">${going ? `<h3>${head}</h3><p>${sub}</p>` : `<h3>${projOf(a) === projOf(b) ? 'It\'s projected as a tie.' : `${projOf(a) > projOf(b) ? yours ? 'You\'re' : `${nm(a)} is` : `${nm(b)} is`} projected to win by ${f1(Math.abs(projOf(a) - projOf(b)))}.`}</h3><p>${h.live ? 'What you need to win shows up here once the first of these players kicks off.' : 'A practice replay scores the whole week at once, so this screen comes alive when the league plays a real week.'}</p>`}</div></div>
     ${bad.length ? `<div class="card fl-note fl-row"><p><b>${count(bad.length)}</b> before kickoff.</p><button class="btn on" data-flchk="1">Check my lineup</button></div>` : ''}
-    <div class="card"><h2>Starters by kickoff</h2><div class="fl-two fl-cols"><b>${yours ? 'Your team' : nm(a)}</b><b>${nm(b)}</b></div>${[...groups].map(([k, xs]) => `<section class="fl-when"><h3>${k === 'Playing now' ? `<span class="live">${k}</span>` : k}</h3><div class="fl-two">${col(xs, a)}${col(xs, b)}</div></section>`).join('')}<p class="note">Gray numbers are projections.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
+    <div class="card"><h2>Starters by ${S.by === 'time' ? 'kickoff' : 'position'}</h2>${S.by === 'time' ? byTime : byPos}<p class="note">Gray numbers are projections.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
 }
 // On league home: how the week is going, and whether your lineup needs you
 function gameDay() {
@@ -387,6 +393,7 @@ function filters(tab) {
   const h = S.H, out = [];
   if (tab === 'team' && S.as == null) out.push(F.select('id="fl-see"', 'Team', h.table.map(r => [r.i, `${r.rank}. ${T(r.i).name}`]), S.see ?? h.mine ?? h.table[0].i));
   if (tab === 'team' || tab === 'matchups') out.push(F.select('id="fl-wk"', 'Week', Array.from({ length: (tab === 'matchups' ? Math.max(...h.games.map(g => g[0]), h.wk) : h.wk) - h.start + 1 }, (_, k) => h.start + k).map(w => [w, `Week ${w}${w === h.wk && active() ? ' (now)' : ''}`]), h.at));
+  if (tab === 'sunday' && !S.H.over) out.push(F.select('id="fl-by"', 'Line up starters by', [['pos', 'Position'], ['time', 'Kickoff time']], S.by));
   if (tab === 'awards' && awardWeek()) out.push(F.select('id="fl-aw"', 'Week', awardWeeks().map(w => [w, `Week ${w}`]), awardWeek()));
   if (tab === 'players') out.push(`<label class="small md-find">Find a player <input type="search" id="fl-q" value="${esc(S.q)}" placeholder="Name or team" autocomplete="off"></label>`, F.select('id="fl-own"', 'Show', [['free', 'Available'], ...myTeam() != null ? [['mine', S.as != null ? 'Their players' : 'Your players']] : [], ['all', 'Everyone']], S.own), F.select('id="fl-pos"', 'Position', [['ALL', 'All'], ...['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(p => R.canStart(slots(), p)).map(p => [p, lab(p)])], S.pos));
   return out.length ? `<div class="controls nofilt">${out.join('')}</div>` : '';
@@ -482,6 +489,7 @@ document.addEventListener('change', async e => {
   const x = e.target, v = x.value; if (!S.H || !here()) return;
   if (x.id === 'fl-see') { S.see = +v; S.mv = null; redraw(); }
   else if (x.id === 'fl-wk') { S.wk = +v === S.H.wk ? 0 : +v; S.mv = null; S.game = null; await load(S.code); redraw(); }
+  else if (x.id === 'fl-by') { S.by = v; redraw(); }
   else if (x.id === 'fl-aw') { S.aw = +v; redraw(); }
   else if (x.id === 'fl-own' || x.id === 'fl-pos') { S[x.id.slice(3)] = v; S.show = 25; redraw(); }
   else if (x.id === 'fl-out') S.out = v;
