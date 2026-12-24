@@ -153,6 +153,7 @@ def carry(c, G, u):
     for slot, t in enumerate(finish(G)):
         new[t["id"]] = c.execute("INSERT INTO bb_teams (league_id, user_id, name, slot, auto) VALUES (?,?,?,?,?)", (lid, t["uid"], t["name"], slot, int(not t["uid"]))).lastrowid
         c.execute("INSERT INTO fl_teams (team_id, league_id, budget, prio) VALUES (?,?,?,?)", (new[t["id"]], lid, R["budget"], slot))
+    F.league_plan.carry(c, G.lid, lid, new)
     rds = drafted_rounds(c, L)
     for pid, tid, name, pos, at in c.execute("SELECT pid, team_id, name, pos, at FROM fl_roster WHERE league_id=? ORDER BY at, rowid", (G.lid,)).fetchall():
         c.execute("INSERT INTO fl_roster (league_id, pid, team_id, name, pos, how, at, rd) VALUES (?,?,?,?,?,'kept',?,?)", (lid, pid, new[tid], name, pos, at, rds.get(pid)))
