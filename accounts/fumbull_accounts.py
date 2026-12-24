@@ -55,7 +55,9 @@ Best ball (web/bestball.js): fantasy leagues where you draft once and your best 
 leagues and the draft room. Players come from web/data/bestball.json (scripts/build_bestball.py). The server keeps the draft
 clock: a thread (bb_clock) picks for whoever runs out of time, from their queue first and then the rankings, and for the bots
 that fill empty seats in practice leagues. Leagues made before August 1 are practice ones. The browser asks for changes every
-second or two with the last version it saw. Anyone with a league's link can see it; queues are only sent to their owner.
+second or two with the last version it saw. After the draft, bb_score works out every week's best lineups and the standings
+from web/data/bestball-points/<season>.json and bestball-live.json (scripts/bestball_points.py). Nothing about scores is stored,
+so stat corrections count by themselves. Practice leagues get a replay of the season before instead. Anyone with a league's link can see it; queues are only sent to their owner.
 
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
@@ -2673,6 +2675,12 @@ def bestball_mine(h, c, q, b):
     out = [dict(zip(("code", "name", "season", "practice", "st", "size", "owner", "in", "team"), r)) for r in rows]
     for x, r in zip(out, rows):
         x["turn"] = r[4] == "draft" and bb_slot({"size": r[5]}, r[9]) == r[11]
+        if r[4] == "done":
+            L = bb_league(c, r[0])
+            T, S = bb_teams(c, L["id"]), bb_score(c, L)
+            me = next((s for s in S["rows"] if T[s["i"]]["uid"] == u["id"]), None)
+            if me and S["weeks"]:
+                x.update(rank=me["rank"], pts=me["pts"], over=S["over"])
     return {"season": P["season"], "practice": bb_practice(P["season"]), "leagues": out, "slots": BB_SLOTS, "most": BB_MOST, "pts": BB_PTS}
 
 
@@ -2798,6 +2806,8 @@ def bestball_run(h, c, q, b):
     elif do == "resume" and L["st"] == "paused":
         c.execute("UPDATE bb_leagues SET st='draft', due=? WHERE id=?", (now() + (L["due"] or L["clock"]), lid))
     elif do == "undo" and L["st"] in ("draft", "paused", "done") and L["n"]:
+        if L["st"] == "done" and not L["practice"] and bb_score(c, L)["weeks"]:
+            raise Bad(409, "Scoring has started, so the draft is final.")
         # paused, so an autopick can't take the same player straight back
         c.execute("DELETE FROM bb_picks WHERE league_id=? AND n=?", (lid, L["n"] - 1))
         c.execute("UPDATE bb_leagues SET n=n-1, st='paused', due=? WHERE id=?", (L["clock"], lid))
@@ -2864,6 +2874,130 @@ def bestball_report(h, c, q, b):
               (u["id"], L["id"], t["id"] if t else 0, t["name"] if t else L["name"], now()))
     c.commit()
     return {"ok": True}
+
+
+# --- best ball scoring ---
+BB_LAST, BB_OFF = 17, 4 * 86400  # the last week that counts, and how long after kickoff a game with no result counts as called off
+_bb_pts, _bb_scores = {}, {}  # points by season, and standings by league, kept until something they came from changes
+
+
+def bb_points(season):
+    """{"id", "games": {game id: {wk, a, h, ko, st, sure}}, "p": {week: {player id: (stats, stat line, game id)}}} for one season. nflverse's numbers win over the live ones, game by game; sure means they're in."""
+    src, live = data(f"bestball-points/{season}.json"), data("bestball-live.json")
+    hit = _bb_pts.get(season)
+    if hit and hit[0] is src and hit[1] is live:
+        return hit[2]
+    lg = live["games"] if live and live.get("season") == season else {}
+    G, P = {}, {}
+    for gid, (wk, a, h, ko, sure) in (src or {"games": {}})["games"].items():
+        L = lg.get(gid) or {}
+        G[gid] = {"wk": wk, "a": a, "h": h, "ko": ko, "st": "final" if sure else L.get("st", "scheduled"), "sure": bool(sure)}
+        for pid, v in ((src["p"].get(gid) if sure else L.get("p")) or {}).items():
+            P.setdefault(wk, {})[pid] = (*v, gid)
+    out = {"id": secrets.token_hex(4), "games": G, "p": P}
+    _bb_pts[season] = (src, live, out)
+    return out
+
+
+def bb_worth(roster, stats, pts):
+    """{player id: points} for everyone on a roster with stats that week. roster: [(player id, position)], stats: bb_points()["p"][week],
+    pts: the league's, from bb_cfg. A defense's points for points allowed ("pap") are the same in every league."""
+    out = {}
+    for pid, pos in roster:
+        if pid in stats:
+            s = stats[pid][0]
+            out[pid] = round(sum(v * (1 if k == "pap" else pts[k]) for k, v in s.items()) + (s.get("rec", 0) * pts["recte"] if pos == "TE" else 0), 2)
+    return out
+
+
+def bb_lineup(roster, worth, slots):
+    """(points, {player id: spot}) for the best lineup in one week. worth: bb_worth, slots: the league's, from bb_cfg. Each position's
+    own spots fill first, then the flex, then the superflex. Everyone a spot takes also fits the ones filled after it, so this is
+    always the most points possible. Someone who didn't play is worth 0, so they stand in for a player who lost points."""
+    room, used, total = dict(slots), {}, 0
+    left = sorted(roster, key=lambda r: (-worth.get(r[0], 0), r[0] not in worth))
+    for fits in (lambda pos: pos, lambda pos: pos in BB_FLEX and "FLEX", lambda pos: pos not in ("K", "DEF") and "SFLEX"):
+        for pid, pos in left:
+            spot = fits(pos)
+            if pid not in used and spot and room[spot]:
+                room[spot] -= 1
+                used[pid] = spot
+                total += worth.get(pid, 0)
+    return round(total, 2), used
+
+
+def bb_score(c, L):
+    """Standings for a drafted league: {"season", "from", "first", "weeks", "over", "sure", "live", "rows"}. weeks: the weeks that have
+    kicked off. A week only counts if the draft finished before its first kickoff, so nobody can draft points they have already seen.
+    Practice leagues replay the season before theirs, all of it. "over": week 17 is done; "sure": and every game's official stats are in."""
+    season, t = L["season"] - L["practice"], now()
+    D = bb_points(season)
+    G, first = D["games"], {}
+    for g in G.values():
+        if g["ko"]:
+            first[g["wk"]] = min(first.get(g["wk"], g["ko"]), g["ko"])
+    ended = lambda g: g["st"] == "final" or bool(g["ko"]) and g["st"] == "scheduled" and t > g["ko"] + BB_OFF
+    end = c.execute("SELECT MAX(at) FROM bb_picks WHERE league_id=?", (L["id"],)).fetchone()[0] or 0
+    start = 1 if L["practice"] else next((w for w in sorted(first) if first[w] > end), BB_LAST + 1 if first else 1)
+    weeks = [w for w in sorted(first) if w >= start and first[w] <= t]
+    full = [w for w in weeks if all(ended(g) for g in G.values() if g["wk"] == w)]
+    key = (D["id"], L["v"], tuple(weeks), tuple(full))
+    hit = _bb_scores.get(L["id"])
+    if hit and hit[0] == key:
+        return hit[1]
+    cfg, rosters = bb_cfg(L), {}
+    for tid, pid, pos in c.execute("SELECT team_id, pid, pos FROM bb_picks WHERE league_id=? ORDER BY n", (L["id"],)):
+        rosters.setdefault(tid, []).append((pid, pos))
+    rows = []
+    for i, x in enumerate(bb_teams(c, L["id"])):
+        r = rosters.get(x["id"], [])
+        wk = [bb_lineup(r, bb_worth(r, D["p"].get(w, {}), cfg["pts"]), cfg["slots"])[0] for w in weeks]
+        rows.append({"i": i, "name": x["name"], "pts": round(sum(wk), 2), "wk": wk, "won": 0})
+    for j, w in enumerate(weeks):
+        top = max(r["wk"][j] for r in rows)
+        for r in rows:
+            r["won"] += w in full and r["wk"][j] == top
+    out = {"key": hashlib.sha256(repr(key).encode()).hexdigest()[:12], "season": season, "from": start, "first": first.get(start), "weeks": weeks, "over": BB_LAST in full,
+           "sure": BB_LAST in full and all(g["sure"] for g in G.values() if g["wk"] in full and g["st"] == "final"),
+           "live": any(g["st"] == "live" for g in G.values()), "rows": ranked(rows, lambda r: -r["pts"])}
+    if len(_bb_scores) > 2000:
+        _bb_scores.clear()
+    _bb_scores[L["id"]] = (key, out)
+    return out
+
+
+def bestball_scores(h, c, q, b):
+    """Standings, and every team's lineup for one week ("wk", the latest without it). Just the key when nothing has changed since "key".
+    A lineup is [[player id, spot or null, points, stat line, state]], in draft order. State: played, live, later, off (no game this
+    week), or out (their game is over without a stat, or it's a past week they weren't in)."""
+    L = bb_league(c, q.get("code", ""))
+    if L["st"] != "done":
+        raise Bad(409, "Scores start after the draft.")
+    S = bb_score(c, L)
+    if not S["weeks"]:
+        return {**S, "at": None, "teams": []}
+    at = int(q["wk"]) if q.get("wk", "").isdigit() and int(q["wk"]) in S["weeks"] else S["weeks"][-1]
+    if q.get("key") == S["key"] and q.get("at") == str(at):
+        return {"key": S["key"]}
+    D, cfg, now_wk = bb_points(S["season"]), bb_cfg(L), at == S["weeks"][-1]
+    pts, by = D["p"].get(at, {}), bb_pool()["by"] if now_wk else {}
+    team = {t: g for g in D["games"].values() if g["wk"] == at for t in (g["a"], g["h"])}
+
+    def state(pid):
+        if pid in pts:
+            return "live" if D["games"][pts[pid][2]]["st"] == "live" else "played"
+        if not now_wk or pid not in by:
+            return "out"
+        g = team.get(by[pid][2])  # the team they're on now, which may not be the one that drafted them
+        return "off" if not g else {"scheduled": "later", "live": "live"}.get(g["st"], "out")
+
+    teams = []
+    for x in bb_teams(c, L["id"]):
+        r = c.execute("SELECT pid, pos FROM bb_picks WHERE league_id=? AND team_id=? ORDER BY n", (L["id"], x["id"])).fetchall()
+        worth = bb_worth(r, pts, cfg["pts"])
+        used = bb_lineup(r, worth, cfg["slots"])[1]
+        teams.append([[pid, used.get(pid), worth.get(pid, 0), pts[pid][1] if pid in pts else "", state(pid)] for pid, _ in r])
+    return {**S, "at": at, "teams": teams}
 
 
 # --- profiles ---
@@ -2965,7 +3099,7 @@ ROUTES = {
     ("GET", "squares"): squares_get, ("GET", "squares/mine"): squares_mine, ("POST", "squares/create"): squares_create, ("POST", "squares/pick"): squares_pick,
     ("POST", "squares/fill"): squares_fill, ("POST", "squares/draw"): squares_draw, ("POST", "squares/delete"): squares_delete,
     ("GET", "props"): props_get, ("POST", "props/save"): props_save, ("GET", "props/board"): props_board, ("GET", "props/view"): props_view,
-    ("GET", "bestball/mine"): bestball_mine, ("GET", "bestball/draft"): bestball_draft, ("GET", "bestball/ranks"): bestball_ranks, ("POST", "bestball/create"): bestball_create,
+    ("GET", "bestball/mine"): bestball_mine, ("GET", "bestball/draft"): bestball_draft, ("GET", "bestball/ranks"): bestball_ranks, ("GET", "bestball/scores"): bestball_scores, ("POST", "bestball/create"): bestball_create,
     ("POST", "bestball/join"): bestball_join, ("POST", "bestball/leave"): bestball_leave, ("POST", "bestball/team"): bestball_team,
     ("POST", "bestball/settings"): bestball_settings, ("POST", "bestball/order"): bestball_order, ("POST", "bestball/run"): bestball_run,
     ("POST", "bestball/transfer"): bestball_transfer, ("POST", "bestball/pick"): bestball_pick, ("POST", "bestball/queue"): bestball_queue, ("POST", "bestball/report"): bestball_report,
