@@ -36,7 +36,7 @@ const route = F.page;
 const codeNow = () => (/^(?:bestball|league)-([A-Z0-9]{6,12})(-[a-z0-9]+)?$/i.exec(route()) || [])[1]?.toUpperCase() || '';
 // What the page needs from bestball/scores: 'all' for the overview, '' for the newest week, or a week's number
 const viewNow = () => { const m = /-w(eek|\d{1,2})$/i.exec(route()); return !m ? 'all' : /eek/i.test(m[1]) ? '' : String(+m[1]); };
-const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.full = null; S.tried = false; S.see = null; };
+const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.tried = false; S.see = null; }; // tried = false: the list of your leagues loads again the next time it's needed
 const name = () => A.me?.user?.name || '';
 const who = t => esc([t.user, t.co].filter(Boolean).join(' and ')); // a team's manager, and its co-manager if it has one
 
@@ -68,16 +68,19 @@ async function loadScores(code) {
   } catch { return false; }
 }
 async function loadView(code) { S.wk = viewNow(); if (!await loadScores(code) && S.sc && (S.sc.at === 'all') !== (S.wk === 'all')) { S.sc = null; S.msg = 'The scores didn\'t load. Refresh the page to try again.'; } }
+// Your leagues, both kinds. The Best ball and Full season tabs and Fumbull Fantasy's home page (leagues.js) all read this one list.
 async function loadMine() {
   S.who = name();
   [S.mine, S.full] = S.who ? await Promise.all(['bestball/mine', 'full/mine'].map(p => A.api(p).catch(() => null))) : [{ leagues: [] }, null];
   S.tried = true;
 }
+const HUBS = ['bestball', 'leagues', ...F.fantasy ? ['home'] : []];
+const mineStale = () => !S.tried || S.who !== name();
 function need() {
   const code = codeNow(), w = [];
   if (!S.pool) w.push(poolLoad());
   if (A.me === undefined) w.push(A.ensure());
-  const go = () => { const again = code ? S.code !== code || S.who !== name() : !S.tried || S.who !== name();
+  const go = () => { const again = code ? S.code !== code || S.who !== name() : mineStale();
     if (again || code && S.L?.st === 'done' && !isFull(S.L) && S.wk !== viewNow()) return S.busy ||= (!code ? loadMine() : again ? loadLeague(code) : loadView(code)).finally(() => { S.busy = null; }); };
   if (w.length) return Promise.all(w).then(go);
   return go() || null;
@@ -554,7 +557,7 @@ function big(on) {
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.big) big(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.big) big(false); });
-addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.heir = 0; S.show = 25; S.pos = 'ALL'; if (S.big) big(false); if (!codeNow() || codeNow() !== S.code) fresh(); title(); });
+addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.heir = 0; S.show = 25; S.pos = 'ALL'; if (S.big) big(false); if (!codeNow() || codeNow() !== S.code) { const t = S.tried; fresh(); if (HUBS.includes(route())) S.tried = t; } title(); }); // the page just drawn has the newest list
 
 /* ---------- keeping up ---------- */
 // "Your pick" in the tab's title, for anyone drafting with other tabs open
@@ -590,6 +593,6 @@ const after = () => setTimeout(() => { document.querySelectorAll('[data-bbcust]'
    pin(); }, 0);
 F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L)); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
 // For leagues.js: the lobby and draft room, the parts of its forms, and the player list
-F.draftRoom = { S, who, LOSERS, settingsCard, bossCard, alertNote, carryFields, isDyn, worth, CREDIT, KINDS, COSTS, offseason, code: codeNow, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
+F.draftRoom = { S, loadMine, mineStale, who, LOSERS, settingsCard, bossCard, alertNote, carryFields, isDyn, worth, CREDIT, KINDS, COSTS, offseason, code: codeNow, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }, { href: '#leagues', l: 'Full season leagues', s: 'Lineups, waivers, and trades with friends (in testing)' }] : []);
 }
