@@ -18,7 +18,8 @@ const CLOCKS = [[30, '30 seconds'], [60, '1 minute'], [90, '90 seconds'], [120, 
 const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'], FLEX = ['RB', 'WR', 'TE'], SPOTS = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'SFLEX', 'K', 'DEF'];
 const LABEL = { DEF: 'D/ST', SFLEX: 'SF' }, lab = p => LABEL[p] || p;
 const SLOTS = { QB: 1, RB: 2, WR: 3, TE: 1, FLEX: 1, SFLEX: 0, K: 0, DEF: 0 }, MOST = { QB: 2, RB: 4, WR: 5, TE: 3, FLEX: 4, SFLEX: 2, K: 2, DEF: 2 };
-const FULL = { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SFLEX: 0, K: 1, DEF: 1 }, FULLUPS = [['usual', 'Standard', FULL], ['nokd', 'No kicker or defense', { ...FULL, WR: 3, K: 0, DEF: 0 }], ['sf', 'Superflex', { ...FULL, SFLEX: 1 }]];
+const FULL = { QB: 1, RB: 2, WR: 2, TE: 1, FLEX: 1, SFLEX: 0, K: 1, DEF: 1 };
+const { SFLEX: _, ...LINE } = FULL, FULLUPS = [['usual', 'Standard', LINE], ['nokd', 'No kicker or defense', { ...LINE, WR: 3, K: 0, DEF: 0 }]]; // superflex has its own menu in a full league, so these leave it alone
 const LINEUPS = [['usual', 'Best ball', SLOTS], ['kd', 'With a kicker and defense', { ...SLOTS, K: 1, DEF: 1 }], ['sf', 'Superflex', { ...SLOTS, SFLEX: 1 }]];
 const SPOTNAME = { QB: 'Quarterbacks', RB: 'Running backs', WR: 'Receivers', TE: 'Tight ends', FLEX: 'Flex (RB, WR, or TE)', SFLEX: 'Superflex (adds QB)', K: 'Kickers', DEF: 'Team defenses' };
 const REC = { ppr: 1, half: 0.5, std: 0 }, PTS = { pyd: 0.04, ptd: 4, int: -2, ryd: 0.1, rtd: 6, rec: 1, recte: 0, reyd: 0.1, retd: 6, sttd: 6, two: 2, fl: -2, fg: 3, fg40: 4, fg50: 5, fgmiss: -1, xp: 1, xpmiss: -1, dsk: 1, dint: 2, fr: 2, sfty: 2, blk: 2, dtd: 6 };
@@ -182,6 +183,7 @@ function countUp(f) {
   if (!f?.elements.lineup) return;
   const sl = Object.fromEntries(SPOTS.map(s => [s, +f.elements['s-' + s].value])), n = SPOTS.reduce((t, s) => t + sl[s], 0), rounds = +f.elements.rounds.value;
   f.elements.lineup.value = (f.elements.waivers ? FULLUPS : LINEUPS).find(x => same(sl, x[2]))?.[0] || 'own';
+  if (f.elements.sf) f.elements.sf.value = sl.SFLEX ? 1 : 0;
   f.querySelector('[data-bbcount]').textContent = n < 5 || n > 14 ? `A lineup needs 5 to 14 starters. This one has ${n}.` : n > rounds ? `${n} starters need at least ${n} rounds.` : `${n} starters and ${rounds - n} on the bench.`;
 }
 const formVals = f => ({ name: f.elements.name.value, size: +f.elements.size.value, rounds: +f.elements.rounds.value, scoring: f.elements.scoring.value, clock: +f.elements.clock.value, ...f.elements.lineup ? { slots: Object.fromEntries(SPOTS.map(s => [s, +f.elements['s-' + s].value])), pts: Object.fromEntries(Object.keys(PTS).map(k => [k, +f.elements['p-' + k].value])) } : {},
@@ -192,7 +194,7 @@ const RULES = { waivers: 'order', budget: 100, review: 24, deadline: 11, ir: 1 }
 const poFor = f => { const n = +f.elements.size.value; f.elements.po.replaceChildren(...[2, 4, 6, 8].filter(k => k <= n).map(k => new Option(k, k, false, k === usualPo(n)))); };
 function seasonFields(v) {
   const r = { ...RULES, po: usualPo(v.size), ...v.rules || {} };
-  return `${F.select('id="bb-waivers" name="waivers"', 'Waiver bidding', BIDS, r.waivers)}<label class="small bb-bud">Bidding budget <input id="bb-budget" name="budget" type="number" min="1" max="1000" step="1" required value="${r.budget}"></label>${F.select('id="bb-po" name="po"', 'Playoff teams', [2, 4, 6, 8].filter(n => n <= v.size).map(n => [n, n]), r.po)}${F.select('id="bb-review" name="review"', 'Trade review', [[0, 'None'], [24, '24 hours'], [48, '48 hours']], r.review)}${F.select('id="bb-deadline" name="deadline"', 'Trade deadline', [[0, 'None'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `Week ${i + 1}`])], r.deadline)}${F.select('id="bb-ir" name="ir"', 'IR spots', [0, 1, 2, 3].map(n => [n, n]), r.ir)}`;
+  return `${F.select('id="bb-sf" name="sf"', 'Superflex', [[0, 'Off'], [1, 'On']], (v.cfg?.slots || FULL).SFLEX ? 1 : 0)}${F.select('id="bb-waivers" name="waivers"', 'Waiver bidding', BIDS, r.waivers)}<label class="small bb-bud">Bidding budget <input id="bb-budget" name="budget" type="number" min="1" max="1000" step="1" required value="${r.budget}"></label>${F.select('id="bb-po" name="po"', 'Playoff teams', [2, 4, 6, 8].filter(n => n <= v.size).map(n => [n, n]), r.po)}${F.select('id="bb-review" name="review"', 'Trade review', [[0, 'None'], [24, '24 hours'], [48, '48 hours']], r.review)}${F.select('id="bb-deadline" name="deadline"', 'Trade deadline', [[0, 'None'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `Week ${i + 1}`])], r.deadline)}${F.select('id="bb-ir" name="ir"', 'IR spots', [0, 1, 2, 3].map(n => [n, n]), r.ir)}`;
 }
 const msg = () => `<p class="${S.msg ? 'ac-ok' : 'mute small'}" id="bb-msg" role="status">${esc(S.msg)}</p>`;
 // The best lineup a roster can put out, strictest spots first
@@ -501,7 +503,8 @@ document.addEventListener('submit', async e => {
 document.addEventListener('change', e => {
   const f = e.target.form, n = e.target.name; if (!f || !/^bb-(new|set)$/.test(f.id) || !f.elements.lineup) return;
   const pre = n === 'lineup' && (f.elements.waivers ? FULLUPS : LINEUPS).find(x => x[0] === e.target.value);
-  if (pre) SPOTS.forEach(s => { f.elements['s-' + s].value = pre[2][s]; });
+  if (pre) for (const s in pre[2]) f.elements['s-' + s].value = pre[2][s];
+  if (n === 'sf') f.elements['s-SFLEX'].value = e.target.value;
   if (n === 'lineup' && !pre) { f.querySelector('[data-bbcust]').open = true; f.elements['s-QB'].focus(); return; }
   if (n === 'scoring') f.elements['p-rec'].value = REC[e.target.value];
   if (n === 'size' && f.elements.po) poFor(f);
