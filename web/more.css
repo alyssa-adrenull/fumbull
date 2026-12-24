@@ -1070,7 +1070,7 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 @media (max-width:700px){.bb-btns .btn{display:block;width:100%}.bb-btns .btn+.btn{margin:6px 0 0}}
 #bb-new label.small,#bb-set label.small{align-items:stretch;flex:1 1 150px;font-size:1rem}#bb-new select,#bb-set select{width:100%}
 /* best ball standings and lineups (bestball.js) */
-.bb-line{display:block;color:var(--mute);white-space:normal}.md-lu tr:has(.bb-line)>*{white-space:normal;vertical-align:top}.bb-sum{font:800 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}.bb-won{padding:0 16px}
+.bb-line{display:block;color:var(--mute);white-space:normal}.md-lu tr:has(.bb-line)>*{white-space:normal;vertical-align:top}.bb-sum{font:800 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}.bb-won{padding:0 16px}.bb-wks{font-size:.8125rem}.bb-wks th,.bb-wks td{padding-left:3px;padding-right:3px}.bb-wks .stk{padding-left:14px}.bb-wks td.stk .small{display:inline}.bb-on{background:color-mix(in srgb,var(--good) 18%,var(--card));font-weight:700}.bb-all td{border-top:2px solid var(--line)}
 /* the draft board: a column per team, a color per position; .bbd-big covers the screen */
 .bb-top{padding-bottom:var(--gap)}.bb-top .wrap{max-width:1506px}.bb-last{margin:6px 0 0}
 .bbd{padding:14px}.bbd .head{align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.bbd .head h2{margin:0}

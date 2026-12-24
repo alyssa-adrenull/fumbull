@@ -1,9 +1,10 @@
-/* Best ball leagues and the draft room (#bestball, and #bestball-<code> for one league).
+/* Best ball leagues and the draft room (#bestball, and #bestball-<code> for one league). Once a league has scores, that page is
+   the season overview, #bestball-<code>-week is the newest week's lineups, and #bestball-<code>-w3 is week 3's.
    - You draft once, and your best lineup counts by itself every week: no waivers, trades, or lineups to set.
    - The accounts server (/api/bestball) keeps the league, the draft order, the clock, and everyone's queue. While a league
      is on screen this page asks for changes every second or two (sending the version it has, so most answers are tiny).
-   - After the draft, bestball/scores has the standings and every team's lineup for one week, worked out on the server. S.sc holds
-     them, and season() draws them; it's asked again every 30 seconds during games. Practice leagues show a replay of last season.
+   - After the draft, bestball/scores has the standings, and either every week at once or one week's lineups, worked out on the
+     server. S.sc holds them, and overview() or weekPage() draws them; it's asked again every 30 seconds during games. Practice leagues show a replay of last season.
    - Players and projections come from data/bestball.json (scripts/build_bestball.py). ROUNDS, CLOCKS, and the usual
      lineup and points match the server's BB_ settings. Each league can change its lineup and points (L.cfg), and
      bestball/ranks has the player order and projections that go with them (S.ranks).
@@ -22,10 +23,12 @@ const PTNAME = { pyd: 'Passing yard', ptd: 'Passing touchdown', int: 'Intercepti
   fg: 'Field goal under 40', fg40: 'Field goal, 40 to 49', fg50: 'Field goal, 50 or more', fgmiss: 'Missed field goal', xp: 'Extra point', xpmiss: 'Missed extra point', dsk: 'Sack', dint: 'Interception', fr: 'Fumble recovery', sfty: 'Safety', blk: 'Blocked kick', dtd: 'Defensive touchdown' };
 const PTGROUPS = [['Offense', Object.keys(PTS).slice(0, 12)], ['Kickers', Object.keys(PTS).slice(12, 18)], ['Team defenses', Object.keys(PTS).slice(18)]];
 const NEW = { size: 12, rounds: 18, scoring: 'ppr', clock: 60 };
-const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, heir: 0, show: 25, ranks: null, cust: false, sc: null, wk: '', drafted: false };
+const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, big: false, heir: 0, show: 25, ranks: null, cust: false, sc: null, wk: null, cells: 'pts', drafted: false };
 const route = F.page;
-const codeNow = () => (/^bestball-([A-Z0-9]{6,12})$/i.exec(route()) || [])[1]?.toUpperCase() || '';
-const fresh = () => { S.sc = null; S.wk = ''; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
+const codeNow = () => (/^bestball-([A-Z0-9]{6,12})(-w(eek|\d{1,2}))?$/i.exec(route()) || [])[1]?.toUpperCase() || '';
+// What the page needs from bestball/scores: 'all' for the overview, '' for the newest week, or a week's number
+const viewNow = () => { const m = /-w(eek|\d{1,2})$/i.exec(route()); return !m ? 'all' : /eek/i.test(m[1]) ? '' : String(+m[1]); };
+const fresh = () => { S.sc = null; S.wk = null; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
 const name = () => A.me?.user?.name || '';
 
 /* ---------- loading ---------- */
@@ -41,18 +44,19 @@ const clock = left => { S.end = left == null ? 0 : performance.now() + left * 10
 async function loadLeague(code) {
   try { const L = await A.api('bestball/draft?code=' + code); await loadRanks(L); take(L); S.err = ''; }
   catch (e) { if (S.code !== code || e.code === 404) S.L = null; S.err = e.code === 404 && e.message === 'not found' ? 'Best ball isn\'t on yet. Check back soon.' : e.message; }
-  if (S.L?.st === 'done') await loadScores(code);
+  if (S.L?.st === 'done') await loadView(code);
   S.code = code; S.who = name();
 }
 // Keeps what's on screen if the server doesn't answer. True when there's something new to draw
 async function loadScores(code) {
-  const wk = S.wk, was = S.sc;
+  const wk = S.wk ??= viewNow(), was = S.sc;
   try {
     const r = await A.api(`bestball/scores?code=${code}${wk ? '&wk=' + wk : ''}${was?.at ? `&key=${was.key}&at=${was.at}` : ''}`);
     if (S.wk !== wk || !r.rows) return false;
     S.sc = r; return true;
   } catch { return false; }
 }
+async function loadView(code) { S.wk = viewNow(); if (!await loadScores(code) && S.sc && (S.sc.at === 'all') !== (S.wk === 'all')) { S.sc = null; S.msg = 'The scores didn\'t load. Refresh the page to try again.'; } }
 async function loadMine() {
   S.who = name();
   try { S.mine = S.who ? await A.api('bestball/mine') : { leagues: [] }; } catch { S.mine = null; }
@@ -62,7 +66,8 @@ function need() {
   const code = codeNow(), w = [];
   if (!S.pool) w.push(poolLoad());
   if (A.me === undefined) w.push(A.ensure());
-  const go = () => { if (code ? S.code !== code || S.who !== name() : !S.tried || S.who !== name()) return S.busy ||= (code ? loadLeague(code) : loadMine()).finally(() => { S.busy = null; }); };
+  const go = () => { const again = code ? S.code !== code || S.who !== name() : !S.tried || S.who !== name();
+    if (again || code && S.L?.st === 'done' && S.wk !== viewNow()) return S.busy ||= (!code ? loadMine() : again ? loadLeague(code) : loadView(code)).finally(() => { S.busy = null; }); };
   if (w.length) return Promise.all(w).then(go);
   return go() || null;
 }
@@ -183,34 +188,71 @@ function best(L, rs) {
   return { start, bench: left, pts: start.reduce((t, [, r]) => t + (r?.proj || 0), 0) };
 }
 
-/* ---------- the season: standings, and one week's lineups ---------- */
-const f2 = n => n.toFixed(2);
+/* ---------- the season: an overview of every week, and a page for one week's lineups ---------- */
+const f2 = n => n.toFixed(2), f1 = n => n.toFixed(1); // the grids round to a tenth, so a whole season fits
 const STATE = { live: 'Playing now', later: 'Yet to play', off: 'No game this week', out: 'Didn\'t play' };
 const seen = L => S.see ?? L.mine ?? S.sc.rows[0].i;
-const seasonFilters = L => `<div class="controls nofilt">${F.select('id="bb-wk"', 'Week', [...S.sc.weeks].reverse().map(w => [w, `Week ${w}`]), S.sc.at)}${F.select('id="bb-see"', 'Team', S.sc.rows.map(r => [r.i, `${r.rank}. ${r.name}`]), seen(L))}</div>`;
+const wkHref = (L, w) => `#bestball-${L.code}${w === 'all' ? '' : w === S.sc.weeks.at(-1) ? '-week' : '-w' + w}`;
+const teamPick = L => F.select('id="bb-see"', 'Team', S.sc.rows.map(r => [r.i, `${r.rank}. ${r.name}`]), seen(L));
+const weekPick = () => F.select('id="bb-wk"', 'Show', [['all', 'Season overview'], ...[...S.sc.weeks].reverse().map(w => [w, `Week ${w}`])], S.sc.at);
 const teamBtn = (r, see) => `<button class="btn sm${r.i === see ? ' on' : ''}" data-bbsee="${r.i}" aria-pressed="${r.i === see}">${esc(r.name)}</button>`;
+const liveTag = () => S.sc.live ? ' <span class="pill good">Live</span>' : '';
+// A short name for tight spots: J. Allen, or Vikings D/ST
+const brief = (id, nm, pos) => { const t = esc(pos === 'DEF' ? nm.split(' ').at(-2) + ' D/ST' : F.shortName(nm)); return F.D.P[id] ? `<a href="#p-${esc(id)}">${t}</a>` : t; };
+const whose = (L, i) => i === L.mine ? 'Your team' : esc(L.teams[i].name);
 function standings(L, see) {
-  const C = S.sc, j = C.weeks.indexOf(C.at), lead = C.rows[0].pts, champs = C.rows.filter(r => r.rank === 1).map(r => esc(r.name));
+  const C = S.sc, lead = C.rows[0].pts, champs = C.rows.filter(r => r.rank === 1).map(r => esc(r.name));
   const rows = C.rows.map(r => { const t = L.teams[r.i], hi = Math.max(...r.wk);
-    return `<tr class="${r.i === L.mine ? 'me' : ''}"><td>${r.rank}</td><td class="l">${teamBtn(r, see)}</td><td class="l ph-x">${t.bot ? 'Autopick' : esc(t.user || '')}</td><td><b>${f2(r.pts)}</b></td><td>${r.pts === lead ? '–' : f2(lead - r.pts)}</td><td>${f2(r.wk[j])}</td><td class="ph-x">${f2(hi)} <span class="mute small">wk ${C.weeks[r.wk.indexOf(hi)]}</span></td><td class="ph-x">${r.won}</td></tr>`; }).join('');
+    return `<tr class="${r.i === L.mine ? 'me' : ''}"><td>${r.rank}</td><td class="l">${teamBtn(r, see)}</td><td class="l ph-x">${t.bot ? 'Autopick' : esc(t.user || '')}</td><td><b>${f2(r.pts)}</b></td><td>${r.pts === lead ? '–' : f2(lead - r.pts)}</td><td>${f2(r.wk.at(-1))}</td><td class="ph-x">${f2(hi)} <span class="mute small">wk ${C.weeks[r.wk.indexOf(hi)]}</span></td><td class="ph-x">${r.won}</td></tr>`; }).join('');
   const won = C.over ? `<p>${L.practice ? `Over all of ${C.season}, <b>${champs.join(' and ')}</b> would have won.` : `<b>${champs.join(' and ')}</b> ${champs.length > 1 ? 'share the title' : 'won the league'}.${C.sure ? '' : ' Official stats arrive the next morning and can still change this.'}`}</p>` : '';
-  return `<div class="card flush scroll"><h2>${L.practice ? `${C.season} replay` : C.over ? 'Final standings' : 'Standings'}${C.live ? ' <span class="pill good">Live</span>' : ''}</h2>${won ? `<div class="bb-won">${won}</div>` : ''}<table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l ph-x">Manager</th><th>Total</th><th>Behind</th><th>Week ${C.at}</th><th class="ph-x">Best week</th><th class="ph-x">Weeks won</th></tr></thead><tbody>${rows}</tbody></table><p class="note">${L.practice ? `Practice leagues don't count. This is a replay: how each team would have done with ${C.season}'s real points.` : `Most total points after week 17 wins.${C.from > 1 ? ` This draft finished after an earlier week had kicked off, so scoring starts with week ${C.from}.` : ''}`} Pick a team to see its lineup.</p></div>`;
+  return `<div class="card flush scroll"><h2>${L.practice ? `${C.season} replay` : C.over ? 'Final standings' : 'Standings'}${liveTag()}</h2>${won ? `<div class="bb-won">${won}</div>` : ''}<table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l ph-x">Manager</th><th>Total</th><th>Behind</th><th>Week ${C.weeks.at(-1)}</th><th class="ph-x">Best week</th><th class="ph-x">Weeks won</th></tr></thead><tbody>${rows}</tbody></table><p class="note">${L.practice ? `Practice leagues don't count. This is a replay: how each team would have done with ${C.season}'s real points.` : `Most total points after week 17 wins.${C.from > 1 ? ` This draft finished after an earlier week had kicked off, so scoring starts with week ${C.from}.` : ''}`} Pick a team to see its whole season below.</p></div>`;
+}
+// Every player's every week as one list: {t: team, id, name, w: place in C.weeks, pts, on: whether it counted}
+const games = L => S.sc.teams.flatMap((ps, t) => { const nm = Object.fromEntries(picksOf(L, t).map(p => [p.id, p])); return ps.flatMap(([id, pts, on]) => pts.map((v, w) => ({ t, id, name: nm[id].name, pos: nm[id].pos, w, pts: v ?? 0, on: on[w] === '1' }))); });
+const most = (xs, f) => xs.reduce((a, x) => a && f(a) >= f(x) ? a : x, null);
+const sums = (xs, key) => { const o = {}; xs.forEach(x => { (o[key(x)] ||= { ...x, pts: 0 }).pts += x.pts; }); return Object.values(o); };
+// Standings after each week: [{team: total}] and each team's place
+const running = () => S.sc.weeks.map((_, j) => { const tot = Object.fromEntries(S.sc.rows.map(r => [r.i, +r.wk.slice(0, j + 1).reduce((a, b) => a + b, 0).toFixed(2)])); return { tot, place: i => 1 + Object.values(tot).filter(v => v > tot[i]).length }; });
+function highlights(L, G) {
+  const C = S.sc, tm = i => esc(L.teams[i].name), on = G.filter(g => g.on), wk = w => `week ${C.weeks[w]}`;
+  const top = most(C.rows.flatMap(r => r.wk.map((p, w) => ({ i: r.i, w, pts: p }))), x => x.pts), game = most(on, g => g.pts), mvp = most(sums(on, g => g.id), g => g.pts), bench = most(sums(G.filter(g => !g.on && g.pts > 0), g => g.t + '-' + g.w), g => g.pts);
+  return `<div class="card"><h2>Season highlights</h2><div class="figs flowfigs">${F.fig(f2(top.pts), 'Best week by a team', `${tm(top.i)}, ${wk(top.w)}`)}${game ? F.fig(f2(game.pts), 'Best game by a starter', `${brief(game.id, game.name, game.pos)}, ${wk(game.w)} (${tm(game.t)})`) : ''}${mvp ? F.fig(f2(mvp.pts), 'Most points from one player', `${brief(mvp.id, mvp.name, mvp.pos)} (${tm(mvp.t)})`) : ''}${bench ? F.fig(f2(bench.pts), 'Most left on a bench', `${tm(bench.t)}, ${wk(bench.w)}`) : ''}</div></div>`;
+}
+function recap(L, G, run) {
+  const C = S.sc, tm = i => esc(L.teams[i].name);
+  const rows = C.weeks.map((w, j) => {
+    const hi = Math.max(...C.rows.map(r => r.wk[j])), by = C.rows.filter(r => r.wk[j] === hi), g = most(G.filter(x => x.on && x.w === j), x => x.pts), tot = Object.entries(run[j].tot).sort((a, b) => b[1] - a[1]), gap = tot.length > 1 ? tot[0][1] - tot[1][1] : 0;
+    return `<tr><td class="l"><a href="${wkHref(L, w)}"><b>Week ${w}</b></a>${C.full.includes(w) ? '' : ' <span class="mute small">so far</span>'}</td><td class="l">${by.map(r => esc(r.name)).join(', ')}</td><td><b>${f2(hi)}</b></td><td class="l">${g ? `${pl(g.id, g.name)} <span class="mute small">${tm(g.t)}</span>` : ''}</td><td>${g ? f2(g.pts) : ''}</td><td class="l">${tm(+tot[0][0])} <span class="mute small">${gap ? `by ${f2(gap)}` : 'tied'}</span></td></tr>`; }).reverse().join('');
+  return `<div class="card flush scroll"><h2>Week by week</h2><table class="nocut"><thead><tr><th class="l">Week</th><th class="l">Best team</th><th>Points</th><th class="l">Best starter</th><th>Points</th><th class="l">In first after it</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Pick a week to see its lineups.</p></div>`;
+}
+const CELLS = [['pts', 'Points that week'], ['tot', 'Total so far'], ['place', 'Place in the standings']];
+function weeksCard(L, run) {
+  const C = S.sc, how = S.cells, val = (r, j) => how === 'pts' ? r.wk[j] : how === 'tot' ? run[j].tot[r.i] : run[j].place(r.i), top = C.weeks.map((_, j) => (how === 'place' ? Math.min : Math.max)(...C.rows.map(r => val(r, j))));
+  const show = v => how === 'place' ? v : how === 'tot' ? Math.round(v) : f1(v);
+  return `<div class="card flush scroll"><h2>${{ pts: 'Every team, every week', tot: 'Total points after each week', place: 'Place after each week' }[how]}</h2><table class="nocut bb-wks"><thead><tr><th class="l stk">Team</th>${C.weeks.map(w => `<th><a href="${wkHref(L, w)}" aria-label="Week ${w}">${w}</a></th>`).join('')}</tr></thead><tbody>${C.rows.map(r => `<tr class="${r.i === L.mine ? 'me' : ''}"><td class="l stk">${esc(r.name)}</td>${C.weeks.map((_, j) => { const v = val(r, j); return `<td>${v === top[j] ? `<b class="dk-you">${show(v)}</b>` : show(v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table><p class="note">${{ pts: 'The best score each week is in green. Scores are rounded to a tenth of a point.', tot: 'The team in first after each week is in green. Totals are rounded to whole points.', place: 'First place is in green.' }[how]}</p></div>`;
+}
+// One team's whole season: a row per player, a column per week, with the scores that counted filled in
+function teamSeason(L, see) {
+  const C = S.sc, P = Object.fromEntries(picksOf(L, see).map(p => [p.id, p])), row = C.rows.find(r => r.i === see);
+  const ps = C.teams[see].map(([id, pts, on]) => ({ ...P[id], pts, on, sum: pts.reduce((t, v, j) => t + (on[j] === '1' ? v ?? 0 : 0), 0) })).sort((a, b) => b.sum - a.sum);
+  return `<div class="card flush scroll"><h2>${whose(L, see)}, player by player</h2><table class="nocut bb-wks"><thead><tr><th class="l stk">Player</th><th>Counted</th>${C.weeks.map(w => `<th><a href="${wkHref(L, w)}" aria-label="Week ${w}">${w}</a></th>`).join('')}</tr></thead><tbody>${ps.map(p => `<tr><td class="l stk">${brief(p.id, p.name, p.pos)}${p.pos === 'DEF' ? '' : ` <span class="mute small">${lab(p.pos)}</span>`}</td><td><b>${f2(p.sum)}</b></td>${p.pts.map((v, j) => `<td${v != null && p.on[j] === '1' ? ' class="bb-on"' : ' class="mute"'}>${v == null ? '–' : f1(v)}</td>`).join('')}</tr>`).join('')}<tr class="bb-all"><td class="l stk"><b>Team total</b></td><td><b>${f2(row.pts)}</b></td>${row.wk.map(v => `<td><b>${Math.round(v)}</b></td>`).join('')}</tr></tbody></table><p class="note">Filled scores counted that week. The rest were on the bench, and a dash means no stats that week. Weeks are rounded to a tenth of a point, and the bottom row to whole points.</p></div>`;
+}
+function overview(L) {
+  const see = seen(L), G = games(L), run = running();
+  return `<div class="controls nofilt">${weekPick()}${teamPick(L)}${F.select('id="bb-cells"', 'Every week shows', CELLS, S.cells)}</div><div class="stack">${S.msg ? msg() : ''}${standings(L, see)}${highlights(L, G)}${recap(L, G, run)}${teamSeason(L, see)}${weeksCard(L, run)}
+    <details class="card md-bd" data-bbdrafted ${S.drafted || S.big ? 'open' : ''}><summary>The draft</summary>${projected(L, see)}${board(L)}</details>${bossCard(L)}${L.mine != null ? teamCard(L) : ''}</div>`;
 }
 function weekCard(L, see) {
   const C = S.sc, P = Object.fromEntries(picksOf(L, see).map(p => [p.id, p])), all = C.teams[see].map(([id, spot, pts, line, st]) => ({ ...P[id], id, spot, pts, line, st }));
   const left = lineupOf(L).map(s => { const i = all.findIndex(r => r.spot === s && !r.used); if (i < 0) return [s, null]; all[i].used = true; return [s, all[i]]; });
   const bench = all.filter(r => !r.used).sort((a, b) => b.pts - a.pts), sum = left.reduce((t, [, r]) => t + (r?.pts || 0), 0), togo = all.filter(r => r.st === 'later' || r.st === 'live').length;
   const row = (s, r) => `<tr${s === 'BN' ? ' class="mute"' : ''}><th>${lab(s)}</th><td class="l">${r ? `${pl(r.id, r.name)}<small class="bb-line">${lab(r.pos)} · ${r.st === 'live' ? '<b class="live">Playing now</b>' + (r.line ? ' · ' : '') : ''}${esc(r.line || (r.st === 'live' ? '' : STATE[r.st] || ''))}</small>` : '<span class="mute">Empty</span>'}</td><td>${r ? r.st === 'later' || r.st === 'off' || r.st === 'out' ? '–' : f2(r.pts) : ''}</td></tr>`;
-  return `<div class="card"><div class="head"><h2>${see === L.mine ? 'Your team' : esc(L.teams[see].name)}, week ${C.at}</h2><b class="bb-sum">${f2(sum)}</b></div>${togo ? `<p class="small mute">${togo} ${togo > 1 ? 'players' : 'player'} still to finish. The lineup changes by itself as they score.</p>` : ''}<table class="md-lu nocut"><tbody>${left.map(([s, r]) => row(s, r)).join('')}${bench.map(r => row('BN', r)).join('')}</tbody></table><p class="note">The best scores at each spot count, and the bench (BN) doesn't. Points during games are unofficial: official stats replace them the next morning, with ${slotsOf(L).K || slotsOf(L).DEF ? '2-point conversions, field goal distances, safeties, and blocked kicks' : '2-point conversions'}.</p></div>`;
+  return `<div class="card"><div class="head"><h2>${whose(L, see)}, week ${C.at}</h2><b class="bb-sum">${f2(sum)}</b></div>${togo ? `<p class="small mute">${togo} ${togo > 1 ? 'players' : 'player'} still to finish. The lineup changes by itself as they score.</p>` : ''}<table class="md-lu nocut"><tbody>${left.map(([s, r]) => row(s, r)).join('')}${bench.map(r => row('BN', r)).join('')}</tbody></table><p class="note">The best scores at each spot count, and the bench (BN) doesn't. Points during games are unofficial: official stats replace them the next morning, with ${slotsOf(L).K || slotsOf(L).DEF ? '2-point conversions, field goal distances, safeties, and blocked kicks' : '2-point conversions'}.</p></div>`;
 }
-function weeksCard(L) {
-  const C = S.sc, top = C.weeks.map((_, j) => Math.max(...C.rows.map(r => r.wk[j])));
-  return `<div class="card flush scroll"><h2>Every week</h2><table class="nocut"><thead><tr><th class="l stk">Team</th>${C.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${C.rows.map(r => `<tr class="${r.i === L.mine ? 'me' : ''}"><td class="l stk">${esc(r.name)}</td>${r.wk.map((p, j) => `<td>${p === top[j] ? `<b class="dk-you">${f2(p)}</b>` : f2(p)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">The best score each week is in green.</p></div>`;
-}
-function season(L) {
-  const see = seen(L);
-  return `${seasonFilters(L)}<div class="stack">${S.msg ? msg() : ''}${standings(L, see)}${weekCard(L, see)}${weeksCard(L)}
-    <details class="card md-bd" data-bbdrafted ${S.drafted || S.big ? 'open' : ''}><summary>The draft</summary>${projected(L, see)}${board(L)}</details>${bossCard(L)}${L.mine != null ? teamCard(L) : ''}</div>`;
+function weekPage(L) {
+  const C = S.sc, see = seen(L), j = C.weeks.indexOf(C.at), T = [...C.rows].sort((a, b) => b.wk[j] - a.wk[j] || a.rank - b.rank), on = C.live && C.at === C.weeks.at(-1);
+  return `<div class="controls nofilt">${weekPick()}${teamPick(L)}</div><div class="stack">${S.msg ? msg() : ''}${weekCard(L, see)}
+    <div class="card flush scroll"><h2>Week ${C.at} scores${on ? liveTag() : ''}</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th>Week ${C.at}</th><th>Season</th><th>Place</th></tr></thead><tbody>${T.map(r => `<tr class="${r.i === L.mine ? 'me' : ''}"><td>${1 + T.filter(x => x.wk[j] > r.wk[j]).length}</td><td class="l">${teamBtn(r, see)}</td><td><b>${f2(r.wk[j])}</b></td><td>${f2(r.pts)}</td><td>${F.ord(r.rank)}</td></tr>`).join('')}</tbody></table><p class="note">Pick a team to see its lineup. Season and place are as of now.</p></div></div>`;
 }
 
 /* ---------- a league before its draft ---------- */
@@ -333,12 +375,13 @@ function done(L) {
 }
 function leagueView(code) {
   const L = S.code === code ? S.L : null;
+  const scored = L?.st === 'done' && S.sc?.weeks.length, weekly = scored && S.sc.at !== 'all';
   const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: L.practice || !S.sc?.weeks.length ? 'Drafted' : S.sc.over ? 'Season over' : `Week ${S.sc.weeks.at(-1)}` }[L.st];
-  const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#bestball">← Best ball</a><h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Starters: ${slotText(slotsOf(L))}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L && ptsText(L) ? `<p>Changed points: ${esc(ptsText(L))}.</p>` : ''}${L?.owner ? '<p class="acts"><button class="btn" data-bbboss="1">Manage league</button></p>' : ''}</div></section>`;
+  const hero = `<section class="hero ink"><div class="wrap">${weekly ? `<a class="crumb" href="#bestball-${L.code}">← League overview</a>` : '<a class="crumb" href="#bestball">← Best ball</a>'}<h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Starters: ${slotText(slotsOf(L))}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p>${L && ptsText(L) ? `<p>Changed points: ${esc(ptsText(L))}.</p>` : ''}${scored && !weekly || L?.owner && !weekly ? `<p class="acts">${scored ? `<a class="btn" href="#bestball-${L.code}-week">Weekly lineups</a>` : ''}${L.owner ? '<button class="btn" data-bbboss="1">Manage league</button>' : ''}</p>` : ''}</div></section>`;
   if (S.code !== code) return hero + F.loadingHTML();
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
-  const body = L.st === 'open' ? `${L.mine != null ? filters(L) : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? S.sc?.weeks.length ? season(L) : done(L) : `${filters(L)}${room(L)}`;
+  const body = L.st === 'open' ? `${L.mine != null ? filters(L) : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? S.sc?.weeks.length ? S.sc.at === 'all' ? overview(L) : weekPage(L) : done(L) : `${filters(L)}${room(L)}`;
   return `${hero}${L.st === 'draft' || L.st === 'paused' ? top(L) : ''}<section class="sec"><div class="wrap">${body}</div></section>`;
 }
 
@@ -432,10 +475,8 @@ let qt = null;
 document.addEventListener('input', e => { if (e.target.id !== 'bb-find') return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.slice(0, 40); S.show = 25; redraw(); }, 150); });
 document.addEventListener('change', async e => {
   if (e.target.id === 'bb-see') { S.see = +e.target.value; redraw(); return; }
-  if (e.target.id !== 'bb-wk') return;
-  S.wk = +e.target.value === S.sc.weeks.at(-1) ? '' : e.target.value; // on the newest week, move on by itself when the next one starts
-  S.msg = await loadScores(S.code) ? '' : 'That week didn\'t load. Try again.';
-  redraw();
+  if (e.target.id === 'bb-cells') { S.cells = e.target.value; redraw(); return; }
+  if (e.target.id === 'bb-wk') location.hash = wkHref(S.L, e.target.value === 'all' ? 'all' : +e.target.value);
 });
 document.addEventListener('toggle', e => { if (e.target.matches?.('[data-bbdrafted]')) S.drafted = e.target.open; }, true);
 // Full screen covers the page, and the whole screen where the browser allows it (good for a TV)
@@ -446,7 +487,7 @@ function big(on) {
 }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.big) big(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.big) big(false); });
-addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.heir = 0; S.show = 25; S.pos = 'ALL'; if (S.big) big(false); fresh(); title(); });
+addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.heir = 0; S.show = 25; S.pos = 'ALL'; if (S.big) big(false); if (!codeNow() || codeNow() !== S.code) fresh(); title(); });
 
 /* ---------- keeping up ---------- */
 // "Your pick" in the tab's title, for anyone drafting with other tabs open
@@ -477,7 +518,7 @@ setInterval(async () => {
   finally { asking = false; }
 }, 700);
 
-F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}$/i.test(h), nav: 'fantasy', need, view: () => { setTimeout(() => { document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form'))); title(); if (S.L && !document.querySelector('.bbd-s')?.dataset.set) boardTo(); // a new page starts at the round being drafted
+F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { setTimeout(() => { document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form'))); title(); if (S.L && !document.querySelector('.bbd-s')?.dataset.set) boardTo(); // a new page starts at the round being drafted
    pin(); }, 0); return codeNow() ? leagueView(codeNow()) : hubView(); } });
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }] : []);
 }

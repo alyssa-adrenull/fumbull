@@ -2928,7 +2928,7 @@ def bb_lineup(roster, worth, slots):
 
 def bb_score(c, L):
     """Standings for a drafted league: {"season", "from", "first", "weeks", "over", "sure", "live", "rows"}. weeks: the weeks that have
-    kicked off. A week only counts if the draft finished before its first kickoff, so nobody can draft points they have already seen.
+    kicked off, "full": the ones that are over. A week only counts if the draft finished before its first kickoff, so nobody can draft points they have already seen.
     Practice leagues replay the season before theirs, all of it. "over": week 17 is done; "sure": and every game's official stats are in."""
     season, t = L["season"] - L["practice"], now()
     D = bb_points(season)
@@ -2957,7 +2957,7 @@ def bb_score(c, L):
         top = max(r["wk"][j] for r in rows)
         for r in rows:
             r["won"] += w in full and r["wk"][j] == top
-    out = {"key": hashlib.sha256(repr(key).encode()).hexdigest()[:12], "season": season, "from": start, "first": first.get(start), "weeks": weeks, "over": BB_LAST in full,
+    out = {"key": hashlib.sha256(repr(key).encode()).hexdigest()[:12], "season": season, "from": start, "first": first.get(start), "weeks": weeks, "full": full, "over": BB_LAST in full,
            "sure": BB_LAST in full and all(g["sure"] for g in G.values() if g["wk"] in full and g["st"] == "final"),
            "live": any(g["st"] == "live" for g in G.values()), "rows": ranked(rows, lambda r: -r["pts"])}
     if len(_bb_scores) > 2000:
@@ -2969,17 +2969,27 @@ def bb_score(c, L):
 def bestball_scores(h, c, q, b):
     """Standings, and every team's lineup for one week ("wk", the latest without it). Just the key when nothing has changed since "key".
     A lineup is [[player id, spot or null, points, stat line, state]], in draft order. State: played, live, later, off (no game this
-    week), or out (their game is over without a stat, or it's a past week they weren't in)."""
+    week), or out (their game is over without a stat, or it's a past week they weren't in).
+    With "wk" all, it's every week at once instead, for the league's overview: [[player id, [points or null, for each week],
+    a 1 or 0 for each week by whether they counted]]."""
     L = bb_league(c, q.get("code", ""))
     if L["st"] != "done":
         raise Bad(409, "Scores start after the draft.")
     S = bb_score(c, L)
     if not S["weeks"]:
         return {**S, "at": None, "teams": []}
-    at = int(q["wk"]) if q.get("wk", "").isdigit() and int(q["wk"]) in S["weeks"] else S["weeks"][-1]
+    at = "all" if q.get("wk") == "all" else int(q["wk"]) if q.get("wk", "").isdigit() and int(q["wk"]) in S["weeks"] else S["weeks"][-1]
     if q.get("key") == S["key"] and q.get("at") == str(at):
         return {"key": S["key"]}
     D, cfg, now_wk = bb_points(S["season"]), bb_cfg(L), at == S["weeks"][-1]
+    rosters = [c.execute("SELECT pid, pos FROM bb_picks WHERE league_id=? AND team_id=? ORDER BY n", (L["id"], x["id"])).fetchall() for x in bb_teams(c, L["id"])]
+    if at == "all":
+        teams = []
+        for r in rosters:
+            worth = [bb_worth(r, D["p"].get(w, {}), cfg["pts"]) for w in S["weeks"]]
+            used = [bb_lineup(r, x, cfg["slots"])[1] for x in worth]
+            teams.append([[pid, [x.get(pid) for x in worth], "".join(str(int(pid in u)) for u in used)] for pid, _ in r])
+        return {**S, "at": at, "teams": teams}
     pts, by = D["p"].get(at, {}), bb_pool()["by"] if now_wk else {}
     team = {t: g for g in D["games"].values() if g["wk"] == at for t in (g["a"], g["h"])}
 
@@ -2992,8 +3002,7 @@ def bestball_scores(h, c, q, b):
         return "off" if not g else {"scheduled": "later", "live": "live"}.get(g["st"], "out")
 
     teams = []
-    for x in bb_teams(c, L["id"]):
-        r = c.execute("SELECT pid, pos FROM bb_picks WHERE league_id=? AND team_id=? ORDER BY n", (L["id"], x["id"])).fetchall()
+    for r in rosters:
         worth = bb_worth(r, pts, cfg["pts"])
         used = bb_lineup(r, worth, cfg["slots"])[1]
         teams.append([[pid, used.get(pid), worth.get(pid, 0), pts[pid][1] if pid in pts else "", state(pid)] for pid, _ in r])
