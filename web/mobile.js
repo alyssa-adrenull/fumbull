@@ -134,7 +134,7 @@ for (const ev of ['change', 'click']) view?.addEventListener(ev, e => { if (ev =
 function banner() {
   for (const box of new Set([...view.querySelectorAll('.hero .btn')].map(b => b.parentElement))) {
     if (box.dataset.ph) continue;
-    const bs = [...box.children].filter(b => b.matches('.btn'));
+    const bs = [...box.children].filter(b => b.matches('.btn') && !b.hidden && !window.FumbullApp?.off(b.getAttribute('href'))); // the apps hide links to pages they don't have (appmode.js), so "14 more" skips those
     if (bs.length < 4) continue;
     box.dataset.ph = '1';
     const key = `${page()}|banner`, on = bs.filter(b => b.matches('.on')), first = [...on, ...bs.filter(b => !on.includes(b))].slice(0, 2), rest = bs.filter(b => !first.includes(b));
