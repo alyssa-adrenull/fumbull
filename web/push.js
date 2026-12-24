@@ -20,6 +20,8 @@ const GROUPS = [
   ['college', 'Your college team', [
     ['cko', 'Kickoff reminder', 'About 15 minutes before each game.'],
     ['cfinal', 'Final score', 'When the game ends.']]],
+  ['drafts', 'Your fantasy drafts', [
+    ['turn', 'Your turn to pick', 'In a best ball draft, when you\'re on the clock and don\'t have the draft open.']]],
   ['league', 'Around the NFL', [
     ['close', 'Close finishes', 'Any game within one score in the last five minutes.'],
     ['scorigami', 'Scorigami', 'A final score that has never happened before.']]],
@@ -28,7 +30,7 @@ const GROUPS = [
     ['daily', 'Daily game reminder', 'At 6 PM ET, unless you\'ve finished daily trivia or a mini game on this device.'],
     ['digest', 'Weekly digest', 'How your players and team did, after Monday night\'s game.']]],
 ];
-const DEF = { inj: true, big: true }; // what notifications covered before the page existed; everything else starts off
+const DEF = { inj: true, big: true, turn: true }; // injuries and big games came before the page existed, and drafts are ones you joined; everything else starts off
 const isOn = k => k === 'digest' ? !!F.store.get('digest', false) : F.store.get('alertKinds', {})[k] ?? DEF[k] ?? false;
 const st = { kinds: [], key: undefined, on: !!F.store.get('push', null), busy: false, msg: '' };
 const post = (path, body) => fetch('/push/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -54,6 +56,21 @@ function doneMarks() {
 const allKinds = () => GROUPS.flatMap(g => g[2].map(k => k[0])).filter(k => k !== 'digest');
 const payload = sub => ({ sub: sub.toJSON(), kinds: allKinds().filter(isOn), app: !!F.inApp, cfteam: +F.store.get('cfmyteam', 0) || 0, done: doneMarks(), players: [...F.follow], digest: !!F.store.get('digest', false), team: F.myTeam?.() || '', fmt: F.fmt === 'custom' ? (F.SCU.rec >= 0.75 ? 'ppr' : F.SCU.rec >= 0.25 ? 'half' : 'std') : F.fmt });
 
+// Alerts about your own leagues need to know whose device this is: tell the accounts server while you're signed in.
+// Signing out unlinks it there.
+let linked = '';
+async function link(sub) {
+  const A = F.account; if (!A) return;
+  try {
+    if (F.store.get('acct', false)) await A.ensure();
+    if (!A.signedIn()) { linked = ''; return; }
+    sub ||= await current(); const id = sub && `${A.me.user.id} ${sub.endpoint}`;
+    if (!id || id === linked) return;
+    await A.api('me/device', { endpoint: sub.endpoint }); linked = id;
+  } catch { /* tried again on the next visit */ }
+}
+addEventListener('fumbull:account', () => { if (st.on) link(); if (location.hash === '#notifications') redraw(); });
+
 async function turnOn() {
   st.busy = true; st.msg = ''; redraw();
   try {
@@ -62,13 +79,13 @@ async function turnOn() {
     const r = await reg(); await navigator.serviceWorker.ready;
     const sub = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(k) });
     await post('subscribe', payload(sub));
-    F.store.set('push', sub.endpoint); st.on = true; st.msg = 'Notifications are on. A welcome alert is on its way.';
+    F.store.set('push', sub.endpoint); st.on = true; link(sub); st.msg = 'Notifications are on. A welcome alert is on its way.';
   } catch (e) { st.msg = e.message || String(e); }
   st.busy = false; redraw();
 }
 async function turnOff() {
   st.busy = true; redraw();
-  try { const sub = await current(); if (sub) { await post('unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch {}
+  try { const sub = await current(); if (sub) { if (F.account?.signedIn()) await F.account.api('me/device', { endpoint: sub.endpoint, off: true }).catch(() => {}); linked = ''; await post('unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch {}
   F.store.set('push', null); st.on = false; st.busy = false; st.msg = 'Notifications are off for this device.'; redraw();
 }
 async function test() {
@@ -85,7 +102,7 @@ const sync = () => {
     try {
       const sub = await current();
       if (!sub) { st.on = false; F.store.set('push', null); redraw(); return; }
-      const p = payload(sub); await post('subscribe', p); sentMarks = p.done.join();
+      const p = payload(sub); await post('subscribe', p); sentMarks = p.done.join(); link(sub);
       if (st.msg === 'Saving…') say('Saved.');
     } catch { if (st.msg === 'Saving…') say('Couldn\'t save that just now. Check your connection, then tap the switch again.'); }
   }, 800);
@@ -120,7 +137,7 @@ const row = k => {
   return `<label class="nt-row"><span><b>${name}</b><small>${txt}${ready ? '' : ' Coming soon.'}</small></span><input type="checkbox" role="switch" data-kind="${id}" ${isOn(id) && ready ? 'checked' : ''} ${ready ? '' : 'disabled'}></label>`;
 };
 function view() {
-  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what Fumbull sends to this device. Free, and no account needed.</p></div></section>';
+  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what Fumbull sends to this device. Free, and only draft alerts need an account.</p></div></section>';
   if (!st.key) return `${hero}<section class="sec"><div class="wrap"><div class="card"><h2>Notifications can't be reached right now</h2><p>Check your connection and try again in a few minutes.</p></div></div></section>`;
   const my = F.myTeam?.() || '', cf = +F.store.get('cfmyteam', 0) || 0, n = F.follow.size, app = F.inApp;
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -128,17 +145,19 @@ function view() {
   const col = `<label class="small nt-pick">College team <select data-ntcf><option value="0">Pick a team</option>${(CT || []).map(t => `<option value="${+t.id}"${+t.id === cf ? ' selected' : ''}>${esc(t.school)}</option>`).join('')}</select></label>`;
   const intro = {
     players: `<p class="small mute">${n ? `You follow ${n} player${n === 1 ? '' : 's'}.` : 'You don\'t follow anyone yet. Tap ☆ Follow on any player page.'} <a href="#players">Find players</a></p>`,
-    team: nfl, college: col, league: '', you: '',
+    team: nfl, college: col, league: '', drafts: F.account?.signedIn() ? '' : '<p class="small mute"><a href="#account">Sign in</a> on this device to get these.</p>', you: '',
   };
   const cards = GROUPS.map(([g, title, ks]) => `<div class="card nt-card"><h2>${title}</h2>${intro[g]}${ks.filter(k => !(app && k[0] === 'cfinal')).map(row).join('')}</div>`).join('');
   return `${hero}<section class="sec"><div class="wrap stack"><div class="card"><h2>${st.on ? 'On for this device' : 'Off for this device'}</h2>${howTo() || `<p>${st.on ? 'Switches save as you tap them.' : 'Turn notifications on first. You can set the switches before or after.'}</p>${buttons()}`}${status()}</div>
     ${cards}
-    <p class="note">Game alerts are checked every minute, so they can run a little behind the broadcast. The server keeps this device's push address, the players you follow, your teams, your scoring, which switches are on, and whether you've made this week's picks and finished a game today. It doesn't keep your name or email with them. See the <a href="/privacy/#phone-alerts">privacy policy</a>.</p></div></section>`;
+    <p class="note">Game alerts are checked every minute, so they can run a little behind the broadcast. The server keeps this device's push address, the players you follow, your teams, your scoring, which switches are on, and whether you've made this week's picks and finished a game today. It doesn't keep your name or email with them. If you're signed in, your account keeps the push address too, for draft alerts. See the <a href="/privacy/#phone-alerts">privacy policy</a>.</p></div></section>`;
 }
 F.pages.push({ id: 'notifications', match: h => h === 'notifications', nav: '', view,
-  need: () => st.key === undefined || !CT ? Promise.all([key(), CT || F.getJSON('cfb/teams.json').then(d => { CT = (d || []).slice().sort((a, b) => a.school.localeCompare(b.school)); }, () => { CT = []; })]) : null });
+  need: () => st.key === undefined || !CT || F.account?.me === undefined ? Promise.all([key(), F.account?.ensure(), CT || F.getJSON('cfb/teams.json').then(d => { CT = (d || []).slice().sort((a, b) => a.school.localeCompare(b.school)); }, () => { CT = []; })]) : null });
 F.search.push(q => /notif|alert|push|remind/.test(q) ? [{ href: '#notifications', l: 'Notifications', s: 'Choose alerts for players, your teams, close games, and more' }] : []);
-F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: injuries, big games, kickoffs, scores, and more. No account needed.</p><a class="btn" href="#notifications">Notification settings</a></div>';
+// For the draft room: 'on' when this device gets "your turn" alerts, 'off' when it could, and '' when it can't
+F.turnAlerts = () => !st.key || !st.kinds.includes('turn') || !ok && !ios ? '' : st.on && isOn('turn') ? 'on' : 'off';
+F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: injuries, big games, kickoffs, scores, your turn in a draft, and more.</p><a class="btn" href="#notifications">Notification settings</a></div>';
 
 document.querySelector('#view').addEventListener('click', e => {
   const b = e.target.closest('[data-push]'); if (!b) return;

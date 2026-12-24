@@ -41,8 +41,10 @@ async function loadRanks(L) {
   try { const r = await A.api('bestball/ranks?code=' + L.code); S.ranks = { key, by: Object.fromEntries(r.players.map(([id, p], i) => [id, { n: i + 1, p }])) }; } catch { /* the usual order stands in */ }
 }
 const clock = left => { S.end = left == null ? 0 : performance.now() + left * 1000; };
+// The server sends a "your turn" alert unless one of your draft rooms is in view (push.js)
+const eyes = () => document.hidden ? '&away=1' : '';
 async function loadLeague(code) {
-  try { const L = await A.api('bestball/draft?code=' + code); await loadRanks(L); take(L); S.err = ''; }
+  try { const L = await A.api(`bestball/draft?code=${code}${eyes()}`); await loadRanks(L); take(L); S.err = ''; }
   catch (e) { if (S.code !== code || e.code === 404) S.L = null; S.err = e.code === 404 && e.message === 'not found' ? 'Best ball isn\'t on yet. Check back soon.' : e.message; }
   if (S.L?.st === 'done') await loadView(code);
   S.code = code; S.who = name();
@@ -255,6 +257,8 @@ function weekPage(L) {
     <div class="card flush scroll"><h2>Week ${C.at} scores${on ? liveTag() : ''}</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th>Week ${C.at}</th><th>Season</th><th>Place</th></tr></thead><tbody>${T.map(r => `<tr class="${r.i === L.mine ? 'me' : ''}"><td>${1 + T.filter(x => x.wk[j] > r.wk[j]).length}</td><td class="l">${teamBtn(r, see)}</td><td><b>${f2(r.wk[j])}</b></td><td>${f2(r.pts)}</td><td>${F.ord(r.rank)}</td></tr>`).join('')}</tbody></table><p class="note">Pick a team to see its lineup. Season and place are as of now.</p></div></div>`;
 }
 
+// Whether an alert will say it's your turn, for anyone who doesn't want to keep the page open
+const alertNote = () => { const t = F.turnAlerts?.(); return !t ? '' : `<p class="note">${t === 'on' ? 'You\'ll get a notification when it\'s your turn and you don\'t have the draft open.' : '<a href="#notifications">Turn on notifications</a> to hear when it\'s your turn, even with Fumbull closed.'}</p>`; };
 /* ---------- a league before its draft ---------- */
 function lobby(L) {
   const open = L.size - L.teams.length, me = L.mine != null, gate = me ? '' : A.gate('Sign in to join this league. It\'s free, and there\'s no password.');
@@ -262,7 +266,7 @@ function lobby(L) {
     <td class="l ac-acts">${L.owner ? `<button class="btn sm" data-bbmove="${i}" data-by="-1" aria-label="Move ${esc(t.name)} up" ${i ? '' : 'disabled'}>↑</button><button class="btn sm" data-bbmove="${i}" data-by="1" aria-label="Move ${esc(t.name)} down" ${i < L.teams.length - 1 ? '' : 'disabled'}>↓</button>${i === L.mine ? '' : `<button class="btn sm ghost" data-bbout="${t.id}">${S.sure === 'out' + t.id ? 'Yes, remove' : 'Remove'}</button>`}` : me && i !== L.mine ? report(t) : ''}</td></tr>`).join('');
   const join = me ? '' : gate || (open ? `<div class="card"><h2>Join this league</h2><form id="bb-join" class="ac-form" autocomplete="off"><label class="grow">Your team's name <input id="bb-jteam" name="team" maxlength="30" minlength="3" required value="${esc(name())}"></label><button class="btn on" type="submit">Join</button></form></div>` : '<div class="card"><h2>This league is full</h2><p>You can still watch the draft from this page.</p></div>');
   const start = L.owner ? `<div class="card"><h2>Start the draft</h2><p>${open ? L.practice ? `${open} ${open > 1 ? 'seats are' : 'seat is'} open. Start now and bots fill ${open > 1 ? 'them' : 'it'}, or wait for friends.` : `${open} more ${open > 1 ? 'people have' : 'person has'} to join first, or make the league smaller.` : 'Everyone is in. Start when they\'re all here.'}</p>
-    <div class="controls bb-acts"><button class="btn on" data-bbrun="start" ${open && !L.practice ? 'disabled' : ''}>${S.sure === 'start' ? 'Yes, start the draft' : 'Start the draft'}</button><button class="btn" data-bbshuffle="1">Shuffle the order</button></div><p class="note">The order is set by the list of teams: first in the list picks first, and it snakes back each round.</p></div>` : me ? '<div class="card"><h2>Waiting for the draft</h2><p>The commissioner starts it. Keep this page open, and it changes to the draft room by itself. You can build your queue below while you wait.</p></div>' : '';
+    <div class="controls bb-acts"><button class="btn on" data-bbrun="start" ${open && !L.practice ? 'disabled' : ''}>${S.sure === 'start' ? 'Yes, start the draft' : 'Start the draft'}</button><button class="btn" data-bbshuffle="1">Shuffle the order</button></div><p class="note">The order is set by the list of teams: first in the list picks first, and it snakes back each round.</p>${me ? alertNote() : ''}</div>` : me ? '<div class="card"><h2>Waiting for the draft</h2><p>The commissioner starts it. Keep this page open, and it changes to the draft room by itself. You can build your queue below while you wait.</p>' + alertNote() + '</div>' : '';
   return `${join}${start}<div class="card flush scroll"><div class="head"><h2>Teams, in draft order</h2><button class="btn on" data-bbshare="1">Invite friends</button></div><table class="nocut"><thead><tr><th>Pick</th><th class="l">Team</th><th class="l">Manager</th><th class="l"></th></tr></thead><tbody>${rows}</tbody></table></div>
     ${board(L)}${me ? queueCard(L) : ''}${me ? avail(L) : ''}${me ? teamCard(L) : ''}${L.owner ? `<div class="card"><h2>League settings</h2><form id="bb-set" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-name" name="name" maxlength="30" minlength="3" required value="${esc(L.name)}"></label>${fields(L)}${L.cfg ? custom(L) : ''}<button class="btn" type="submit">Save settings</button></form></div>` : ''}${bossCard(L)}`;
 }
@@ -289,7 +293,7 @@ function onClock(L) {
   return `<div class="card md-clock bb-clock${mine && L.st === 'draft' ? ' bb-you' : ''}"><div class="bb-now"><div><p class="mute small">Pick ${pickNo(L, L.n)} (${L.n + 1} of ${total})</p><h2>${L.st === 'paused' ? 'The draft is paused' : mine ? 'You\'re on the clock' : `${esc(team.name)} is on the clock`}</h2></div><b class="bb-time" data-bbtime role="timer">${hms(leftNow())}</b></div>
     <p class="small">${next >= 0 ? next - L.n === 1 ? 'You\'re up next.' : `Your ${mine ? 'next ' : ''}pick is ${next - L.n} away.` : ''}${team.auto && !mine && L.st === 'draft' ? ' They\'re on autopick.' : ''}</p>
     ${L.mine != null ? `<div class="controls bb-acts">${canPick(L) ? '<button class="btn on" data-bbgo="1">Pick a player</button>' : ''}<button class="btn${auto ? ' on' : ''}" data-bbauto="${auto ? 0 : 1}" aria-pressed="${auto}">${auto ? 'Autopick is on: turn it off' : 'Turn on autopick'}</button>${L.owner && !mine && L.st === 'draft' ? `<button class="btn${S.forThem === L.n ? ' on' : ''}" data-bbfor="1" aria-pressed="${S.forThem === L.n}">Pick for them</button>` : ''}</div>` : ''}
-    ${openSpots(L)}${last ? `<p class="small mute bb-last">Last pick: ${esc(L.teams[last[0]].name)} took <b>${esc(last[2])}</b> (${lab(last[3])}, ${esc(last[4])})${last[5] ? ' on autopick' : ''}.</p>` : ''}</div>`;
+    ${openSpots(L)}${last ? `<p class="small mute bb-last">Last pick: ${esc(L.teams[last[0]].name)} took <b>${esc(last[2])}</b> (${lab(last[3])}, ${esc(last[4])})${last[5] ? ' on autopick' : ''}.</p>` : ''}${L.mine != null && !auto && L.clock >= 3600 ? alertNote() : ''}</div>`;
 }
 function rosterCard(L, t) {
   const rs = picksOf(L, t), B = best(L, rs), offs = Object.entries(rs.reduce((o, r) => { const w = byeOf(r.nfl); if (w) o[w] = (o[w] || 0) + 1; return o; }, {})), n = Object.fromEntries(posOf(L).map(p => [p, rs.filter(r => r.pos === p).length]));
@@ -503,6 +507,7 @@ setInterval(() => {
   els.forEach(el => { el.textContent = hms(s); el.classList.toggle('low', S.L.st === 'draft' && s <= 10); });
 }, 250);
 let asked = 0, asking = false;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) asked = -Infinity; }); // catch up right away
 setInterval(async () => {
   const code = codeNow(), L = S.L; if (!code || S.code !== code || !L || asking || S.sending) return;
   const gap = L.st === 'done' ? document.hidden || !S.sc?.live ? 300000 : 30000 : L.st === 'draft' && L.clock < 3600 ? 1400 : document.hidden ? 60000 : L.st === 'draft' ? 10000 : 4000;
@@ -510,7 +515,7 @@ setInterval(async () => {
   asked = performance.now(); asking = true;
   if (L.st === 'done') { if (await loadScores(code) && S.code === code && S.L === L) redraw(); asking = false; return; }
   try {
-    const r = await A.api(`bestball/draft?code=${code}&v=${L.v}`);
+    const r = await A.api(`bestball/draft?code=${code}&v=${L.v}${eyes()}`);
     if (S.sending || S.code !== code || S.L !== L) return;
     const same = r.st === L.st && r.owner === L.owner;
     if (r.teams) { await loadRanks(r); if (S.sending || S.code !== code || S.L !== L) return; if (r.owner && !L.owner) S.msg = 'You\'re the commissioner now. Manage league has the controls.'; take(r); if (r.st === 'done') await loadScores(code); redraw(same); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; redraw(true); } }
