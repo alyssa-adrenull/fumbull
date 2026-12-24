@@ -1,4 +1,4 @@
-/* League chat (#league-<code>-chat), for the managers in a full fantasy league. leagues.js puts it on the page.
+/* League chat (#league-<code>-chat), for everyone with a team in a full fantasy league. leagues.js puts it on the page.
    - The accounts server (accounts/league_chat.py) keeps the messages. A message is [id, who, team, mine, when, kind, text or facts],
      newest first. The Bull's have no "who", and the page writes his words: a recap is leagues.js's bullLines(), through F.leagueChat.recap.
    - The list is drawn newest first in a column that runs upward, so it opens at the bottom and stays there as messages arrive.
@@ -42,7 +42,7 @@ function body() {
   return `<div class="card ch"><h2>League chat</h2>
     <ul class="ch-l" id="ch-list" tabindex="0" aria-label="Messages, newest first">${list() || ''}</ul>${C.d.msgs.length ? '' : '<p class="mute" id="ch-none">Nobody has said anything yet. Go first.</p>'}
     <form id="ch-say" class="ch-f" autocomplete="off"><label class="vh" for="ch-text">Your message</label><textarea id="ch-text" name="text" rows="2" maxlength="500" placeholder="Say something to the league">${esc(C.text)}</textarea><button class="btn on" type="submit">Send</button></form>${status()}
-    <p class="note">Only managers in this league can read this. <a href="#notifications">Choose your alerts</a></p></div>
+    <p class="note">Everyone with a team in this league can read this, and nobody else can. <a href="#notifications">Choose your alerts</a></p></div>
     ${off.length ? `<div class="card"><h2>People you've blocked</h2><ul class="ch-off">${off.map(n => `<li><span>${esc(n)}</span><button class="btn sm" data-chdo="unblock" data-name="${esc(n)}">Unblock</button></li>`).join('')}</ul><p class="note">You don't see their messages in any league. They aren't told.</p></div>` : ''}`;
 }
 // Only the messages, around whatever is being typed

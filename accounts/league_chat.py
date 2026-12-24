@@ -1,4 +1,4 @@
-"""League chat for full fantasy leagues: messages between a league's managers, and the Bull's weekly recap.
+"""League chat for full fantasy leagues: messages between everyone with a team in the league, and the Bull's weekly recap.
 
 Loaded by full_leagues.py; web/leaguechat.js draws it. A is fumbull_accounts.
 
