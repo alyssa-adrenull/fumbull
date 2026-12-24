@@ -178,6 +178,8 @@ Draft cheat sheets and watchlists are in `accounts/league_lists.py` and `web/lea
 
 League chat is `web/leaguechat.js` and `accounts/league_chat.py` (`lc_` tables, `/api/full/chat`), for everyone with a team in the league and nobody else, from the lobby on. The Bull's recap is stored as just a week number, and the page fills in the words with `bullLines()`. Reactions, polls (a message with `kind` `poll`, one vote per team), and the commissioner's pins are in `lc_reacts`, `lc_votes`, and `lc_pins`. Reported messages: `fumbull_accounts.py reports`, then `remove-message ID` or `keep-message ID`. `accounts/league_alerts.py` queues alerts for trades, waivers, and chat in `la_queue` in the same transaction as what caused them, and a thread sends them and checks live weeks every minute for lineups with a hole and close matchups. After changing these, run `setup-accounts.sh` again, and `setup-push.sh` too for a new kind of alert.
 
+The Send feedback button on the league pages is `web/feedback.js` and `accounts/feedback.py` (table `fb_notes`). Read what came in with `fumbull_accounts.py feedback`, and clear one with `feedback-done ID`. New notes are also emailed to `FEEDBACK_TO` in `/etc/fumbull/accounts.env`, which `setup-accounts.sh` asks for.
+
 ### Playoff bracket challenge
 
 Playoff games aren't in `teams.json`, which is regular season only: the app adds them from `po.json` and the bracket files (`F.poSched()` in `app.js`), as weeks 19 to 22, and `live_scores.py` follows them the same way. Past seeds are in `web/data/history/seeds.json` (`scripts/build_seeds.py`).

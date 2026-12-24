@@ -9,6 +9,7 @@
 # What it does:
 #   1. Asks for the Postmark server API token (typed hidden) and saves it in /etc/fumbull/accounts.env,
 #      readable by root and the fumbull user only. It never goes in the repo.
+#      Also asks where to email what people send with the Send feedback button. That stays in the same file.
 #   2. Picks a free local port (8809 or the next free one; other apps keep theirs).
 #   3. Installs the fumbull-accounts systemd service (Python standard library only, nothing to pip install).
 #      The SQLite database is /var/lib/fumbull-accounts/accounts.db.
@@ -39,6 +40,19 @@ fi
 TOKEN="$(printf '%s' "$TOKEN" | tr -d '[:space:]')"
 [[ "$TOKEN" =~ ^[A-Za-z0-9-]{20,80}$ ]] || die "That doesn't look like a Postmark token (Postmark > fumbull server > API Tokens)."
 
+say "Feedback"
+# From the last run, or else the address setup-backups.sh already has
+OLD_FEEDBACK=""
+if [ -f "$ENVF" ] && grep -q '^FEEDBACK_TO=' "$ENVF"; then
+  OLD_FEEDBACK="$(sed -n 's/^FEEDBACK_TO=//p' "$ENVF")"
+elif [ -f /etc/fumbull/backup.env ]; then
+  OLD_FEEDBACK="$(sed -n 's/^ALERT_EMAIL=//p' /etc/fumbull/backup.env)"
+fi
+read -r -p "Email address for what people send with the Send feedback button (press Enter for ${OLD_FEEDBACK:-none}, or type none): " FEEDBACK
+FEEDBACK="$(printf '%s' "${FEEDBACK:-$OLD_FEEDBACK}" | tr -d '[:space:]')"
+[ "$FEEDBACK" != "none" ] || FEEDBACK=""
+[ -z "$FEEDBACK" ] || [[ "$FEEDBACK" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "That doesn't look like an email address."
+
 say "Picking a free local port"
 systemctl stop fumbull-accounts.service 2>/dev/null || true
 taken() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q .; }
@@ -57,6 +71,7 @@ POSTMARK_TOKEN=$TOKEN
 POSTMARK_STREAM=outbound
 MAIL_FROM=signin@fumbull.com
 MAIL_DAILY_CAP=300
+FEEDBACK_TO=$FEEDBACK
 ENV
 chown root:fumbull "$ENVF"; chmod 640 "$ENVF"
 umask 022

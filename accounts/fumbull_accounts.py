@@ -12,6 +12,8 @@ https://fumbull.com/api/.
   users                 list accounts (id, display name, joined); emails are never printed
   reports               list reported league names, team names, and chat messages
   remove-message ID, keep-message ID   take down a reported chat message, or leave it up; its reports are cleared
+  feedback              list what people sent with the Send feedback button that isn't done yet
+  feedback-done ID      mark one as dealt with
   tester NAME, untester NAME   let an account start full leagues while they're being tested, or stop
   rename-league CODE NAME, rename-team ID NAME   change one (moderation); its reports are cleared
 
@@ -64,6 +66,8 @@ so stat corrections count by themselves. Practice leagues get a replay of the se
 Full leagues (web/leagues.js): the same leagues and draft room with kind='full', then a season of weekly lineups, matchups,
 waivers, trades, and playoffs. All of that is in full_leagues.py, with their chat in league_chat.py and their alerts in league_alerts.py.
 
+Feedback: the Send feedback button on the league pages (web/feedback.js) keeps short notes from signed-in people. See feedback.py.
+
 Alerts about someone's own leagues: a signed-in browser with notifications on tells us its push address (me/device, kept in
 push_devices with the session, so signing out or deleting the account unlinks it). push_to() hands a message to the alert
 server (push/fumbull_push.py) on this machine, which knows the device's keys and switches and sends it. bb_alerts uses it when
@@ -87,7 +91,7 @@ more than two minutes (plus a little for slow networks) after that doesn't count
 game and puzzle is kept.
 
 Settings (environment, from /etc/fumbull/accounts.env): FUMBULL_ACCOUNTS_DB, FUMBULL_DATA, MAIL_FROM,
-MAIL_DAILY_CAP (default 90), and either POSTMARK_TOKEN (Postmark server API token; mail goes over HTTPS) or
+MAIL_DAILY_CAP (default 90), FEEDBACK_TO (who gets feedback by email; nobody if it's empty), and either POSTMARK_TOKEN (Postmark server API token; mail goes over HTTPS) or
 SMTP_HOST, SMTP_PORT (465 = TLS, 587 = STARTTLS), SMTP_USER, SMTP_PASS for any other provider.
 FUMBULL_PUSH_KEY and FUMBULL_PUSH_ENV are the alert server's files, only read here (setup-push.sh makes them).
 Every SQL query uses ? placeholders.
@@ -112,6 +116,7 @@ from email.utils import formataddr, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import feedback
 import full_leagues
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -122,6 +127,7 @@ SITE = os.environ.get("FUMBULL_SITE", "https://fumbull.com")
 FANTASY = os.environ.get("FUMBULL_FANTASY", "https://fantasy.fumbull.com")  # Fumbull Fantasy: same server, own sign-in
 DEV = os.environ.get("FUMBULL_ACCOUNTS_DEV") == "1"  # local testing only: prints sign-in links instead of mailing
 MAIL_CAP = int(os.environ.get("MAIL_DAILY_CAP", "90"))
+FEEDBACK_TO = os.environ.get("FEEDBACK_TO", "")
 PUSH_KEY = os.environ.get("FUMBULL_PUSH_KEY", "/etc/fumbull/push-vapid.pem")
 PUSH_ENV = os.environ.get("FUMBULL_PUSH_ENV", "/etc/fumbull/push.env")
 
@@ -246,6 +252,7 @@ def db():
             c.execute(f"ALTER TABLE bb_leagues ADD COLUMN {col} {kind}")
             c.commit()
     full_leagues.tables(c)
+    feedback.tables(c)
     return c
 
 
@@ -373,7 +380,7 @@ def trivia_answer(n):
 
 
 # ---------- email ----------
-def send_mail(to, subject, text, html):
+def send_mail(to, subject, text, html, reply=None):
     if DEV:
         log(f"[dev] mail to {to}: {subject}\n{text}")
         return True
@@ -382,7 +389,7 @@ def send_mail(to, subject, text, html):
     if token:  # Postmark's HTTPS API: works where a host blocks outgoing SMTP ports (DigitalOcean does on many droplets)
         req = urllib.request.Request("https://api.postmarkapp.com/email", method="POST", data=json.dumps({
             "From": sender, "To": to, "Subject": subject, "TextBody": text, "HtmlBody": html,
-            "MessageStream": os.environ.get("POSTMARK_STREAM", "outbound"), "TrackOpens": False, "TrackLinks": "None"}).encode(),
+            **({"ReplyTo": reply} if reply else {}), "MessageStream": os.environ.get("POSTMARK_STREAM", "outbound"), "TrackOpens": False, "TrackLinks": "None"}).encode(),
             headers={"Accept": "application/json", "Content-Type": "application/json", "X-Postmark-Server-Token": token})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
@@ -400,6 +407,8 @@ def send_mail(to, subject, text, html):
     m = EmailMessage()
     m["Subject"], m["To"] = subject, to
     m["From"] = sender
+    if reply:
+        m["Reply-To"] = reply
     m["Message-ID"] = make_msgid(domain="fumbull.com")
     m.set_content(text)
     m.add_alternative(html, subtype="html")
@@ -3345,6 +3354,7 @@ ROUTES = {
 }
 
 full_leagues.use(sys.modules[__name__])
+feedback.use(sys.modules[__name__])
 
 
 def serve():
@@ -3397,6 +3407,14 @@ def main():
     if cmd in ("remove-message", "keep-message") and len(sys.argv) == 3 and sys.argv[2].isdigit():
         ok = full_leagues.league_chat.settle(c, int(sys.argv[2]), cmd == "remove-message")
         print(("Removed." if cmd == "remove-message" else "Kept, and its reports are cleared.") if ok else "Not found.")
+        return 0 if ok else 1
+    if cmd == "feedback":
+        for x in feedback.notes(c):
+            print(feedback.words(x), "Sent: " + time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(x["at"])), "-" * 60, sep="\n")
+        return 0
+    if cmd == "feedback-done" and len(sys.argv) == 3 and sys.argv[2].isdigit():
+        ok = feedback.finish(c, int(sys.argv[2]))
+        print("Done." if ok else "Not found, or already done.")
         return 0 if ok else 1
     if cmd in ("rename-league", "rename-team") and len(sys.argv) == 4:
         with c:
