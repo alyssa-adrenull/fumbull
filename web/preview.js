@@ -52,7 +52,7 @@ function form(id) {
 // Key fantasy players for one side, with projection and the matchup against that position.
 function players(id, opp, wk) {
   const D = F.D, esc = F.esc, to = D.T[opp];
-  const roster = D.players.filter(p => p.team === id);
+  const roster = D.players.filter(p => p.team === id && F.here(p));
   const pick = (pos, n) => roster.filter(p => p.pos === pos).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, n);
   const list = [...pick('QB', 1), ...pick('RB', 2), ...pick('WR', 3), ...pick('TE', 1)].filter(p => p.wk.length);
   const rows = list.map(p => { const pr = F.project(p, wk), r = to.allowedRank[p.pos];
@@ -64,7 +64,7 @@ function players(id, opp, wk) {
 function angles(A, H, wk) {
   const D = F.D, esc = F.esc, out = [];
   for (const [id, opp] of [[A, H], [H, A]]) {
-    const to = D.T[opp], roster = D.players.filter(p => p.team === id && p.wk.length >= 3 && !F.injState(p)?.cls?.includes('out'));
+    const to = D.T[opp], roster = D.players.filter(p => p.team === id && F.here(p) && p.wk.length >= 3 && !F.injState(p)?.cls?.includes('out'));
     for (const pos of ['QB', 'RB', 'WR', 'TE']) {
       const r = to.allowedRank[pos], best = roster.filter(p => p.pos === pos).sort((a, b) => F.ppg(b) - F.ppg(a))[0];
       if (!best) continue;

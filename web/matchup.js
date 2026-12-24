@@ -21,7 +21,7 @@ const loadD = y => page.once('d' + y, () => F.getJSON(`passing/def/${y}.json`).t
 
 // ---------- who's playing ----------
 const upcoming = () => { const w = F.curWk(); return F.allGames().filter(g => g.wk === w && g.res == null).sort((a, b) => (a.ko || a.date).localeCompare(b.ko || b.date)); };
-const starter = team => F.D.players.filter(p => p.pos === 'QB' && p.team === team && p.wk.length && !F.injState(p)?.cls?.includes('out')) // the last one to start who isn't ruled out
+const starter = team => F.D.players.filter(p => p.pos === 'QB' && p.team === team && F.here(p) && p.wk.length && !F.injState(p)?.cls?.includes('out')) // the last one to start who's still there and isn't ruled out
   .map(p => { const w = p.wk.filter(x => x.att >= 10).pop() || p.wk[p.wk.length - 1]; return { p, at: w.wk * 100 + (w.att || 0) }; }).sort((a, b) => b.at - a.at)[0]?.p;
 const nextOpp = team => F.D.T[team]?.games.find(g => g.res == null)?.opp;
 const href = (id, d) => `#matchup?p=${esc(id)}&d=${esc(d)}`;
@@ -159,7 +159,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.dataset?.mgame == null || !e.target.value) return; const [p, d] = e.target.value.split('|'); page.go({ p, d, y: '', dy: '', z: '' }); });
 document.addEventListener('keydown', e => { if (e.target.id !== 'ff' || !page.here()) return; const z = arrow(e.key, zoneOf(solve(pick()))); if (z != null) { e.preventDefault(); page.repaint({ z }, body); } });
 // the button on quarterback pages, and one for each side of a game preview (preview.js)
-(F.slots.playerActs ||= []).push(p => { const d = p.pos === 'QB' && F.D.P[p.id] && nextOpp(p.team); return d ? `<a class="btn" href="${href(p.id, d)}">Matchup field vs. ${esc(F.nick(d))}</a>` : ''; });
+(F.slots.playerActs ||= []).push(p => { const d = p.pos === 'QB' && F.D.P[p.id] && F.here(p) && nextOpp(p.team); return d ? `<a class="btn" href="${href(p.id, d)}">Matchup field vs. ${esc(F.nick(d))}</a>` : ''; });
 F.matchupBtn = (team, d) => { const p = starter(team); return p ? `<a class="btn mt" href="${href(p.id, d)}">${esc(p.name)} on the matchup field</a>` : ''; };
 F.search.push(x => /match.?up (field|map|zone)|(qb|quarterback)s? (vs|against|versus)|attack|weak (spot|zone)|soft spot|beat the defense|defense (zone|map|by distance)/.test(x) ? [{ href: '#matchup', l: 'Matchup field', s: 'Pick a quarterback and a defense, and see where he can attack' }] : []);
 }

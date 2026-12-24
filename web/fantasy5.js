@@ -148,7 +148,7 @@ function byesView() {
   const bad = plan.filter(x => x.short.length);
   const pick = x => {
     const need = new Set(x.short.flatMap(s => OK[s]));
-    return D.players.filter(p => need.has(p.pos) && byeOf(p.team) !== x.w && !roster.includes(p) && (!fromLg || !F.slTaken(p)) && p.wk.length >= 3)
+    return D.players.filter(p => F.here(p) && need.has(p.pos) && byeOf(p.team) !== x.w && !roster.includes(p) && (!fromLg || !F.slTaken(p)) && p.wk.length >= 3)
       .sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 4);
   };
   const add = fromLg ? '' : `<datalist id="bye-dl">${D.players.filter(p => FP.includes(p.pos) && p.wk.length).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 500).map(p => `<option value="${esc(p.name)} (${p.pos}, ${esc(p.team)})">`).join('')}</datalist>

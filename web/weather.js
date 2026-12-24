@@ -69,7 +69,7 @@ function view() {
   const score = g => g.res != null && g.pf != null ? ` <span class="mute small">${g.pa}-${g.pf}</span>` : '';
   const weeks = Array.from({ length: wk }, (_, i) => i + 1);
   const notes = g => { const c = W.games[g.gid]; if (!c) return ''; const bs = buckets(c).filter(b => b !== 'cold' && b !== 'hot' && b !== 'wind');
-    const hits = D.players.filter(p => (p.team === g.homeT || p.team === g.awayT) && ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && F.ppg(p) >= 8).map(p => { const s = splits(p), avg = ppg(s.all, p.pos);
+    const hits = D.players.filter(p => (p.team === g.homeT || p.team === g.awayT) && F.here(p) && ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && F.ppg(p) >= 8).map(p => { const s = splits(p), avg = ppg(s.all, p.pos);
       const best = bs.map(b => [b, s[b]]).filter(([, a]) => a && a[0] >= 8).map(([b, a]) => [b, ppg(a, p.pos) - avg]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
       return best && Math.abs(best[1]) >= 2.5 ? [p, best] : null; }).filter(Boolean).slice(0, 4);
     return hits.map(([p, [b, d]]) => `${F.pLink(p)} ${diffTxt(d)} <span class="mute small">${esc(B.find(x => x[0] === b)[1].toLowerCase())}</span>`).join(' · '); };

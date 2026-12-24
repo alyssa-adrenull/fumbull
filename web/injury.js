@@ -38,7 +38,7 @@ function card(I, link = F.pLink) {
 
 // team page: every starter-level player who has missed time, injured-now first
 F.slots.team = [...(F.slots.team || []), t => {
-  const list = F.D.players.filter(p => p.team === t.id && starterish(p)).map(impact).filter(I => I && I.rows.length)
+  const list = F.D.players.filter(p => p.team === t.id && F.here(p) && starterish(p)).map(impact).filter(I => I && I.rows.length)
     .sort((a, b) => !!F.injState(b.p) - !!F.injState(a.p) || F.ppg(b.p) - F.ppg(a.p)).slice(0, 4);
   if (!list.length) return '';
   return `<div class="card"><h2>Injury impact</h2><p class="mute small">Who picked up the work when a starter sat this season.</p><div class="stack">${list.map(I => card(I)).join('')}</div></div>`;

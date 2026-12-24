@@ -24,7 +24,7 @@ function view(h) {
   const D = F.D, cur = Math.max(...D.players.flatMap(p => p.wk.filter(w => w.snap != null).map(w => w.wk))); // snap counts can lag the box scores by a day or two
   const weeks = Array.from({ length: SHOW }, (_, i) => cur - SHOW + 1 + i).filter(w => w >= 1);
   const sl = !!F.SL && F.SLD?.rosters;
-  let rows = D.players.filter(p => p.pos === S.pos && F.tfOk(p.team) && (!S.fa || !sl || !F.slTaken(p))).map(p => trend(p, weeks)).filter(x => x && x.lastW >= cur - 2);
+  let rows = D.players.filter(p => F.here(p) && p.pos === S.pos && F.tfOk(p.team) && (!S.fa || !sl || !F.slTaken(p))).map(p => trend(p, weeks)).filter(x => x && x.lastW >= cur - 2);
   if (S.show === 'up') rows = rows.filter(x => x.d > 0);
   if (S.show === 'down') rows = rows.filter(x => x.d < 0);
   const k = S.show === 'down' && S.sort === 'd' ? 'd' : S.sort, dir = S.show === 'down' && S.sort === 'd' ? 1 : S.dir;

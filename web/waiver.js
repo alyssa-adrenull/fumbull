@@ -63,7 +63,7 @@ function compute(s) {
   });
   // roster room: lineup slots plus bench, not counting IR or taxi
   const cap = (F.SL.slots || []).filter(x => !['IR', 'TAXI'].includes(x)).length, room = mine.length < cap;
-  const cand = D.players.filter(p => ok.has(p.pos) && p.sl && !s.taken.has(p.sl) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out');
+  const cand = D.players.filter(p => F.here(p) && ok.has(p.pos) && p.sl && !s.taken.has(p.sl) && p.wk.length >= 2 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out');
   cand.forEach(pr);
   const sum = p => P[p.id].reduce((a, b) => a + b, 0);
   const pool = Object.values(cand.reduce((g, p) => { (g[p.pos] ||= []).push(p); return g; }, {})).flatMap(g => g.sort((a, b) => sum(b) - sum(a)).slice(0, 40));
