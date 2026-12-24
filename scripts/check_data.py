@@ -118,6 +118,7 @@ for wk in sorted({g[0] for g in bp["games"].values() if g[4]}):  # every scored 
 bm = load(os.path.join(DATA, "bestball.json")) or {}
 check(sum(p[2] == "DEF" for p in bm.get("more", [])) == 32 and sum(p[2] == "K" for p in bm.get("more", [])) >= 28 and len(bm.get("st", {})) >= 300 and all(finite(v) for s in bm["st"].values() for v in s), "bestball.json: kickers, defenses, or projected stats are missing or broken")
 check(len((bm.get("bye") or [0, {}])[1]) == 32, "bestball.json: a team is missing its bye week")
+check(len(bm.get("dyn", {})) >= 300 and all(finite(v) for v in bm["dyn"].values()), "bestball.json: dynasty values are missing or broken")
 check(isinstance(bm.get("inj"), dict) and set(bm["inj"].values()) <= {"IR", "Out", "Doubtful", "Questionable"}, "bestball.json: injuries are missing or broken")
 nums = load(os.path.join(DATA, "numbers", "index.json")) or {"n": {}}
 check(len(nums["n"]) == 100 and all(v[0] >= 20 for v in nums["n"].values()), "numbers/index.json: a jersey number is missing its players")

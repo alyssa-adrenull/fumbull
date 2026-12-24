@@ -234,7 +234,8 @@ def db():
       CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
     """)
     has = {r[1] for r in c.execute("PRAGMA table_info(bb_leagues)")}
-    for col, kind in (("cfg", "TEXT"), ("told", "INTEGER"), ("kind", "TEXT NOT NULL DEFAULT ''"), ("rules", "TEXT")):  # leagues from before these
+    for col, kind in (("cfg", "TEXT"), ("told", "INTEGER"), ("kind", "TEXT NOT NULL DEFAULT ''"), ("rules", "TEXT"),
+                      ("carry", "INTEGER NOT NULL DEFAULT 0"), ("seq", "TEXT")):  # leagues from before these
         if col not in has:
             c.execute(f"ALTER TABLE bb_leagues ADD COLUMN {col} {kind}")
             c.commit()
@@ -2451,7 +2452,7 @@ def trophy_case(c, uid, cfg):
 
 
 # --- best ball leagues and drafts ---
-BB_SIZES, BB_ROUNDS, BB_SCORING = (4, 6, 8, 10, 12, 14), range(10, 21), ("ppr", "half", "std")
+BB_SIZES, BB_ROUNDS, BB_FULL, BB_SCORING = (4, 6, 8, 10, 12, 14), range(10, 21), range(10, 31), ("ppr", "half", "std")  # full leagues can have deeper rosters
 BB_CLOCKS = (30, 60, 90, 120, 3600, 4 * 3600, 8 * 3600, 24 * 3600)  # seconds per pick; an hour or more is a slow draft
 BB_RUN, BB_IN, BB_QUEUE = 10, 25, 60  # leagues one person can run and be in each season, and players in a queue
 BB_POS, BB_FLEX = ("QB", "RB", "WR", "TE", "K", "DEF"), ("RB", "WR", "TE")
@@ -2465,7 +2466,7 @@ BB_DEPTH = {"QB": 1.5, "RB": 1.39, "WR": 1.286, "TE": 1.21, "K": 1, "DEF": 1}  #
 BB_SHARE = {"QB": {"SFLEX": 0.87}, "RB": {"FLEX": 0.4}, "WR": {"FLEX": 0.5}, "TE": {"FLEX": 0.1}}  # how a flex spot splits between them
 BB_BOT, BB_MISS = 2, 2  # seconds a bot takes, and misses in a row before autopick stays on for someone
 BB_NAME = re.compile(r"[\w .,'&!?#()-]+")
-BB_COLS = ("id", "code", "season", "practice", "name", "owner", "size", "rounds", "scoring", "clock", "st", "n", "due", "v", "cfg", "kind", "rules")
+BB_COLS = ("id", "code", "season", "practice", "name", "owner", "size", "rounds", "scoring", "clock", "st", "n", "due", "v", "cfg", "kind", "rules", "carry", "seq")
 _bb_seen = {}  # {(league id, user id): last time their draft room asked for changes}
 _bb_eyes = {}  # the same, but only while the page was in view: a draft in a tab behind others doesn't count
 _bb_up = time.time()  # when this server started, since it can't know who had a draft open before that
@@ -2479,7 +2480,7 @@ def bb_pool():
         raise Bad(503, "The player list isn't ready yet. Try again later.")
     if _bb_pool["src"] is not src:
         ps = src["players"] + src.get("more", [])
-        _bb_pool.update(p={"season": src["season"], "by": {r[0]: (r[1], r[2], r[3]) for r in ps}, "rows": ps, "cols": src.get("cols", {}),
+        _bb_pool.update(p={"season": src["season"], "by": {r[0]: (r[1], r[2], r[3]) for r in ps}, "rows": ps, "cols": src.get("cols", {}), "dyn": src.get("dyn", {}),
                            "st": src.get("st", {}), "ranks": {}}, src=src)
     return _bb_pool["p"]
 
@@ -2498,9 +2499,10 @@ def bb_can(slots, pos):
 
 def bb_ranks(L):
     """[(player id, position, projected points)] for one league, best first: points over the last player worth a roster spot at
-    the position, in a 12-team league with this lineup. Players without a projection come last."""
-    P, cfg = bb_pool(), bb_cfg(L)
-    key = json.dumps(cfg, sort_keys=True)
+    the position, in a 12-team league with this lineup. Players without a projection come last. A dynasty league goes by dynasty
+    value first, so a rookie with no projection yet still has a place."""
+    P, cfg, dynasty = bb_pool(), bb_cfg(L), L["kind"] == "full" and full_leagues.rules(L)["type"] == "dynasty"
+    key = json.dumps([cfg, dynasty], sort_keys=True)
     if key in P["ranks"]:
         return P["ranks"][key]
     slots, pts, by = cfg["slots"], {**cfg["pts"], "other": 1}, {}
@@ -2520,7 +2522,11 @@ def bb_ranks(L):
         out += [(proj <= 0, base - proj, name, pid, pos, proj) for pid, name, proj in ps]
     if len(P["ranks"]) > 500:
         P["ranks"].clear()
-    P["ranks"][key] = [(pid, pos, proj) for *_, pid, pos, proj in sorted(out)]
+    out.sort()
+    if dynasty:
+        worth = {x[3]: full_leagues.keep.value(x[3], x[4], slots) for x in out}
+        out.sort(key=lambda x: -worth[x[3]])
+    P["ranks"][key] = [(pid, pos, proj) for *_, pid, pos, proj in out]
     return P["ranks"][key]
 
 
@@ -2534,7 +2540,13 @@ def bb_league(c, code):
     r = c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE code=?", (code,)).fetchone()
     if not r:
         raise Bad(404, "No league has that link. Check it with whoever sent it.")
-    return dict(zip(BB_COLS, r))
+    return bb_row(r)
+
+
+def bb_row(r):
+    L = dict(zip(BB_COLS, r))
+    L["seq"] = json.loads(L["seq"]) if L["seq"] else None
+    return L
 
 
 def bb_teams(c, lid):
@@ -2548,9 +2560,25 @@ def bb_bump(c, lid):
 
 
 def bb_slot(L, n):
-    """Whose turn pick n (from 0) is, as a draft slot from 0. A snake: every other round runs backwards."""
+    """Whose turn pick n (from 0) is, as a draft slot from 0. A snake: every other round runs backwards. A keeper or dynasty
+    league's later drafts have traded picks and keepers, so theirs is written out in seq: [[round, column on the board, slot], ...]."""
+    if L["seq"]:
+        return L["seq"][n][2]
     rd, k = divmod(n, L["size"])
     return L["size"] - 1 - k if rd % 2 else k
+
+
+def bb_total(L):
+    """How many picks the draft has."""
+    return len(L["seq"]) if L["seq"] else L["size"] * L["rounds"]
+
+
+def bb_no(L, n):
+    """Pick n as "round.pick", like 2.05."""
+    if L["seq"]:
+        rd, col, _ = L["seq"][n]
+        return f"{rd + 1}.{(L['size'] - 1 - col if rd % 2 and full_leagues.rules(L)['type'] != 'dynasty' else col) + 1:02d}"
+    return f"{n // L['size'] + 1}.{n % L['size'] + 1:02d}"
 
 
 def bb_clean(s, what):
@@ -2594,6 +2622,7 @@ def bb_payload(c, L, u):
     mine = next((x for x in T if uid and x["uid"] == uid), None)
     host = c.execute("SELECT name FROM users WHERE id=?", (L["owner"],)).fetchone()
     return {**{k: L[k] for k in ("code", "season", "name", "size", "rounds", "scoring", "clock", "st", "n", "v")}, "cfg": bb_cfg(L), "kind": L["kind"], "rules": full_leagues.rules(L) if L["kind"] == "full" else None, "practice": bool(L["practice"]),
+            **full_leagues.keep.draft_info(c, L, ix),
             "host": host[0] if host else None, "owner": uid == L["owner"], "left": bb_left(L, t), "mine": ix[mine["id"]] if mine else None,
             "teams": [{"id": x["id"], "name": x["name"], "user": x["user"], "auto": bool(x["auto"]), "bot": x["uid"] is None} for x in T],
             "picks": [[ix[a], *rest] for a, *rest in c.execute("SELECT team_id, pid, name, pos, nfl, auto FROM bb_picks WHERE league_id=? ORDER BY n", (L["id"],))],
@@ -2611,7 +2640,7 @@ def bb_here(lid, T, t):
 
 def bb_turn(c, L, T, n):
     """Put pick n on the clock, or finish the draft."""
-    over = n >= L["size"] * L["rounds"]
+    over = n >= bb_total(L)
     wait = 0 if over else BB_BOT if T[bb_slot(L, n)]["auto"] else L["clock"]
     c.execute("UPDATE bb_leagues SET n=?, st=?, due=? WHERE id=?", (n, "done" if over else "draft", None if over else now() + wait, L["id"]))
 
@@ -2620,7 +2649,7 @@ def bb_take(c, L, T, team, pid, info, auto):
     c.execute("INSERT INTO bb_picks (league_id, n, team_id, pid, name, pos, nfl, auto, at) VALUES (?,?,?,?,?,?,?,?,?)",
               (L["id"], L["n"], team["id"], pid, *info, int(auto), now()))
     bb_turn(c, L, T, L["n"] + 1)
-    if L["kind"] == "full" and L["n"] + 1 >= L["size"] * L["rounds"]:
+    if L["kind"] == "full" and L["n"] + 1 >= bb_total(L):
         full_leagues.drafted(c, L)
 
 
@@ -2639,7 +2668,11 @@ def bb_choose(c, L, team):
         taken.add(pid)
         if tid == team["id"]:
             have[pos] += 1
-    left, qbs = L["rounds"] - sum(have.values()), S["QB"] + S["SFLEX"]
+    for tid, pid, pos in full_leagues.keep.base(c, L):  # on a team since before the draft
+        taken.add(pid)
+        if tid == team["id"]:
+            have[pos] += 1
+    left, qbs = sum(bb_slot(L, i) == team["slot"] for i in range(L["n"], bb_total(L))), S["QB"] + S["SFLEX"]
     # backups for byes and injuries, and the most of each position worth holding
     more = {**S, "FLEX": 0, "SFLEX": 0, **{p: n + k for p, n, k in (("QB", qbs, 1), ("RB", S["RB"], 2), ("WR", S["WR"], 2), ("TE", S["TE"], 1)) if bb_can(S, p)}}
     cap = {"QB": qbs + 2, "RB": 2 * S["RB"] + S["FLEX"] + 2, "WR": 2 * S["WR"] + S["FLEX"] + 2, "TE": 2 * S["TE"] + 1, "K": S["K"] + 1, "DEF": S["DEF"] + 1}
@@ -2711,11 +2744,14 @@ def bb_alerts(c, turns, t=None):
     turns, {league id: (pick, when it was first seen here)}, is kept between calls. Someone who saw the draft room after their
     turn came up isn't told, and neither is anyone on autopick. "told" on the league is the last pick dealt with."""
     t, out, live = t or time.time(), [], set()
-    for lid, code, name, n, size, due, clock in c.execute("SELECT id, code, name, n, size, due, clock FROM bb_leagues WHERE st='draft' AND told IS NOT n").fetchall():
+    for lid, code, name, n, due, clock in c.execute("SELECT id, code, name, n, due, clock FROM bb_leagues WHERE st='draft' AND told IS NOT n").fetchall():
         live.add(lid)
         if turns.get(lid, (None,))[0] != n:
             turns[lid] = (n, t)
-        team = bb_teams(c, lid)[bb_slot({"size": size}, n)]
+        L = bb_league(c, code)
+        if L["n"] != n:
+            continue
+        team = bb_teams(c, lid)[bb_slot(L, n)]
         if team["uid"] is None or team["auto"]:
             continue
         seen, left = _bb_eyes.get((lid, team["uid"]), 0), int(due - t)
@@ -2725,7 +2761,7 @@ def bb_alerts(c, turns, t=None):
         done = c.execute("UPDATE bb_leagues SET told=? WHERE id=? AND n=? AND st='draft'", (n, lid, n)).rowcount
         c.commit()  # saved before sending: a crash never sends twice
         if done and seen < turns[lid][1] and left >= 5:
-            out.append((team["uid"], {"title": "You're on the clock", "body": f"Pick {n // size + 1}.{n % size + 1:02d} in {name}. You have {bb_span(left)}.",
+            out.append((team["uid"], {"title": "You're on the clock", "body": f"Pick {bb_no(L, n)} in {name}. You have {bb_span(left)}.",
                                       "url": f"{SITE}/#bestball-{code}", "tag": "turn-" + code, "renotify": True}, left))
     for lid in set(turns) - live:
         del turns[lid]
@@ -2747,13 +2783,13 @@ def bb_watch():
 def bb_drop(c, lid, uid):
     """Someone leaves a league or deletes their account. Before the draft their seat opens up; after that autopick or the
     drafted roster carries on without their name. The league passes to someone else, or goes if no one is left."""
-    L = dict(zip(BB_COLS, c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE id=?", (lid,)).fetchone()))
+    L = bb_row(c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE id=?", (lid,)).fetchone())
     T = bb_teams(c, lid)
     team, rest = bb_mine(T, uid), [t for t in T if t["uid"] and t["uid"] != uid]
     if not rest:
         c.execute("DELETE FROM bb_leagues WHERE id=?", (lid,))
         return
-    if L["st"] == "open":
+    if L["st"] == "open" and not L["carry"]:  # a keeper or dynasty team stays, with its players, for someone to take over
         c.execute("DELETE FROM bb_teams WHERE id=?", (team["id"],))
         for i, t in enumerate(t for t in T if t is not team):
             c.execute("UPDATE bb_teams SET slot=? WHERE id=?", (i, t["id"]))
@@ -2769,8 +2805,8 @@ def bb_drop(c, lid, uid):
 
 def bb_rules(b, was=None):
     """(size, rounds, scoring, clock, cfg) from a form. Without "slots" or "pts" it keeps the league's own (was), or the usual ones."""
-    v = [b.get(k) for k in ("size", "rounds", "scoring", "clock")]
-    if type(v[0]) is not int or type(v[1]) is not int or type(v[3]) is not int or v[0] not in BB_SIZES or v[1] not in BB_ROUNDS or v[2] not in BB_SCORING or v[3] not in BB_CLOCKS:
+    v, full = [b.get(k) for k in ("size", "rounds", "scoring", "clock")], (was["kind"] if was else b.get("kind")) == "full"
+    if type(v[0]) is not int or type(v[1]) is not int or type(v[3]) is not int or v[0] not in BB_SIZES or v[1] not in (BB_FULL if full else BB_ROUNDS) or v[2] not in BB_SCORING or v[3] not in BB_CLOCKS:
         raise Bad(400, "Those league settings don't work. Reload the page and try again.")
     old = json.loads(was["cfg"]) if was and was["cfg"] else {}
     slots, pts = b.get("slots", old.get("slots")), b.get("pts", old.get("pts"))
@@ -2803,7 +2839,7 @@ def bestball_mine(h, c, q, b):
                         FROM bb_leagues l JOIN bb_teams t ON t.league_id = l.id WHERE t.user_id = ? AND l.kind = '' ORDER BY l.created DESC""", (u["id"], u["id"])).fetchall()
     out = [dict(zip(("code", "name", "season", "practice", "st", "size", "owner", "in", "team"), r)) for r in rows]
     for x, r in zip(out, rows):
-        x["turn"] = r[4] == "draft" and bb_slot({"size": r[5]}, r[9]) == r[11]
+        x["turn"] = r[4] == "draft" and bb_slot({"size": r[5], "seq": None}, r[9]) == r[11]
         if r[4] == "done":
             L = bb_league(c, r[0])
             T, S = bb_teams(c, L["id"]), bb_score(c, L)
@@ -2849,12 +2885,18 @@ def bestball_create(h, c, q, b):
 def bb_start(c, u, season, name, team, size, rounds, scoring, clock, cfg, kind, rules):
     """A new league with its first team in it, if this person has room for one: (id, code)."""
     bb_room(c, u["id"], season)
+    lid, code = bb_new(c, u, season, int(bb_practice(season)), name, size, rounds, scoring, clock, cfg, kind, rules)
+    c.execute("INSERT INTO bb_teams (league_id, user_id, name, slot) VALUES (?,?,?,0)", (lid, u["id"], team))
+    return lid, code
+
+
+def bb_new(c, u, season, practice, name, size, rounds, scoring, clock, cfg, kind, rules, carry=0):
+    """A new league with nobody in it yet: (id, code)."""
     if c.execute("SELECT COUNT(*) FROM bb_leagues WHERE owner=? AND season=?", (u["id"], season)).fetchone()[0] >= BB_RUN:
         raise Bad(400, f"You can run up to {BB_RUN} leagues a season. Delete one to start another.")
     code = "".join(secrets.choice(CODE_ABC) for _ in range(10))
-    lid = c.execute("INSERT INTO bb_leagues (code, season, practice, name, owner, size, rounds, scoring, clock, cfg, created, kind, rules) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (code, season, int(bb_practice(season)), name, u["id"], size, rounds, scoring, clock, cfg, now(), kind, rules)).lastrowid
-    c.execute("INSERT INTO bb_teams (league_id, user_id, name, slot) VALUES (?,?,?,0)", (lid, u["id"], team))
+    lid = c.execute("INSERT INTO bb_leagues (code, season, practice, name, owner, size, rounds, scoring, clock, cfg, created, kind, rules, carry) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (code, season, practice, name, u["id"], size, rounds, scoring, clock, cfg, now(), kind, rules, carry)).lastrowid
     return lid, code
 
 
@@ -2885,6 +2927,8 @@ def bestball_leave(h, c, q, b):
         if L["owner"] != u["id"] or L["st"] != "open" or not t or not t["uid"]:
             raise Bad(403, "Only the commissioner can take someone out, and only before the draft.")
         uid = t["uid"]
+        if L["carry"] and uid == u["id"]:
+            raise Bad(400, "Pick another manager.")
     bb_mine(T, uid)
     bb_drop(c, L["id"], uid)
     c.commit()
@@ -2909,10 +2953,14 @@ def bestball_settings(h, c, q, b):
     if L["st"] != "open":
         raise Bad(409, "Settings are fixed once the draft starts.")
     name, (size, rounds, scoring, clock, cfg) = bb_clean(b.get("name", ""), "League"), bb_rules(b, L)
+    if L["carry"] and (size != L["size"] or rounds < L["rounds"]):
+        raise Bad(400, "Teams and rosters carry over in this league, so it can't change size, and rosters can only grow.")
     if size < len(T):
         raise Bad(400, f"{len(T)} people are already in, so the league can't be smaller than that.")
-    c.execute("UPDATE bb_leagues SET name=?, size=?, rounds=?, scoring=?, clock=?, cfg=?, rules=? WHERE id=?",
-              (name, size, rounds, scoring, clock, cfg, full_leagues.check_rules(b, size, L) if L["kind"] == "full" else None, L["id"]))
+    rules = full_leagues.check_rules(b, size, L) if L["kind"] == "full" else None
+    if L["carry"]:
+        full_leagues.keep.allow(c, L, json.loads(rules))
+    c.execute("UPDATE bb_leagues SET name=?, size=?, rounds=?, scoring=?, clock=?, cfg=?, rules=? WHERE id=?", (name, size, rounds, scoring, clock, cfg, rules, L["id"]))
     return bb_done(c, L, u)
 
 
@@ -2943,6 +2991,9 @@ def bestball_run(h, c, q, b):
             for i in range(len(T), L["size"]):
                 c.execute("INSERT INTO bb_teams (league_id, name, slot, auto) VALUES (?,?,?,1)", (lid, f"Bot {i - len(T) + 1}", i))
             T = bb_teams(c, lid)
+        if L["carry"]:
+            full_leagues.keep.line_up(c, L)
+            L = bb_league(c, L["code"])
         bb_turn(c, L, T, 0)
     elif do == "pause" and L["st"] == "draft":
         c.execute("UPDATE bb_leagues SET st='paused', due=? WHERE id=?", (max(5, L["due"] - now()), lid))
@@ -2992,7 +3043,7 @@ def bestball_pick(h, c, q, b):
         raise Bad(400, "That player isn't in this draft.")
     if not bb_can(bb_cfg(L)["slots"], P["by"][pid][1]):
         raise Bad(400, "This league's lineup has no spot for that position.")
-    if c.execute("SELECT 1 FROM bb_picks WHERE league_id=? AND pid=?", (L["id"], pid)).fetchone():
+    if c.execute("SELECT 1 FROM bb_picks WHERE league_id=? AND pid=?", (L["id"], pid)).fetchone() or pid in {p for _, p, _ in full_leagues.keep.base(c, L)}:
         raise Bad(409, "That player is already taken.")
     if team["uid"] == u["id"]:
         c.execute("UPDATE bb_teams SET missed=0, auto=0 WHERE id=?", (team["id"],))

@@ -74,7 +74,7 @@ def trade(G, x, what, why=""):
     """what: offered, accepted, review (accepted, but held for review), wait (accepted, but someone in it is playing), declined,
     vetoed, done, or off."""
     nm = lambda t: G.T[G.ix[t]]["name"]
-    who = lambda ps: words(G.info(p)[0] for p in ps)
+    who = lambda ps: words(FL.keep.phrase(G, p) if FL.keep.is_pick(p) else G.info(p)[0] for p in ps)
     say = lambda t, title, body: team(G, t, "trade", title, f"{body} {G.L['name']}.", "trades" if what in ("offered", "review", "wait") else "", f"trade-{G.L['code']}-{x['id']}", 86400)
     a, b = x["a"], x["b"]
     if what == "offered":
