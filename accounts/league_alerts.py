@@ -1,4 +1,4 @@
-"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, league chat, and draft day (league_plan.py).
+"""Alerts for full fantasy leagues: trades, waiver results, lineups with a hole in them, close matchups, league chat, draft day (league_plan.py), and watchlists (league_lists.py).
 
 Loaded by full_leagues.py. A is fumbull_accounts, whose push_to() sends them. Each kind has a switch on #notifications (web/push.js).
 
@@ -17,7 +17,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 A = FL = None  # fumbull_accounts and full_leagues, set by use()
-KINDS = ("chat", "trade", "waiver", "lineup", "matchup", "draftday")
+KINDS = ("chat", "trade", "waiver", "lineup", "matchup", "draftday", "watch")
 MORNING, BEFORE, CLOSE = 8, 2 * 3600, 10  # the hour alerts from overnight go out, how early the lineup warning comes, and a close matchup in points
 GAME = 11400  # about how long an NFL game takes, in seconds
 
@@ -246,6 +246,7 @@ def watch():
                     last = time.time()
                     FL.league_plan.remind(c)
                     scan(c)
+                    FL.league_lists.hurt(c)
             except Exception as e:  # noqa: BLE001 (alerts have to keep going)
                 c.rollback()
                 A.log(f"league alerts: {type(e).__name__}: {e}")

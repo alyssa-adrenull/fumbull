@@ -2637,7 +2637,7 @@ def bb_payload(c, L, u):
     mine = bb_my(T, uid)
     host = c.execute("SELECT name FROM users WHERE id=?", (L["owner"],)).fetchone()
     return {**{k: L[k] for k in ("code", "season", "name", "size", "rounds", "scoring", "clock", "st", "n", "v")}, "cfg": bb_cfg(L), "kind": L["kind"], "rules": full_leagues.rules(L) if L["kind"] == "full" else None, "practice": bool(L["practice"]),
-            **full_leagues.keep.draft_info(c, L, ix), **full_leagues.league_plan.lobby(c, L, mine, uid),
+            **full_leagues.keep.draft_info(c, L, ix), **full_leagues.league_plan.lobby(c, L, mine, uid), "sheet": full_leagues.league_lists.seen(c, mine),
             "host": host[0] if host else None, "owner": uid == L["owner"], "left": bb_left(L, t), "mine": ix[mine["id"]] if mine else None,
             "teams": [{"id": x["id"], "name": x["name"], "user": x["user"], "co": x["co"], "auto": bool(x["auto"]), "bot": x["uid"] is None} for x in T],
             "picks": [[ix[a], *rest] for a, *rest in c.execute("SELECT team_id, pid, name, pos, nfl, auto FROM bb_picks WHERE league_id=? ORDER BY n", (L["id"],))],
@@ -2676,8 +2676,8 @@ def bb_gap(slots, have):
 
 
 def bb_choose(c, L, team):
-    """The player autopick takes: the first in the team's queue who is still there, else the best by the league's rankings that
-    the roster has room for. It always leaves enough picks to fill the lineup and, in a longer draft, a backup or two."""
+    """The player autopick takes: the first in the team's queue who is still there, else the best by the team's cheat sheet
+    (league_lists.py), or by the league's rankings if it hasn't made one, that the roster has room for. It always leaves enough picks to fill the lineup and, in a longer draft, a backup or two."""
     P, S, taken, have = bb_pool(), bb_cfg(L)["slots"], set(), dict.fromkeys(BB_POS, 0)
     for tid, pid, pos in c.execute("SELECT team_id, pid, pos FROM bb_picks WHERE league_id=?", (L["id"],)):
         taken.add(pid)
@@ -2696,8 +2696,10 @@ def bb_choose(c, L, team):
     for pid in json.loads(team["queue"]):
         if pid in P["by"] and pid not in taken and P["by"][pid][1] in fits:
             return pid
-    ranks = [(pid, pos) for pid, pos, _ in bb_ranks(L) if pid not in taken]
+    ids, skip = full_leagues.league_lists.sheet(c, team["id"])
+    ranks = [(pid, pos) for pid, pos, _ in full_leagues.league_lists.order(bb_ranks(L), ids) if pid not in taken]
     free = [x for x in ranks if x[1] in fits] or ranks
+    free = [x for x in free if x[0] not in skip] or free
     # a kicker, a defense, and a second quarterback or tight end can wait
     kd = sum(max(0, S[p] - have[p]) for p in ("K", "DEF"))
     wait = {p for p in ("QB", "TE") if have[p] >= max(1, qbs if p == "QB" else S[p]) and sum(have.values()) < 8} | ({"K", "DEF"} if left > kd + 2 else set())
@@ -2802,6 +2804,7 @@ def bb_drop(c, lid, uid):
     L = bb_row(c.execute(f"SELECT {', '.join(BB_COLS)} FROM bb_leagues WHERE id=?", (lid,)).fetchone())
     T = bb_teams(c, lid)
     team, rest = bb_mine(T, uid), [t for t in T if t["uid"] and t["uid"] != uid]
+    full_leagues.league_lists.left(c, lid, uid, None if team["co_uid"] else team["id"])
     if team["co_uid"]:
         c.execute("DELETE FROM bb_mates WHERE team_id=?", (team["id"],))
         if uid == team["uid"]:

@@ -27,7 +27,8 @@ const ALL = [
     ['trade', 'Trades', 'A new offer, an answer to yours, and when a trade goes through or gets blocked.'],
     ['waiver', 'Waiver results', 'Who you got and who you missed. Results from overnight wait until 8 AM ET.'],
     ['chat', 'League chat', 'New messages and the Bull\'s weekly recap. One alert per league until you read them.'],
-    ['draftday', 'Draft day', 'Times to vote on, reminders before your league drafts, and when a co-manager joins your team.']]],
+    ['draftday', 'Draft day', 'Times to vote on, reminders before your league drafts, and when a co-manager joins your team.'],
+    ['watch', 'Watchlist', 'When a player on a league\'s watchlist gets a worse injury status, or a team drops them.']]],
   ['league', 'Around the NFL', [
     ['close', 'Close finishes', 'Any game within one score in the last five minutes.'],
     ['scorigami', 'Scorigami', 'A final score that has never happened before.']]],
@@ -37,7 +38,7 @@ const ALL = [
     ['digest', 'Weekly digest', 'How your players and team did, after Monday night\'s game.']]],
 ];
 const GROUPS = F.fantasy ? ALL.filter(g => g[0] === 'drafts' || g[0] === 'players').reverse() : F.inApp ? ALL.filter(g => g[0] !== 'drafts') : ALL; // Fumbull Fantasy: only what helps with a league. The Fumbull app: no leagues, since they're in Fumbull Fantasy
-const DEF = { inj: true, big: true, turn: true, lineup: true, matchup: true, trade: true, waiver: true, chat: true, draftday: true }; // injuries and big games came before the page existed, and leagues are ones you joined; everything else starts off
+const DEF = { inj: true, big: true, turn: true, lineup: true, matchup: true, trade: true, waiver: true, chat: true, draftday: true, watch: true }; // injuries and big games came before the page existed, and leagues are ones you joined; everything else starts off
 const isOn = k => k === 'digest' ? !!F.store.get('digest', false) : F.store.get('alertKinds', {})[k] ?? DEF[k] ?? false;
 const st = { kinds: [], key: undefined, on: !!F.store.get('push', null), busy: false, msg: '' };
 const post = (path, body) => fetch('/push/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -163,8 +164,8 @@ F.pages.push({ id: 'notifications', match: h => h === 'notifications', nav: '', 
   need: () => !F.account && document.readyState === 'loading' ? new Promise(r => addEventListener('DOMContentLoaded', r, { once: true })) // account.js comes later in the page: asking again right away would never let it load
     : st.key === undefined || !CT || F.account?.me === undefined ? Promise.all([key(), F.account?.ensure(), CT || F.getJSON('cfb/teams.json').then(d => { CT = (d || []).slice().sort((a, b) => a.school.localeCompare(b.school)); }, () => { CT = []; })]) : null });
 F.search.push(q => /notif|alert|push|remind/.test(q) ? [{ href: '#notifications', l: 'Notifications', s: 'Choose alerts for players, your teams, close games, and more' }] : []);
-// For the draft room: 'on' when this device gets "your turn" alerts, 'off' when it could, and '' when it can't
-F.turnAlerts = () => !st.key || !st.kinds.includes('turn') || !ok && !ios ? '' : st.on && isOn('turn') ? 'on' : 'off';
+// For the draft room and league pages: 'on' when this device gets "your turn" alerts, or another kind, 'off' when it could, and '' when it can't
+F.turnAlerts = (kind = 'turn') => !st.key || !st.kinds.includes(kind) || !ok && !ios ? '' : st.on && isOn(kind) ? 'on' : 'off';
 F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: ' + (F.fantasy ? 'your turn in a draft, trades, waivers, lineup warnings, league chat, injuries, and more' : F.inApp ? 'injuries, big games, kickoffs, scores, and more' : 'injuries, big games, kickoffs, scores, your fantasy leagues, and more') + '.</p><a class="btn" href="#notifications">Notification settings</a></div>';
 
 document.querySelector('#view').addEventListener('click', e => {

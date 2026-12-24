@@ -1,4 +1,5 @@
-/* Full fantasy leagues (#leagues, and #league-<code> with -chat, -sunday, -team, -matchups, -tape, -awards, -power, -odds, -players, -trades, -schedule, -rivals, -wrap, -history, -draft, -grades, and -settings).
+/* Full fantasy leagues (#leagues, and #league-<code> with -chat, -sunday, -team, -matchups, -tape, -awards, -power, -odds, -players, -watch, -trades, -schedule, -rivals, -wrap, -history, -draft, -grades, and -settings;
+     -sheet is the draft cheat sheet, before the draft).
    - The chat page is leaguechat.js, through F.leagueChat. It works in the lobby and during the draft too.
    - In testing: the server only lets a few accounts start one (M.can), and anyone with a league's link can join it.
    - The lobby and the draft room are bestball.js's, through F.draftRoom. Once the draft is over this file draws the season.
@@ -11,14 +12,15 @@
    - Team looks, rivalry week, and the season wrap-up are in leaguefun.js, which this file calls FUN.
    - Draft grades, power rankings, and playoff odds are in leaguerank.js, which this file calls RANK.
    - The trade helper and pickup picks are in leaguehelp.js, which this file calls HELP.
+   - Cheat sheets are in leaguelists.js, which this file calls LISTS.
    - Practice leagues replay last season: the commissioner moves the weeks along with Play and Run waivers. */
 {
-const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R, CH = F.leagueChat;
+const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R, CH = F.leagueChat, LISTS = F.leagueLists;
 const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
-const TABS = [['', 'League home'], ['chat', 'League chat'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['power', 'Power rankings'], ['odds', 'Playoff odds'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['history', 'League history'], ['draft', 'Draft results'], ['grades', 'Draft grades'], ['settings', 'Settings']];
+const TABS = [['', 'League home'], ['chat', 'League chat'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['power', 'Power rankings'], ['odds', 'Playoff odds'], ['players', 'Players'], ['watch', 'Watchlist'], ['trades', 'Trades'], ['sheet', 'Draft cheat sheet'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['history', 'League history'], ['draft', 'Draft results'], ['grades', 'Draft grades'], ['settings', 'Settings']];
 const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', pos: 'ALL', q: '', own: 'free', sort: 'proj', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', kp: null };
 const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
-const PAGE = /^league-([A-Z0-9]{6,12})(?:-(chat|sunday|team|matchups|tape|awards|power|odds|players|trades|schedule|rivals|wrap|history|draft|grades|settings|co[A-Z0-9]{12}))?$/i;
+const PAGE = /^league-([A-Z0-9]{6,12})(?:-(chat|sunday|team|matchups|tape|awards|power|odds|players|watch|sheet|trades|schedule|rivals|wrap|history|draft|grades|settings|co[A-Z0-9]{12}))?$/i;
 const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
 const me = () => A.me?.user?.name || '';
 const link = tab => `#league-${S.code}${tab ? '-' + tab : ''}`;
@@ -61,7 +63,7 @@ function need() {
   if (S.who !== me()) return once(() => load(code)).then(need);
   if ((tab === 'players' || tab === 'trades') && S.H && !F.mvReady()) return F.mvLoad().then(need);
   if (tab === 'trades' && S.H && !S.H.off && !S.H.over && S.pT !== S.code + S.H.v) return once(loadPlayers); // for the trade helper
-  if (tab === 'players' && S.H && !S.H.off && S.pV !== S.code + S.H.key) return once(loadPlayers);
+  if ((tab === 'players' || tab === 'watch') && S.H && !S.H.off && S.pV !== S.code + S.H.key) return once(loadPlayers);
   if ((tab === 'awards' || tab === 'chat' || !tab) && S.H && !S.H.off && S.wV !== S.code + S.H.v) return once(loadAwards);
   if (S.H && !S.H.off && RANK.need(tab)) return once(RANK.need(tab)).then(need);
   if (tab === 'wrap' && S.H && !S.H.off && FUN.needWrap()) return once(FUN.needWrap());
@@ -483,13 +485,28 @@ function claimsCard() {
 }
 const HOW = { free: '<span class="good">Free</span>', wire: 'Waivers', locked: '<span class="mute">Locked</span>' };
 const BY = { proj: ['Projected points', r => r[6]], avg: ['Average', r => r[4] ? r[3] / r[4] : null], total: ['Total points', r => r[4] ? r[3] : null], last: ['Last week', r => r[5]] }; // ways to sort the list
-function players() {
+function players() { return listed(false); }
+// The Players page, and the watchlist: the same table with only the players you've starred
+function watching() {
+  const h = S.H, on = F.turnAlerts?.('watch');
+  if (h.mine == null) return F.empty('Watchlists are for teams in this league', `<a href="${link('')}">Go to league home</a>`);
+  return `<div class="card"><h2>Your watchlist</h2><p>Star a player on the <a href="${link('players')}">Players page</a> to keep an eye on them. You'll hear when a team drops them${h.live ? ' or their injury status gets worse' : ''}, and nobody else can see who you're watching.</p>${!active() ? '' : on === 'on' ? '<p class="note">Watchlist alerts are on for this device.</p>' : on === 'off' ? '<p class="note"><a href="#notifications">Turn on notifications</a> to get the alerts, even with Fumbull closed.</p>' : ''}</div>${h.watch.length ? listed(true) : ''}`;
+}
+async function star(id) {
+  const h = S.H, on = !h.watch.includes(id); if (S.sending) return;
+  S.sending = true; S.msg = '';
+  try { const r = await A.api('full/watch', { code: S.code, pid: id, on }); if (r.v === h.v && S.pV === S.code + h.key) S.pV = S.code + r.key; S.H = r; }
+  catch (e) { S.msg = e.message; }
+  S.sending = false; redraw(); document.querySelector(`[data-flstar="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  if (S.msg) document.getElementById('fl-msg')?.scrollIntoView({ block: 'nearest' });
+}
+function listed(only) {
   const h = S.H, q = S.q.trim().toLowerCase(), claimed = new Set(h.claims.map(x => x.pid));
   if (!S.P) return F.empty('The players didn\'t load', 'Check your connection and reload the page.');
-  const all = S.P.filter(r => { const p = R.S.P[r[0]]; return p && (S.pos === 'ALL' || p.pos === S.pos) && (S.own === 'all' || (S.own === 'free' ? r[1] == null : r[1] === myTeam())) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q); }).sort((a, b) => (BY[S.sort][1](b) ?? -99) - (BY[S.sort][1](a) ?? -99)), rows = all.slice(0, S.show), more = k => S.sort === k ? '' : 'ph-x'; // phones leave out the last columns, but not the one the list is sorted by
-  return `${addCard()}${claimsCard()}${HELP.pickups()}<div class="card flush scroll bb-av"><h2 data-jnno>${S.own === 'free' ? 'Available players' : S.own === 'all' ? 'All players' : 'Your players'}</h2><table class="nocut"><thead><tr><th class="l stk">Player</th><th class="l ph-x">Team</th><th>Proj</th><th>Avg</th><th class="${more('total')}">Total</th><th class="${more('last')}">Last week</th><th class="l ph-x">Week ${h.wk}</th><th></th></tr></thead><tbody>${rows.map(r => { const p = R.S.P[r[0]], st = r[8] ? ` <span class="pill ${HURT.includes(r[8]) ? 'bad' : 'q'}">${r[8]}</span>` : '';
+  const all = only ? h.watch.map(id => S.P.find(r => r[0] === id)).filter(r => r && R.S.P[r[0]]) : S.P.filter(r => { const p = R.S.P[r[0]]; return p && (S.pos === 'ALL' || p.pos === S.pos) && (S.own === 'all' || (S.own === 'free' ? r[1] == null : r[1] === myTeam())) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q); }).sort((a, b) => (BY[S.sort][1](b) ?? -99) - (BY[S.sort][1](a) ?? -99)), rows = only ? all : all.slice(0, S.show), more = k => S.sort === k ? '' : 'ph-x'; // phones leave out the last columns, but not the one the list is sorted by
+  return `${addCard()}${only ? '' : claimsCard() + HELP.pickups()}<div class="card flush scroll bb-av"><h2 data-jnno>${only ? 'Players you\'re watching' : S.own === 'free' ? 'Available players' : S.own === 'all' ? 'All players' : 'Your players'}</h2><table class="nocut"><thead><tr><th class="l stk">Player</th><th class="l ph-x">Team</th><th>Proj</th><th>Avg</th><th class="${more('total')}">Total</th><th class="${more('last')}">Last week</th><th class="l ph-x">Week ${h.wk}</th><th></th></tr></thead><tbody>${rows.map(r => { const p = R.S.P[r[0]], st = r[8] ? ` <span class="pill ${HURT.includes(r[8]) ? 'bad' : 'q'}">${r[8]}</span>` : '';
     const act = r[1] != null ? r[1] === h.mine || h.mine == null || h.shut || !active() || S.as != null ? '' : `<button class="btn sm" data-fltrade="${r[1]}" data-pid="${esc(r[0])}">Trade</button>` : !canAdd() || r[2] === 'locked' && S.as == null ? '' : claimed.has(r[0]) ? '<span class="good small">Claimed</span>' : `<button class="btn sm on" data-flpick="${esc(r[0])}">${r[2] === 'wire' && S.as == null ? 'Claim' : 'Add'}</button>`;
-    return `<tr><td class="l stk">${pl(p.id, p.name)}${st}<small class="bb-line">${lab(p.pos)} · ${esc(p.team)}<span class="ph-o"> · ${r[1] == null ? HOW[r[2]] : nm(r[1])}</span></small></td><td class="l ph-x">${r[1] == null ? HOW[r[2]] : nm(r[1])}</td><td><b>${r[6] ? f1(r[6]) : '–'}</b></td><td>${r[4] ? f1(r[3] / r[4]) : '–'}</td><td class="${more('total')}">${r[4] ? f1(r[3]) : '–'}</td><td class="${more('last')}">${r[5] != null ? f1(r[5]) : '–'}</td><td class="l ph-x">${esc(r[7] || 'Off')}</td><td class="bb-btns">${act}</td></tr>`; }).join('') || '<tr><td colspan="8" class="mute">No one matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-flmore="1">Show 25 more</button></p>' : ''}<p class="note">Points are by this league's scoring, over the weeks played so far.</p></div>`;
+    return `<tr><td class="l stk">${h.mine != null && active() ? LISTS.star(p.id, p.name, h.watch.includes(p.id)) : ''}${pl(p.id, p.name)}${st}<small class="bb-line">${lab(p.pos)} · ${esc(p.team)}<span class="ph-o"> · ${r[1] == null ? HOW[r[2]] : nm(r[1])}</span></small></td><td class="l ph-x">${r[1] == null ? HOW[r[2]] : nm(r[1])}</td><td><b>${r[6] ? f1(r[6]) : '–'}</b></td><td>${r[4] ? f1(r[3] / r[4]) : '–'}</td><td class="${more('total')}">${r[4] ? f1(r[3]) : '–'}</td><td class="${more('last')}">${r[5] != null ? f1(r[5]) : '–'}</td><td class="l ph-x">${esc(r[7] || 'Off')}</td><td class="bb-btns">${act}</td></tr>`; }).join('') || '<tr><td colspan="8" class="mute">No one matches.</td></tr>'}</tbody></table>${all.length > S.show && !only ? '<p class="note"><button class="btn sm" data-flmore="1">Show 25 more</button></p>' : ''}<p class="note">Points are by this league's scoring, over the weeks played so far.</p></div>`;
 }
 
 /* ---------- trades ---------- */
@@ -619,6 +636,8 @@ const GUIDE = { // per page: [what it's for, what to do, words]
   odds: () => ['Your chance at the playoffs', ['We play out the rest of the season thousands of times and count how often each team gets in. 50% is a coin flip, so nothing is decided until it says Clinched.', 'Other teams\' games matter too, and this page says who to cheer for.'], ['proj', 'seed']],
   grades: () => ['Grades are just for fun', ['A steal is a player who was picked later than expected, and a reach was picked earlier. A bad grade doesn\'t mean a bad season, because most of a season is what you do after the draft.'], ['proj', 'bench']],
   players: () => ['Finding new players', ['This is how you replace someone who\'s hurt, on a bye, or not scoring. Free players join your team right away.', 'Pickup picks shows who would help your team most. If your roster is full, you\'ll pick someone to drop.'], ['free', 'waivers', 'drop', 'bye']],
+  watch: () => ['Keeping an eye on players', ['Star someone you might want later, like a good player on another team or a backup who could take over. If they\'re dropped, you\'ll know before most of your league does.'], ['free', 'waivers', 'drop']],
+  sheet: () => ['Planning your draft', ['This is your own ranking. You don\'t have to touch it, but if there\'s someone you really want, move them up. If you can\'t make the draft, autopick follows it for you.'], ['snake', 'queue', 'bye']],
   trades: () => ['Making a trade', ['Offer players you can spare for ones you need. The best offers help both teams, like your extra receiver for their extra running back.', 'Once there\'s a player on each side, the trade helper shows if it\'s fair and what it does to both lineups.', S.H.off ? 'Trading stops while the draft is on.' : S.H.rules.deadline ? `Trades stop after week ${S.H.rules.deadline}.` : 'You can trade all season.'], ['review', 'drop', 'pick']],
   schedule: () => ['The road to the title', [`The regular season runs through week ${S.H.pstart - 1}. Then the best ${S.H.rules.po} teams play until one is left, and a loss ends your run.`, ...S.H.low[0] ? ['Missing out isn\'t the end. The worst teams play a loser\'s bracket, where nobody wants to finish last.'] : []], ['seed']],
   draft_: () => ['Looking back at the draft', ['Every pick, in order, with a column for each team. Colors show positions.'], ['snake']],
@@ -679,19 +698,20 @@ F.leaguePlan.sync = async (r, moved) => {
 };
 
 /* ---------- the page ---------- */
-const OFF = ['', 'chat', 'team', 'trades', 'history', 'settings']; // the pages an offseason has
+const OFF = ['', 'chat', 'team', 'sheet', 'trades', 'history', 'settings']; // the pages an offseason has
 // The pages: a list of buttons on computers. Phones, tablets, and Fumbull Fantasy get one dropdown, so the list never pushes the page
 // down, and a page with something new also gets its own button there.
 const TOUCH = matchMedia('(max-width:700px), (pointer:coarse)');
 function nav(tab) {
   const fresh = t => t === 'trades' && S.H.trades.some(x => x.st === 'offered' && x.b === S.H.mine) || t === 'chat' && !!S.H.chat && tab !== 'chat';
-  const list = TABS.filter(([t]) => (t !== 'chat' || S.H.mine != null) && (!S.H.off || OFF.includes(t))).map(([t, l]) => [t, t === 'team' && S.H.mine == null ? 'Teams' : l]);
+  const list = TABS.filter(([t]) => (!['chat', 'watch', 'sheet'].includes(t) || S.H.mine != null) && (t !== 'sheet' || S.H.off) && (!S.H.off || OFF.includes(t))).map(([t, l]) => [t, t === 'team' && S.H.mine == null ? 'Teams' : l]);
   if (!F.fantasy && !TOUCH.matches) return `<nav class="controls nofilt fl-nav" aria-label="League pages">${list.map(([t, l]) => `<a class="btn${t === tab ? ' on' : ''}" href="${link(t)}" ${t === tab ? 'aria-current="page"' : ''}>${l}${fresh(t) ? ' <span class="pill good">New</span>' : ''}</a>`).join('')}</nav>`;
   return `<nav class="controls nofilt fl-nav fl-pick" aria-label="League pages">${F.select('id="fl-go"', 'League page', list.map(([t, l]) => [t, l + (fresh(t) ? ' (new)' : '')]), tab)}${list.filter(([t]) => t !== tab && fresh(t)).map(([t, l]) => `<a class="btn" href="${link(t)}">${l} <span class="pill good">New</span></a>`).join('')}</nav>`;
 }
 function filters(tab) {
   const h = S.H, out = [];
   if (tab === 'team' && S.as == null) out.push(F.select('id="fl-see"', 'Team', h.off ? h.teams.map((t, i) => [i, t.name]) : h.table.map(r => [r.i, `${r.rank}. ${T(r.i).name}`]), S.see ?? h.mine ?? h.table[0].i));
+  if (h.off && tab === 'sheet') return h.mine == null ? '' : LISTS.filters(R.S.L);
   if (h.off) return out.length ? `<div class="controls nofilt">${out.join('')}</div>` : '';
   if (tab === 'team' || tab === 'matchups') out.push(F.select('id="fl-wk"', 'Week', Array.from({ length: (tab === 'matchups' ? Math.max(...h.games.map(g => g[0]), h.wk) : h.wk) - h.start + 1 }, (_, k) => h.start + k).map(w => [w, `Week ${w}${w === h.wk && active() ? ' (now)' : ''}`]), h.at));
   if (tab === 'sunday' && !S.H.over) out.push(F.select('id="fl-by"', 'Line up starters by', [['pos', 'Position'], ['time', 'Kickoff time']], S.by));
@@ -710,7 +730,7 @@ function showOn() {
   const x = a.getBoundingClientRect(), y = p.getBoundingClientRect(); if (x.bottom > y.bottom - 8) p.scrollTop += x.bottom - y.bottom + 24;
 }
 function season(tab) {
-  const h = S.H, L = R.S.L, pages = { '': home, chat: CH.body, sunday, team, matchups, tape, awards, players, trades, schedule, rivals: FUN.rivals, wrap: FUN.wrap, history, draft: () => R.board(L), grades: RANK.grades, power: RANK.power, odds: RANK.odds, settings }, off = { '': K.home, chat: CH.body, team: K.team, trades, history, settings }, body = (h.off ? off : pages)[tab] || (() => F.empty('This opens after the draft', `It's the offseason. <a href="${link('')}">Go to league home</a>`));
+  const h = S.H, L = R.S.L, pages = { '': home, chat: CH.body, sunday, team, matchups, tape, awards, players, watch: watching, sheet: () => LISTS.body(L), trades, schedule, rivals: FUN.rivals, wrap: FUN.wrap, history, draft: () => R.board(L), grades: RANK.grades, power: RANK.power, odds: RANK.odds, settings }, off = { '': K.home, chat: CH.body, team: K.team, sheet: () => LISTS.body(L, K.isDyn() ? h.lines.flatMap(x => x.map(r => r[0])) : []), trades, history, settings }, body = (h.off ? off : pages)[tab] || (() => F.empty('This opens after the draft', `It's the offseason. <a href="${link('')}">Go to league home</a>`));
   const as = S.as != null ? `<div class="card fl-note"><p><b>You're managing ${nm(S.as)} as commissioner.</b> Locks and waivers don't apply, and changes show in the league's activity.</p><div class="controls bb-acts nofilt"><button class="btn" data-flas="">Stop</button></div></div>` : '';
   if (tab !== 'team' && tab !== 'matchups' && h.at !== h.wk) { S.wk = 0; once(() => load(S.code)).then(redraw); return F.loadingHTML(); }
   if (tab === 'draft') setTimeout(() => R.trim(), 0);
@@ -723,6 +743,7 @@ function view() {
   const L = R.S.L;
   if (tab.startsWith('co')) return F.leaguePlan.inviteView(code);
   if (L?.kind === 'full' && !ready(L) && tab === 'chat') return `<section class="hero ink"><div class="wrap"><a class="crumb" href="${`#league-${code}`}">← ${L.st === 'open' ? 'Back to the lobby' : 'Back to the draft'}</a><h1>${esc(L.name)}</h1><p>League chat</p></div></section><section class="sec"><div class="wrap"><div class="stack">${CH.body()}</div></div></section>`;
+  if (L?.kind === 'full' && !ready(L) && tab === 'sheet') return R.view();
   if (L?.kind === 'full' && !ready(L)) return R.view().replace('<div class="stack">', x => x + (L.mine != null ? `<p class="fl-tochat"><a class="btn" href="#league-${code}-chat">League chat</a></p>` : '') + guide(L.st === 'open' ? 'open' : 'draft'));
   if (!L || L.kind !== 'full') return R.view();
   if (S.code !== code || !S.H) return S.err ? `<section class="hero ink"><div class="wrap"><a class="crumb" href="#leagues">← Leagues</a><h1>${esc(L.name)}</h1></div></section><section class="sec"><div class="wrap">${F.empty('This league didn\'t load', esc(S.err))}</div></section>` : F.loadingHTML();
@@ -747,7 +768,7 @@ function swap(a, b) {
 }
 const forTeam = () => S.as != null ? { team: T(S.as).id } : {};
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-fladd],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore],[data-flcopy],[data-fltape],[data-flnew]'); if (!b || !here()) return;
+  const b = e.target.closest?.('[data-flchk],[data-flneed],[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-fladd],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore],[data-flcopy],[data-fltape],[data-flnew],[data-flstar]'); if (!b || !here()) return;
   if (b.dataset.flnew) { F.store.set('flnew', b.dataset.flnew === '1'); F.route(true); return; } // works before the draft too
   if (!S.H) return;
   const d = b.dataset, h = S.H; S.msg = '';
@@ -765,6 +786,7 @@ document.addEventListener('click', async e => {
   if (d.fltrade) { S.to = +d.fltrade; S.give = []; S.cut = []; S.get = d.pid ? [d.pid] : []; S.as = null; if (at().tab === 'trades') redraw(); else location.hash = link('trades').slice(1); return; }
   if (d.flpick != null) { S.add = d.flpick || null; S.out = d.out || ''; S.bid = ''; redraw(); document.getElementById('fl-addc')?.scrollIntoView({ block: 'center' }); return; }
   if (d.fladd) { if (!S[d.fladd].includes(d.pid)) S[d.fladd].push(d.pid); if (d.fladd === 'give') S.cut = S.cut.filter(p => p !== d.pid); redraw(); return; }
+  if (d.flstar) return star(d.flstar);
   if (d.flmore) { S.show += 25; redraw(); return; }
   if (d.flunclaim) return send('unclaim', { id: +d.flunclaim }, 'Claim canceled.');
   if (d.flup) { const ids = h.claims.map(x => x.id), k = +d.flup; [ids[k - 1], ids[k]] = [ids[k], ids[k - 1]]; return send('claims', { ids }); }
