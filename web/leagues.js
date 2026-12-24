@@ -261,14 +261,16 @@ function need2win(a, b) {
   return [target > 0 ? `${me} ${need} about ${f1(target)} more points.` : `${was} ahead even if ${them} hits every projection.`,
     `${gap > 0 ? `Down ${f2(gap)}` : gap < 0 ? `Up ${f2(-gap)}` : 'Even'}, with ${who(x)} left against ${y.length > 3 ? y.length : who(y)}. ${you ? 'Your' : 'Their'} side is projected for ${f1(sum(x))} more, and ${them} for ${f1(sum(y))}. ${Math.abs(edge) < 3 ? 'It\'s a toss-up.' : edge > 0 ? `That's enough to win by about ${f1(edge)}.` : `That's about ${f1(-edge)} short.`}`];
 }
+// Your team goes on the left, whichever way the schedule has it
+const sides = g => g[2] != null && g[2] === S.H.mine ? [g[2], g[1]] : [g[1], g[2]];
 const myGame = () => { const h = S.H, gs = weekGames(h.at); return gs.find(x => S.game != null && (x[1] === S.game || x[2] === S.game)) || gs.find(x => x[1] === h.mine || x[2] === h.mine) || gs[0]; };
 function sunday() {
   const h = S.H, g = myGame(); if (h.over || !g) return F.empty('No games this week', h.over ? 'The season is over.' : 'Check back when the next week opens.');
-  const flip = g[2] === h.mine && h.mine != null, a = flip ? g[2] : g[1], b = flip ? g[1] : g[2], rest = weekGames(h.at).filter(x => x !== g), yours = a === h.mine;
+  const [a, b] = sides(g), rest = weekGames(h.at).filter(x => x !== g), yours = a === h.mine;
   const others = rest.length ? `<div class="card"><h2>Around the league</h2><div class="fl-gs">${rest.map(x => gameCard(x)).join('')}</div><p class="note">Pick a matchup to put it on the screen.${!yours && h.mine != null ? ` <button class="btn sm" data-flgame="${h.mine}">Back to yours</button>` : ''}</p></div>` : '';
   if (b == null) return `<div class="card"><h2>${yours ? 'You have a bye' : `${nm(a)} has a bye`}</h2><p>${yours ? 'Rest up. You play again next week.' : 'They play again next week.'}</p></div>${others}`;
   const going = h.live && [a, b].some(i => starters(i).some(locked)), [head, sub] = going ? need2win(a, b) : [], bad = yours ? problems(a) : [];
-  const side = i => { const n = alive(i).length, on = starters(i).filter(r => r[7] === 'live').length; return `<div class="${i === h.mine ? 'mine' : ''}"><b>${nm(i)}</b><em>${going ? f2(scoreOf(i)) : f1(projOf(i))}</em><small>${going ? `${f1(projOf(i))} projected` : 'projected'}</small>${going ? `<small>${on ? `<b class="live">${on} playing now</b>${n > on ? `, ${n - on} to go` : ''}` : n ? `${n} to go` : 'All done'}</small>` : ''}</div>`; };
+  const side = i => { const n = alive(i).length, on = starters(i).filter(r => r[7] === 'live').length; return `<div class="${i === h.mine ? 'mine' : ''}"><small class="fl-side">${i === h.mine ? 'Your team' : yours ? 'Your opponent' : rec(row(i))}</small><b>${nm(i)}</b><em>${going ? f2(scoreOf(i)) : f1(projOf(i))}</em><small>${going ? `${f1(projOf(i))} projected` : 'projected'}</small>${going ? `<small>${on ? `<b class="live">${on} playing now</b>${n > on ? `, ${n - on} to go` : ''}` : n ? `${n} to go` : 'All done'}</small>` : ''}</div>`; };
   const all = projOf(a) + projOf(b), pct = all > 0 ? Math.round(100 * projOf(a) / all) : 50;
   // Both teams' starters, by when they play
   const rs = [a, b].flatMap(i => starters(i).map(r => ({ i, r }))), groups = new Map();
@@ -283,7 +285,7 @@ function sunday() {
       <svg class="fl-bar" width="100%" height="10" role="img" aria-label="Projected share of the points: ${esc(T(a).name)} ${pct}%, ${esc(T(b).name)} ${100 - pct}%"><rect class="b" width="100%" height="10"/><rect class="a" width="${pct}%" height="10"/></svg>
       <div class="fl-need">${going ? `<h3>${head}</h3><p>${sub}</p>` : `<h3>${projOf(a) === projOf(b) ? 'It\'s projected as a tie.' : `${projOf(a) > projOf(b) ? yours ? 'You\'re' : `${nm(a)} is` : `${nm(b)} is`} projected to win by ${f1(Math.abs(projOf(a) - projOf(b)))}.`}</h3><p>${h.live ? 'What you need to win shows up here once the first of these players kicks off.' : 'A practice replay scores the whole week at once, so this screen comes alive when the league plays a real week.'}</p>`}</div></div>
     ${bad.length ? `<div class="card fl-note fl-row"><p><b>${count(bad.length)}</b> before kickoff.</p><button class="btn on" data-flchk="1">Check my lineup</button></div>` : ''}
-    <div class="card"><h2>Starters by kickoff</h2>${[...groups].map(([k, xs]) => `<section class="fl-when"><h3>${k === 'Playing now' ? `<span class="live">${k}</span>` : k}</h3><div class="fl-two">${col(xs, a)}${col(xs, b)}</div></section>`).join('')}<p class="note">Gray numbers are projections.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
+    <div class="card"><h2>Starters by kickoff</h2><div class="fl-two fl-cols"><b>${yours ? 'Your team' : nm(a)}</b><b>${nm(b)}</b></div>${[...groups].map(([k, xs]) => `<section class="fl-when"><h3>${k === 'Playing now' ? `<span class="live">${k}</span>` : k}</h3><div class="fl-two">${col(xs, a)}${col(xs, b)}</div></section>`).join('')}<p class="note">Gray numbers are projections.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
 }
 // On league home: how the week is going, and whether your lineup needs you
 function gameDay() {
@@ -295,7 +297,7 @@ function gameDay() {
 /* ---------- matchups ---------- */
 function matchups() {
   const h = S.H, gs = weekGames(h.at); if (!gs.length) return F.empty('No matchups this week', 'Pick another week.');
-  const g = gs.find(x => S.game != null && (x[1] === S.game || x[2] === S.game)) || gs.find(x => x[1] === h.mine || x[2] === h.mine) || gs[0], [, a, b] = g, got = lines(a).length;
+  const g = myGame(), [a, b] = sides(g), got = lines(a).length;
   const half = i => sheet(i).filter(([s]) => s !== 'IR'), [x, y] = [half(a), b == null ? [] : half(b)], cell = r => r ? `${brief(r)}<small class="bb-line">${r[7] === 'live' ? '<b class="live">Playing now</b> · ' : ''}${esc([r[3], r[9]].filter(Boolean).join(' '))}</small>` : '<span class="mute">–</span>', num = r => !r ? '' : showing() && !['later', 'next', 'off'].includes(r[7]) ? `<b>${r[5] != null ? f2(r[5]) : '0.00'}</b>` : closed() ? '–' : `<span class="mute">${f1(r[8])}</span>`;
   const n = SPOTS.reduce((t, s) => t + slots()[s], 0), rows = (from, to) => Array.from({ length: to - from }, (_, k) => k + from).map(k => `<tr><td class="l">${cell(x[k]?.[1])}</td><td>${num(x[k]?.[1])}</td><th scope="row">${lab(x[k]?.[0] || y[k]?.[0] || 'BN')}</th><td>${num(y[k]?.[1])}</td><td class="r">${cell(y[k]?.[1])}</td></tr>`).join('');
   const head = i => `<div class="${i === h.mine ? 'mine' : ''}"><b>${nm(i)}</b><small>${rec(row(i))}</small><em>${showing() ? f2(scoreOf(i)) : f1(projOf(i))}</em>${showing() && !closed() ? `<small>${f1(projOf(i))} projected</small>` : showing() ? '' : '<small>projected</small>'}</div>`;
