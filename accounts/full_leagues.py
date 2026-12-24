@@ -34,6 +34,7 @@ Everything the commissioner does for another team is in the league's activity li
 that are over, are in league_boss.py.
 League chat is in league_chat.py (the Bull posts a recap each time a week closes), and alerts are in league_alerts.py.
 Draft grades and the team strengths behind the playoff odds are in league_rank.py.
+Cheat sheets for the draft and player watchlists are in league_lists.py.
 """
 import datetime as dt
 import hashlib
@@ -48,6 +49,7 @@ import league_boss
 import league_chat
 import league_fun
 import league_keep as keep
+import league_lists
 import league_rank
 import league_plan
 
@@ -112,6 +114,7 @@ def tables(c):
     league_fun.tables(c)
     league_rank.tables(c)
     league_plan.tables(c)
+    league_lists.tables(c)
 
 
 # ---------- settings ----------
@@ -364,6 +367,8 @@ class Season:
         if wire and self.R["waivers"] != "none" and not self.off:  # a replay has no clock, so there they wait for the next waiver run
             self.c.execute("INSERT INTO fl_wire (league_id, pid, until) VALUES (?,?,?) ON CONFLICT(league_id, pid) DO UPDATE SET until=excluded.until",
                            (self.lid, pid, next_five(self.t + 86400) if self.S["live"] else 1 << 40))
+        if wire:
+            league_lists.dropped(self, tid, pid)
 
     def put_in(self, tid, pid, how, who=None, rd=None):
         name, pos, _ = who or self.info(pid)
@@ -800,6 +805,7 @@ def use(server):
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
                      ("POST", "full/auto"): auto, ("POST", "full/keep"): keep.keep, ("POST", "full/boss"): boss})
     league_plan.use(server, sys.modules[__name__])
+    league_lists.use(server, sys.modules[__name__])
     league_boss.use(server, sys.modules[__name__])
     league_chat.use(server)
     league_alerts.use(server, sys.modules[__name__])
@@ -1048,8 +1054,8 @@ def view(c, L, u, wk=0, was=None):
     uid, me = u and u["id"], A.bb_my(G.T, u and u["id"])
     boss = uid == L["owner"]
     on = [g for g in G.nfl(now_wk).values() if g["st"] != "scheduled" or g["ko"] and g["ko"] <= t] if S["live"] and not S["done"] else []
-    chat = league_chat.unread(c, G.lid, uid) if me else 0
-    key = hashlib.sha256(repr((G.D["id"], L["v"], wk, uid, chat, len(on), len([g for g in on if g["st"] == "live"]))).encode()).hexdigest()[:12]
+    chat, stars = league_chat.unread(c, G.lid, uid) if me else 0, league_lists.stars(c, G.lid, uid) if me else []
+    key = hashlib.sha256(repr((G.D["id"], L["v"], wk, uid, chat, stars, len(on), len([g for g in on if g["st"] == "live"]))).encode()).hexdigest()[:12]
     if was == key:
         return {"key": key}
     purse = {a: (b_, p, s) for a, b_, p, s in c.execute("SELECT team_id, budget, prio, seed FROM fl_teams WHERE league_id=?", (G.lid,))}
@@ -1083,7 +1089,7 @@ def view(c, L, u, wk=0, was=None):
         "SELECT id, wk, at, kind, team_id, d FROM fl_log WHERE league_id=? AND (own=0 OR team_id=?) ORDER BY id DESC LIMIT 60", (G.lid, me["id"] if me else 0))]
     claims = [{"id": x["id"], "pid": x["pid"], "name": G.info(x["pid"])[0], "pos": G.info(x["pid"])[1], "drop": x["drop"] and G.info(x["drop"])[0], "bid": x["bid"]} for x in G.claims(me["id"])] if me else []
     return {"key": key, "v": L["v"], "season": G.season, "wk": now_wk, "at": wk, "start": S["start"], "pstart": G.pstart, "live": bool(S["live"]), "hold": bool(S["hold"]), "over": bool(S["done"]),
-            "on": sum(g["st"] == "live" for g in on), "champ": ix.get(S["champ"]), "last": ix.get(G.last()), "low": G.low(), "rules": G.R, "mine": ix[me["id"]] if me else None, "chat": chat, "owner": boss, "teams": teams,
+            "on": sum(g["st"] == "live" for g in on), "champ": ix.get(S["champ"]), "last": ix.get(G.last()), "low": G.low(), "rules": G.R, "mine": ix[me["id"]] if me else None, "chat": chat, "watch": stars, "owner": boss, "teams": teams,
             "table": G.table(), "games": games, "lines": lines, "score": [score.get(x["id"]) for x in G.T], "adj": [extra.get(x["id"], 0) for x in G.T],
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
