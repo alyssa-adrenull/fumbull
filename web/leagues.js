@@ -90,7 +90,12 @@ const slots = () => R.S.L.cfg.slots;
 const lines = i => S.H.lines[i];
 const size = i => lines(i).filter(r => r[4] !== 'IR').length;
 const active = () => !S.H.over;
-const projOf = i => lines(i).filter(r => r[4] && r[4] !== 'IR').reduce((t, r) => t + (r[7] === 'played' || r[7] === 'out' ? r[5] || 0 : r[7] === 'live' ? Math.max(r[5] || 0, r[8] || 0) : r[8] || 0), 0) + (S.H.adj[i] || 0);
+// Share of a live player's game still to play: from the live scoreboard's clock, or else from how long ago it kicked off
+const gameLeft = r => {
+  const g = Object.entries(F.LIVE || {}).find(([k, g]) => g.st === 'live' && g.el != null && k.split('_').slice(2).includes(r[3]))?.[1];
+  return Math.min(1, Math.max(.02, g ? 1 - g.el / 3600 : 1 - (Date.now() / 1000 - (r[10] || 0)) / 11400));
+};
+const projOf = i => lines(i).filter(r => r[4] && r[4] !== 'IR').reduce((t, r) => t + (r[7] === 'played' || r[7] === 'out' ? r[5] || 0 : r[7] === 'live' ? (r[5] || 0) + (r[8] || 0) * gameLeft(r) : r[8] || 0), 0) + (S.H.adj[i] || 0);
 const kindOf = w => w < S.H.pstart ? '' : w === 17 ? 'Championship week' : w === 16 ? 'Semifinals' : 'First playoff round';
 const closed = () => S.H.at !== S.H.wk || S.H.over;
 const scoreOf = i => S.H.score[i];
@@ -247,7 +252,7 @@ function bullCard(i) {
 
 /* ---------- the Sunday screen ---------- */
 const starters = i => lines(i).filter(r => r[4] && r[4] !== 'IR');
-const toGo = r => r[7] === 'live' ? Math.max(0, (r[8] || 0) - (r[5] || 0)) : ['later', 'next'].includes(r[7]) ? r[8] || 0 : 0; // points still expected
+const toGo = r => r[7] === 'live' ? (r[8] || 0) * gameLeft(r) : ['later', 'next'].includes(r[7]) ? r[8] || 0 : 0; // points still expected
 const alive = i => starters(i).filter(r => r[7] === 'live' || ['later', 'next'].includes(r[7]) && !cant(r));
 // What team a needs against team b, in a sentence or two
 function need2win(a, b) {
@@ -260,6 +265,15 @@ function need2win(a, b) {
   const target = gap + sum(y), edge = sum(x) - target;
   return [target > 0 ? `${me} ${need} about ${f1(target)} more points.` : `${was} ahead even if ${them} hits every projection.`,
     `${gap > 0 ? `Down ${f2(gap)}` : gap < 0 ? `Up ${f2(-gap)}` : 'Even'}, with ${who(x)} left against ${y.length > 3 ? y.length : who(y)}. ${you ? 'Your' : 'Their'} side is projected for ${f1(sum(x))} more, and ${them} for ${f1(sum(y))}. ${Math.abs(edge) < 3 ? 'It\'s a toss-up.' : edge > 0 ? `That's enough to win by about ${f1(edge)}.` : `That's about ${f1(-edge)} short.`}`];
+}
+// The first team's chance to win, or null once everyone has played. The final margin lands around the projected one, with a
+// spread that grows with every player still to come. 10 + 3.5 x projection is how far real players land from their
+// projections (win_odds.py in the project's files checks it against this season: of teams given 75%, about 75% win).
+function winOdds(a, b) {
+  const x = alive(a), y = alive(b); if (!x.length && !y.length) return null;
+  const v = [...x, ...y].reduce((t, r) => t + (10 + 3.5 * (r[8] || 0)) * (r[7] === 'live' ? gameLeft(r) : 1), 0), z = Math.abs(projOf(a) - projOf(b)) / Math.sqrt(v), t = 1 / (1 + .2316419 * z);
+  const up = 1 - Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return projOf(a) >= projOf(b) ? up : 1 - up;
 }
 // Your team goes on the left, whichever way the schedule has it
 const sides = g => g[2] != null && g[2] === S.H.mine ? [g[2], g[1]] : [g[1], g[2]];
@@ -275,7 +289,7 @@ function sunday() {
   if (b == null) return `<div class="card"><h2>${yours ? 'You have a bye' : `${nm(a)} has a bye`}</h2><p>${yours ? 'Rest up. You play again next week.' : 'They play again next week.'}</p></div>${others}`;
   const going = h.live && [a, b].some(i => starters(i).some(locked)), [head, sub] = going ? need2win(a, b) : [], bad = yours ? problems(a) : [];
   const side = i => { const ks = starters(i).map(phase), tally = ['live', 'soon', 'done'].map(k => [k, ks.filter(z => z === k).length]).filter(z => z[1]); return `<div class="${i === h.mine ? 'mine' : ''}"><small class="fl-side">${i === h.mine ? 'Your team' : yours ? 'Your opponent' : rec(row(i))}</small><b>${nm(i)}</b><em>${going ? f2(scoreOf(i)) : f1(projOf(i))}</em><small>${going ? `${f1(projOf(i))} projected` : 'projected'}</small>${going ? `<div class="fl-sts">${tally.map(([k, n]) => chip(k, `${n} ${{ live: 'playing now', soon: 'not yet', done: 'done' }[k]}`)).join('')}</div>` : ''}</div>`; };
-  const all = projOf(a) + projOf(b), pct = all > 0 ? Math.round(100 * projOf(a) / all) : 50;
+  const odds = winOdds(a, b), pct = odds == null ? null : Math.min(99, Math.max(1, Math.round(100 * odds))), said = odds < .01 ? 'under 1%' : odds > .99 ? 'over 99%' : `${pct}%`;
   // Both teams' starters, by when they play
   const rs = [a, b].flatMap(i => starters(i).map(r => ({ i, r }))), groups = new Map();
   const put = (k, x) => groups.set(k, [...(groups.get(k) || []), x]);
@@ -291,10 +305,10 @@ function sunday() {
   const cell = r => r ? `${brief(r)}${inj(r[0])}<div>${chipOf(r)}</div><small class="bb-line">${[esc([r[3], r[9]].filter(Boolean).join(' ')), phase(r) === 'soon' && r[10] ? when(r[10]) : '', going && r[6] ? esc(r[6]) : ''].filter(Boolean).join('<br>')}</small>` : '<span class="mute">Empty</span>';
   const byPos = `<table class="nocut fl-h2h fl-pos"><colgroup><col><col class="n"><col class="s"><col class="n"><col></colgroup><thead><tr><th class="l" colspan="2" scope="col">${yours ? 'Your team' : nm(a)}</th><th scope="col"><span class="vh">Spot</span></th><th class="r" colspan="2" scope="col">${nm(b)}</th></tr></thead><tbody>${x.map(([s, r], k) => { const q = y[k][1], c = z => z ? 'is-' + phase(z) : ''; return `<tr><td class="l ${c(r)}">${cell(r)}</td><td class="${c(r)}">${num(r)}</td><th scope="row">${lab(s)}</th><td class="${c(q)}">${num(q)}</td><td class="r ${c(q)}">${cell(q)}</td></tr>`; }).join('')}</tbody></table>`;
   return `<div class="card fl-sun"><div class="head"><h2>Week ${h.at}${kindOf(h.at) ? `: ${kindOf(h.at).toLowerCase()}` : ''}${h.on ? ' <span class="pill good">Live</span>' : ''}</h2></div><div class="fl-vs">${side(a)}${side(b)}</div>
-      <svg class="fl-bar" width="100%" height="10" role="img" aria-label="Projected share of the points: ${esc(T(a).name)} ${pct}%, ${esc(T(b).name)} ${100 - pct}%"><rect class="b" width="100%" height="10"/><rect class="a" width="${pct}%" height="10"/></svg>
+      ${pct == null ? '' : `<p class="fl-odds"><b>${said[0].toUpperCase() + said.slice(1)}</b> ${yours ? 'chance you win' : `chance ${nm(a)} wins`}</p><svg class="fl-bar" width="100%" height="10" aria-hidden="true"><rect class="b" width="100%" height="10"/><rect class="a" width="${pct}%" height="10"/></svg>`}
       <div class="fl-need">${going ? `<h3>${head}</h3><p>${sub}</p>` : `<h3>${projOf(a) === projOf(b) ? 'It\'s projected as a tie.' : `${projOf(a) > projOf(b) ? yours ? 'You\'re' : `${nm(a)} is` : `${nm(b)} is`} projected to win by ${f1(Math.abs(projOf(a) - projOf(b)))}.`}</h3><p>${h.live ? 'What you need to win shows up here once the first of these players kicks off.' : 'A practice replay scores the whole week at once, so this screen comes alive when the league plays a real week.'}</p>`}</div></div>
     ${bad.length ? `<div class="card fl-note fl-row"><p><b>${count(bad.length)}</b> before kickoff.</p><button class="btn on" data-flchk="1">Check my lineup</button></div>` : ''}
-    <div class="card"><h2>Starters by ${S.by === 'time' ? 'kickoff' : 'position'}</h2>${S.by === 'time' ? byTime : byPos}<p class="note">Gray numbers are projections.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
+    <div class="card"><h2>Starters by ${S.by === 'time' ? 'kickoff' : 'position'}</h2>${S.by === 'time' ? byTime : byPos}<p class="note">Gray numbers are projections. The win chance is an estimate from the score, the projections, and how much is left to play.${h.live ? ' Points are unofficial until the week closes, and this screen updates by itself about every 30 seconds.' : ''}</p></div>${others}`;
 }
 // On league home: how the week is going, and whether your lineup needs you
 function gameDay() {
@@ -516,6 +530,7 @@ setInterval(async () => {
   try {
     const r = await A.api(`full/home?code=${code}${S.wk ? '&wk=' + S.wk : ''}&key=${h.key}`);
     if (r.teams && S.H === h && !S.sending) { if (r.wk !== h.wk) S.mv = null; S.H = r; if (!document.activeElement?.matches?.('#view select')) redraw(); }
+    else if (at().tab === 'sunday' && S.H === h && !document.activeElement?.matches?.('#view select') && h.lines.some(x => x.some(r => r[7] === 'live'))) redraw(); // no new points, but the clock moved, and the win chance with it
   } catch (e) { if (e.code === 404) { S.H = null; S.err = 'The commissioner deleted this league.'; redraw(); } } // anything else: try again next time
   finally { asking = false; }
 }, 1000);
