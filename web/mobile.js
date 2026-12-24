@@ -53,7 +53,7 @@ function cuts() {
 const FILT = '.controls,.tf,.sv,.tfsearch', TYPED = 'input[type=search],input[type=text],input:not([type])';
 const shown = el => !el.closest('[hidden]');
 const fields = el => [...el.querySelectorAll('select,.seg,input')].filter(shown);
-const canFold = el => el.matches('.sv') || (el.matches('.controls,.tf') && !el.querySelector('table,.btn.on,button[type=submit]') && fields(el).length > 0);
+const canFold = el => el.matches('.sv') || !el.matches('.fl-pick') && (el.matches('.controls,.tf') && !el.querySelector('table,.btn.on,button[type=submit]') && fields(el).length > 0); // .fl-pick: a league's page menu, which stays out in the open
 // what's picked, leaving out dropdowns and switches still on their first choice
 function picked(els) {
   const out = [];

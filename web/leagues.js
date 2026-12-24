@@ -657,7 +657,12 @@ const FUN = F.leagueFun({ S, T, nm, link, f1, f2, rec, row, league: () => R.S.L,
 
 /* ---------- the page ---------- */
 const OFF = ['', 'chat', 'team', 'trades', 'history', 'settings']; // the pages an offseason has
-const nav = tab => `<nav class="controls nofilt fl-nav" aria-label="League pages">${TABS.filter(([t]) => (t !== 'chat' || S.H.mine != null) && (!S.H.off || OFF.includes(t))).map(([t, l]) => `<a class="btn${t === tab ? ' on' : ''}" href="${link(t)}" ${t === tab ? 'aria-current="page"' : ''}>${t === 'team' && S.H.mine == null ? 'Teams' : l}${t === 'trades' && S.H.trades.some(x => x.st === 'offered' && x.b === S.H.mine) || t === 'chat' && S.H.chat && tab !== 'chat' ? ' <span class="pill good">New</span>' : ''}</a>`).join('')}</nav>`;
+// One dropdown on every screen size, so the list never pushes the page down. A page with something new also gets its own button.
+function nav(tab) {
+  const fresh = t => t === 'trades' && S.H.trades.some(x => x.st === 'offered' && x.b === S.H.mine) || t === 'chat' && !!S.H.chat && tab !== 'chat';
+  const list = TABS.filter(([t]) => (t !== 'chat' || S.H.mine != null) && (!S.H.off || OFF.includes(t))).map(([t, l]) => [t, t === 'team' && S.H.mine == null ? 'Teams' : l]);
+  return `<nav class="controls nofilt fl-nav fl-pick" aria-label="League pages">${F.select('id="fl-go"', 'League page', list.map(([t, l]) => [t, l + (fresh(t) ? ' (new)' : '')]), tab)}${list.filter(([t]) => t !== tab && fresh(t)).map(([t, l]) => `<a class="btn" href="${link(t)}">${l} <span class="pill good">New</span></a>`).join('')}</nav>`;
+}
 function filters(tab) {
   const h = S.H, out = [];
   if (tab === 'team' && S.as == null) out.push(F.select('id="fl-see"', 'Team', h.off ? h.teams.map((t, i) => [i, t.name]) : h.table.map(r => [r.i, `${r.rank}. ${T(r.i).name}`]), S.see ?? h.mine ?? h.table[0].i));
@@ -772,6 +777,7 @@ document.addEventListener('change', async e => {
   else if (x.id === 'fl-riv') { S.riv = v; redraw(); }
   else if (x.id === 'fl-tw') { S.tw = +v; F.route(true); }
   else if (x.id === 'fl-aw') { S.aw = +v; redraw(); }
+  else if (x.id === 'fl-go') { x.blur(); location.hash = link(v).slice(1); }
   else if (x.id === 'fl-sort') { S.sort = v; S.show = 25; redraw(); }
   else if (x.id === 'fl-own' || x.id === 'fl-pos') { S[x.id.slice(3)] = v; S.show = 25; redraw(); }
   else if (x.id === 'fl-out') S.out = v;
