@@ -37,6 +37,5 @@ jobs:
             echo "Minified files already up to date."
           else
             git commit -q -m "Minify scripts and styles"
-            git pull --rebase --autostash
-            git push
+            bash scripts/push_main.sh
           fi

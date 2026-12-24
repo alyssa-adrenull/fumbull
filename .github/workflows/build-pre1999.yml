@@ -58,6 +58,5 @@ jobs:
             echo "No changes."
           else
             git commit -m "Rebuild players before 1999 ($(date -u +%Y-%m-%d))"
-            git pull --rebase --autostash
-            git push
+            bash scripts/push_main.sh
           fi
