@@ -82,6 +82,7 @@ function trophies(s) {
   out.sort((a, b) => a[2].localeCompare(b[2]));
   G.leagues?.places.forEach((n, i) => n && out.push([CUPS[i + 1][0], '👑', i ? CUPS[i + 1][1] : 'League champion', 'Fantasy leagues', n]));
   if (G.leagues?.weeks) out.push(['teal', '👑', 'Best lineup of the week', many(G.leagues.weeks, 'week'), G.leagues.weeks]);
+  if (G.leagues?.riv) out.push(['teal', '⚔️', 'Rivalry week winner', 'Fantasy leagues', G.leagues.riv]);
   if (G.bracket?.hit) out.push(['teal', '🏆', 'Called the champion', `Picked the ${F.nick(G.bracket.champ)}`, 1]);
   if (G.pickem?.weeks.length) out.push(['teal', '🏈', 'Pick\'em week winner', `Week${G.pickem.weeks.length > 1 ? 's' : ''} ${andList(G.pickem.weeks)}`, G.pickem.weeks.length]);
   if (G.bingo?.first) out.push(['teal', '🎱', 'First to bingo', many(G.bingo.first, 'game'), G.bingo.first]);
@@ -109,7 +110,7 @@ function trophyCase(d) {
   };
   return `<div class="card tc" id="trophy-case"><div class="head"><h2>Trophy case</h2>${n ? `<b class="tc-n">🏆 ${n}</b>` : ''}</div>
     ${all.map(season).join('') || '<p>Your results for the whole season go here once you play: <a href="#pickem">pick\'em</a>, the <a href="#bracket">playoff bracket</a>, <a href="#bingo">bingo</a>, the <a href="#minigames">mini games</a>, and more.</p>'}
-    <p class="note">Gold, silver, and bronze cups are for a top three finish once a season-long game is over. Teal cups are for winning a pick'em week, having the best result of the day in a daily game, the week's best lineup in a fantasy league, being first to a bingo, winning a quarter in Super Bowl squares, or calling the champion in the bracket. Finishing first only counts with someone behind you. A season runs from March through February.</p></div>`;
+    <p class="note">Gold, silver, and bronze cups are for a top three finish once a season-long game is over. Teal cups are for winning a pick'em week, having the best result of the day in a daily game, the week's best lineup or rivalry week in a fantasy league, being first to a bingo, winning a quarter in Super Bowl squares, or calling the champion in the bracket. Finishing first only counts with someone behind you. A season runs from March through February.</p></div>`;
 }
 
 function view(h) {
