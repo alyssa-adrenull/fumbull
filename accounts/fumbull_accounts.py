@@ -3058,6 +3058,8 @@ def bestball_transfer(h, c, q, b):
     if c.execute("SELECT COUNT(*) FROM bb_leagues WHERE owner=? AND season=?", (t["uid"], L["season"])).fetchone()[0] >= BB_RUN:
         raise Bad(409, "They already run as many leagues as one person can.")
     c.execute("UPDATE bb_leagues SET owner=? WHERE id=?", (t["uid"], L["id"]))
+    if L["kind"] == "full":
+        full_leagues.league_plan.news(c, L, t, "heir", boss=True)
     return bb_done(c, L, u)
 
 
