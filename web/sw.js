@@ -5,7 +5,7 @@
    phone is offline. Install saves the app shell (the home page and every script it loads) and the core data.
    Live scores, the alert server, and the accounts API (/api/) are never cached. Data copies are trimmed to the most recent ones. */
 const SHELL = 'fumbull-shell-v1', DATA = 'fumbull-data-v1', KEEP = [SHELL, DATA], DATA_MAX = 120;
-const CORE = ['/', '/app.css', '/more.css', '/manifest.webmanifest', '/icon-192.png', '/logo.webp', '/fonts/inter-latin.woff2', '/fonts/rubik-latin.woff2', '/favicon-32.png', '/data/meta.json', '/data/teams.json', '/data/players.json', '/data/predictions.json'];
+const CORE = ['/', '/app.css', '/more.css', '/manifest.webmanifest', '/icon-192.png', '/logo.webp', '/bull-stamp.svg', '/bull-still.svg', '/fonts/inter-latin.woff2', '/fonts/rubik-latin.woff2', '/favicon-32.png', '/data/meta.json', '/data/teams.json', '/data/players.json', '/data/predictions.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
