@@ -1050,6 +1050,8 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .nf .acts{margin-top:14px}
 .nf-art{width:100%;height:auto;display:block}
 .nf-spin{transform-origin:452px 238px;transform:rotate(-14deg)}
+.nf-still{display:none}
+@media(prefers-reduced-motion:reduce){.nf-move{display:none}.nf-still{display:inline}}
 @media(prefers-reduced-motion:no-preference){
   .nf-ball{animation:nf-roll 1.5s linear both}.nf-spin{animation:nf-bounce 1.5s both}
   @keyframes nf-roll{from{transform:translateX(-95px)}to{transform:none}}
