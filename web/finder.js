@@ -143,7 +143,7 @@ const wxTxt = g => g[7] ? 'Indoors' : [g[10] === 'snow' ? '❄️ Snow' : g[10] 
 const RD = { WC: 'Wild Card', DIV: 'Divisional', CON: 'Conf. title', SB: 'Super Bowl' };
 function view() {
   const f = readHash();
-  if (!S.idx) return F.loadingHTML ? F.loadingHTML('Loading…') : '';
+  if (!S.idx) return F.loadingHTML ? F.loadingHTML() : '';
   const yrs = seasons(f), pending = loadAll(f);
   const all = S.idx.seasons, last = all[all.length - 1];
   const rules = [...f.rules, ...(f.rules.length < 3 ? [['', '']] : [])];

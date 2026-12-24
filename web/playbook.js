@@ -113,7 +113,7 @@ function view() {
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}<p class="note">Want a player's or an NFL team's season instead? Try the <a href="#yir">Year in review</a>.</p></div></section>`;
   F.slEnsure(); load();
   const s = F.slState();
-  if (!s || (!PB.data && !PB.err)) return hero(esc(F.SL.lname), 'Pulling your season from Sleeper…') + F.loadingHTML('Loading every week of your league from Sleeper…');
+  if (!s || (!PB.data && !PB.err)) return hero(esc(F.SL.lname), 'Pulling your season from Sleeper…') + F.loadingHTML();
   if (PB.err) return hero(esc(F.SL.lname), '') + `<section class="sec"><div class="wrap">${F.empty('Couldn\'t load your season', esc(PB.err), '<button class="btn" data-pbre="1">Try again</button>')}</div></section>`;
   if (!s.mine) return hero(esc(F.SL.lname), '') + `<section class="sec"><div class="wrap">${F.empty('No team found', `We couldn't find a team for ${esc(F.SL.user)} in this league.`, '<a class="btn" href="#fantasy">Open the Fantasy hub</a>')}</div></section>`;
   const b = build(s), team = s.name(s.mine);

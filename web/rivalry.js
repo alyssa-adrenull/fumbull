@@ -123,7 +123,7 @@ function landing() {
 
 function pairView(A, B) {
   if (!F.D.T[A] || !F.D.T[B] || A === B) return F.notFound();
-  if (!TM[A]) { loadTeam(A); return F.loadingHTML('Loading the series…'); }
+  if (!TM[A]) { loadTeam(A); return F.loadingHTML(); }
   const all = TM[A].filter(g => (g[2] === A && g[3] === B) || (g[2] === B && g[3] === A));
   if (!all.length) return F.empty('No meetings yet', `${esc(name(A))} and ${esc(name(B))} haven't played each other.`);
   const s = sum(A, B, all);
@@ -161,7 +161,7 @@ function pairView(A, B) {
 }
 
 function view(h) {
-  if (h === 'rivalries') { if (!IDX) { loadIdx(); return F.loadingHTML('Loading rivalries…'); } return landing(); }
+  if (h === 'rivalries') { if (!IDX) { loadIdx(); return F.loadingHTML(); } return landing(); }
   const m = /^rivalry-([A-Z]{2,3})-([A-Z]{2,3})$/i.exec(h);
   return m ? pairView(m[1].toUpperCase(), m[2].toUpperCase()) : F.notFound();
 }

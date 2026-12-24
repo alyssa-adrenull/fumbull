@@ -54,7 +54,7 @@ function team(id) {
   </div><p class="note">Contract data from <a href="https://overthecap.com" rel="noopener">OverTheCap.com</a> via nflverse. A year: average a season over the whole contract. Players who already signed elsewhere are listed under their new team once OverTheCap moves them.</p></div></section>`;
 }
 function view(h) {
-  if (!O) { load(); return F.loadingHTML('Loading contracts…'); }
+  if (!O) { load(); return F.loadingHTML(); }
   return h.startsWith('offseason-') ? team(h.slice(10).toUpperCase()) : hub();
 }
 document.addEventListener('click', e => {

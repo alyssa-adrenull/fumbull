@@ -597,7 +597,7 @@ function leagueTab() {
       <p class="note">Only Sleeper for now. Sleeper's API is free for non-commercial use, which Fumbull is.</p></div>`;
   }
   const s = slState();
-  if (!s) { if (!SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } return `<div class="card">${SLD.err ? `<p class="bad">${esc(SLD.err)}</p><button class="btn" data-slreload="1">Try again</button>` : loadingHTML('Loading your league from Sleeper…')}</div>`; }
+  if (!s) { if (!SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } return `<div class="card">${SLD.err ? `<p class="bad">${esc(SLD.err)}</p><button class="btn" data-slreload="1">Try again</button>` : loadingHTML()}</div>`; }
   if (!s.mine) return `<div class="card"><h2>${esc(SL.lname)}</h2><p>We couldn't find a team for ${esc(SL.user)} in this league.</p><button class="btn" data-slunlink="1">Pick another league</button></div>`;
   const { lineup, bench } = slLineup(s), starters = new Set(s.mine.starters || []);
   const status = p => starters.has(p.sl) ? '<span class="pill">Starting</span>' : '<span class="mute small">Bench</span>';
@@ -1570,8 +1570,8 @@ function supportView() {
 // One look for every empty state: a title, a line of help, and an optional action.
 const empty = (title, text, action = '') => `<div class="empty"><b>${esc(title)}</b><p>${text}</p>${action}</div>`;
 // Loading: the bull stamps its lifted leg (bull-stamp.svg moves by itself; people who ask for less motion get bull-still.svg).
-// index.html has the same markup for the first load, so change both. more is extra HTML after the text, such as a percentage.
-const loadingHTML = (txt = 'Loading the latest NFL numbers…', more = '') => `<div class="wrap loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/bull-still.svg"><img src="/bull-stamp.svg" width="152" height="100" alt=""></picture><span>${esc(txt)}${more}</span></div>`;
+// index.html has the same markup for the first load, so change both. Leave txt out unless the wait needs explaining. more is extra HTML after the text, such as a percentage.
+const loadingHTML = (txt = 'Charging…', more = '') => `<div class="wrap loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/bull-still.svg"><img src="/bull-stamp.svg" width="152" height="100" alt="Loading"></picture><span>${esc(txt)}${more}</span></div>`;
 // Page not found. scripts/build_pages.py (not_found_page) draws the same thing for mistyped addresses, so change both.
 // The art is one file, bull-lost.svg, so the football hops exactly when the bull stamps.
 const notFound = (text = 'That link doesn\'t match a player, team, or game on Fumbull. Search for it, or pick up the ball from here.') => `<section class="hero nf"><div class="wrap"><div class="nf-txt"><span class="crumb">Page not found</span><h1>You fumbled the link</h1><p>${text}</p>
@@ -2061,7 +2061,7 @@ function route(keepScroll) {
   if (gid && !(gid in GC)) waits.push(gLoad(gid));
   if (h === 'trends' && !TR) waits.push(trLoad());
   if (waits.length) {
-    if (!$('#view > .hero[data-shell]')) $('#view').innerHTML = loadingHTML('Loading…'); // keep the pre-drawn home banner up while it waits
+    if (!$('#view > .hero[data-shell]')) $('#view').innerHTML = loadingHTML(); // keep the pre-drawn home banner up while it waits
     Promise.all(waits).then(() => route(keepScroll)).catch(loadFail);
     return;
   }

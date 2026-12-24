@@ -72,7 +72,7 @@ function view() {
     `<section class="sec"><div class="wrap">${F.empty('Link your Sleeper league first', 'It takes your Sleeper username, nothing else. Once it\'s linked, come back here.', '<button class="btn" data-sblink>Link a Sleeper league</button>')}</div></section>`;
   F.slEnsure(); load();
   const s = F.slState();
-  if (!s || (S.busy && !S.weeks) || S.lid !== F.SL.lid) return hero(esc(F.SL.lname)) + F.loadingHTML('Loading your league\'s weekly scores from Sleeper…');
+  if (!s || (S.busy && !S.weeks) || S.lid !== F.SL.lid) return hero(esc(F.SL.lname)) + F.loadingHTML();
   if (S.err && !S.weeks) return hero(esc(F.SL.lname)) + `<section class="sec"><div class="wrap">${F.empty('Couldn\'t load the scores', esc(S.err), '<button class="btn" data-pwre="1">Try again</button>')}</div></section>`;
   const rosters = [s.mine, ...s.teams].filter(Boolean), rids = rosters.map(r => r.roster_id), R = Object.fromEntries(rosters.map(r => [r.roster_id, r]));
   if (!S.weeks.length) return hero(esc(F.SL.lname)) + `<section class="sec"><div class="wrap">${F.empty('No scores yet', 'Power rankings start after week 1 is played.', '<a class="btn" href="#fantasy">Open the Fantasy hub</a>')}</div></section>`;

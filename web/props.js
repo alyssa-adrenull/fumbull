@@ -88,7 +88,7 @@ function shareCard() {
 function view() {
   const s = sb(), n = Object.keys(S.p).length, can = open(), N = total();
   const hero = `<section class="hero ink" data-jnall><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Super Bowl prop sheet</h1><p>${N || 23} quick questions about the game, from the first score to the MVP. One point for each right answer. Free, with no entry fee and no prizes.</p></div></section>`;
-  if (!S.loaded) return hero + F.loadingHTML('Loading the prop sheet…');
+  if (!S.loaded) return hero + F.loadingHTML();
   if (!S.bank) return `${hero}<section class="sec"><div class="wrap">${F.empty('The questions didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
   if (S.view) return `${hero}<section class="sec"><div class="wrap stack"><div class="card"><div class="head"><h2>${esc(S.view.name)}'s sheet</h2><button class="btn sm" data-prback="1">Back to the leaderboard</button></div><div class="kv pk-sum"><div><span>Right so far</span><b>${S.view.pts} of ${settled()}</b></div><div><span>Tiebreaker</span><b>${S.view.tb ?? '–'}</b></div></div></div>${sheet(S.view.picks, false)}</div></section>`;
   const controls = s.set && A.named() ? `<div class="controls"><label class="small">Leaderboard <select id="pr-lg">${A.leagueOpts(S.lg)}</select></label><a class="btn sm" href="#account">${A.me.leagues.length ? 'Your leagues' : 'Start a private league'}</a></div>` : '';

@@ -58,7 +58,7 @@ function landing() {
 }
 
 function view() {
-  if (!S.idx) { loadIdx(); return F.loadingHTML('Loading careers…'); }
+  if (!S.idx) { loadIdx(); return F.loadingHTML(); }
   const ids = idsOf(), cs = ids.map(id => F.careerOf(id));
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#players">← Players</a><h1>Compare careers</h1><p>Two careers lined up side by side, by season number or by age, for any stat: season by season, or as a running career total. Any player since 1999, plus older players with year-by-year stats.</p></div></section>`;
   const p = q(), by = p.get('by') === 'age' ? 'age' : 'num', run = p.get('run') === '1';

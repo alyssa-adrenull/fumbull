@@ -25,7 +25,7 @@ function rate(pos) {
 }
 
 function view(h) {
-  if (!K) { load(); return F.loadingHTML('Loading contracts…'); }
+  if (!K) { load(); return F.loadingHTML(); }
   if (!K.p.length) return F.empty('No contracts yet', 'Contract value appears after the next data refresh.');
   const m = h.match(/^contracts-([a-z]{2})$/i); if (m && POS.includes(m[1].toUpperCase())) S.pos = m[1].toUpperCase();
   const all = rate(S.pos), xs = all.filter(x => !S.vet || !x.c[8]);

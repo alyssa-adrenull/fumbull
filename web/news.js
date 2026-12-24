@@ -20,7 +20,7 @@ function mineIds() {
 }
 
 function view() {
-  if (!N) { load(); return F.loadingHTML('Loading player news…'); }
+  if (!N) { load(); return F.loadingHTML(); }
   const fol = [...F.follow], sl = F.SL ? mineIds() : [];
   if (F.SL) F.slEnsure();
   const who = S.who || (fol.length ? 'follow' : sl.length ? 'sleeper' : 'all');

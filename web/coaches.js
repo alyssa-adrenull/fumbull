@@ -66,7 +66,7 @@ function coachView(sl) {
 }
 
 function view(h) {
-  if (!C) { load(); return F.loadingHTML('Loading head coaches…'); }
+  if (!C) { load(); return F.loadingHTML(); }
   if (!Object.keys(C.c).length) return F.empty('No coach records yet', 'Coach pages appear after the next data refresh.');
   if (h.startsWith('coach-')) return coachView(h.slice(6));
   return listView();

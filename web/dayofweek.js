@@ -97,8 +97,8 @@ function rows() {
   });
 }
 function page() {
-  if (!ready()) return F.loadingHTML('Loading…');
-  if (P.view === 'players' && !X.board) { loadBoard().then(() => F.route(true)); return F.loadingHTML('Loading every player…'); }
+  if (!ready()) return F.loadingHTML();
+  if (P.view === 'players' && !X.board) { loadBoard().then(() => F.route(true)); return F.loadingHTML(); }
   const teams = P.view === 'teams', min = teams ? 1 : P.min;
   let rs = rows().filter(r => games(r.c[P.sort]) >= min);
   const key = r => P.sort === 'name' ? r.name : winPct(r.c[P.sort]) ?? -1;
