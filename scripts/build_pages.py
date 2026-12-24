@@ -389,6 +389,7 @@ BUILT_WITH = [
     ("Hosting", "Runs on a <a href=\"https://www.digitalocean.com/\">DigitalOcean</a> droplet."),
     ("Web server", "<a href=\"https://caddyserver.com/\">Caddy</a>, which also handles HTTPS."),
     ("Sign-in emails", "<a href=\"https://postmarkapp.com/\">Postmark</a> delivers the one-time sign-in links for optional accounts."),
+    ("Backups", "Encrypted copies of the site's databases are kept at <a href=\"https://www.backblaze.com/cloud-storage\">Backblaze</a>, made with <a href=\"https://restic.net/\">restic</a>."),
     ("Code", "On <a href=\"https://github.com/alyssa-adrenull/fumbull\">GitHub</a> under the MIT license (the Fumbull name and logo are reserved)."),
 ]
 

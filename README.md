@@ -122,6 +122,7 @@ Each setup script runs once on the droplet with `sudo bash /opt/fumbull/deploy/<
 | `setup-accounts.sh` | Optional accounts, pick'em, and trivia and mini game leaderboards (asks for the Postmark token, starts the service, exposes `/api/`) |
 | `setup-mta-sts.sh` | Serves the MTA-STS policy for mail sent to fumbull.com (needs an `mta-sts` DNS record first) |
 | `setup-antiscrape.sh` | Scraping protection: blocks AI training crawlers and site copiers, keeps `/data/` for Fumbull's own pages and search engines, and uses fail2ban to block an address for an hour after 500 pages and files in 10 minutes. Run it again after changing `deploy/antiscrape/`; add `off` to undo it |
+| `setup-backups.sh` | Nightly encrypted backups to Backblaze B2 (asks for the bucket and its key, makes the backup password; see [Backups](#backups)) |
 | `setup-404.sh` | Shows Fumbull's own page not found (`web/404.html`) for mistyped addresses |
 
 `deploy/Caddyfile.fumbull` also carries the security headers and the Content Security Policy. Changes to it aren't applied automatically: copy the block into `/etc/caddy/Caddyfile` and reload Caddy.
@@ -175,6 +176,16 @@ Accounts are optional: nothing else on the site needs one. `accounts/fumbull_acc
 ### Dynasty value history
 
 `scripts/values_db.py` saves each day's Dynasty Dealer values to `/var/lib/fumbull-values/values.db` at 14:30 UTC and exports the per-player files in `web/data/vh/` for the value history charts. The first run backfills weekly estimates since 2019 from DynastyProcess (`scripts/backfill_dp.py`).
+
+### Backups
+
+`setup-backups.sh` installs `deploy/fumbull_backup.py` as `fumbull-backup` and runs it every night at 08:30 UTC. It copies the accounts, phone alerts, and value history databases while the site keeps running, adds the keys in `/etc/fumbull`, and has [restic](https://restic.net/) encrypt it all before sending it to a private Backblaze B2 bucket. Sign-in links and the email log are left out. Backups are kept for 30 days. On Sundays it also downloads the newest one and compares it, and a failed backup sends an email through Postmark.
+
+- `sudo fumbull-backup list` shows the backups, and `sudo fumbull-backup run` makes one now.
+- `sudo fumbull-backup restore accounts` puts the newest copy back (`push`, `values`, or `keys` work too, and an ID from the list picks an older one). It asks first and keeps the replaced file. Anyone who deleted their account after that backup has to be deleted again.
+- **New server:** run `setup-droplet.sh`, then `setup-backups.sh` with the saved backup password, and answer no to starting backups. Run `sudo fumbull-backup restore keys`, then the other setup scripts, then `restore accounts`, `restore push`, and `restore values`. Last, run `setup-backups.sh` again to start nightly backups.
+
+The backup password is in `/etc/fumbull/backup.env` and in the owner's password manager. Without it, nobody can open the backups. The 30 days are promised on the privacy page (35 with cleanup), so change `KEEP` and that page together.
 
 ## Working on Fumbull
 

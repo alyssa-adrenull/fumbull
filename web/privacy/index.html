@@ -36,7 +36,7 @@
   </div>
 </header>
 <main id="view" class="view">
-<section class="hero"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no ads, no analytics, and no tracking cookies. Accounts are optional and only for pick'em, the survivor pool, predict the standings, the playoff bracket challenge, playoff fantasy, leaderboards, and profiles you choose to share. Your follows and settings stay in your own browser. Last updated 22 December 2026.</p></div></section>
+<section class="hero"><div class="wrap"><h1>Privacy</h1><p>The short version: Fumbull has no ads, no analytics, and no tracking cookies. Accounts are optional and only for pick'em, the survivor pool, predict the standings, the playoff bracket challenge, playoff fantasy, leaderboards, and profiles you choose to share. Your follows and settings stay in your own browser. Last updated 23 December 2026.</p></div></section>
 <section class="sec"><div class="wrap"><nav class="gl-toc" aria-label="On this page"><a href="#what-stays-in-your-browser">In your browser</a><a href="#accounts">Accounts</a><a href="#cookies">Cookies and GDPR</a><a href="#phone-alerts">Phone alerts</a><a href="#fumbull-cards-on-other-sites">Embeds</a><a href="#our-server">Our server</a><a href="#other-services-your-browser-talks-to">Other services</a><a href="#what-fumbull-doesnt-do">What we don't do</a><a href="#questions">Questions</a></nav><div class="stack prose">
 
 <div class="card" id="what-stays-in-your-browser">
@@ -80,7 +80,7 @@
     <li><b>The sign-in cookie:</b> signing in sets one cookie on fumbull.com. It holds a random session ID, only your browser and the accounts service can read it, and it's used only to keep you signed in (for up to 180 days, or until you sign out). It's not a tracking cookie.</li>
     <li><b>Limits on abuse:</b> to stop spam, the server keeps a scrambled (hashed) form of your IP address and email for 2 days each time a sign-in email is sent, then deletes it. Sign-in links and session IDs are stored hashed, too.</li>
   </ul>
-  <p><b>To delete everything,</b> sign in and press <b>Delete my account</b> on <a href="/#account">your account page</a>. Your account, pick'em and survivor pool picks, standings predictions, playoff bracket, playoff fantasy lineups, bingo cards, Super Bowl squares and prop sheet, trivia and mini game results, trophies, and league memberships are deleted straight away. Leagues you started pass to their longest-standing member, and a squares grid you started passes to another player on it, or is deleted if there's nobody else.</p>
+  <p><b>To delete everything,</b> sign in and press <b>Delete my account</b> on <a href="/#account">your account page</a>. Your account, pick'em and survivor pool picks, standings predictions, playoff bracket, playoff fantasy lineups, bingo cards, Super Bowl squares and prop sheet, trivia and mini game results, trophies, and league memberships are deleted straight away. Leagues you started pass to their longest-standing member, and a squares grid you started passes to another player on it, or is deleted if there's nobody else. Copies in Fumbull's encrypted backups are gone within 35 days (see <a href="#our-server">Our server</a>).</p>
 </div>
 
 <div class="card" id="cookies">
@@ -93,7 +93,7 @@
   <h2>Phone alerts</h2>
   <p>Phone alerts are optional. When you turn them on, your browser creates a push subscription. Fumbull's server stores it with the IDs of the players you follow, your scoring format, your team (if you picked one under My team) and whether you want the weekly digest, so it can send you injury news, big-game alerts and, if you ticked it, a weekly summary. The subscription is a web address at your browser's push service (Google, Apple, Mozilla, or Microsoft) plus encryption keys. It contains no name, email, or phone number.</p>
   <p>The push service delivers the alerts, so it sees that an alert was sent to your device. Alert text is encrypted on the way.</p>
-  <p><b>To turn alerts off,</b> go to the <a href="/#home">home page</a> and press <b>Turn off</b> in the Phone alerts box. Fumbull deletes your subscription from its server straight away. Blocking notifications for fumbull.com in your browser or phone settings also stops them, and the server deletes the subscription the next time the push service reports it's gone.</p>
+  <p><b>To turn alerts off,</b> go to the <a href="/#home">home page</a> and press <b>Turn off</b> in the Phone alerts box. Fumbull deletes your subscription from its server straight away, and it's gone from the encrypted backups within 35 days. Blocking notifications for fumbull.com in your browser or phone settings also stops them, and the server deletes the subscription the next time the push service reports it's gone.</p>
 </div>
 
 <div class="card" id="fumbull-cards-on-other-sites">
@@ -104,6 +104,7 @@
 <div class="card" id="our-server">
   <h2>Our server</h2>
   <p>Fumbull runs on a DigitalOcean server. To send you a page, the server sees your IP address and the address of the page you asked for, like any website. To stop scrapers from copying the site, the server keeps a short list of page and stats file requests (IP address, time, and address opened) in memory only, and empties it every 30 minutes. An IP address that opens more than 500 of them in 10 minutes is blocked for an hour, and the server keeps a record of that block for a few weeks. The list isn't used for anything else. The alerts and accounts services also keep recent IP addresses in memory only, to limit abuse. The only other IP data written to disk is the hashed form described under Accounts, deleted after 2 days.</p>
+  <p><b>Backups:</b> every night, the server makes a backup of the accounts and phone alerts data, so your picks, results, and streaks aren't lost if the server breaks. It's encrypted on Fumbull's server before it's sent to private storage at <a href="https://www.backblaze.com/company/policy/privacy">Backblaze</a>, which can't read it. The hashed IP addresses and sign-in links are left out. Each backup is deleted after about 30 days, so anything you delete is gone from all of them within 35 days.</p>
 </div>
 
 <div class="card" id="other-services-your-browser-talks-to">
