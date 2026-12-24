@@ -83,6 +83,7 @@ jobs:
           python3 scripts/build_alltime.py
           python3 scripts/build_era.py
           python3 scripts/build_bestball.py
+          python3 scripts/bestball_points.py
           pip install --quiet numpy
           python3 scripts/build_halltracker.py
           python3 scripts/build_draftgrades.py

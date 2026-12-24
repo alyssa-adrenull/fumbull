@@ -1068,3 +1068,5 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 .bb-q{margin:0;padding:0;list-style:none;display:grid;gap:6px}.bb-q li{display:flex;justify-content:space-between;align-items:center;gap:8px}.bb-qa{display:flex;gap:4px;flex:none}
 @media (max-width:700px){.bb-btns .btn{display:block;width:100%}.bb-btns .btn+.btn{margin:6px 0 0}}
 #bb-new label.small,#bb-set label.small{align-items:stretch;flex:1 1 150px;font-size:1rem}#bb-new select,#bb-set select{width:100%}
+/* best ball standings and lineups (bestball.js) */
+.bb-line{display:block;color:var(--mute);white-space:normal}.md-lu tr:has(.bb-line)>*{white-space:normal;vertical-align:top}.bb-sum{font:800 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}.bb-won{padding:0 16px}

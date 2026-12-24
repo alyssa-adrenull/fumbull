@@ -2,6 +2,8 @@
    - You draft once, and your best lineup counts by itself every week: no waivers, trades, or lineups to set.
    - The accounts server (/api/bestball) keeps the league, the draft order, the clock, and everyone's queue. While a league
      is on screen this page asks for changes every second or two (sending the version it has, so most answers are tiny).
+   - After the draft, bestball/scores has the standings and every team's lineup for one week, worked out on the server. S.sc holds
+     them, and season() draws them; it's asked again every 30 seconds during games. Practice leagues show a replay of last season.
    - Players and projections come from data/bestball.json (scripts/build_bestball.py). ROUNDS, CLOCKS, and LINEUP match
      the server's BB_ settings.
    - Leagues made before August 1 are practice ones, where bots can fill empty seats. */
@@ -11,10 +13,10 @@ const SIZES = [4, 6, 8, 10, 12, 14], ROUNDS = Array.from({ length: 11 }, (_, i) 
 const CLOCKS = [[30, '30 seconds'], [60, '1 minute'], [90, '90 seconds'], [120, '2 minutes'], [3600, '1 hour (slow draft)'], [14400, '4 hours (slow draft)'], [28800, '8 hours (slow draft)'], [86400, '24 hours (slow draft)']];
 const LINEUP = ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX'], POS = ['QB', 'RB', 'WR', 'TE'], FLEX = ['RB', 'WR', 'TE'];
 const NEW = { size: 12, rounds: 18, scoring: 'ppr', clock: 60 };
-const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, board: false, show: 25 };
+const S = { pool: null, P: {}, L: null, code: '', who: null, err: '', msg: '', mine: null, tried: false, busy: null, sure: '', pos: 'ALL', q: '', see: null, end: 0, sending: false, board: false, show: 25, sc: null, wk: '', drafted: false };
 const route = F.page;
 const codeNow = () => (/^bestball-([A-Z0-9]{6,12})$/i.exec(route()) || [])[1]?.toUpperCase() || '';
-const fresh = () => { S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
+const fresh = () => { S.sc = null; S.wk = ''; S.drafted = false; S.L = null; S.code = ''; S.mine = null; S.tried = false; S.see = null; };
 const name = () => A.me?.user?.name || '';
 
 /* ---------- loading ---------- */
@@ -24,7 +26,17 @@ const clock = left => { S.end = left == null ? 0 : performance.now() + left * 10
 async function loadLeague(code) {
   try { take(await A.api('bestball/draft?code=' + code)); S.err = ''; }
   catch (e) { if (S.code !== code || e.code === 404) S.L = null; S.err = e.code === 404 && e.message === 'not found' ? 'Best ball isn\'t on yet. Check back soon.' : e.message; }
+  if (S.L?.st === 'done') await loadScores(code);
   S.code = code; S.who = name();
+}
+// Keeps what's on screen if the server doesn't answer. True when there's something new to draw
+async function loadScores(code) {
+  const wk = S.wk, was = S.sc;
+  try {
+    const r = await A.api(`bestball/scores?code=${code}${wk ? '&wk=' + wk : ''}${was?.at ? `&key=${was.key}&at=${was.at}` : ''}`);
+    if (S.wk !== wk || !r.rows) return false;
+    S.sc = r; return true;
+  } catch { return false; }
 }
 async function loadMine() {
   S.who = name();
@@ -72,6 +84,36 @@ function best(L, rs) {
   return { start, bench: left, pts: start.reduce((t, [, r]) => t + (r?.proj || 0), 0) };
 }
 
+/* ---------- the season: standings, and one week's lineups ---------- */
+const f2 = n => n.toFixed(2);
+const STATE = { live: 'Playing now', later: 'Yet to play', off: 'No game this week', out: 'Didn\'t play' };
+const seen = L => S.see ?? L.mine ?? S.sc.rows[0].i;
+const seasonFilters = L => `<div class="controls nofilt">${F.select('id="bb-wk"', 'Week', [...S.sc.weeks].reverse().map(w => [w, `Week ${w}`]), S.sc.at)}${F.select('id="bb-see"', 'Team', S.sc.rows.map(r => [r.i, `${r.rank}. ${r.name}`]), seen(L))}</div>`;
+const teamBtn = (r, see) => `<button class="btn sm${r.i === see ? ' on' : ''}" data-bbsee="${r.i}" aria-pressed="${r.i === see}">${esc(r.name)}</button>`;
+function standings(L, see) {
+  const C = S.sc, j = C.weeks.indexOf(C.at), lead = C.rows[0].pts, champs = C.rows.filter(r => r.rank === 1).map(r => esc(r.name));
+  const rows = C.rows.map(r => { const t = L.teams[r.i], hi = Math.max(...r.wk);
+    return `<tr class="${r.i === L.mine ? 'me' : ''}"><td>${r.rank}</td><td class="l">${teamBtn(r, see)}</td><td class="l ph-x">${t.bot ? 'Autopick' : esc(t.user || '')}</td><td><b>${f2(r.pts)}</b></td><td>${r.pts === lead ? '–' : f2(lead - r.pts)}</td><td>${f2(r.wk[j])}</td><td class="ph-x">${f2(hi)} <span class="mute small">wk ${C.weeks[r.wk.indexOf(hi)]}</span></td><td class="ph-x">${r.won}</td></tr>`; }).join('');
+  const won = C.over ? `<p>${L.practice ? `Over all of ${C.season}, <b>${champs.join(' and ')}</b> would have won.` : `<b>${champs.join(' and ')}</b> ${champs.length > 1 ? 'share the title' : 'won the league'}.${C.sure ? '' : ' Official stats arrive the next morning and can still change this.'}`}</p>` : '';
+  return `<div class="card flush scroll"><h2>${L.practice ? `${C.season} replay` : C.over ? 'Final standings' : 'Standings'}${C.live ? ' <span class="pill good">Live</span>' : ''}</h2>${won ? `<div class="bb-won">${won}</div>` : ''}<table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l ph-x">Manager</th><th>Total</th><th>Behind</th><th>Week ${C.at}</th><th class="ph-x">Best week</th><th class="ph-x">Weeks won</th></tr></thead><tbody>${rows}</tbody></table><p class="note">${L.practice ? `Practice leagues don't count. This is a replay: how each team would have done with ${C.season}'s real points.` : `Most total points after week 17 wins.${C.from > 1 ? ` This draft finished after an earlier week had kicked off, so scoring starts with week ${C.from}.` : ''}`} Pick a team to see its lineup.</p></div>`;
+}
+function weekCard(L, see) {
+  const C = S.sc, P = Object.fromEntries(picksOf(L, see).map(p => [p.id, p])), all = C.teams[see].map(([id, spot, pts, line, st]) => ({ ...P[id], id, spot, pts, line, st }));
+  const left = LINEUP.map(s => { const i = all.findIndex(r => r.spot === s && !r.used); if (i < 0) return [s, null]; all[i].used = true; return [s, all[i]]; });
+  const bench = all.filter(r => !r.used).sort((a, b) => b.pts - a.pts), sum = left.reduce((t, [, r]) => t + (r?.pts || 0), 0), togo = all.filter(r => r.st === 'later' || r.st === 'live').length;
+  const row = (s, r) => `<tr${s === 'BN' ? ' class="mute"' : ''}><th>${s}</th><td class="l">${r ? `${pl(r.id, r.name)}<small class="bb-line">${r.pos} · ${r.st === 'live' ? '<b class="live">Playing now</b>' + (r.line ? ' · ' : '') : ''}${esc(r.line || (r.st === 'live' ? '' : STATE[r.st] || ''))}</small>` : '<span class="mute">Empty</span>'}</td><td>${r ? r.st === 'later' || r.st === 'off' || r.st === 'out' ? '–' : f2(r.pts) : ''}</td></tr>`;
+  return `<div class="card"><div class="head"><h2>${see === L.mine ? 'Your team' : esc(L.teams[see].name)}, week ${C.at}</h2><b class="bb-sum">${f2(sum)}</b></div>${togo ? `<p class="small mute">${togo} ${togo > 1 ? 'players' : 'player'} still to finish. The lineup changes by itself as they score.</p>` : ''}<table class="md-lu nocut"><tbody>${left.map(([s, r]) => row(s, r)).join('')}${bench.map(r => row('BN', r)).join('')}</tbody></table><p class="note">The best scores at each spot count, and the bench (BN) doesn't. Points during games are unofficial: official stats, with 2-point conversions, replace them the next morning.</p></div>`;
+}
+function weeksCard(L) {
+  const C = S.sc, top = C.weeks.map((_, j) => Math.max(...C.rows.map(r => r.wk[j])));
+  return `<div class="card flush scroll"><h2>Every week</h2><table class="nocut"><thead><tr><th class="l stk">Team</th>${C.weeks.map(w => `<th>${w}</th>`).join('')}</tr></thead><tbody>${C.rows.map(r => `<tr class="${r.i === L.mine ? 'me' : ''}"><td class="l stk">${esc(r.name)}</td>${r.wk.map((p, j) => `<td>${p === top[j] ? `<b class="dk-you">${f2(p)}</b>` : f2(p)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">The best score each week is in green.</p></div>`;
+}
+function season(L) {
+  const see = seen(L);
+  return `${seasonFilters(L)}<div class="stack">${S.msg ? msg() : ''}${standings(L, see)}${weekCard(L, see)}${weeksCard(L)}
+    <details class="card md-bd" data-bbdrafted ${S.drafted ? 'open' : ''}><summary>The draft</summary>${projected(L, see)}<div class="card flush scroll md-board">${board(L)}</div></details>${bossCard(L)}${L.mine != null ? teamCard(L) : ''}</div>`;
+}
+
 /* ---------- a league before its draft ---------- */
 function lobby(L) {
   const open = L.size - L.teams.length, me = L.mine != null, gate = me ? '' : A.gate('Sign in to join this league. It\'s free, and there\'s no password.');
@@ -86,8 +128,8 @@ function lobby(L) {
 const report = t => `<button class="btn sm ghost" data-bbreport="${t ? t.id : 0}">${S.sure === 'rep' + (t ? t.id : 0) ? 'Yes, report this name' : t ? 'Report name' : 'Report league name'}</button>`;
 const teamCard = L => `<div class="card"><h2>Team settings</h2><form id="bb-team" class="ac-form" autocomplete="off"><label class="grow">Team name <input id="bb-tname" name="team" maxlength="30" minlength="3" required value="${esc(L.teams[L.mine].name)}"></label><button class="btn" type="submit">Rename</button></form>
   <div class="controls bb-acts"><button class="btn ghost" data-bbleave="1">${S.sure === 'leave' ? 'Yes, leave' : 'Leave this league'}</button>${L.owner ? '' : report()}</div></div>`;
-const bossCard = L => L.owner ? `<div class="card"><h2>Commissioner</h2><div class="controls bb-acts">${L.st === 'draft' ? '<button class="btn" data-bbrun="pause">Pause</button>' : L.st === 'paused' ? '<button class="btn on" data-bbrun="resume">Resume</button>' : ''}${L.n ? `<button class="btn" data-bbrun="undo">${S.sure === 'undo' ? 'Yes, undo it' : 'Undo the last pick'}</button>` : ''}<button class="btn ghost" data-bbrun="delete">${S.sure === 'delete' ? 'Yes, delete it for everyone' : 'Delete league'}</button></div>
-  <p class="note">${L.n ? 'Undoing a pick pauses the draft, so press Resume when you\'re ready. ' : ''}${L.st === 'draft' ? 'If someone is stuck, you can pick for them: the Draft buttons work for whoever is on the clock once you press Pick for them. ' : ''}Deleting can't be undone.</p></div>` : '';
+const bossCard = L => L.owner ? `<div class="card"><h2>Commissioner</h2><div class="controls bb-acts">${L.st === 'draft' ? '<button class="btn" data-bbrun="pause">Pause</button>' : L.st === 'paused' ? '<button class="btn on" data-bbrun="resume">Resume</button>' : ''}${L.n && !(L.st === 'done' && !L.practice && S.sc?.weeks.length) ? `<button class="btn" data-bbrun="undo">${S.sure === 'undo' ? 'Yes, undo it' : 'Undo the last pick'}</button>` : ''}<button class="btn ghost" data-bbrun="delete">${S.sure === 'delete' ? 'Yes, delete it for everyone' : 'Delete league'}</button></div>
+  <p class="note">${L.n && L.st !== 'done' ? 'Undoing a pick pauses the draft, so press Resume when you\'re ready. ' : ''}${L.st === 'draft' ? 'If someone is stuck, you can pick for them: the Draft buttons work for whoever is on the clock once you press Pick for them. ' : ''}Deleting can't be undone.</p></div>` : '';
 
 /* ---------- the draft room ---------- */
 const canPick = L => L.st === 'draft' && (slotOf(L, L.n) === L.mine || L.owner && S.forThem === L.n);
@@ -131,19 +173,24 @@ function room(L) {
     ${avail(L)}${me ? `<div class="grid2">${rosterCard(L, L.mine)}${queueCard(L)}</div>` : ''}
     <details class="card md-bd" data-bbboard ${S.board ? 'open' : ''}><summary>Draft board</summary><div class="card flush scroll md-board">${board(L)}</div></details>${bossCard(L)}${me ? teamCard(L) : ''}</div>`;
 }
+const byProj = L => L.teams.map((t, i) => ({ t, i, B: best(L, picksOf(L, i)) })).sort((a, b) => b.B.pts - a.B.pts);
+function projected(L, see) {
+  const T = byProj(L);
+  return `<div class="card flush scroll"><h2>Every team, by projected best lineup</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l">Manager</th><th>Projected</th><th class="l">First three picks</th></tr></thead><tbody>${T.map((x, k) => `<tr class="${x.i === L.mine ? 'me' : ''}"><td>${k + 1}</td><td class="l"><button class="btn sm${x.i === see ? ' on' : ''}" data-bbsee="${x.i}" aria-pressed="${x.i === see}">${esc(x.t.name)}</button></td><td class="l">${x.t.bot ? 'Autopick' : esc(x.t.user || '')}</td><td><b>${Math.round(x.B.pts)}</b></td><td class="l small">${picksOf(L, x.i).slice(0, 3).map(r => esc(F.shortName(r.name))).join(', ')}</td></tr>`).join('')}</tbody></table><p class="note">${L.practice ? 'This was a practice draft, so it doesn\'t count.' : S.sc?.weeks.length ? '' : `Weekly scores and standings start with week ${S.sc?.from > 1 && S.sc.from < 18 ? S.sc.from : 1} of the ${L.season} season.`} Projections are Fumbull's early ${L.season} numbers, before rookies and most offseason moves.</p></div>`;
+}
 function done(L) {
-  const T = L.teams.map((t, i) => ({ t, i, B: best(L, picksOf(L, i)) })).sort((a, b) => b.B.pts - a.B.pts), see = S.see ?? L.mine ?? T[0].i;
-  return `<div class="stack">${msg()}<div class="card flush scroll"><h2>Every team, by projected best lineup</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l">Manager</th><th>Projected</th><th class="l">First three picks</th></tr></thead><tbody>${T.map((x, k) => `<tr class="${x.i === L.mine ? 'me' : ''}"><td>${k + 1}</td><td class="l"><button class="btn sm${x.i === see ? ' on' : ''}" data-bbsee="${x.i}" aria-pressed="${x.i === see}">${esc(x.t.name)}</button></td><td class="l">${x.t.bot ? 'Autopick' : esc(x.t.user || '')}</td><td><b>${Math.round(x.B.pts)}</b></td><td class="l small">${picksOf(L, x.i).slice(0, 3).map(r => esc(F.shortName(r.name))).join(', ')}</td></tr>`).join('')}</tbody></table><p class="note">${L.practice ? 'This was a practice draft, so it won\'t be scored.' : `Weekly scores and standings start with week 1 of the ${L.season} season.`} Projections are Fumbull's early ${L.season} numbers, before rookies and most offseason moves.</p></div>
+  const see = S.see ?? L.mine ?? byProj(L)[0].i;
+  return `<div class="stack">${msg()}${projected(L, see)}
     ${rosterCard(L, see)}<div class="card flush scroll md-board"><h2>Draft board</h2>${board(L)}</div>${bossCard(L)}${L.mine != null ? teamCard(L) : ''}</div>`;
 }
 function leagueView(code) {
   const L = S.code === code ? S.L : null;
-  const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: 'Drafted' }[L.st];
+  const st = L && { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused', done: L.practice || !S.sc?.weeks.length ? 'Drafted' : S.sc.over ? 'Season over' : `Week ${S.sc.weeks.at(-1)}` }[L.st];
   const hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#bestball">← Best ball</a><h1>${L ? esc(L.name) : 'Best ball league'}</h1><p>${L ? `${L.practice ? '<b>Practice league.</b> ' : ''}${st}. ${rules(L)}. Commissioner: ${esc(L.host || '')}.` : 'Draft once, and your best lineup counts every week.'}</p></div></section>`;
   if (S.code !== code) return hero + F.loadingHTML('Loading the league…');
   if (!L) return `${hero}<section class="sec"><div class="wrap">${F.empty('This league didn\'t load', S.err || 'Check the link and try again.')}</div></section>`;
   if (!S.pool.players.length) return `${hero}<section class="sec"><div class="wrap">${F.empty('The player list didn\'t load', 'Check your connection and reload the page.')}</div></section>`;
-  const body = L.st === 'open' ? `${L.mine != null ? filters() : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? done(L) : `${filters()}${room(L)}`;
+  const body = L.st === 'open' ? `${L.mine != null ? filters() : ''}<div class="stack">${msg()}${lobby(L)}</div>` : L.st === 'done' ? S.sc?.weeks.length ? season(L) : done(L) : `${filters()}${room(L)}`;
   return `${hero}<section class="sec"><div class="wrap">${body}</div></section>`;
 }
 
@@ -152,11 +199,11 @@ function hubView() {
   const Y = S.pool?.season || F.D.meta.season + 1, M = S.mine, prac = M?.practice ?? Date.now() < Date.UTC(Y, 7, 1, 4);
   const gate = A.gate('Sign in to start or join a league. It\'s free, and there\'s no password.');
   const ST = { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Paused', done: 'Drafted' };
-  const mine = M?.leagues?.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Your team</th><th>Teams</th><th class="l">Draft</th></tr></thead><tbody>${M.leagues.map(l => `<tr><td class="l"><a href="#bestball-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${l.turn ? '<b class="dk-you">Your pick</b>' : ST[l.st]}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const mine = M?.leagues?.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${M.leagues.map(l => `<tr><td class="l"><a href="#bestball-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${l.turn ? '<b class="dk-you">Your pick</b>' : l.rank ? `${F.ord(l.rank)} of ${l.size}, ${f2(l.pts)} points${l.practice ? ' (replay)' : l.over ? ', final' : ''}` : ST[l.st]}</td></tr>`).join('')}</tbody></table></div>` : '';
   const make = gate || (!M ? F.empty('Best ball isn\'t answering', 'Check back soon.') : `<div class="card"><h2>Start a ${prac ? 'practice ' : ''}league</h2><form id="bb-new" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-lname" name="name" maxlength="30" minlength="3" required placeholder="Sunday regulars"></label><label class="grow">Your team's name <input id="bb-nteam" name="team" maxlength="30" minlength="3" required value="${esc(name())}"></label>${fields(NEW)}<button class="btn on" type="submit">Start league</button></form>${msg()}<p class="note">You'll get a link to send to friends. Settings can change until the draft starts.</p></div>`);
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Best ball</h1><p>Draft once with friends, and your best lineup counts by itself every week. No waivers, no trades, and no lineups to set. Free, with no entry fee and no prizes beyond a trophy.</p></div></section>
-  <section class="sec"><div class="wrap stack">${prac ? `<div class="card"><h2>Practice drafts are open</h2><p>Leagues for the ${Y} season open on August 1, once rosters have settled. Until then you can run real drafts for practice, with friends, bots, or both. Practice leagues aren't scored.</p></div>` : ''}${make}${mine}
-    <div class="card"><h2>How it works</h2><ul><li>Start a league, send friends the link, and draft in turns. The order snakes, so whoever picks last in one round picks first in the next.</li><li>Every week your best quarterback, two running backs, three receivers, tight end, and flex (a running back, receiver, or tight end) count. You never set a lineup.</li><li>Most total points over weeks 1 to 17 wins.</li><li>Out of time? Autopick takes the first free player in your queue, then goes by Fumbull's rankings. Miss two in a row and it stays on until you turn it off.</li></ul><p class="note">There are no kickers or team defenses in best ball here. Want to practise alone? Try the <a href="#mockdraft">mock draft against bots</a>.</p></div></div></section>`;
+  <section class="sec"><div class="wrap stack">${prac ? `<div class="card"><h2>Practice drafts are open</h2><p>Leagues for the ${Y} season open on August 1, once rosters have settled. Until then you can run real drafts for practice, with friends, bots, or both. They don't count, but once you've drafted you can see how each team would have done with this season's real points.</p></div>` : ''}${make}${mine}
+    <div class="card"><h2>How it works</h2><ul><li>Start a league, send friends the link, and draft in turns. The order snakes, so whoever picks last in one round picks first in the next.</li><li>Every week your best quarterback, two running backs, three receivers, tight end, and flex (a running back, receiver, or tight end) count. You never set a lineup.</li><li>Points update during games, and official stats replace them the next morning. Most total points over weeks 1 to 17 wins.</li><li>Out of time? Autopick takes the first free player in your queue, then goes by Fumbull's rankings. Miss two in a row and it stays on until you turn it off.</li></ul><p class="note">There are no kickers or team defenses in best ball here. Want to practise alone? Try the <a href="#mockdraft">mock draft against bots</a>.</p></div></div></section>`;
 }
 
 /* ---------- events ---------- */
@@ -164,7 +211,7 @@ async function send(path, body, ok = '') {
   if (S.sending) return null;
   S.sending = true; S.sure = '';
   let r = null;
-  try { r = await A.api('bestball/' + path, { code: S.code, ...body }); if (r.teams) take(r); S.msg = ok; }
+  try { r = await A.api('bestball/' + path, { code: S.code, ...body }); if (r.teams) { take(r); if (r.st !== 'done') S.sc = null; else if (!S.sc) await loadScores(S.code); } S.msg = ok; }
   catch (e) { S.msg = e.message; if (e.code === 409) await loadLeague(S.code); }
   S.sending = false; redraw();
   return r;
@@ -215,7 +262,14 @@ document.addEventListener('submit', async e => {
 });
 let qt = null;
 document.addEventListener('input', e => { if (e.target.id !== 'bb-find') return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.slice(0, 40); S.show = 25; redraw(); }, 150); });
-document.addEventListener('toggle', e => { if (e.target.matches?.('[data-bbboard]')) S.board = e.target.open; }, true);
+document.addEventListener('change', async e => {
+  if (e.target.id === 'bb-see') { S.see = +e.target.value; redraw(); return; }
+  if (e.target.id !== 'bb-wk') return;
+  S.wk = +e.target.value === S.sc.weeks.at(-1) ? '' : e.target.value; // on the newest week, move on by itself when the next one starts
+  S.msg = await loadScores(S.code) ? '' : 'That week didn\'t load. Try again.';
+  redraw();
+});
+document.addEventListener('toggle', e => { if (e.target.matches?.('[data-bbdrafted]')) S.drafted = e.target.open; if (e.target.matches?.('[data-bbboard]')) S.board = e.target.open; }, true);
 addEventListener('hashchange', () => { S.msg = ''; S.sure = ''; S.q = ''; S.forThem = null; S.show = 25; fresh(); title(); });
 
 /* ---------- keeping up ---------- */
@@ -233,14 +287,15 @@ setInterval(() => {
 }, 250);
 let asked = 0, asking = false;
 setInterval(async () => {
-  const code = codeNow(), L = S.L; if (!code || S.code !== code || !L || L.st === 'done' || asking || S.sending) return;
-  const gap = L.st === 'draft' && L.clock < 3600 ? 1400 : document.hidden ? 60000 : L.st === 'draft' ? 10000 : 4000;
+  const code = codeNow(), L = S.L; if (!code || S.code !== code || !L || asking || S.sending) return;
+  const gap = L.st === 'done' ? document.hidden || !S.sc?.live ? 300000 : 30000 : L.st === 'draft' && L.clock < 3600 ? 1400 : document.hidden ? 60000 : L.st === 'draft' ? 10000 : 4000;
   if (performance.now() - asked < gap) return;
   asked = performance.now(); asking = true;
+  if (L.st === 'done') { if (await loadScores(code) && S.code === code && S.L === L) redraw(); asking = false; return; }
   try {
     const r = await A.api(`bestball/draft?code=${code}&v=${L.v}`);
     if (S.sending || S.code !== code || S.L !== L) return;
-    if (r.teams) { take(r); redraw(); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; if (S.board) redraw(); } }
+    if (r.teams) { take(r); if (r.st === 'done') await loadScores(code); redraw(); title(); } else { clock(r.left); if (String(r.here) !== String(L.here)) { L.here = r.here; if (S.board) redraw(); } }
   } catch (e) { if (e.code === 404) { S.L = null; S.err = 'The commissioner deleted this league.'; redraw(); } } // anything else: try again next time
   finally { asking = false; }
 }, 700);

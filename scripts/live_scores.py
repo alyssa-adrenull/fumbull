@@ -32,6 +32,8 @@ game page uses nflverse's drive chart instead once the full play-by-play data is
 squares for football bingo, in web/data/bingo/<game id>.json (scripts/bingo.py), and scores playoff fantasy, in
 web/data/pofantasy-live.json (scripts/playoff_fantasy.py).
 
+Best ball leagues get their live points from BALLDONTLIE's box scores, in web/data/bestball-live.json (scripts/bestball_points.py).
+
 Ball position: BALLDONTLIE's play by play ("drive", GOAT plan) is used when it's there. Otherwise one request to
 ESPN's public scoreboard each run fills "sit" (who has the ball, down and distance, red zone, timeouts, latest play)
 and "tv". That feed is unofficial and undocumented, so any error or change in it just leaves those out; scores and
@@ -52,6 +54,7 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import bestball_points
 import bingo
 import live_record
 import playoff_fantasy
@@ -141,6 +144,13 @@ def roster_index():
             by_jersey.setdefault((r["team"], str(r["jersey"])), []).append(r)
         by_name[(r["team"], norm(r.get("name", "")))] = r["id"]
         by_name.setdefault(("*", norm(r.get("name", ""))), r["id"])
+    try:  # everyone on a roster, so rookies are found before their first stats
+        with open(os.path.join(DATA, "bestball.json")) as f:
+            for pid, name, _, team, *_ in json.load(f)["players"]:
+                by_name.setdefault((team, norm(name)), pid)
+                by_name.setdefault(("*", norm(name)), pid)
+    except (OSError, ValueError, KeyError):
+        pass
     return by_jersey, by_name
 
 
@@ -474,6 +484,10 @@ def main():
                 for gid in out:
                     if prev.get(gid, {}).get("box"):
                         out[gid]["box"] = prev[gid]["box"]
+    try:
+        bestball_points.save_live(season, wk, out)
+    except Exception as e:  # never in the way of live scores
+        log(f"best ball points: {e}")
     if rec:
         try:
             live_record.save(rec, out, t0)
