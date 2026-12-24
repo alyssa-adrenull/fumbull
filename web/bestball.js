@@ -187,10 +187,12 @@ function countUp(f) {
 const formVals = f => ({ name: f.elements.name.value, size: +f.elements.size.value, rounds: +f.elements.rounds.value, scoring: f.elements.scoring.value, clock: +f.elements.clock.value, ...f.elements.lineup ? { slots: Object.fromEntries(SPOTS.map(s => [s, +f.elements['s-' + s].value])), pts: Object.fromEntries(Object.keys(PTS).map(k => [k, +f.elements['p-' + k].value])) } : {},
   ...f.elements.waivers ? { kind: 'full', rules: { waivers: f.elements.waivers.value, ...Object.fromEntries(['budget', 'review', 'deadline', 'po', 'ir'].map(k => [k, +f.elements[k].value])) } } : {} });
 // A full league's season settings
-const RULES = { waivers: 'faab', budget: 100, review: 24, deadline: 11, ir: 1 }, usualPo = n => n < 6 ? 2 : n < 10 ? 4 : 6;
+const BIDS = [['order', 'Off'], ['faab', 'On'], ['none', 'No waivers']]; // waivers: by turns, by bids, or first come, first served
+const RULES = { waivers: 'order', budget: 100, review: 24, deadline: 11, ir: 1 }, usualPo = n => n < 6 ? 2 : n < 10 ? 4 : 6;
+const poFor = f => { const n = +f.elements.size.value; f.elements.po.replaceChildren(...[2, 4, 6, 8].filter(k => k <= n).map(k => new Option(k, k, false, k === usualPo(n)))); };
 function seasonFields(v) {
   const r = { ...RULES, po: usualPo(v.size), ...v.rules || {} };
-  return `${F.select('id="bb-waivers" name="waivers"', 'Waivers', [['faab', 'Blind bidding'], ['order', 'Waiver order'], ['none', 'None, first come']], r.waivers)}<label class="small">Bidding budget <input id="bb-budget" name="budget" type="number" min="1" max="1000" step="1" required value="${r.budget}"></label>${F.select('id="bb-po" name="po"', 'Playoff teams', [2, 4, 6, 8].filter(n => n <= v.size).map(n => [n, n]), r.po)}${F.select('id="bb-review" name="review"', 'Trade review', [[0, 'None'], [24, '24 hours'], [48, '48 hours']], r.review)}${F.select('id="bb-deadline" name="deadline"', 'Trade deadline', [[0, 'None'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `Week ${i + 1}`])], r.deadline)}${F.select('id="bb-ir" name="ir"', 'Injured reserve spots', [0, 1, 2, 3].map(n => [n, n]), r.ir)}`;
+  return `${F.select('id="bb-waivers" name="waivers"', 'Waiver bidding', BIDS, r.waivers)}<label class="small bb-bud">Bidding budget <input id="bb-budget" name="budget" type="number" min="1" max="1000" step="1" required value="${r.budget}"></label>${F.select('id="bb-po" name="po"', 'Playoff teams', [2, 4, 6, 8].filter(n => n <= v.size).map(n => [n, n]), r.po)}${F.select('id="bb-review" name="review"', 'Trade review', [[0, 'None'], [24, '24 hours'], [48, '48 hours']], r.review)}${F.select('id="bb-deadline" name="deadline"', 'Trade deadline', [[0, 'None'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `Week ${i + 1}`])], r.deadline)}${F.select('id="bb-ir" name="ir"', 'IR spots', [0, 1, 2, 3].map(n => [n, n]), r.ir)}`;
 }
 const msg = () => `<p class="${S.msg ? 'ac-ok' : 'mute small'}" id="bb-msg" role="status">${esc(S.msg)}</p>`;
 // The best lineup a roster can put out, strictest spots first
@@ -401,6 +403,18 @@ function leagueView(code) {
 }
 
 /* ---------- the hub: one page for both kinds of league (#bestball, and #leagues in leagues.js) ---------- */
+// The start-a-league form as someone has filled it in. Any part of the site can redraw the page while they type (late data does)
+const typed = {}, formKey = f => f.elements.waivers ? 'full' : 'best';
+function keepForm() { // called while the page is being drawn, and runs once it's in place
+  const a = document.activeElement, id = a?.form?.id === 'bb-new' ? a.id : '', sel = id && a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null;
+  queueMicrotask(() => {
+    const f = document.getElementById('bb-new'); if (!f) return;
+    const was = typed[formKey(f)]; if (was) { const set = ([k, v]) => { if (f.elements[k]) f.elements[k].value = v; }; was.forEach(set); if (f.elements.po) { poFor(f); was.filter(x => x[0] === 'po').forEach(set); } }
+    const b = id && document.getElementById(id); if (b && b !== document.activeElement) { b.focus({ preventScroll: true }); if (sel) b.setSelectionRange(...sel); }
+    if (f.elements.lineup) countUp(f);
+  });
+}
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { const f = e.target.form; if (f?.id === 'bb-new') queueMicrotask(() => { typed[formKey(f)] = [...f.elements].filter(x => x.name).map(x => [x.name, x.value]); }); });
 const hubNav = full => `<nav class="controls nofilt fl-nav" aria-label="Kind of league">${[['bestball', 'Best ball'], ['leagues', 'Full season']].map(([h, l], i) => `<a class="btn${!!i === full ? ' on' : ''}" href="#${h}" ${!!i === full ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 // Everything someone is in, from bestball/mine and full/mine (either can be missing if it didn't load)
 function hubMine(best, full) {
@@ -412,6 +426,7 @@ function hubMine(best, full) {
   return rows.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Kind</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '';
 }
 function hubView() {
+  keepForm();
   const Y = S.pool?.season || F.D.meta.season + 1, M = S.mine, prac = M?.practice ?? Date.now() < Date.UTC(Y, 7, 1, 4);
   const gate = A.gate('Sign in to start or join a league. It\'s free, and there\'s no password.');
   const make = gate || (!M ? F.empty('Best ball isn\'t answering', 'Check back soon.') : `<div class="card"><h2>Start a ${prac ? 'practice ' : ''}league</h2><form id="bb-new" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-lname" name="name" maxlength="30" minlength="3" required placeholder="Sunday regulars"></label><label class="grow">Your team's name <input id="bb-nteam" name="team" maxlength="30" minlength="3" required value="${esc(name())}"></label>${fields(NEW)}${M.slots ? custom(NEW) : ''}<button class="btn on" type="submit">Start league</button></form>${msg()}<p class="note">You'll get a link to send to friends. Settings can change until the draft starts.</p></div>`);
@@ -480,7 +495,7 @@ document.addEventListener('submit', async e => {
   if (id === 'bb-join') return send('join', { team: e.target.elements.team.value });
   if (id === 'bb-team') return send('team', { name: e.target.elements.team.value }, 'Team renamed.');
   if (id === 'bb-set') return send('settings', formVals(e.target), 'Settings saved.');
-  try { const r = await A.api('bestball/create', { ...formVals(e.target), team: e.target.elements.team.value }); const full = !!e.target.elements.waivers; fresh(); S.msg = ''; location.hash = (full ? 'league-' : 'bestball-') + r.code; }
+  try { const r = await A.api('bestball/create', { ...formVals(e.target), team: e.target.elements.team.value }); const full = !!e.target.elements.waivers; delete typed[formKey(e.target)]; fresh(); S.msg = ''; location.hash = (full ? 'league-' : 'bestball-') + r.code; }
   catch (err) { const m = document.getElementById('bb-msg'); if (m) { m.textContent = err.message; m.className = 'ac-ok'; } }
 });
 document.addEventListener('change', e => {
@@ -489,7 +504,7 @@ document.addEventListener('change', e => {
   if (pre) SPOTS.forEach(s => { f.elements['s-' + s].value = pre[2][s]; });
   if (n === 'lineup' && !pre) { f.querySelector('[data-bbcust]').open = true; f.elements['s-QB'].focus(); return; }
   if (n === 'scoring') f.elements['p-rec'].value = REC[e.target.value];
-  if (n === 'size' && f.elements.po) { const n = +e.target.value; f.elements.po.replaceChildren(...[2, 4, 6, 8].filter(k => k <= n).map(k => new Option(k, k, false, k === usualPo(n)))); }
+  if (n === 'size' && f.elements.po) poFor(f);
   countUp(f);
 });
 document.addEventListener('invalid', e => { const d = e.target.closest?.('[data-bbcust]'); if (d) d.open = true; }, true); // so the browser can point at it
@@ -547,6 +562,6 @@ const after = () => setTimeout(() => { document.querySelectorAll('[data-bbcust]'
    pin(); }, 0);
 F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}(-w(eek|\d{1,2}))?$/i.test(h), nav: 'fantasy', need, view: () => { after(); if (isFull(S.L) && codeNow() && S.code === codeNow()) { location.replace('#' + pageOf(S.L)); return F.loadingHTML(); } return codeNow() ? leagueView(codeNow()) : hubView(); } });
 // For leagues.js: the lobby and draft room, the parts of its forms, and the player list
-F.draftRoom = { S, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, slotText, teamCard, hubNav, hubMine, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
+F.draftRoom = { S, need, send, fresh, sure, poolLoad, fields, custom, seasonFields, countUp, lab, slotsOf, canStart, SPOTS, FLEX, NEWFULL, RULES, BIDS, slotText, teamCard, hubNav, hubMine, keepForm, report, board, trim: boardTo, view: () => { after(); return leagueView(codeNow()); } };
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }, { href: '#leagues', l: 'Full season leagues', s: 'Lineups, waivers, and trades with friends (in testing)' }] : []);
 }

@@ -16,7 +16,7 @@ How a season runs
   Closing a week stores every lineup and score, so later stat corrections don't change a result, a seed, or a waiver order.
   The commissioner can still correct a score by hand (fl_adj).
 Roster moves: a free player joins right away. A player who was just dropped, or whose game has kicked off, is on waivers, and
-teams put in claims: the highest bid wins (faab), or the team first in line (order). With waivers off, it's first come, first served.
+teams put in claims: the team first in line gets them (order), or the highest bid if the league turned bidding on (faab). With waivers off, it's first come, first served.
 Trades: offered, accepted, then held for the league's review time, when the commissioner can block them. They go through once nobody in them is locked.
 Playoffs end in week 17. Seeds go by record, then points, and are paired again each round, best against worst. A tied playoff game goes to the better seed.
 Awards: every closed week has a best and worst starting lineup, a few more like them, and a rating for each team (Season.week_awards).
@@ -35,7 +35,7 @@ A = None  # fumbull_accounts, set by use()
 ET = ZoneInfo("America/New_York")
 LAST = 17
 SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 1, "SFLEX": 0, "K": 1, "DEF": 1}
-RULES = {"waivers": "faab", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1}
+RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1}
 WAIVERS, REVIEW, PO, ROUNDS = ("faab", "order", "none"), (0, 24, 48), (2, 4, 6, 8), {2: 1, 4: 2, 6: 3, 8: 3}
 HURT = ("IR", "Out")  # who can go on injured reserve
 CLAIMS, OFFERS, SIDE = 20, 15, 6  # open claims and trade offers per team, and players on each side of a trade
@@ -1111,10 +1111,16 @@ def boss(h, c, q, b):
         G.log("budget", t["id"], n=n, boss=True)
     elif do == "rules":  # the ones that are safe to change during a season
         r = b.get("rules") if isinstance(b.get("rules"), dict) else {}
-        new = json.loads(check_rules({"rules": {**G.R, **{k: r[k] for k in ("review", "deadline") if k in r}}}, G.L["size"]))
+        new = json.loads(check_rules({"rules": {**G.R, **{k: r[k] for k in ("waivers", "review", "deadline") if k in r}}}, G.L["size"]))
         if new != G.R:
+            if new["waivers"] == "none":  # claims that can go through do, and everyone else is free to add
+                G.run_waivers()
+                for x in G.claims():
+                    G.log("miss", x["team"], own=True, pid=x["pid"], name=G.info(x["pid"])[0], why="The commissioner turned waivers off.")
+                for k in ("claims", "wire"):
+                    c.execute(f"DELETE FROM fl_{k} WHERE league_id=?", (G.lid,))
             c.execute("UPDATE bb_leagues SET rules=? WHERE id=?", (json.dumps(new), G.lid))
-            G.log("rules", None, review=new["review"], deadline=new["deadline"], boss=True)
+            G.log("rules", None, review=new["review"], deadline=new["deadline"], waivers=new["waivers"] if new["waivers"] != G.R["waivers"] else None, boss=True)
     elif do == "remove":
         if not t or not t["uid"] or t["uid"] == u["id"]:
             raise A.Bad(400, "Pick another manager.")
