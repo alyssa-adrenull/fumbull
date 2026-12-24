@@ -23,6 +23,7 @@ Writes web/data/live.json (not tracked in git):
    "brk": {k: "half" | "end1".."end4", since: "...Z"} (during halftime or a break between quarters),
    "ts": {team: {pen, peny, d3, d4, rzs, rza, top, yds, tov, fd, sk}} (live team stats, ALL-STAR),
    "off": [[position, name], ...] (officiating crew, from ESPN's game summary, fetched once per game),
+   "src": "espn" when the score itself is ESPN's (a playoff game BALLDONTLIE doesn't list),
    "wx": {t (F), c (conditions), g (wind gusts, mph)} (outdoor games before and during the game, ESPN/AccuWeather)}}}
 
 Also writes web/data/drives/<game id>.json (not tracked in git) for the live game page's drive chart, from ESPN's
@@ -450,6 +451,7 @@ def main():
             (as_, aq), (hs, hq) = ((x["side"][t] if on else (None, [])) for t in (g["a"], g["h"]))
             add(g["gid"], x["st"], x["status"], as_, hs, aq, hq,
                 game_clock({"status_state": x["st"], "period": x["period"], "clock": x["clock"]}, x["status"], ot))
+            out[g["gid"]]["src"] = "espn"  # the Android app leaves these out (web/appmode.js)
 
     # Player box scores need the ALL-STAR plan. Final games keep theirs until nflverse posts the full data.
     if plan == "allstar" and gid_of:

@@ -134,9 +134,9 @@ function gamePage(id, past) {
   chartG = null;
   // no box score (yet): the upcoming game, or a game the server hasn't fetched
   if (!d || (!d.pl.length && !d.box.length)) {
-    const wait = (fin || L) && d === undefined ? `<p class="note">Loading the box score…</p>` : past ? `<p class="note">${past.y >= BOX_FROM ? (d ? 'ESPN has no box score for this game.' : `Fumbull is filling in past seasons' box scores, drive charts, and play by play, newest season first, so this game's will appear here soon.`) : `Box scores and play by play go back to ${BOX_FROM}.`}</p>` : fin ? `<p class="note">The box score, drive chart, and play by play appear here shortly after the game.</p>` : '';
+    const wait = F.inApp ? (fin ? '<p class="note">College box scores and play by play aren\'t in the app.</p>' : '') : (fin || L) && d === undefined ? `<p class="note">Loading the box score…</p>` : past ? `<p class="note">${past.y >= BOX_FROM ? (d ? 'ESPN has no box score for this game.' : `Fumbull is filling in past seasons' box scores, drive charts, and play by play, newest season first, so this game's will appear here soon.`) : `Box scores and play by play go back to ${BOX_FROM}.`}</p>` : fin ? `<p class="note">The box score, drive chart, and play by play appear here shortly after the game.</p>` : '';
     return `${hero}${field}<section class="sec"><div class="wrap stack">${ldr}${tapeCard}${wait}
-      ${!L && !fin ? `<p class="note">The live field, score, box score, and play by play appear here once the game kicks off, and update during the game.</p>` : ''}${credit()}</div></section>`;
+      ${!L && !fin && !F.inApp ? `<p class="note">The live field, score, box score, and play by play appear here once the game kicks off, and update during the game.</p>` : ''}${credit()}</div></section>`;
   }
   const cg = chartG = chartShape(g, d, A, H), hasWp = d.pl.some(x => x[10] != null);
   const sideAbbr = s => s === 'h' ? H : s === 'a' ? A : '';
@@ -363,7 +363,7 @@ const REL = { college: [['college-redzone', 'Red Zone (live)'], ['college-playof
   'college-playoff': [['college-scores', 'All games'], ['college-standings', 'Standings']], 'college-leaders': [['college-players', 'All players'], ['college-compare', 'Compare players']],
   'college-teams': [['college-standings', 'Standings'], ['college-compare', 'Compare teams']] };
 const nav = on => REL[on] ? `<p class="mt pl-links">${REL[on].map(([h, l]) => `<a class="btn" href="#${h}">${l}</a>`).join(' ')}</p>` : '';
-const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live ? '. Live scores, ball position, down and distance, timeouts, latest play, and TV from ESPN’s public scoreboard every 15 seconds during games, with CollegeFootballData as the backup' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
+const credit = () => `<p class="note">College data provided by <a href="https://collegefootballdata.com" rel="noopener">CollegeFootballData.com</a>, updated ${esc(C.meta.built)}${C.live && !F.inApp ? '. Live scores, ball position, down and distance, timeouts, latest play, and TV from ESPN’s public scoreboard every 15 seconds during games, with CollegeFootballData as the backup' : ''}. Not official NCAA data. FBS teams only; FCS opponents are shown by name.</p>`;
 
 /* ---------- #college-teams: every FBS team, by conference ---------- */
 // Conferences folded shut on the Teams page, kept for the visit (sessionStorage) so they stay shut on the way back.
