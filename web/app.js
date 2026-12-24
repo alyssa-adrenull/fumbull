@@ -1577,7 +1577,7 @@ const loadingHTML = (txt = 'Loading the latest NFL numbers…', more = '') => `<
 const notFound = (text = 'That link doesn\'t match a player, team, or game on Fumbull. Search for it, or pick up the ball from here.') => `<section class="hero nf"><div class="wrap"><div class="nf-txt"><span class="crumb">Page not found</span><h1>You fumbled the link</h1><p>${text}</p>
     <form class="nf-find" action="/" method="get" role="search"><input name="q" type="search" placeholder="Player, team, or stat" aria-label="Search Fumbull" autocomplete="off" required><button class="btn on">Search</button></form>
     <p class="acts"><a class="btn" href="#home">Home</a><a class="btn" href="#games">Games</a><a class="btn" href="#players">Players</a></p></div>
-    <picture class="nf-art"><source media="(prefers-reduced-motion: reduce)" srcset="/bull-lost-still.svg"><img src="/bull-lost.svg" width="520" height="290" alt=""></picture></div></section>`;
+    <picture class="nf-art"><source media="(prefers-reduced-motion: reduce)" srcset="/bull-lost-still.svg"><img src="/bull-lost.svg" width="526" height="290" alt=""></picture></div></section>`;
 
 /* ---------- add-ons (web/history.js, web/push.js) ---------- */
 // Other scripts add pages and bits of pages here, so app.js stays the one router.
