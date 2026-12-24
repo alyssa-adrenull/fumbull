@@ -8,7 +8,7 @@ Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
                 GET  /push/key          the public VAPID key the browser subscribes with, and the alerts this server knows
                 POST /push/subscribe    {"sub": PushSubscription, "players": [ids], "fmt": "ppr"|"half"|"std",
                                          "digest": true|false, "team": "BUF"|"",
-                                         "kinds": [alerts switched on, see KINDS], "app": true in the Android app,
+                                         "kinds": [alerts switched on, see KINDS], "app": true in the apps while they leave ESPN out (SOURCES in web/appmode.js),
                                          "cfteam": college team id or 0,
                                          "done": ["p2026-17" picks made for the week, "d8" a daily game finished]}
                 POST /push/unsubscribe  {"endpoint": "..."}

@@ -252,8 +252,8 @@ setInterval(async () => {
 }, 20000);
 
 F.pages.push({ id: 'bingo', match: h => h === 'bingo' || RE.test(h), nav: 'play', need, view: () => gidNow() ? gameView() : hubView() });
-if (!F.inApp) (F.slots.gameActs ||= []).push(gid => { const g = find(gid); return g && open(g) ? `<a class="btn" href="${href(gid)}">Bingo card</a>` : ''; });
-if (!F.inApp) (F.slots.home ||= []).push(() => { const n = (F.todayGames?.() || []).filter(x => !isFinal(x.g)); if (!n.length) return '';
+if (F.sources) (F.slots.gameActs ||= []).push(gid => { const g = find(gid); return g && open(g) ? `<a class="btn" href="${href(gid)}">Bingo card</a>` : ''; });
+if (F.sources) (F.slots.home ||= []).push(() => { const n = (F.todayGames?.() || []).filter(x => !isFinal(x.g)); if (!n.length) return '';
   return `<a class="card tv-home" href="${n.length === 1 ? href(n[0].g.gid) : '#bingo'}"><b>Football bingo</b><span>Get a random card for ${n.length === 1 ? `${esc(nick(n[0].g.awayT))} at ${esc(nick(n[0].g.homeT))}` : 'any game today'} and watch the squares fill in live.</span><span class="tv-go">Get a card</span></a>`; });
 F.search.push(q => /bingo|party|watch party/.test(q) ? [{ href: '#bingo', l: 'Football bingo', s: 'A random card for any game, with squares that mark themselves live' }] : []);
 }
