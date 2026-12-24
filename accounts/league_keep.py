@@ -84,6 +84,12 @@ def pick_name(G, p):
     return f"{when} round {rd} pick" + (f" (from {G.T[G.ix[org]]['name']})" if r and r[0] != org and org in G.ix else "")
 
 
+def phrase(G, p):
+    """pick_name() for the middle of a sentence."""
+    s = re.sub(r"^In (\d+) seasons, (round \d+ pick)", r"the \2 in \1 seasons", pick_name(G, p))
+    return f"the {s}" if s[0].isdigit() else s[0].lower() + s[1:]
+
+
 def move_pick(G, p, to):
     yr, rd, org = map(int, PICK.match(p).groups())
     G.c.execute("INSERT INTO fl_picks (league_id, yr, rd, org, own, was) VALUES (?,?,?,?,?,?) ON CONFLICT(league_id, yr, rd, org) DO UPDATE SET own=excluded.own",

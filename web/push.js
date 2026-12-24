@@ -20,8 +20,13 @@ const ALL = [
   ['college', 'Your college team', [
     ['cko', 'Kickoff reminder', 'About 15 minutes before each game.'],
     ['cfinal', 'Final score', 'When the game ends.']]],
-  ['drafts', 'Your fantasy drafts', [
-    ['turn', 'Your turn to pick', 'In a best ball or fantasy league draft, when you\'re on the clock and don\'t have the draft open.']]],
+  ['drafts', 'Your fantasy leagues', [
+    ['turn', 'Your turn to pick', 'In a best ball or fantasy league draft, when you\'re on the clock and don\'t have the draft open.'],
+    ['lineup', 'Unstartabull lineup', 'Up to two hours before kickoff, if a starter is out or on a bye, or a spot is empty.'],
+    ['matchup', 'Close matchup', 'When your week is coming down to the last few players.'],
+    ['trade', 'Trades', 'A new offer, an answer to yours, and when a trade goes through or gets blocked.'],
+    ['waiver', 'Waiver results', 'Who you got and who you missed. Results from overnight wait until 8 AM ET.'],
+    ['chat', 'League chat', 'New messages and the Bull\'s weekly recap. One alert per league until you read them.']]],
   ['league', 'Around the NFL', [
     ['close', 'Close finishes', 'Any game within one score in the last five minutes.'],
     ['scorigami', 'Scorigami', 'A final score that has never happened before.']]],
@@ -30,8 +35,8 @@ const ALL = [
     ['daily', 'Daily game reminder', 'At 6 PM ET, unless you\'ve finished daily trivia or a mini game on this device.'],
     ['digest', 'Weekly digest', 'How your players and team did, after Monday night\'s game.']]],
 ];
-const GROUPS = F.fantasy ? ALL.filter(g => g[0] === 'drafts' || g[0] === 'players').reverse() : F.inApp ? ALL.filter(g => g[0] !== 'drafts') : ALL; // Fumbull Fantasy: only what helps with a league. The Fumbull app: no drafts, since they're in Fumbull Fantasy
-const DEF = { inj: true, big: true, turn: true }; // injuries and big games came before the page existed, and drafts are ones you joined; everything else starts off
+const GROUPS = F.fantasy ? ALL.filter(g => g[0] === 'drafts' || g[0] === 'players').reverse() : F.inApp ? ALL.filter(g => g[0] !== 'drafts') : ALL; // Fumbull Fantasy: only what helps with a league. The Fumbull app: no leagues, since they're in Fumbull Fantasy
+const DEF = { inj: true, big: true, turn: true, lineup: true, matchup: true, trade: true, waiver: true, chat: true }; // injuries and big games came before the page existed, and leagues are ones you joined; everything else starts off
 const isOn = k => k === 'digest' ? !!F.store.get('digest', false) : F.store.get('alertKinds', {})[k] ?? DEF[k] ?? false;
 const st = { kinds: [], key: undefined, on: !!F.store.get('push', null), busy: false, msg: '' };
 const post = (path, body) => fetch('/push/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -138,7 +143,7 @@ const row = k => {
   return `<label class="nt-row"><span><b>${name}</b><small>${txt}${ready ? '' : ' Coming soon.'}</small></span><input type="checkbox" role="switch" data-kind="${id}" ${isOn(id) && ready ? 'checked' : ''} ${ready ? '' : 'disabled'}></label>`;
 };
 function view() {
-  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what ' + (F.fantasy ? 'Fumbull Fantasy' : 'Fumbull') + ' sends to this device. Free' + (F.inApp && !F.fantasy ? ', with no account needed' : ', and only draft alerts need an account') + '.</p></div></section>';
+  const hero = '<section class="hero ink"><div class="wrap"><a class="crumb" href="#account">← Account and settings</a><h1>Notifications</h1><p>Choose what ' + (F.fantasy ? 'Fumbull Fantasy' : 'Fumbull') + ' sends to this device. Free' + (F.inApp && !F.fantasy ? ', with no account needed' : ', and only league alerts need an account') + '.</p></div></section>';
   if (!st.key) return `${hero}<section class="sec"><div class="wrap"><div class="card"><h2>Notifications can't be reached right now</h2><p>Check your connection and try again in a few minutes.</p></div></div></section>`;
   const my = F.myTeam?.() || '', cf = +F.store.get('cfmyteam', 0) || 0, n = F.follow.size, app = F.inApp;
   const byName = (a, b) => a.name.localeCompare(b.name);
@@ -151,7 +156,7 @@ function view() {
   const cards = GROUPS.map(([g, title, ks]) => `<div class="card nt-card"><h2>${title}</h2>${intro[g]}${ks.filter(k => !(app && k[0] === 'cfinal')).map(row).join('')}</div>`).join('');
   return `${hero}<section class="sec"><div class="wrap stack"><div class="card"><h2>${st.on ? 'On for this device' : 'Off for this device'}</h2>${howTo() || `<p>${st.on ? 'Switches save as you tap them.' : 'Turn notifications on first. You can set the switches before or after.'}</p>${buttons()}`}${status()}</div>
     ${cards}
-    <p class="note">Game alerts are checked every minute, so they can run a little behind the broadcast. The server keeps this device's push address, the players you follow, your teams, your scoring, which switches are on, and whether you've made this week's picks and finished a game today. It doesn't keep your name or email with them. If you're signed in, your account keeps the push address too, for draft alerts. See the <a href="/privacy/#phone-alerts">privacy policy</a>.</p></div></section>`;
+    <p class="note">Game alerts are checked every minute, so they can run a little behind the broadcast. The server keeps this device's push address, the players you follow, your teams, your scoring, which switches are on, and whether you've made this week's picks and finished a game today. It doesn't keep your name or email with them. If you're signed in, your account keeps the push address too, for league alerts. See the <a href="/privacy/#phone-alerts">privacy policy</a>.</p></div></section>`;
 }
 F.pages.push({ id: 'notifications', match: h => h === 'notifications', nav: '', view,
   need: () => !F.account && document.readyState === 'loading' ? new Promise(r => addEventListener('DOMContentLoaded', r, { once: true })) // account.js comes later in the page: asking again right away would never let it load
@@ -159,7 +164,7 @@ F.pages.push({ id: 'notifications', match: h => h === 'notifications', nav: '', 
 F.search.push(q => /notif|alert|push|remind/.test(q) ? [{ href: '#notifications', l: 'Notifications', s: 'Choose alerts for players, your teams, close games, and more' }] : []);
 // For the draft room: 'on' when this device gets "your turn" alerts, 'off' when it could, and '' when it can't
 F.turnAlerts = () => !st.key || !st.kinds.includes('turn') || !ok && !ios ? '' : st.on && isOn('turn') ? 'on' : 'off';
-F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: ' + (F.fantasy ? 'your turn in a draft, injuries, big games, and player news' : F.inApp ? 'injuries, big games, kickoffs, scores, and more' : 'injuries, big games, kickoffs, scores, your turn in a draft, and more') + '.</p><a class="btn" href="#notifications">Notification settings</a></div>';
+F.notifCard = () => '<div class="card"><h2>Notifications</h2><p>Choose which alerts this device gets: ' + (F.fantasy ? 'your turn in a draft, trades, waivers, lineup warnings, league chat, injuries, and more' : F.inApp ? 'injuries, big games, kickoffs, scores, and more' : 'injuries, big games, kickoffs, scores, your fantasy leagues, and more') + '.</p><a class="btn" href="#notifications">Notification settings</a></div>';
 
 document.querySelector('#view').addEventListener('click', e => {
   const b = e.target.closest('[data-push]'); if (!b) return;

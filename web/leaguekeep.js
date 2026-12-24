@@ -4,7 +4,7 @@
    - picks: [[id, drafts from now, round, first owner, owner now, name], ...]. Teams are places in H.teams, which is also the draft order.
    - in a keeper league's offseason, kept: how many each team has picked (null if it hasn't), keeps: your own, and cost: {player id: round}. */
 window.Fumbull.leagueKeep = kit => {
-const F = window.Fumbull, { esc } = F, { S, R, H, T, nm, pl, lab, f1, link, size, sure, send, active, lines, myTeam, takeCard, activity, inj, fun } = kit;
+const F = window.Fumbull, { esc } = F, { S, R, H, T, nm, pl, lab, f1, link, size, sure, send, active, lines, myTeam, takeCard, activity, inj, fun, unread } = kit;
 const type = () => H().rules.type, isPick = id => id.startsWith('pick-'), dyn = () => type() === 'dynasty', many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const picksOf = i => (H().picks || []).filter(p => p[4] === i);
 // A pick as a trade row, in the shape of a lineup row
@@ -53,7 +53,7 @@ function orderCard() {
 }
 function home() {
   const h = H(), waiting = h.trades.filter(x => x.st === 'offered' && x.b === h.mine).length;
-  return `${waiting ? `<div class="card fl-note"><p><b>You have ${waiting === 1 ? 'a trade offer' : `${waiting} trade offers`}.</b> <a href="${link('trades')}">See ${waiting === 1 ? 'it' : 'them'}</a></p></div>` : ''}${startCard()}${takeCard()}${keepersCard()}${orderCard()}${activity(12)}`;
+  return `${waiting ? `<div class="card fl-note"><p><b>You have ${waiting === 1 ? 'a trade offer' : `${waiting} trade offers`}.</b> <a href="${link('trades')}">See ${waiting === 1 ? 'it' : 'them'}</a></p></div>` : ''}${unread()}${startCard()}${takeCard()}${keepersCard()}${orderCard()}${activity(12)}`;
 }
 function team() {
   const h = H(), i = S.as ?? S.see ?? h.mine ?? 0, t = T(i), edit = i === myTeam(), age = id => R.S.P[id]?.age, rows = [...lines(i)].sort((a, b) => R.SPOTS.indexOf(a[2]) - R.SPOTS.indexOf(b[2]) || (b[8] || 0) - (a[8] || 0));
