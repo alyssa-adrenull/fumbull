@@ -58,7 +58,8 @@ PID = re.compile(r"^[0-9A-Za-z-]{3,20}$")
 MAX_PLAYERS, MAX_SUBS, MAX_BODY, MAX_SEND = 200, 100000, 8192, 32768
 # The alerts on the notifications page (web/push.js). The weekly digest has its own column. Subscriptions from before
 # the page existed have no list, and get DEFAULT_KINDS.
-KINDS = ("inj", "big", "news", "ko", "score", "final", "cko", "cfinal", "close", "scorigami", "pickem", "daily", "turn")
+KINDS = ("inj", "big", "news", "ko", "score", "final", "cko", "cfinal", "close", "scorigami", "pickem", "daily", "turn",
+         "chat", "trade", "waiver", "lineup", "matchup")  # these and "turn" come from the accounts server, through /send
 DEFAULT_KINDS = "inj big"
 FMTS = {"ppr": 1.0, "half": 0.5, "std": 0.0}
 FMT_NAME = {"ppr": "PPR", "half": "half PPR", "std": "standard"}

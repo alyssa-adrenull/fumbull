@@ -27,6 +27,7 @@ History: a league is one season. "renew" starts the next one with the same setti
 page can show every season's champion, the records, and how managers have done against each other. It's read from the leagues
 themselves, so a deleted season leaves the history, and so does the name of someone who left. Practice and real seasons never mix.
 Everything the commissioner does for another team is in the league's activity list (fl_log).
+League chat is in league_chat.py (the Bull posts a recap each time a week closes), and alerts are in league_alerts.py.
 """
 import datetime as dt
 import hashlib
@@ -36,6 +37,8 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import league_alerts
+import league_chat
 import league_fun
 
 A = None  # fumbull_accounts, set by use()
@@ -92,6 +95,8 @@ def tables(c):
       CREATE INDEX IF NOT EXISTS fl_cups_user ON fl_cups (user_id);
       CREATE INDEX IF NOT EXISTS fl_log_league ON fl_log (league_id, id);
     """)
+    league_chat.tables(c)
+    league_alerts.tables(c)
     league_fun.tables(c)
 
 
@@ -146,6 +151,7 @@ class Season:
         self.season = L["season"] - L["practice"]
         self.D = A.bb_points(self.season)
         self.pstart = LAST + 1 - ROUNDS[self.R["po"]]
+        self.by = None  # the user id behind a change, or None when it's the clock
         self.load()
 
     def load(self):
@@ -367,6 +373,7 @@ class Season:
         left = [x for x in self.claims() if (everyone or wire.get(x["pid"], 0) <= self.t) and not self.locked(x["pid"]) and not (x["drop"] and self.locked(x["drop"]))]
         faab = self.R["waivers"] == "faab"
         gone = lambda x: self.c.execute("DELETE FROM fl_claims WHERE id=?", (x["id"],))
+        res = {x["team"]: ([], []) for x in self.claims()}  # who each team got and missed, for its alert
         while left:
             purse = {t: (b, p) for t, b, p in self.c.execute("SELECT team_id, budget, prio FROM fl_teams WHERE league_id=?", (self.lid,))}
             x = min(left, key=lambda x: (-x["bid"] if faab else 0, purse[x["team"]][1], x["ord"], x["id"]))
@@ -379,6 +386,7 @@ class Season:
                 self.add(x["team"], x["pid"], x["drop"], "waivers")
             except A.Bad as e:
                 self.log("miss", x["team"], own=True, pid=x["pid"], name=name, why=e.msg)
+                res[x["team"]][1].append(name)
                 continue
             self.c.execute("UPDATE fl_teams SET prio = prio - 1 WHERE league_id=? AND prio > ?", (self.lid, purse[x["team"]][1]))
             self.c.execute("UPDATE fl_teams SET prio=?, budget = budget - ? WHERE team_id=?", (len(self.T) - 1, x["bid"] if faab else 0, x["team"]))
@@ -387,6 +395,8 @@ class Season:
                 left.remove(y)
                 gone(y)
                 self.log("miss", y["team"], own=True, pid=x["pid"], name=name, why=f"They went to {self.T[self.ix[x['team']]]['name']}.")
+                res[y["team"]][1].append(name)
+            res[x["team"]][0].append(name)
             self.log("claim", x["team"], pid=x["pid"], name=name, out=out, bid=x["bid"] if faab else None, lost=[[self.ix[y["team"]], y["bid"]] for y in others])
         self.c.execute("DELETE FROM fl_wire WHERE league_id=? AND (? OR until<=?)", (self.lid, int(everyone), self.t))
         own = self.owners()  # claims for someone who was picked up another way
@@ -394,6 +404,8 @@ class Season:
             if x["pid"] in own:
                 gone(x)
                 self.log("miss", x["team"], own=True, pid=x["pid"], name=self.info(x["pid"])[0], why="They're already on a team.")
+                res[x["team"]][1].append(self.info(x["pid"])[0])
+        league_alerts.waivers(self, res)
         self.put(hold=0, run=self.t)
 
     # --- trades ---
@@ -402,8 +414,8 @@ class Season:
         rows = self.c.execute(f"SELECT {', '.join(keys)} FROM fl_trades WHERE league_id=? AND st IN ({', '.join('?' * len(st))}) ORDER BY id", (self.lid, *st))
         return [{**dict(zip(keys, r)), **{k: json.loads(r[keys.index(k)]) for k in ("give", "get", "adrop", "bdrop")}} for r in rows]
 
-    def trade_go(self, x):
-        """Carry out an accepted trade. False while someone in it is locked."""
+    def trade_go(self, x, quiet=False):
+        """Carry out an accepted trade. False while someone in it is locked. quiet: accept() does the alerts."""
         if any(self.locked(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]):
             return False
         try:
@@ -415,6 +427,7 @@ class Season:
         except A.Bad as e:
             self.c.execute("UPDATE fl_trades SET st='failed' WHERE id=?", (x["id"],))
             self.log("off", x["a"], to=self.ix[x["b"]], why=e.msg)
+            league_alerts.trade(self, x, "off", e.msg)
             return True
         who = {p: self.info(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]}
         for tid, ps, cut in ((x["a"], x["give"], x["adrop"]), (x["b"], x["get"], x["bdrop"])):
@@ -428,6 +441,8 @@ class Season:
         self.c.execute("UPDATE fl_trades SET st='done' WHERE id=?", (x["id"],))
         nm = lambda ps: [who[p][0] for p in ps]
         self.log("trade", x["a"], to=self.ix[x["b"]], give=nm(x["give"]), get=nm(x["get"]), cut=nm(x["adrop"] + x["bdrop"]))
+        if not quiet:
+            league_alerts.trade(self, x, "done")
         self.tidy_trades()
         self.autos()
         return True
@@ -501,6 +516,7 @@ class Season:
             self.c.execute("UPDATE fl_lineups SET final=?, pts=? WHERE league_id=? AND wk=? AND team_id=?", (json.dumps(final, ensure_ascii=False), pts[t["id"]], self.lid, wk, t["id"]))
         for n, a, b in self.c.execute("SELECT n, a, b FROM fl_games WHERE league_id=? AND wk=?", (self.lid, wk)).fetchall():
             self.c.execute("UPDATE fl_games SET ap=?, bp=?, done=1 WHERE league_id=? AND wk=? AND n=?", (pts[a], pts.get(b), self.lid, wk, n))
+        league_chat.bull(self.c, self.L, "recap", self.by, wk=wk)
         if wk + 1 == self.pstart:
             for k, r in enumerate(self.table(), 1):
                 self.c.execute("UPDATE fl_teams SET seed=? WHERE team_id=?", (k, self.T[r["i"]]["id"]))
@@ -684,6 +700,8 @@ def use(server):
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
                      ("POST", "full/auto"): auto, ("POST", "full/boss"): boss})
+    league_chat.use(server)
+    league_alerts.use(server, sys.modules[__name__])
 
 
 def drafted(c, L):
@@ -702,6 +720,8 @@ def undraft(c, lid):
 def wipe(c, lid):
     for t in ("state", "teams", "roster", "lineups", "games", "adj", "wire", "claims", "trades", "log"):
         c.execute(f"DELETE FROM fl_{t} WHERE league_id=?", (lid,))
+    league_chat.reset(c, lid)
+    league_alerts.reset(c, lid)
     league_fun.wipe(c, lid)
 
 
@@ -824,6 +844,7 @@ def begin(h, c, b, boss=False):
     G = Season(c, L) if L["kind"] == "full" else None
     if not G or not G.S:
         raise A.Bad(409, "This league hasn't drafted yet.")
+    G.by = u["id"]
     me = next((t for t in G.T if t["uid"] == u["id"]), None)
     team, force = me, False
     if b.get("team") is not None and (not me or b["team"] != me["id"]):
@@ -866,7 +887,7 @@ def mine(h, c, q, b):
         L = A.bb_league(c, code)
         x = {**{k: L[k] for k in ("code", "name", "season", "practice", "st", "size")}, "owner": L["owner"] == u["id"], "team": tname,
              "in": c.execute("SELECT COUNT(*) FROM bb_teams WHERE league_id=?", (L["id"],)).fetchone()[0],
-             "turn": L["st"] == "draft" and A.bb_slot(L, L["n"]) == slot}
+             "turn": L["st"] == "draft" and A.bb_slot(L, L["n"]) == slot, "chat": league_chat.unread(c, L["id"], u["id"])}
         if L["st"] == "done":
             G = Season(c, L)
             if G.S:
@@ -897,7 +918,8 @@ def view(c, L, u, wk=0, was=None):
     uid, me = u and u["id"], next((x for x in G.T if u and x["uid"] == u["id"]), None)
     boss = uid == L["owner"]
     on = [g for g in G.nfl(now_wk).values() if g["st"] != "scheduled" or g["ko"] and g["ko"] <= t] if S["live"] and not S["done"] else []
-    key = hashlib.sha256(repr((G.D["id"], L["v"], wk, uid, len(on), len([g for g in on if g["st"] == "live"]))).encode()).hexdigest()[:12]
+    chat = league_chat.unread(c, G.lid, uid) if me else 0
+    key = hashlib.sha256(repr((G.D["id"], L["v"], wk, uid, chat, len(on), len([g for g in on if g["st"] == "live"]))).encode()).hexdigest()[:12]
     if was == key:
         return {"key": key}
     purse = {a: (b_, p, s) for a, b_, p, s in c.execute("SELECT team_id, budget, prio, seed FROM fl_teams WHERE league_id=?", (G.lid,))}
@@ -931,7 +953,7 @@ def view(c, L, u, wk=0, was=None):
         "SELECT id, wk, at, kind, team_id, d FROM fl_log WHERE league_id=? AND (own=0 OR team_id=?) ORDER BY id DESC LIMIT 60", (G.lid, me["id"] if me else 0))]
     claims = [{"id": x["id"], "pid": x["pid"], "name": G.info(x["pid"])[0], "pos": G.info(x["pid"])[1], "drop": x["drop"] and G.info(x["drop"])[0], "bid": x["bid"]} for x in G.claims(me["id"])] if me else []
     return {"key": key, "v": L["v"], "season": G.season, "wk": now_wk, "at": wk, "start": S["start"], "pstart": G.pstart, "live": bool(S["live"]), "hold": bool(S["hold"]), "over": bool(S["done"]),
-            "on": sum(g["st"] == "live" for g in on), "champ": ix.get(S["champ"]), "rules": G.R, "mine": ix[me["id"]] if me else None, "owner": boss, "teams": teams,
+            "on": sum(g["st"] == "live" for g in on), "champ": ix.get(S["champ"]), "rules": G.R, "mine": ix[me["id"]] if me else None, "chat": chat, "owner": boss, "teams": teams,
             "table": G.table(), "games": games, "lines": lines, "score": [score.get(x["id"]) for x in G.T], "adj": [extra.get(x["id"], 0) for x in G.T],
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
@@ -1065,7 +1087,9 @@ def trade(h, c, q, b):
     if not to["uid"] and G.L["practice"] and not G.bot_likes(give, get):
         raise A.Bad(409, f"{to['name']} said no. Offer more.")
     tid = c.execute("INSERT INTO fl_trades (league_id, a, b, give, get, adrop, at) VALUES (?,?,?,?,?,?,?)", (G.lid, t["id"], to["id"], json.dumps(give), json.dumps(get), json.dumps(cut), G.t)).lastrowid
-    if not to["uid"] and G.L["practice"]:
+    if to["uid"] or not G.L["practice"]:
+        league_alerts.trade(G, {"id": tid, "a": t["id"], "b": to["id"], "give": give, "get": get}, "offered")
+    else:
         accept(G, next(x for x in G.trades("offered") if x["id"] == tid), None)
     return done(c, G, u)
 
@@ -1088,8 +1112,11 @@ def accept(G, x, cut):
     nm = lambda ps: [G.info(p)[0] for p in ps]
     if G.R["review"]:
         G.log("agreed", x["a"], to=G.ix[x["b"]], give=nm(x["give"]), get=nm(x["get"]), due=due)
-    else:
-        G.trade_go(x)
+        league_alerts.trade(G, x, "review")
+    elif not G.trade_go(x, quiet=True):
+        league_alerts.trade(G, x, "wait")
+    elif G.c.execute("SELECT st FROM fl_trades WHERE id=?", (x["id"],)).fetchone()[0] == "done":
+        league_alerts.trade(G, x, "accepted")
 
 
 def answer(h, c, q, b):
@@ -1106,6 +1133,7 @@ def answer(h, c, q, b):
     elif do == "decline" and x["st"] == "offered" and theirs:
         st("declined")
         G.log("no", x["a"], own=True, to=G.ix[x["b"]])
+        league_alerts.trade(G, x, "declined")
     elif do == "cancel" and x["st"] == "offered" and t["id"] == x["a"]:
         st("canceled")
     elif do == "approve" and x["st"] == "accepted":
@@ -1114,6 +1142,7 @@ def answer(h, c, q, b):
     elif do == "veto" and x["st"] == "accepted":
         st("vetoed")
         G.log("veto", x["a"], to=G.ix[x["b"]], boss=True)
+        league_alerts.trade(G, x, "vetoed")
     else:
         raise A.Bad(409, "That offer has moved on. Look again.")
     return done(c, G, u)
