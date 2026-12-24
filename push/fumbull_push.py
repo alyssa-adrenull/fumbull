@@ -13,6 +13,10 @@ Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
                                          "done": ["p2026-17" picks made for the week, "d8" a daily game finished]}
                 POST /push/unsubscribe  {"endpoint": "..."}
                 POST /push/test         {"endpoint": "..."} sends one test alert
+              And one that Caddy doesn't expose, for the accounts server on the same machine:
+                POST /send              {"kind": "turn", "endpoints": [...], "msg": {...}, "ttl": seconds} with the X-Fumbull-Key
+                                        header (inner_key). Sends to the devices that have that alert switched on, and answers
+                                        {"sent": n, "gone": [endpoints that aren't subscribed any more]}
   notify      looks at web/data (players.json, live.json) and sends alerts for followed players:
                 injury status changes, big games (final, from nflverse) and big games in progress
                 (live box scores, BALLDONTLIE ALL-STAR plan). Run every minute by a systemd timer.
@@ -25,9 +29,12 @@ Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
 Settings (environment): FUMBULL_PUSH_KEY (private key path), FUMBULL_PUSH_DB (SQLite path),
 FUMBULL_DATA (web/data folder). Subscriptions are only the browser's push endpoint and keys plus the
 followed player ids, scoring, My teams, which alerts are on, and whether this week's
-picks and today's daily game are done; no names or emails.
+picks and today's daily game are done; no names, emails, or account ids. Which account a device belongs to is
+only in the accounts database (push_devices), for alerts about someone's own leagues.
 """
 import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -48,10 +55,10 @@ PORT = int(os.environ.get("FUMBULL_PUSH_PORT", "8797"))
 PUSH_HOSTS = re.compile(r"^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com"
                         r"|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$")
 PID = re.compile(r"^[0-9A-Za-z-]{3,20}$")
-MAX_PLAYERS, MAX_SUBS, MAX_BODY = 200, 100000, 8192
+MAX_PLAYERS, MAX_SUBS, MAX_BODY, MAX_SEND = 200, 100000, 8192, 32768
 # The alerts on the notifications page (web/push.js). The weekly digest has its own column. Subscriptions from before
 # the page existed have no list, and get DEFAULT_KINDS.
-KINDS = ("inj", "big", "news", "ko", "score", "final", "cko", "cfinal", "close", "scorigami", "pickem", "daily")
+KINDS = ("inj", "big", "news", "ko", "score", "final", "cko", "cfinal", "close", "scorigami", "pickem", "daily", "turn")
 DEFAULT_KINDS = "inj big"
 FMTS = {"ppr": 1.0, "half": 0.5, "std": 0.0}
 FMT_NAME = {"ppr": "PPR", "half": "half PPR", "std": "standard"}
@@ -107,6 +114,13 @@ def public_key():
     with open(KEY, "rb") as f:
         k = serialization.load_pem_private_key(f.read(), None)
     return b64u(k.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
+
+
+def inner_key():
+    """What the accounts server has to send with /send. Both servers work it out from the private key file, which only root
+    and the fumbull user can read, so there's nothing else to set up. The same as push_key() in accounts/fumbull_accounts.py."""
+    with open(KEY, "rb") as f:
+        return hashlib.sha256(b"fumbull-send:" + f.read()).hexdigest()
 
 
 def send(c, row, msg, ttl=6 * 3600, urgent=False):
@@ -170,10 +184,13 @@ class API(BaseHTTPRequestHandler):
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
-        if limited(self.ip()):
+        inner = self.path == "/send"
+        if inner and not hmac.compare_digest((self.headers.get("X-Fumbull-Key") or "").encode(), self.server.inner.encode()):
+            return self.reply(404, {"error": "not found"})
+        if not inner and limited(self.ip()):
             return self.reply(429, {"error": "slow down"})
         n = int(self.headers.get("Content-Length") or 0)
-        if n <= 0 or n > MAX_BODY:
+        if n <= 0 or n > (MAX_SEND if inner else MAX_BODY):
             return self.reply(400, {"error": "bad body"})
         try:
             data = json.loads(self.rfile.read(n))
@@ -182,6 +199,8 @@ class API(BaseHTTPRequestHandler):
             return self.reply(400, {"error": "bad json"})
         c = db()
         try:
+            if inner:
+                return self.send_to(c, data)
             if self.path == "/push/subscribe":
                 return self.subscribe(c, data)
             if self.path == "/push/unsubscribe":
@@ -199,6 +218,18 @@ class API(BaseHTTPRequestHandler):
             self.reply(404, {"error": "not found"})
         finally:
             c.close()
+
+    def send_to(self, c, data):
+        sent, gone = 0, []
+        for ep in data["endpoints"]:
+            row = c.execute("SELECT endpoint,p256dh,auth,kinds FROM subs WHERE endpoint=?", (ep,)).fetchone()
+            if row and data["kind"] not in kinds_of(row[3]):
+                continue
+            if row and send(c, row, data["msg"], max(0, int(data["ttl"])), urgent=True):
+                sent += 1
+            else:
+                gone.append(ep)
+        self.reply(200, {"sent": sent, "gone": gone})
 
     def subscribe(self, c, data):
         sub = data.get("sub") or {}
@@ -237,7 +268,7 @@ class API(BaseHTTPRequestHandler):
 
 def serve():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), API)
-    srv.pub = public_key()
+    srv.pub, srv.inner = public_key(), inner_key()
     db(migrate=True).close()
     log(f"fumbull-push listening on 127.0.0.1:{PORT}")
     srv.serve_forever()

@@ -59,6 +59,11 @@ second or two with the last version it saw. After the draft, bb_score works out 
 from web/data/bestball-points/<season>.json and bestball-live.json (scripts/bestball_points.py). Nothing about scores is stored,
 so stat corrections count by themselves. Practice leagues get a replay of the season before instead. Anyone with a league's link can see it; queues are only sent to their owner.
 
+Alerts about someone's own leagues: a signed-in browser with notifications on tells us its push address (me/device, kept in
+push_devices with the session, so signing out or deleting the account unlinks it). push_to() hands a message to the alert
+server (push/fumbull_push.py) on this machine, which knows the device's keys and switches and sends it. bb_alerts uses it when
+it's someone's turn in a best ball draft and they don't have the draft room open.
+
 Profiles: off until the person makes theirs public. They pick what shows: trivia streak, pick'em record, NFL and
 college My team, a short bio, and their Sleeper fantasy team (only the league and user ids are stored; the visitor's
 browser reads the roster and record from Sleeper's public API). The trophy case on a profile has every season's results
@@ -79,6 +84,7 @@ game and puzzle is kept.
 Settings (environment, from /etc/fumbull/accounts.env): FUMBULL_ACCOUNTS_DB, FUMBULL_DATA, MAIL_FROM,
 MAIL_DAILY_CAP (default 90), and either POSTMARK_TOKEN (Postmark server API token; mail goes over HTTPS) or
 SMTP_HOST, SMTP_PORT (465 = TLS, 587 = STARTTLS), SMTP_USER, SMTP_PASS for any other provider.
+FUMBULL_PUSH_KEY and FUMBULL_PUSH_ENV are the alert server's files, only read here (setup-push.sh makes them).
 Every SQL query uses ? placeholders.
 """
 import datetime as dt
@@ -108,6 +114,8 @@ PORT = int(os.environ.get("FUMBULL_ACCOUNTS_PORT", "8809"))
 SITE = os.environ.get("FUMBULL_SITE", "https://fumbull.com")
 DEV = os.environ.get("FUMBULL_ACCOUNTS_DEV") == "1"  # local testing only: prints sign-in links instead of mailing
 MAIL_CAP = int(os.environ.get("MAIL_DAILY_CAP", "90"))
+PUSH_KEY = os.environ.get("FUMBULL_PUSH_KEY", "/etc/fumbull/push-vapid.pem")
+PUSH_ENV = os.environ.get("FUMBULL_PUSH_ENV", "/etc/fumbull/push.env")
 
 TOKEN_TTL, SESSION_TTL = 15 * 60, 180 * 86400
 COOKIE = "fsid"
@@ -117,7 +125,7 @@ NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.'-]{1,18}[A-Za-z0-9]$")
 GID = re.compile(r"^\d{4}_\d{2}_[A-Z]{2,3}_[A-Z]{2,3}$")
 PID = re.compile(r"^[0-9A-Za-z-]{3,20}$")
 CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I
-MAX_OWNED, MAX_JOINED, MAX_MEMBERS = 10, 25, 500
+MAX_OWNED, MAX_JOINED, MAX_MEMBERS, MAX_DEVICES = 10, 25, 500, 10
 # A few names nobody should be able to take. Not a full filter: rename/delete handle the rest.
 RESERVED = re.compile(r"(fumbull|admin|moderator|support|official|nfl\b)", re.I)
 
@@ -149,6 +157,9 @@ def db():
       CREATE TABLE IF NOT EXISTS tokens (hash TEXT PRIMARY KEY, email TEXT NOT NULL, expires INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                                            expires INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS push_devices (endpoint TEXT PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions(hash) ON DELETE CASCADE,
+                                               at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS push_devices_session ON push_devices (session);
       CREATE TABLE IF NOT EXISTS mail_log (at INTEGER NOT NULL, ip TEXT NOT NULL, email TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS picks (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, gid TEXT NOT NULL,
                                         team TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, gid));
@@ -195,7 +206,7 @@ def db():
                                              name TEXT NOT NULL, owner INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                                              size INTEGER NOT NULL, rounds INTEGER NOT NULL, scoring TEXT NOT NULL, clock INTEGER NOT NULL,
                                              st TEXT NOT NULL DEFAULT 'open', n INTEGER NOT NULL DEFAULT 0, due INTEGER, v INTEGER NOT NULL DEFAULT 1,
-                                             created INTEGER NOT NULL, cfg TEXT);
+                                             created INTEGER NOT NULL, cfg TEXT, told INTEGER);
       CREATE INDEX IF NOT EXISTS bb_due ON bb_leagues (st, due);
       CREATE TABLE IF NOT EXISTS bb_teams (id INTEGER PRIMARY KEY, league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE,
                                            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, name TEXT NOT NULL, slot INTEGER NOT NULL,
@@ -214,9 +225,11 @@ def db():
       CREATE INDEX IF NOT EXISTS members_user ON members (user_id);
       CREATE INDEX IF NOT EXISTS trivia_n ON trivia (n);
     """)
-    if "cfg" not in [r[1] for r in c.execute("PRAGMA table_info(bb_leagues)")]:  # leagues from before lineups could change
-        c.execute("ALTER TABLE bb_leagues ADD COLUMN cfg TEXT")
-        c.commit()
+    has = [r[1] for r in c.execute("PRAGMA table_info(bb_leagues)")]
+    for col in ("cfg TEXT", "told INTEGER"):  # leagues from before lineups could change, and from before turn alerts
+        if col.split()[0] not in has:
+            c.execute("ALTER TABLE bb_leagues ADD COLUMN " + col)
+            c.commit()
     return c
 
 
@@ -647,6 +660,59 @@ def set_name(h, c, q, b):
     c.execute("UPDATE users SET name=? WHERE id=?", (name, u["id"]))
     c.commit()
     return me_payload(c, u["id"])
+
+
+# --- alerts for one account's devices ---
+def link_device(h, c, q, b):
+    """Tie this browser's push address to the account signed in on it, or untie it with "off" set."""
+    u, ep = h.need_user(c), str(b.get("endpoint", ""))
+    if not ep.startswith("https://") or len(ep) > 1000:
+        raise Bad(400, "That isn't a push address.")
+    if b.get("off") is True:
+        c.execute("DELETE FROM push_devices WHERE endpoint=?", (ep,))
+    else:
+        c.execute("INSERT INTO push_devices VALUES (?,?,?) ON CONFLICT(endpoint) DO UPDATE SET session=excluded.session, at=excluded.at",
+                  (ep, sha(h.session_cookie()), now()))
+        c.execute("""DELETE FROM push_devices WHERE endpoint IN (SELECT d.endpoint FROM push_devices d JOIN sessions s ON s.hash = d.session
+                     WHERE s.user_id=? ORDER BY d.at DESC, d.rowid DESC LIMIT -1 OFFSET ?)""", (u["id"], MAX_DEVICES))
+    c.commit()
+    return {"ok": True}
+
+
+def push_key():
+    """Proves to the alert server that a message comes from here. The same as inner_key() in push/fumbull_push.py."""
+    with open(PUSH_KEY, "rb") as f:
+        return hashlib.sha256(b"fumbull-send:" + f.read()).hexdigest()
+
+
+def push_to(uid, kind, msg, ttl):
+    """Send an alert to every device where this account is signed in and that kind of alert (KINDS in push/fumbull_push.py) is
+    on. ttl: how long it's worth delivering, in seconds. It can take a while, so call it in its own thread."""
+    c = db()
+    try:
+        eps = [r[0] for r in c.execute("SELECT d.endpoint FROM push_devices d JOIN sessions s ON s.hash = d.session WHERE s.user_id=? AND s.expires>?", (uid, now()))]
+        if not eps:
+            return
+        body = json.dumps({"kind": kind, "endpoints": eps, "msg": msg, "ttl": ttl}).encode()
+        for wait in (0, 5, 20):  # the alert server may be restarting
+            time.sleep(wait)
+            try:
+                with open(PUSH_ENV) as f:
+                    port = int(re.search(r"^FUMBULL_PUSH_PORT=(\d+)", f.read(), re.M).group(1))
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/send", data=body, headers={"Content-Type": "application/json", "X-Fumbull-Key": push_key()})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    out = json.load(r)
+                break
+            except urllib.error.URLError as e:
+                if not isinstance(getattr(e, "reason", None), ConnectionRefusedError) or wait == 20:
+                    raise
+        for ep in out["gone"]:
+            c.execute("DELETE FROM push_devices WHERE endpoint=?", (ep,))
+        c.commit()
+    except Exception as e:  # noqa: BLE001 (an alert that can't go out never stops anything else)
+        log(f"alert {kind}: {type(e).__name__}: {e}")
+    finally:
+        c.close()
 
 
 def delete_user(c, uid):
@@ -2387,6 +2453,8 @@ BB_BOT, BB_MISS = 2, 2  # seconds a bot takes, and misses in a row before autopi
 BB_NAME = re.compile(r"[\w .,'&!?#()-]+")
 BB_COLS = ("id", "code", "season", "practice", "name", "owner", "size", "rounds", "scoring", "clock", "st", "n", "due", "v", "cfg")
 _bb_seen = {}  # {(league id, user id): last time their draft room asked for changes}
+_bb_eyes = {}  # the same, but only while the page was in view: a draft in a tab behind others doesn't count
+_bb_up = time.time()  # when this server started, since it can't know who had a draft open before that
 _bb_pool = {"src": None}
 
 
@@ -2616,6 +2684,50 @@ def bb_clock():
         time.sleep(0.5)
 
 
+def bb_span(s):
+    """Seconds as words, for alerts."""
+    n, unit = (s, "second") if s < 100 else (round(s / 60), "minute") if s < 5400 else (round(s / 3600), "hour")
+    return f"{'' if unit == 'second' else 'about '}{n} {unit}{'' if n == 1 else 's'}"
+
+
+def bb_alerts(c, turns, t=None):
+    """Whose turn it is with nobody looking, as [(user id, message, seconds it's worth sending for)], each pick once.
+    turns, {league id: (pick, when it was first seen here)}, is kept between calls. Someone who saw the draft room after their
+    turn came up isn't told, and neither is anyone on autopick. "told" on the league is the last pick dealt with."""
+    t, out, live = t or time.time(), [], set()
+    for lid, code, name, n, size, due, clock in c.execute("SELECT id, code, name, n, size, due, clock FROM bb_leagues WHERE st='draft' AND told IS NOT n").fetchall():
+        live.add(lid)
+        if turns.get(lid, (None,))[0] != n:
+            turns[lid] = (n, t)
+        team = bb_teams(c, lid)[bb_slot({"size": size}, n)]
+        if team["uid"] is None or team["auto"]:
+            continue
+        seen, left = _bb_eyes.get((lid, team["uid"]), 0), int(due - t)
+        # the page asks every second or two in a fast draft, and every ten in a slow one
+        if seen < turns[lid][1] and t - max(seen, _bb_up) < (15 if clock >= 3600 else 5):
+            continue
+        done = c.execute("UPDATE bb_leagues SET told=? WHERE id=? AND n=? AND st='draft'", (n, lid, n)).rowcount
+        c.commit()  # saved before sending: a crash never sends twice
+        if done and seen < turns[lid][1] and left >= 5:
+            out.append((team["uid"], {"title": "You're on the clock", "body": f"Pick {n // size + 1}.{n % size + 1:02d} in {name}. You have {bb_span(left)}.",
+                                      "url": f"{SITE}/#bestball-{code}", "tag": "turn-" + code, "renotify": True}, left))
+    for lid in set(turns) - live:
+        del turns[lid]
+    return out
+
+
+def bb_watch():
+    c, turns = db(), {}
+    while True:
+        try:
+            for uid, msg, ttl in bb_alerts(c, turns):
+                threading.Thread(target=push_to, args=(uid, "turn", msg, ttl), daemon=True).start()
+        except Exception as e:  # noqa: BLE001
+            c.rollback()
+            log(f"best ball alerts: {type(e).__name__}: {e}")
+        time.sleep(1)
+
+
 def bb_drop(c, lid, uid):
     """Someone leaves a league or deletes their account. Before the draft their seat opens up; after that autopick or the
     drafted roster carries on without their name. The league passes to someone else, or goes if no one is left."""
@@ -2689,8 +2801,11 @@ def bestball_draft(h, c, q, b):
     L, u = bb_league(c, q.get("code", "")), h.user(c)
     if u:
         _bb_seen[L["id"], u["id"]] = now()
-        if len(_bb_seen) > 20000:
-            _bb_seen.clear()
+        if q.get("away") != "1":  # sent by a page nobody can see
+            _bb_eyes[L["id"], u["id"]] = time.time()
+        for seen in (_bb_seen, _bb_eyes):
+            if len(seen) > 20000:
+                seen.clear()
     if q.get("v") == str(L["v"]):
         return {"v": L["v"], "left": bb_left(L, now()), "here": bb_here(L["id"], bb_teams(c, L["id"]), now())}
     return bb_payload(c, L, u)
@@ -2804,7 +2919,7 @@ def bestball_run(h, c, q, b):
     elif do == "pause" and L["st"] == "draft":
         c.execute("UPDATE bb_leagues SET st='paused', due=? WHERE id=?", (max(5, L["due"] - now()), lid))
     elif do == "resume" and L["st"] == "paused":
-        c.execute("UPDATE bb_leagues SET st='draft', due=? WHERE id=?", (now() + (L["due"] or L["clock"]), lid))
+        c.execute("UPDATE bb_leagues SET st='draft', due=?, told=NULL WHERE id=?", (now() + (L["due"] or L["clock"]), lid))  # and a new alert
     elif do == "undo" and L["st"] in ("draft", "paused", "done") and L["n"]:
         if L["st"] == "done" and not L["practice"] and bb_score(c, L)["weeks"]:
             raise Bad(409, "Scoring has started, so the draft is final.")
@@ -3096,7 +3211,7 @@ def profile(h, c, q, b):
 ROUTES = {
     ("POST", "me/profile"): set_profile, ("GET", "profile"): profile,
     ("POST", "auth/start"): auth_start, ("POST", "auth/verify"): auth_verify, ("POST", "auth/signout"): auth_signout,
-    ("GET", "me"): me, ("POST", "me/name"): set_name, ("POST", "me/delete"): delete_me,
+    ("GET", "me"): me, ("POST", "me/name"): set_name, ("POST", "me/device"): link_device, ("POST", "me/delete"): delete_me,
     ("POST", "leagues/create"): league_create, ("POST", "leagues/join"): league_join,
     ("POST", "leagues/leave"): league_leave, ("POST", "leagues/code"): league_new_code,
     ("GET", "pickem/week"): pickem_week, ("POST", "pickem/pick"): pickem_pick, ("GET", "pickem/board"): pickem_board,
@@ -3124,6 +3239,7 @@ def serve():
     bb_wake(c)
     c.close()
     threading.Thread(target=bb_clock, daemon=True).start()
+    threading.Thread(target=bb_watch, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), API)
     log(f"Fumbull accounts API on 127.0.0.1:{PORT} (db {DB}, data {DATA})")
     srv.serve_forever()

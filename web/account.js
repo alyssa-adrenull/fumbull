@@ -25,7 +25,7 @@ async function api(path, body) {
   A.up = true;
   return j;
 }
-const setMe = j => { A.me = j.user ? j : null; if (!A.me) { MP.picks = {}; MP.at = {}; } F.store.set('acct', !!j.user); hdr(); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
+const setMe = j => { A.me = j.user ? j : null; if (!A.me) { MP.picks = {}; MP.at = {}; } F.store.set('acct', !!j.user); hdr(); dispatchEvent(new Event('fumbull:account')); if (A.me && !A.me.leagues.some(l => String(l.id) === ui.lg)) { ui.lg = ''; ui.tvlg = ''; } };
 const redraw = () => F.route(true);
 // Your pick'em picks for the Games page, by game id. Each week is read when you open it, and again if it's over 5 minutes old.
 const MP = { picks: {}, at: {} };

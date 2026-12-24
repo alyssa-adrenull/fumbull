@@ -48,12 +48,13 @@ self.addEventListener('fetch', e => {
   })());
 });
 
+// An alert with the same tag replaces the last one quietly, unless it says to buzz again (renotify).
 // The badge is the small status bar icon. Android keeps only its outline, in one color, so it has to be a see-through shape.
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(m.title || 'Fumbull', {
-    body: m.body || '', tag: m.tag, icon: '/icon-192.png', badge: '/badge-96.png', data: { url: m.url || '/#home' },
+    body: m.body || '', tag: m.tag, icon: '/icon-192.png', badge: '/badge-96.png', renotify: !!(m.tag && m.renotify), data: { url: m.url || '/#home' },
   }));
 });
 self.addEventListener('notificationclick', e => {
