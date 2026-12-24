@@ -6,6 +6,9 @@ Only people with a team in the league can read or write, from the lobby on. The 
 are and "d" holds the facts, and the page writes the words (a recap is the same one league home shows). bull() posts one.
 Report hides a message from whoever reported it and keeps a copy in lc_reports for "fumbull_accounts.py reports". Block hides
 someone's messages in every league and stops alerts about them. The author and the commissioner can delete a message.
+Anyone can react to a message (REACTS), the Bull's too. A poll is a message with kind "poll": the question is its body and the options
+and closing time are in "d". Each team has one vote, which can change until the poll closes; the counts only go to teams that have
+voted, or everyone once it's closed, and nobody is told who voted for what. The commissioner can pin a few messages to the top.
 Alerts: one per league until you look at the chat again (lc_seen.told), and none while you have it open.
 """
 import hashlib
@@ -18,6 +21,8 @@ import league_alerts
 A = None  # fumbull_accounts, set by use()
 LONGEST, LINES, KEPT, PAGE, MOST = 500, 12, 2000, 50, 500  # characters, lines, messages kept per league, and how many the page asks for
 JUNK = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]")  # controls and text direction tricks; joined emoji keep working
+REACTS = ("👍", "👎", "😂", "🔥", "😬", "💀", "🐂")  # leaguechat.js lists the same ones
+PINS, OPTIONS, QUESTION, OPTION, DAYS = 3, 6, 200, 60, (1, 3, 7)  # pins per league; a poll's most options, longest question and option, and days open
 LOOKING = 20  # seconds since the page last asked, while it was in view
 _eyes = {}  # {(league id, user id): last time they had the chat in view}
 
@@ -38,6 +43,15 @@ def tables(c):
                                              author INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, at INTEGER NOT NULL,
                                              PRIMARY KEY (user_id, msg_id));
       CREATE INDEX IF NOT EXISTS lc_reports_msg ON lc_reports (msg_id);
+      CREATE TABLE IF NOT EXISTS lc_reacts (msg_id INTEGER NOT NULL REFERENCES lc_msgs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                                            emoji TEXT NOT NULL, PRIMARY KEY (msg_id, user_id, emoji));
+      CREATE INDEX IF NOT EXISTS lc_reacts_user ON lc_reacts (user_id);
+      CREATE TABLE IF NOT EXISTS lc_votes (msg_id INTEGER NOT NULL REFERENCES lc_msgs(id) ON DELETE CASCADE, team_id INTEGER NOT NULL REFERENCES bb_teams(id) ON DELETE CASCADE,
+                                           pick INTEGER NOT NULL, PRIMARY KEY (msg_id, team_id));
+      CREATE INDEX IF NOT EXISTS lc_votes_team ON lc_votes (team_id);
+      CREATE TABLE IF NOT EXISTS lc_pins (msg_id INTEGER PRIMARY KEY REFERENCES lc_msgs(id) ON DELETE CASCADE,
+                                          league_id INTEGER NOT NULL REFERENCES bb_leagues(id) ON DELETE CASCADE, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS lc_pins_league ON lc_pins (league_id);
     """)
 
 
@@ -45,7 +59,9 @@ def use(server):
     global A
     A = server
     A.ROUTES.update({("GET", "full/chat"): chat, ("POST", "full/chat-say"): say, ("POST", "full/chat-delete"): delete,
-                     ("POST", "full/chat-report"): report, ("POST", "full/chat-block"): block})
+                     ("POST", "full/chat-report"): report, ("POST", "full/chat-block"): block,
+                     ("POST", "full/chat-react"): react, ("POST", "full/chat-poll"): poll, ("POST", "full/chat-vote"): vote,
+                     ("POST", "full/chat-close"): close, ("POST", "full/chat-pin"): pin})
 
 
 # What this person can see: nothing from people they blocked, and nothing they reported
@@ -64,7 +80,8 @@ def seen(c, lid, uid, last):
 
 def post(c, lid, uid, kind="", body="", d=None):
     mid = c.execute("INSERT INTO lc_msgs (league_id, user_id, kind, body, d, at) VALUES (?,?,?,?,?,?)", (lid, uid, kind, body, json.dumps(d) if d else None, A.now())).lastrowid
-    c.execute("DELETE FROM lc_msgs WHERE league_id=? AND id <= (SELECT id FROM lc_msgs WHERE league_id=? ORDER BY id DESC LIMIT 1 OFFSET ?)", (lid, lid, KEPT))
+    c.execute("""DELETE FROM lc_msgs WHERE league_id=? AND id <= (SELECT id FROM lc_msgs WHERE league_id=? ORDER BY id DESC LIMIT 1 OFFSET ?)
+                 AND id NOT IN (SELECT msg_id FROM lc_pins)""", (lid, lid, KEPT))
     return mid
 
 
@@ -93,6 +110,12 @@ def reset(c, lid):
 
 
 # ---------- requests ----------
+def team_of(c, L, uid):
+    """The id of the team this person runs or co-manages in the league, or None."""
+    r = c.execute("SELECT team_id FROM bb_seats WHERE league_id=? AND user_id=?", (L["id"], uid)).fetchone()
+    return r[0] if r else None
+
+
 def enter(h, c, code, write=False):
     """(user, league), for someone with a team in it. write locks the database."""
     u = h.need_named(c)
@@ -102,17 +125,54 @@ def enter(h, c, code, write=False):
     L = A.bb_league(c, code)
     if L["kind"] != "full":
         raise A.Bad(404, "No full league has that link. Check it with whoever sent it.")
-    if not c.execute("SELECT 1 FROM bb_seats WHERE league_id=? AND user_id=?", (L["id"], u["id"])).fetchone():
+    if not team_of(c, L, u["id"]):
         raise A.Bad(403, "The chat is only for people with a team in this league.")
     return u, L
 
 
+def size(q):
+    """How many messages the page shows, from what it sent."""
+    n = str(q.get("n", ""))
+    return min(MOST, max(PAGE, int(n))) if n.isascii() and n.isdigit() and len(n) < 6 else PAGE
+
+
+def reactions(c, ids, uid):
+    """{message id: [[emoji, how many, whether you're one of them, up to 12 names]]}, without people you blocked."""
+    got = {}
+    for i, e, who, me in c.execute(f"""SELECT r.msg_id, r.emoji, u.name, r.user_id = ? FROM lc_reacts r JOIN users u ON u.id = r.user_id
+                                       WHERE r.msg_id IN ({','.join('?' * len(ids))}) AND r.user_id NOT IN (SELECT who FROM lc_blocks WHERE user_id=?)
+                                       ORDER BY r.rowid""", (uid, *ids, uid)):
+        got.setdefault(i, {}).setdefault(e, []).append((who, me))
+    return {i: [[e, len(x[e]), any(me for _, me in x[e]), [who for who, _ in x[e][:12]]] for e in REACTS if e in x] for i, x in got.items()}
+
+
+def polls(c, rows, tid):
+    """{message id: what the page shows for that poll}, for rows of (id, question, facts)."""
+    votes = {}
+    for i, t, k in c.execute(f"SELECT msg_id, team_id, pick FROM lc_votes WHERE msg_id IN ({','.join('?' * len(rows))})", [r[0] for r in rows]):
+        votes.setdefault(i, {})[t] = k
+    out = {}
+    for i, ask, d in rows:
+        v = votes.get(i, {})
+        done = d["end"] <= A.now()
+        out[i] = {"q": ask, "opts": d["opts"], "end": d["end"], "done": done, "votes": len(v), "mine": v.get(tid),
+                  "n": [sum(k == x for x in v.values()) for k in range(len(d["opts"]))] if done or tid in v else None}
+    return out
+
+
 def view(c, L, u, n=PAGE):
-    """The newest n messages, newest first: [id, who, team, mine, when, kind, text or facts]."""
-    rows = c.execute(f"""SELECT m.id, u.name, t.name, m.user_id IS :uid, m.at, m.kind, m.body, m.d FROM lc_msgs m LEFT JOIN users u ON u.id = m.user_id
+    """The newest n messages, newest first: [id, who, team, mine, when, kind, text or facts, reactions]. Pinned ones come separately too."""
+    pick = f"""SELECT m.id, u.name, t.name, m.user_id IS :uid, m.at, m.kind, m.body, m.d FROM lc_msgs m LEFT JOIN users u ON u.id = m.user_id
                          LEFT JOIN bb_seats s ON s.league_id = m.league_id AND s.user_id = m.user_id LEFT JOIN bb_teams t ON t.id = s.team_id
-                         WHERE {MINE} ORDER BY m.id DESC LIMIT :n""", {"lid": L["id"], "uid": u["id"], "n": n + 1}).fetchall()
-    out = {"msgs": [[i, who, team, bool(me), at, kind, json.loads(d) if d else body] for i, who, team, me, at, kind, body, d in rows[:n]], "more": len(rows) > n and n < MOST,
+                WHERE {MINE}"""
+    at = {"lid": L["id"], "uid": u["id"], "n": n + 1}
+    rows = c.execute(pick + " ORDER BY m.id DESC LIMIT :n", at).fetchall()
+    pins = c.execute(pick + " AND m.id IN (SELECT msg_id FROM lc_pins WHERE league_id=:lid) ORDER BY (SELECT p.at FROM lc_pins p WHERE p.msg_id = m.id) DESC, m.id DESC", at).fetchall()
+    both = {r[0]: r for r in rows[:n] + pins}
+    rx = reactions(c, list(both), u["id"])
+    asked = polls(c, [(r[0], r[6], json.loads(r[7])) for r in both.values() if r[5] == "poll"], team_of(c, L, u["id"]))
+    draw = lambda i, who, team, me, at, kind, body, d: [i, who, team, bool(me), at, kind, asked[i] if kind == "poll" else json.loads(d) if d else body, rx.get(i, [])]
+    out = {"msgs": [draw(*r) for r in rows[:n]], "more": len(rows) > n and n < MOST, "pins": [draw(*r) for r in pins],
            "boss": L["owner"] == u["id"], "blocked": [r[0] for r in c.execute("SELECT u.name FROM lc_blocks b JOIN users u ON u.id = b.who WHERE b.user_id=? ORDER BY u.name", (u["id"],))]}
     return {"key": hashlib.sha256(json.dumps(out).encode()).hexdigest()[:12], **out}
 
@@ -120,8 +180,7 @@ def view(c, L, u, n=PAGE):
 def chat(h, c, q, b):
     """The chat, or just its key when nothing has changed. "look" means it's on a screen somebody can see, which marks it as read."""
     u, L = enter(h, c, q.get("code", ""))
-    n = min(MOST, max(PAGE, int(q["n"]))) if q.get("n", "").isdigit() else PAGE
-    out = view(c, L, u, n)
+    out = view(c, L, u, size(q))
     if q.get("look") == "1":
         if len(_eyes) > 20000:
             _eyes.clear()
@@ -138,6 +197,13 @@ def tidy(s):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(re.sub(r" {2,}", " ", x).strip() for x in s.split("\n"))).strip()
 
 
+def tell(c, L, u, mid, text):
+    """Your message is up: it's read as far as you're concerned, and the rest of the league hears about it."""
+    seen(c, L["id"], u["id"], mid)
+    line = re.sub(r"\s+", " ", text)
+    spread(c, L, mid, u["id"], f"{u['name']} in {L['name']}", line if len(line) <= 140 else line[:139].rstrip() + "…")
+
+
 def say(h, c, q, b):
     u, L = enter(h, c, b.get("code", ""), write=True)
     A.slow_down(f"chat:{u['id']}", 15)
@@ -146,12 +212,28 @@ def say(h, c, q, b):
         raise A.Bad(400, "Write something first.")
     if len(text) > LONGEST or text.count("\n") >= LINES:
         raise A.Bad(400, f"Keep it to {LONGEST} characters and {LINES} lines.")
-    mid = post(c, L["id"], u["id"], body=text)
-    seen(c, L["id"], u["id"], mid)
-    line = re.sub(r"\s+", " ", text)
-    spread(c, L, mid, u["id"], f"{u['name']} in {L['name']}", line if len(line) <= 140 else line[:139].rstrip() + "…")
+    tell(c, L, u, post(c, L["id"], u["id"], body=text), text)
     c.commit()
-    return view(c, L, u)
+    return view(c, L, u, size(b))
+
+
+def poll(h, c, q, b):
+    """Ask the league something: a question "q", a few options "opts", and how many "days" it stays open."""
+    u, L = enter(h, c, b.get("code", ""), write=True)
+    A.slow_down(f"chat:{u['id']}", 15)
+    line = lambda s: re.sub(r"\s+", " ", tidy(s)).strip() if isinstance(s, str) else ""
+    ask, opts = line(b.get("q")), [x for x in map(line, b["opts"][:20]) if x] if isinstance(b.get("opts"), list) else []
+    if not ask:
+        raise A.Bad(400, "Write a question first.")
+    if len(ask) > QUESTION or any(len(x) > OPTION for x in opts):
+        raise A.Bad(400, f"Keep the question to {QUESTION} characters and each option to {OPTION}.")
+    if not 2 <= len(opts) <= OPTIONS or len({x.casefold() for x in opts}) < len(opts):
+        raise A.Bad(400, f"Give 2 to {OPTIONS} options, each one different.")
+    if type(b.get("days")) is not int or b["days"] not in DAYS:
+        raise A.Bad(400, "Pick how long the poll stays open.")
+    tell(c, L, u, post(c, L["id"], u["id"], "poll", ask, {"opts": opts, "end": A.now() + b["days"] * 86400}), "Poll: " + ask)
+    c.commit()
+    return view(c, L, u, size(b))
 
 
 def find(c, L, b):
@@ -159,6 +241,72 @@ def find(c, L, b):
     if not r:
         raise A.Bad(409, "That message is gone.")
     return r
+
+
+def open_poll(c, L, b):
+    """(message id, who asked, facts) for a poll that's still taking votes."""
+    mid, author, _ = find(c, L, b)
+    kind, d = c.execute("SELECT kind, d FROM lc_msgs WHERE id=?", (mid,)).fetchone()
+    if kind != "poll":
+        raise A.Bad(400, "That isn't a poll.")
+    d = json.loads(d)
+    if d["end"] <= A.now():
+        raise A.Bad(409, "That poll is closed.")
+    return mid, author, d
+
+
+def react(h, c, q, b):
+    """Add a reaction to a message, or take it back with "off"."""
+    u, L = enter(h, c, b.get("code", ""), write=True)
+    A.slow_down(f"react:{u['id']}", 60)
+    mid = find(c, L, b)[0]
+    if b.get("k") not in REACTS:
+        raise A.Bad(400, "Pick one of the reactions.")
+    if b.get("off"):
+        c.execute("DELETE FROM lc_reacts WHERE msg_id=? AND user_id=? AND emoji=?", (mid, u["id"], b["k"]))
+    else:
+        c.execute("INSERT INTO lc_reacts (msg_id, user_id, emoji) VALUES (?,?,?) ON CONFLICT DO NOTHING", (mid, u["id"], b["k"]))
+    c.commit()
+    return view(c, L, u, size(b))
+
+
+def vote(h, c, q, b):
+    """Your team's vote, or a change of mind."""
+    u, L = enter(h, c, b.get("code", ""), write=True)
+    A.slow_down(f"react:{u['id']}", 60)
+    mid, _, d = open_poll(c, L, b)
+    if type(b.get("k")) is not int or not 0 <= b["k"] < len(d["opts"]):
+        raise A.Bad(400, "Pick one of the options.")
+    c.execute("INSERT INTO lc_votes (msg_id, team_id, pick) VALUES (?,?,?) ON CONFLICT(msg_id, team_id) DO UPDATE SET pick=excluded.pick", (mid, team_of(c, L, u["id"]), b["k"]))
+    c.commit()
+    return view(c, L, u, size(b))
+
+
+def close(h, c, q, b):
+    """End a poll early: whoever asked, or the commissioner."""
+    u, L = enter(h, c, b.get("code", ""), write=True)
+    mid, author, d = open_poll(c, L, b)
+    if u["id"] not in (author, L["owner"]):
+        raise A.Bad(403, "Only the commissioner can close someone else's poll.")
+    c.execute("UPDATE lc_msgs SET d=? WHERE id=?", (json.dumps({**d, "end": A.now()}), mid))
+    c.commit()
+    return view(c, L, u, size(b))
+
+
+def pin(h, c, q, b):
+    """The commissioner keeps a message at the top of the chat, or takes it down with "off"."""
+    u, L = enter(h, c, b.get("code", ""), write=True)
+    mid = find(c, L, b)[0]
+    if u["id"] != L["owner"]:
+        raise A.Bad(403, "Only the commissioner can pin a message.")
+    if b.get("off"):
+        c.execute("DELETE FROM lc_pins WHERE msg_id=?", (mid,))
+    elif c.execute("SELECT COUNT(*) FROM lc_pins WHERE league_id=? AND msg_id<>?", (L["id"], mid)).fetchone()[0] >= PINS:
+        raise A.Bad(400, f"You can pin {PINS} messages. Unpin one first.")
+    else:
+        c.execute("INSERT INTO lc_pins (msg_id, league_id, at) VALUES (?,?,?) ON CONFLICT DO NOTHING", (mid, L["id"], A.now()))
+    c.commit()
+    return view(c, L, u, size(b))
 
 
 def delete(h, c, q, b):
@@ -169,7 +317,7 @@ def delete(h, c, q, b):
         raise A.Bad(403, "Only the commissioner can delete someone else's message.")
     c.execute("DELETE FROM lc_msgs WHERE id=?", (mid,))
     c.commit()
-    return view(c, L, u)
+    return view(c, L, u, size(b))
 
 
 def report(h, c, q, b):
@@ -177,9 +325,12 @@ def report(h, c, q, b):
     mid, author, body = find(c, L, b)
     if author in (None, u["id"]):
         raise A.Bad(400, "You can report messages from other people.")
+    kind, d = c.execute("SELECT kind, d FROM lc_msgs WHERE id=?", (mid,)).fetchone()
+    if kind == "poll":
+        body = f"Poll: {body} ({' / '.join(json.loads(d)['opts'])})"
     c.execute("INSERT INTO lc_reports (user_id, msg_id, author, body, at) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", (u["id"], mid, author, body, A.now()))
     c.commit()
-    return view(c, L, u)
+    return view(c, L, u, size(b))
 
 
 def block(h, c, q, b):
@@ -193,7 +344,7 @@ def block(h, c, q, b):
             raise A.Bad(400, "You can block other people.")
         c.execute("INSERT INTO lc_blocks (user_id, who) VALUES (?,?) ON CONFLICT DO NOTHING", (u["id"], author))
     c.commit()
-    return view(c, L, u)
+    return view(c, L, u, size(b))
 
 
 # ---------- for fumbull_accounts.py on the command line ----------
