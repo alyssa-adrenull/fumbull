@@ -1569,7 +1569,9 @@ function supportView() {
 
 // One look for every empty state: a title, a line of help, and an optional action.
 const empty = (title, text, action = '') => `<div class="empty"><b>${esc(title)}</b><p>${text}</p>${action}</div>`;
-const loadingHTML = (txt = 'Loading the latest NFL numbers…') => `<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>${esc(txt)}</div>`;
+// Loading: the bull stamps its lifted leg (bull-stamp.svg moves by itself; people who ask for less motion get bull-still.svg).
+// index.html has the same markup for the first load, so change both. more is extra HTML after the text, such as a percentage.
+const loadingHTML = (txt = 'Loading the latest NFL numbers…', more = '') => `<div class="wrap loading" role="status"><picture><source media="(prefers-reduced-motion: reduce)" srcset="/bull-still.svg"><img src="/bull-stamp.svg" width="152" height="100" alt=""></picture><span>${esc(txt)}${more}</span></div>`;
 // Page not found. scripts/build_pages.py (not_found_page) draws the same thing for mistyped addresses, so change both.
 const notFound = (text = 'That link doesn\'t match a player, team, or game on Fumbull. Search for it, or pick up the ball from here.') => `<section class="hero nf"><div class="wrap"><div class="nf-txt"><span class="crumb">Page not found</span><h1>You fumbled the link</h1><p>${text}</p>
     <form class="nf-find" action="/" method="get" role="search"><input name="q" type="search" placeholder="Player, team, or stat" aria-label="Search Fumbull" autocomplete="off" required><button class="btn on">Search</button></form>

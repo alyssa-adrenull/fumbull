@@ -12,7 +12,7 @@ const getJ = n => C[n] !== undefined ? C[n] : (C[n] = null, F.getJSON(n).then(j 
 const fi = () => ({ ppr: 0, half: 1, std: 2 }[F.fmt] ?? 0);
 const fmtName = () => F.FMT[['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr'];
 const pct = (n, d) => d ? Math.round(n / d * 100) : null;
-const loading = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap"><p class="mute">Loading…</p></div></section>`;
+const loading = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section>${F.loadingHTML('Loading…')}`;
 const missing = t => `<section class="hero ink"><div class="wrap"><h1>${t}</h1></div></section><section class="sec"><div class="wrap">${F.empty('Not available yet', 'This data is built with the next daily refresh.')}</div></section>`;
 const q = k => F.hashQ().get(k);
 const bar = (v, max, cls = '') => `<span class="tv-bar${cls}"><i data-s="--w:${max ? Math.max(0, v / max * 100).toFixed(1) : 0}%"></i></span>`;

@@ -76,7 +76,7 @@ function swings() {
 function view() {
   const D = F.D, hero = `<section class="hero ink"><div class="wrap"><a class="crumb" href="#playoffs">← Playoff picture</a><h1>Playoff odds tracker</h1><p>Every team's playoff chances week by week this season: where they stood before week 1, and how each week's results moved them. Each point replays the season with only what was known then.</p></div></section>`;
   if (!get(() => { if (location.hash.startsWith('#oddstracker')) F.route(true); }))
-    return `${hero}<div class="wrap loading" role="status"><span class="spin" aria-hidden="true"></span>Replaying the season week by week… <b data-otprog>${Math.round(prog * 100)}%</b></div>`;
+    return `${hero}${F.loadingHTML('Replaying the season week by week…', ` <b data-otprog>${Math.round(prog * 100)}%</b>`)}`;
   const show = q().get('show') in SHOW ? q().get('show') : 'po', conf = ['AFC', 'NFC'].includes(q().get('conf')) ? q().get('conf') : '';
   const ids = chosen(), X = labels(), sw = swings();
   const teamSel = (k, v) => `<label class="small">Team ${k + 1} <select data-otteam="${k}"><option value="">${k ? 'None' : 'Pick a team'}</option>${[...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}" ${t.id === v ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>`;
