@@ -926,7 +926,7 @@ h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
   .ph-all.open{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 2px 10px rgba(0,0,0,.18)}
   .foldable.shut+.ph-all{display:none}
   .card+.ph-all{margin-top:-6px}
-  .hero .ph-more{background:none;color:#fff;border-color:rgba(255,255,255,.6)}
+  .hero .ph-more,.hero .ph-more:hover{background:none;color:#fff;border-color:rgba(255,255,255,.6)} /* a tapped button keeps its hover look on a touchscreen */
   /* the Filters button, and what's inside it two to a row */
   .ph-f{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px}
   .ph-f>summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 14px;cursor:pointer;list-style:none}.ph-f>summary::-webkit-details-marker{display:none}
