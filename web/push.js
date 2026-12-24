@@ -21,7 +21,7 @@ const GROUPS = [
     ['cko', 'Kickoff reminder', 'About 15 minutes before each game.'],
     ['cfinal', 'Final score', 'When the game ends.']]],
   ['drafts', 'Your fantasy drafts', [
-    ['turn', 'Your turn to pick', 'In a best ball draft, when you\'re on the clock and don\'t have the draft open.']]],
+    ['turn', 'Your turn to pick', 'In a best ball or fantasy league draft, when you\'re on the clock and don\'t have the draft open.']]],
   ['league', 'Around the NFL', [
     ['close', 'Close finishes', 'Any game within one score in the last five minutes.'],
     ['scorigami', 'Scorigami', 'A final score that has never happened before.']]],

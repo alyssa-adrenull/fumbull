@@ -5,7 +5,8 @@ accounts server, which checks picks against it, ranks it for each league's own l
   {"season": 2027, "players": [[id, name, pos, team, age next September, [proj PPR, half, standard], [rank PPR, half, standard]], ...],
    "more": the same rows for kickers and team defenses, unranked, for leagues that use them,
    "cols": {"skill": [stats], "K": [...], "DEF": [...]}, "st": {id: [projected season total for each of those stats]},
-   "bye": [season, {team: week off}]}
+   "bye": [season, {team: week off}],
+   "inj": {id: "IR", "Out", "Doubtful", or "Questionable"}}  for full leagues' lineups and injured reserve
 
 The last stat in each list, "other", is points that no setting changes (2-point conversions, return touchdowns, and what last
 season's totals don't break down; for defenses, points allowed). Projections follow the draft kit (web/draftkit.js): points per
@@ -117,6 +118,21 @@ def byes(season):
     return [season, {}]
 
 
+def hurt():
+    """{id: status}: injured reserve from the rosters, and the rest from the latest injury report."""
+    out = {}
+    for p in load("players.json"):
+        i = p.get("inj") or {}
+        st = i.get("status") or i.get("lastStatus")
+        if st in ("Out", "Doubtful", "Questionable") and (i.get("status") or st == "Out"):  # last week's lighter tags have expired
+            out[p["id"]] = st
+    path = os.path.join(RAW, "roster.csv")
+    if os.path.exists(path):
+        with open(path, newline="") as f:
+            out.update({r["gsis_id"]: "IR" for r in csv.DictReader(f) if r["status"] == "RES" and r["gsis_id"]})
+    return out
+
+
 def main():
     season, trends = load("meta.json")["season"], load(os.path.join("history", "trends.json"))
     pool = {}
@@ -158,8 +174,10 @@ def main():
             r[6][i] = n
     rows.sort(key=lambda r: r[6][0])
     more = kickers_and_defenses(st)
+    ids, inj = {r[0] for r in rows + more}, hurt()
     with open(os.path.join(DATA, "bestball.json"), "w") as f:
-        json.dump({"season": season + 1, "players": rows, "more": more, "cols": COLS, "st": st, "bye": byes(season)}, f, separators=(",", ":"), ensure_ascii=False)
+        json.dump({"season": season + 1, "players": rows, "more": more, "cols": COLS, "st": st, "bye": byes(season),
+                   "inj": {k: v for k, v in sorted(inj.items()) if k in ids}}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"bestball: {len(rows)} players for {season + 1}, {sum(r[5][0] > 0 for r in rows)} projected, plus {len(more)} kickers and defenses")
 
 

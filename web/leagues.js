@@ -1,0 +1,396 @@
+/* Full fantasy leagues (#leagues, and #league-<code> with -team, -matchups, -players, -trades, -schedule, -draft, and -settings).
+   - In testing: the server only lets a few accounts start one (M.can), and anyone with a league's link can join it.
+   - The lobby and the draft room are bestball.js's, through F.draftRoom. Once the draft is over this file draws the season.
+   - The accounts server (/api/full, accounts/full_leagues.py) has the rules and everything about the season. H is what it sends:
+     teams (by place in the draft order, which is how everything else points at them), table, games, and every team's lineup for
+     week H.at. A lineup row is [id, name, position, NFL team, spot or null, points, stat line, state, projection, opponent, kickoff].
+     State: next (replay, not played yet), later, live, played, out, or off (no game this week).
+   - The page asks again every 30 seconds with the key it has, so most answers are tiny.
+   - Practice leagues replay last season: the commissioner moves the weeks along with Play and Run waivers. */
+{
+const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R;
+const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
+const TABS = [['', 'League home'], ['team', 'Your team'], ['matchups', 'Matchups'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['draft', 'Draft results'], ['settings', 'Settings']];
+const S = { H: null, code: '', who: null, wk: 0, err: '', msg: '', M: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', pos: 'ALL', q: '', own: 'free', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '' };
+const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
+const PAGE = /^league-([A-Z0-9]{6,12})(?:-(team|matchups|players|trades|schedule|draft|settings))?$/i;
+const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
+const me = () => A.me?.user?.name || '';
+const link = tab => `#league-${S.code}${tab ? '-' + tab : ''}`;
+const when = t => F.dtf(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t * 1000));
+const day = t => F.dtf(undefined, { month: 'short', day: 'numeric' }).format(new Date(t * 1000));
+const here = () => /^leagues$|^league-/.test(F.page());
+
+/* ---------- loading ---------- */
+async function load(code) {
+  try { S.H = await A.api(`full/home?code=${code}${S.wk ? '&wk=' + S.wk : ''}`); S.err = ''; }
+  catch (e) { S.err = e.message; if (S.code !== code) S.H = null; }
+  S.code = code; S.who = me();
+}
+async function loadPlayers() {
+  const v = S.code + S.H.key;
+  try { S.P = (await A.api('full/players?code=' + S.code)).players; } catch (e) { S.P = null; S.msg = e.message; }
+  S.pV = v;
+}
+async function loadMine() { S.mWho = me(); try { S.M = S.mWho ? await A.api('full/mine') : { leagues: [] }; } catch { S.M = null; } }
+const once = f => S.busy ||= f().finally(() => { S.busy = null; });
+function clear() { Object.assign(S, { H: null, wk: 0, see: null, mv: null, game: null, P: null, pV: '', add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '' }); }
+function needHub() {
+  const w = A.me === undefined ? A.ensure() : null;
+  return w ? w.then(needHub) : S.mWho === me() ? null : once(loadMine);
+}
+function need() {
+  const { code, tab } = at(); if (!code) return needHub();
+  const first = R.need(); if (first) return first.then(need);
+  const L = R.S.L; if (!L || L.st !== 'done' || L.kind !== 'full') return null;
+  if (S.code !== code) { clear(); return once(() => load(code)).then(need); }
+  if (S.who !== me()) return once(() => load(code)).then(need);
+  if (tab === 'players' && S.H && S.pV !== S.code + S.H.key) return once(loadPlayers);
+  return null;
+}
+// Redraw without losing what's being typed or picked
+function redraw() {
+  if (!here()) return;
+  const v = document.getElementById('view'), a = document.activeElement, id = a?.id && v.contains(a) ? a.id : '', sel = id && a.matches('input') && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
+  const kept = [...v.querySelectorAll('form[id^="fl-"] [name]')].map(x => [x.form.id, x.name, x.value]), ids = [...v.querySelectorAll('.scroll')].map(x => x.scrollLeft);
+  F.route(true);
+  kept.forEach(([f, n, val]) => { const x = document.getElementById(f)?.elements[n]; if (x) x.value = val; });
+  v.querySelectorAll('.scroll').forEach((x, i) => { if (ids[i]) x.scrollLeft = ids[i]; });
+  const b = id && document.getElementById(id); if (b) { b.focus({ preventScroll: true }); if (sel) try { b.setSelectionRange(...sel); } catch { /* not a text box */ } }
+}
+async function send(path, body, ok = '') {
+  if (S.sending) return false;
+  S.sending = true; S.sure = '';
+  let good = false;
+  try { const r = await A.api('full/' + path, { code: S.code, ...body }); if (S.wk && S.wk !== r.wk) await load(S.code); else S.H = r; S.msg = ok; good = true; }
+  catch (e) { S.msg = e.message; if (e.code === 409) await load(S.code); }
+  S.sending = false; redraw();
+  document.getElementById('fl-msg')?.scrollIntoView({ block: 'nearest' });
+  return good;
+}
+const sure = k => { if (S.sure === k) return true; S.sure = k; redraw(); return false; };
+
+/* ---------- shared pieces ---------- */
+const H = () => S.H, T = i => S.H.teams[i], myTeam = () => S.as ?? S.H.mine;
+const nm = i => i == null ? 'Bye' : esc(T(i).name);
+const pl = (id, name) => F.D.P[id] ? F.pLink(F.D.P[id]) : esc(name);
+const brief = r => { const t = esc(r[2] === 'DEF' ? r[1].split(' ').at(-2) + ' D/ST' : F.shortName(r[1])); return F.D.P[r[0]] ? `<a href="#p-${esc(r[0])}">${t}</a>` : t; };
+const inj = id => { const s = S.H.inj[id]; return s ? ` <span class="pill ${HURT.includes(s) ? 'bad' : 'q'}">${s === 'Questionable' ? 'Q' : s === 'Doubtful' ? 'D' : s}</span>` : ''; };
+const rec = r => `${r.w}-${r.l}${r.t ? `-${r.t}` : ''}`;
+const row = i => S.H.table.find(r => r.i === i);
+const msg = () => `<p class="${S.msg ? 'ac-ok' : 'mute small'}" id="fl-msg" role="status">${esc(S.msg)}</p>`;
+const locked = r => ['live', 'played', 'out'].includes(r[7]);
+const slots = () => R.S.L.cfg.slots;
+const lines = i => S.H.lines[i];
+const size = i => lines(i).filter(r => r[4] !== 'IR').length;
+const active = () => !S.H.over;
+const projOf = i => lines(i).filter(r => r[4] && r[4] !== 'IR').reduce((t, r) => t + (r[7] === 'played' || r[7] === 'out' ? r[5] || 0 : r[7] === 'live' ? Math.max(r[5] || 0, r[8] || 0) : r[8] || 0), 0) + (S.H.adj[i] || 0);
+const kindOf = w => w < S.H.pstart ? '' : w === 17 ? 'Championship week' : w === 16 ? 'Semifinals' : 'First playoff round';
+const closed = () => S.H.at !== S.H.wk || S.H.over;
+const scoreOf = i => S.H.score[i];
+const showing = () => closed() || S.H.live; // whether the week on screen has points to show
+const place = (g, k) => (g[3] === 'reg' ? rec(row(g[k])) : `${F.ord(T(g[k]).seed)} seed`);
+const statusLine = () => { const h = S.H; return h.over ? h.champ == null ? 'Drafted too late for a season' : `Season over. ${nm(h.champ)} won it all` : `Week ${h.wk}${kindOf(h.wk) ? `, ${kindOf(h.wk).toLowerCase()}` : ''}`; };
+
+/* ---------- league home ---------- */
+function gameCard(g, open) {
+  const [wk, a, b, kind, ap, bp, done] = g, now = wk === S.H.at, pts = (i, p) => done ? p : now && showing() ? scoreOf(i) : null;
+  if (b == null) return `<div class="fl-g"><div class="fl-gt"><b>${nm(a)}</b><small>${place(g, 1)}</small><em class="mute">Bye</em></div></div>`;
+  const [x, y] = [pts(a, ap), pts(b, bp)];
+  const side = (i, k, p, q) => `<div class="fl-gt${done && p > q ? ' won' : ''}${i === S.H.mine ? ' mine' : ''}"><b>${nm(i)}</b><small>${place(g, k)}</small><em>${p == null ? (now && active() ? `<span class="mute" title="Projected">${f1(projOf(i))} proj</span>` : '–') : f2(p)}</em></div>`;
+  return `<button type="button" class="fl-g${open ? ' on' : ''}" data-flgame="${a}" aria-pressed="${!!open}">${kind === 'third' ? '<small class="fl-k">Third place</small>' : wk === 17 && kind === 'po' ? '<small class="fl-k">Championship</small>' : ''}${side(a, 1, x, y)}${side(b, 2, y, x)}</button>`;
+}
+const weekGames = w => S.H.games.filter(g => g[0] === w);
+function replayCard() {
+  const h = S.H; if (!R.S.L.practice || h.over) return '';
+  if (h.live) return `<div class="card"><h2>Week ${h.wk} is being played for real</h2><p>This practice league has caught up with the NFL. Players lock at kickoff, points come in live, and the week closes by itself the Wednesday after its last game.${h.hold && h.run ? ` Waivers run ${when(h.run)}.` : ''}</p></div>`;
+  const weeks = Array.from({ length: Math.max(0, h.can - h.wk + 1) }, (_, k) => h.wk + k), faab = h.rules.waivers !== 'none';
+  return `<div class="card fl-replay"><h2>Practice: replaying ${h.season}</h2><p>${h.hold ? `Week ${h.wk - 1} is scored, and players are on waivers. Put in claims, then ${h.owner ? 'run waivers' : 'the commissioner runs waivers'}.` : `Set your lineup for week ${h.wk}. ${h.owner ? 'When everyone is ready, play the week' : 'The commissioner plays the week when everyone is ready'}, and it's scored with ${h.season}'s real stats.`}</p>
+    ${h.owner ? `<div class="controls bb-acts nofilt">${h.hold && faab ? '<button class="btn on" data-flboss="waivers">Run waivers</button>' : ''}<button class="btn${h.hold && faab ? '' : ' on'}" data-flboss="play">${S.sure === 'play' ? `Yes, play week ${h.wk}` : `Play week ${h.wk}`}</button>${weeks.length > 1 ? `<label class="small">Or play through <select id="fl-to">${weeks.slice(1).map(w => `<option value="${w}">week ${w}</option>`).join('')}</select></label><button class="btn" data-flboss="to">${S.sure === 'to' ? 'Yes, play them all' : 'Go'}</button>` : ''}</div><p class="note">Playing a week runs any waiver claims first, and can't be undone.</p>` : ''}</div>`;
+}
+function takeCard() {
+  const h = S.H; if (h.mine != null || h.over) return '';
+  const gate = A.gate('Sign in to take over a team in this league. It\'s free, and there\'s no password.'), open = h.teams.filter(t => t.bot);
+  if (!open.length) return '<p class="mute">You\'re looking at this league as a visitor.</p>';
+  return gate || `<div class="card"><h2>Take over a team</h2><p>${open.length === 1 ? 'One team has' : `${open.length} teams have`} no manager. Pick one and it's yours, with its roster and record.</p><form id="fl-take" class="ac-form" autocomplete="off">${F.select('id="fl-tid" name="tid"', 'Team', open.map(t => [t.id, `${t.name} (${rec(row(h.teams.indexOf(t)))})`]), open[0].id)}<label class="grow">New team name <input id="fl-tname" name="name" minlength="3" maxlength="30" required value="${esc(me())}"></label><button class="btn on" type="submit">Take over</button></form></div>`;
+}
+function standings() {
+  const h = S.H, po = h.rules.po, faab = h.rules.waivers === 'faab', ord = h.rules.waivers === 'order';
+  return `<div class="card flush scroll"><h2>Standings</h2><table class="nocut"><thead><tr><th>#</th><th class="l">Team</th><th class="l ph-x">Manager</th><th>Record</th><th>Points for</th><th class="ph-x">Against</th><th class="ph-x">Streak</th>${faab ? '<th class="ph-x">Budget</th>' : ord ? '<th class="ph-x">Waiver order</th>' : ''}</tr></thead><tbody>${h.table.map((r, k) => { const t = T(r.i);
+    return `<tr class="${r.i === h.mine ? 'me' : ''}${k === po - 1 && po < h.teams.length ? ' fl-cut' : ''}"><td>${k + 1}</td><td class="l"><a href="${link('team')}" data-flsee="${r.i}"><b>${esc(t.name)}</b></a>${h.champ === r.i ? ' 🏆' : ''}</td><td class="l ph-x">${t.bot ? '<span class="mute">No manager</span>' : esc(t.user || '')}</td><td><b>${rec(r)}</b></td><td>${f2(r.pf)}</td><td class="ph-x">${f2(r.pa)}</td><td class="ph-x">${r.run || '–'}</td>${faab ? `<td class="ph-x">$${t.budget}</td>` : ord ? `<td class="ph-x">${t.prio}</td>` : ''}</tr>`; }).join('')}</tbody></table><p class="note">The top ${po} make the playoffs, which start in week ${h.pstart}. Equal records are split by points for.</p></div>`;
+}
+const list = xs => xs.map(x => `<b>${esc(x)}</b>`).join(', ').replace(/, ([^,]*)$/, xs.length > 2 ? ', and $1' : ' and $1');
+function said([, , , kind, i, d]) {
+  const t = i == null ? '' : `<b>${nm(i)}</b>`, by = d.boss ? ' <span class="mute small">(by the commissioner)</span>' : '', out = d.out ? ` and dropped <b>${esc(d.out)}</b>` : '';
+  const swap = () => `${t} gets ${list(d.get)}, and <b>${nm(d.to)}</b> gets ${list(d.give)}`;
+  return ({
+    add: () => `${t} added <b>${esc(d.name)}</b>${out}${by}`, drop: () => `${t} dropped <b>${esc(d.name)}</b>${by}`,
+    claim: () => `${t} claimed <b>${esc(d.name)}</b>${d.bid != null ? ` for $${d.bid}` : ''}${out}${d.lost.length ? `, over ${d.lost.map(([j, b]) => `${nm(j)}${d.bid != null ? ` ($${b})` : ''}`).join(', ')}` : ''}`,
+    miss: () => `Your claim for <b>${esc(d.name)}</b> didn't go through. ${esc(d.why)}`,
+    trade: () => `Trade: ${swap()}${d.cut.length ? `. Dropped to make room: ${list(d.cut)}` : ''}`, agreed: () => `Trade agreed, under review until ${when(d.due)}: ${swap()}`,
+    no: () => `<b>${nm(d.to)}</b> declined your trade offer`, off: () => `A trade between ${t} and <b>${nm(d.to)}</b> fell through. ${esc(d.why)}`, veto: () => `The commissioner blocked a trade between ${t} and <b>${nm(d.to)}</b>`,
+    champ: () => `${t} won the league 🏆`, join: () => `${t} has a new manager <span class="mute small">(was ${esc(d.was)})</span>`, removed: () => `The commissioner removed ${esc(d.was || 'a manager')} from ${t}`,
+    lineup: () => `The commissioner changed ${t}'s lineup`, score: () => `The commissioner set ${t}'s week ${d.at} correction to ${d.pts > 0 ? '+' : ''}${d.pts} points`, budget: () => `The commissioner set ${t}'s waiver budget to $${d.n}`,
+    rules: () => `The commissioner changed the rules: trade review ${d.review ? `${d.review} hours` : 'off'}, ${d.deadline ? `deadline week ${d.deadline}` : 'no trade deadline'}` }[kind] || (() => ''))();
+}
+const activity = n => `<div class="card"><h2>Activity</h2>${S.H.log.length ? `<ul class="fl-log">${S.H.log.slice(0, n).map(x => `<li><span>${said(x)}</span><small class="mute">Week ${x[1]}, ${day(x[2])}</small></li>`).join('')}</ul>` : '<p class="mute">Nothing yet. Adds, drops, waiver claims, trades, and anything the commissioner changes show up here.</p>'}</div>`;
+function home() {
+  const h = S.H, w = h.over ? 17 : h.wk, gs = weekGames(h.at), waiting = h.trades.filter(x => x.st === 'offered' && x.b === h.mine).length;
+  return `${h.champ != null ? `<div class="card fl-champ"><h2>🏆 ${nm(h.champ)} won the league</h2><p>${R.S.L.practice ? `This was practice, so it doesn't count.${h.owner ? ' You can restart the season with the same draft from Settings.' : ''}` : 'Congratulations!'}</p></div>` : h.over ? `<div class="card"><h2>No season to play</h2><p>This draft finished after the ${h.season} fantasy season was too far along.</p></div>` : ''}
+    ${waiting ? `<div class="card fl-note"><p><b>You have ${waiting === 1 ? 'a trade offer' : `${waiting} trade offers`}.</b> <a href="${link('trades')}">See ${waiting === 1 ? 'it' : 'them'}</a></p></div>` : ''}${replayCard()}${takeCard()}
+    ${gs.length ? `<div class="card"><div class="head"><h2>Week ${h.at}${kindOf(w) ? `: ${kindOf(w).toLowerCase()}` : ''}${h.on ? ' <span class="pill good">Live</span>' : ''}</h2></div><div class="fl-gs">${gs.map(g => gameCard(g)).join('')}</div><p class="note">Pick a matchup to see both lineups.</p></div>` : ''}
+    ${standings()}${activity(12)}`;
+}
+
+/* ---------- a team and its lineup ---------- */
+// Each starting spot in order, filled or empty, then the bench and injured reserve
+function sheet(i) {
+  const left = [...lines(i)], out = [];
+  const pull = s => { const k = left.findIndex(r => r[4] === s); return k < 0 ? null : left.splice(k, 1)[0]; };
+  for (const s of SPOTS) for (let k = 0; k < slots()[s]; k++) out.push([s, pull(s)]);
+  const ir = Array.from({ length: S.H.rules.ir }, () => ['IR', pull('IR')]);
+  left.sort((a, b) => SPOTS.indexOf(a[2]) - SPOTS.indexOf(b[2]) || (closed() ? (b[5] || 0) - (a[5] || 0) : (b[8] || 0) - (a[8] || 0)));
+  return [...out, ...left.map(r => ['BN', r]), ...ir];
+}
+const fits = (r, s) => !r || s === 'BN' || (s === 'IR' ? r[4] === 'IR' || HURT.includes(S.H.inj[r[0]]) : (FITS[s] || [s]).includes(r[2]));
+const canGo = (a, b) => a !== b && !(a[1] && locked(a[1])) && !(b[1] && locked(b[1])) && (a[1] || b[1]) && !(a[0] === b[0]) && fits(a[1], b[0]) && fits(b[1], a[0]);
+const info = r => { const st = { live: '<b class="live">Playing now</b>', out: 'Didn\'t play', off: 'No game this week' }[r[7]] || ''; return [lab(r[2]), r[3] && esc(r[3]), r[9] && esc(r[9]), r[10] && r[7] === 'later' ? when(r[10]) : '', st, r[6] && esc(r[6])].filter(Boolean).join(' · '); };
+function lineupCard(i, edit) {
+  const rows = sheet(i), sel = edit && S.mv != null ? rows[S.mv] : null, pts = showing(), t = T(i), tot = pts ? scoreOf(i) : null;
+  const line = ([s, r], k) => {
+    const dim = s === 'BN' || s === 'IR', target = sel && canGo(sel, rows[k]);
+    const act = !edit ? '' : sel === rows[k] ? `<button class="btn sm on" data-flmv="${k}">Cancel</button>` : target ? `<button class="btn sm fl-here" data-flto="${k}">${r ? 'Swap' : 'Move here'}</button>` : sel ? '' : r && locked(r) ? '<span class="mute small">Locked</span>' : r ? `<button class="btn sm" data-flmv="${k}" aria-label="Move ${esc(r[1])}">Move</button>` : `<button class="btn sm" data-flmv="${k}" aria-label="Fill the ${lab(s)} spot">Fill</button>`;
+    return `<tr class="${dim ? 'fl-dim' : ''}${sel === rows[k] ? ' me' : ''}${sel && !target && sel !== rows[k] ? ' fl-no' : ''}"><th scope="row"><span class="fl-spot bbd-${s === 'BN' || s === 'IR' ? 'BN' : s}">${lab(s)}</span></th><td class="l">${r ? `${pl(r[0], r[1])}${closed() ? '' : inj(r[0])}<small class="bb-line">${info(r)}</small>` : '<span class="mute">Empty</span>'}</td>${closed() ? '' : `<td>${r ? f1(r[8]) : ''}</td>`}${pts ? `<td><b>${r && r[5] != null ? f2(r[5]) : '–'}</b></td>` : ''}${edit ? `<td class="fl-act">${act}</td>` : ''}</tr>`;
+  };
+  const extra = S.H.adj[i];
+  return `<div class="card"><div class="head"><h2>${i === S.H.mine ? 'Your team' : esc(t.name)}, week ${S.H.at}</h2><b class="bb-sum">${tot != null ? f2(tot) : `${f1(projOf(i))} <small class="mute">proj</small>`}</b></div>
+    ${edit ? `<p class="small mute">${sel ? sel[1] ? `Pick a new spot for ${esc(sel[1][1])}.` : `Pick a player for the ${lab(sel[0])} spot.` : S.H.live ? 'Players lock at their own kickoff.' : 'Press Move to change a spot.'}</p><div class="controls bb-acts nofilt"><button class="btn on" data-flbest="1">Set my best lineup</button>${S.as == null ? `<button class="btn${t.auto ? ' on' : ''}" data-flauto="${t.auto ? 0 : 1}" aria-pressed="${t.auto}">${t.auto ? 'Auto lineup is on: turn it off' : 'Set it for me every week'}</button>` : ''}</div>` : ''}
+    <table class="md-lu nocut fl-lu"><thead><tr><th>Spot</th><th class="l">Player</th>${closed() ? '' : '<th>Proj</th>'}${pts ? '<th>Points</th>' : ''}${edit ? '<th></th>' : ''}</tr></thead><tbody>${rows.map(line).join('')}</tbody></table>
+    ${extra ? `<p class="small">Commissioner's correction: <b>${extra > 0 ? '+' : ''}${extra}</b> points</p>` : ''}<p class="note">${closed() ? 'This week is final.' : `Projections mix Fumbull's per-game number with what a player has averaged so far.${S.H.live ? ' Points during games are unofficial until the week closes.' : ''}${S.H.rules.ir ? ' Injured reserve takes players listed as out or on IR, and they don\'t count toward your roster limit.' : ''}`}</p></div>`;
+}
+const mineNow = i => active() && !closed() && (S.as != null ? i === S.as : i === S.H.mine);
+function team() {
+  const h = S.H, i = S.as ?? S.see ?? h.mine ?? h.table[0].i, t = T(i), r = row(i), edit = mineNow(i), rs = lines(i), games = h.games.filter(g => g[1] === i || g[2] === i);
+  const boss = h.owner && active() && S.as == null && i !== h.mine;
+  return `<div class="card fl-head"><div><h2>${esc(t.name)}</h2><p class="mute">${t.bot ? 'No manager, so its lineup sets itself' : esc(t.user || '')} · ${rec(r)} · ${F.ord(r.rank)} of ${h.teams.length}${h.rules.waivers === 'faab' ? ` · $${t.budget} to spend` : h.rules.waivers === 'order' ? ` · ${F.ord(t.prio)} in the waiver order` : ''}</p></div><div class="controls bb-acts nofilt">${!edit && h.mine != null && i !== h.mine && active() && !h.shut ? `<button class="btn" data-fltrade="${i}">Offer a trade</button>` : ''}${boss ? `<button class="btn" data-flas="${i}">Manage as commissioner</button>` : ''}</div></div>
+    ${rs.length ? lineupCard(i, edit) : ''}
+    ${edit && rs.length ? `<div class="card"><h2>Drop a player</h2><form id="fl-drop" class="ac-form">${F.select('id="fl-dp" name="pid"', 'Player', [['', 'Pick someone'], ...rs.filter(x => !locked(x)).map(x => [x[0], `${x[1]} (${lab(x[2])})`])], '')}<button class="btn" type="submit">${S.sure === 'drop' ? 'Yes, drop them' : 'Drop'}</button></form><p class="note">You have ${size(i)} of ${h.size} roster spots filled. To add someone, go to <a href="${link('players')}">Players</a>.</p></div>` : ''}
+    <div class="card flush scroll"><h2>Schedule</h2><table class="nocut"><thead><tr><th>Week</th><th class="l">Opponent</th><th class="l">Result</th></tr></thead><tbody>${games.map(g => { const me = g[1] === i, o = me ? g[2] : g[1], [p, q] = me ? [g[4], g[5]] : [g[5], g[4]]; return `<tr><td>${g[0]}</td><td class="l">${nm(o)}${g[3] === 'reg' ? '' : ' <span class="mute small">playoffs</span>'}</td><td class="l">${g[6] ? o == null ? 'Bye' : `<b class="${p > q ? 'good' : p < q ? 'bad' : ''}">${p > q ? 'W' : p < q ? 'L' : 'T'}</b> ${f2(p)} to ${f2(q)}` : g[0] === h.wk ? 'This week' : '–'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+/* ---------- matchups ---------- */
+function matchups() {
+  const h = S.H, gs = weekGames(h.at); if (!gs.length) return F.empty('No matchups this week', 'Pick another week.');
+  const g = gs.find(x => S.game != null && (x[1] === S.game || x[2] === S.game)) || gs.find(x => x[1] === h.mine || x[2] === h.mine) || gs[0], [, a, b] = g, got = lines(a).length;
+  const half = i => sheet(i).filter(([s]) => s !== 'IR'), [x, y] = [half(a), b == null ? [] : half(b)], cell = r => r ? `${brief(r)}<small class="bb-line">${r[7] === 'live' ? '<b class="live">Playing now</b> · ' : ''}${esc([r[3], r[9]].filter(Boolean).join(' '))}</small>` : '<span class="mute">–</span>', num = r => !r ? '' : showing() && !['later', 'next', 'off'].includes(r[7]) ? `<b>${r[5] != null ? f2(r[5]) : '0.00'}</b>` : closed() ? '–' : `<span class="mute">${f1(r[8])}</span>`;
+  const n = SPOTS.reduce((t, s) => t + slots()[s], 0), rows = (from, to) => Array.from({ length: to - from }, (_, k) => k + from).map(k => `<tr><td class="l">${cell(x[k]?.[1])}</td><td>${num(x[k]?.[1])}</td><th scope="row">${lab(x[k]?.[0] || y[k]?.[0] || 'BN')}</th><td>${num(y[k]?.[1])}</td><td class="r">${cell(y[k]?.[1])}</td></tr>`).join('');
+  const head = i => `<div class="${i === h.mine ? 'mine' : ''}"><b>${nm(i)}</b><small>${rec(row(i))}</small><em>${showing() ? f2(scoreOf(i)) : f1(projOf(i))}</em>${showing() && !closed() ? `<small>${f1(projOf(i))} projected</small>` : showing() ? '' : '<small>projected</small>'}</div>`;
+  return `<div class="card"><h2>Week ${h.at}${kindOf(h.at) ? `: ${kindOf(h.at).toLowerCase()}` : ''}</h2><div class="fl-gs">${gs.map(z => gameCard(z, z === g)).join('')}</div></div>
+    ${b == null ? `<div class="card"><p>${nm(a)} has a bye this week.</p></div>` : got ? `<div class="card"><div class="fl-vs">${head(a)}${head(b)}</div><table class="nocut fl-h2h"><tbody>${rows(0, n)}<tr class="fl-bn"><td colspan="5">Bench</td></tr>${rows(n, Math.max(x.length, y.length))}</tbody></table><p class="note">${closed() ? 'Final. Later stat corrections don\'t change a week once it closes.' : 'Gray numbers are projections, and bold ones are points.'}</p></div>` : `<div class="card"><p class="mute">Lineups show up here once week ${h.at} is next.</p></div>`}`;
+}
+
+/* ---------- players, adds, and claims ---------- */
+const canAdd = () => active() && myTeam() != null;
+function addCard() {
+  const p = R.S.P[S.add], x = S.P?.find(r => r[0] === S.add); if (!p || !x || !canAdd()) return '';
+  const i = myTeam(), h = S.H, boss = S.as != null && S.as !== h.mine, wire = !boss && x[2] === 'wire', full = size(i) >= h.size, faab = wire && h.rules.waivers === 'faab';
+  const drops = lines(i).filter(r => boss || wire || !locked(r)).sort((a, b) => (a[8] || 0) - (b[8] || 0));
+  return `<div class="card fl-add" id="fl-addc"><h2>${wire ? 'Claim' : 'Add'} ${esc(p.name)}</h2><p>${wire ? h.live || h.hold ? `${esc(p.name)} is on waivers${x[9] ? ` until ${when(x[9])}` : h.hold ? '' : ' until the week closes'}. ${faab ? 'The highest bid gets them, and other teams can\'t see yours until then.' : 'The team first in the waiver order gets them.'}` : `${esc(p.name)} was just dropped, so they're on waivers until the next waiver run.` : `${esc(p.name)} is free, so they join ${boss ? esc(T(i).name) : 'your team'} right away.`}</p>
+    <form id="fl-addf" class="ac-form">${F.select('id="fl-out" name="out"', `Drop${full ? '' : ' (optional)'}`, [['', full ? 'Pick someone' : 'No one'], ...drops.map(r => [r[0], `${r[1]} (${lab(r[2])}, ${f1(r[8])} proj)`])], S.out)}${faab ? `<label class="small">Bid, up to $${T(i).budget} <input id="fl-bid" name="bid" type="number" min="0" max="${T(i).budget}" step="1" required value="${S.bid || 0}"></label>` : ''}<button class="btn on" type="submit">${wire ? 'Put in claim' : 'Add'}</button><button class="btn ghost" type="button" data-flpick="">Cancel</button></form></div>`;
+}
+function claimsCard() {
+  const h = S.H; if (h.mine == null || h.rules.waivers === 'none' || S.as != null || !active()) return '';
+  if (!h.claims.length) return '';
+  return `<div class="card"><h2>Your waiver claims</h2><ol class="bb-q">${h.claims.map((x, k) => `<li><span><b>${esc(x.name)}</b> <span class="mute small">${lab(x.pos)}${h.rules.waivers === 'faab' ? ` · $${x.bid} bid` : ''}${x.drop ? ` · dropping ${esc(x.drop)}` : ''}</span></span><span class="bb-qa"><button class="btn sm" data-flup="${k}" ${k ? '' : 'disabled'} aria-label="Move the claim for ${esc(x.name)} up">↑</button><button class="btn sm ghost" data-flunclaim="${x.id}" aria-label="Cancel the claim for ${esc(x.name)}">✕</button></span></li>`).join('')}</ol><p class="note">${h.run ? `Waivers run every day at 5 AM Eastern, next on ${when(h.run)}. A player whose game has started waits until the week closes.` : 'Claims go through when the commissioner runs waivers or plays the week.'} ${h.rules.waivers === 'faab' ? 'With equal bids, the team first in the waiver order wins, and your own go in this order.' : 'Yours are tried in this order.'}</p></div>`;
+}
+const HOW = { free: '<span class="good">Free</span>', wire: 'Waivers', locked: '<span class="mute">Locked</span>' };
+function players() {
+  const h = S.H, q = S.q.trim().toLowerCase(), claimed = new Set(h.claims.map(x => x.pid));
+  if (!S.P) return F.empty('The players didn\'t load', 'Check your connection and reload the page.');
+  const all = S.P.filter(r => { const p = R.S.P[r[0]]; return p && (S.pos === 'ALL' || p.pos === S.pos) && (S.own === 'all' || (S.own === 'free' ? r[1] == null : r[1] === myTeam())) && (!q || p.name.toLowerCase().includes(q) || p.team.toLowerCase() === q); }), rows = all.slice(0, S.show);
+  return `${addCard()}${claimsCard()}<div class="card flush scroll bb-av"><h2>${S.own === 'free' ? 'Available players' : S.own === 'all' ? 'All players' : 'Your players'}</h2><table class="nocut"><thead><tr><th class="l stk">Player</th><th class="l ph-x">Team</th><th>Proj</th><th>Avg</th><th class="ph-x">Total</th><th class="ph-x">Last week</th><th class="l ph-x">Week ${h.wk}</th><th></th></tr></thead><tbody>${rows.map(r => { const p = R.S.P[r[0]], st = r[8] ? ` <span class="pill ${HURT.includes(r[8]) ? 'bad' : 'q'}">${r[8]}</span>` : '';
+    const act = r[1] != null ? r[1] === h.mine || h.mine == null || h.shut || !active() || S.as != null ? '' : `<button class="btn sm" data-fltrade="${r[1]}" data-pid="${esc(r[0])}">Trade</button>` : !canAdd() || r[2] === 'locked' && S.as == null ? '' : claimed.has(r[0]) ? '<span class="good small">Claimed</span>' : `<button class="btn sm on" data-flpick="${esc(r[0])}">${r[2] === 'wire' && S.as == null ? 'Claim' : 'Add'}</button>`;
+    return `<tr><td class="l stk">${pl(p.id, p.name)}${st}<small class="bb-line">${lab(p.pos)} · ${esc(p.team)}<span class="ph-o"> · ${r[1] == null ? HOW[r[2]] : nm(r[1])}</span></small></td><td class="l ph-x">${r[1] == null ? HOW[r[2]] : nm(r[1])}</td><td><b>${r[6] ? f1(r[6]) : '–'}</b></td><td>${r[4] ? f1(r[3] / r[4]) : '–'}</td><td class="ph-x">${r[4] ? f1(r[3]) : '–'}</td><td class="ph-x">${r[5] != null ? f1(r[5]) : '–'}</td><td class="l ph-x">${esc(r[7] || 'Off')}</td><td class="bb-btns">${act}</td></tr>`; }).join('') || '<tr><td colspan="8" class="mute">No one matches.</td></tr>'}</tbody></table>${all.length > S.show ? '<p class="note"><button class="btn sm" data-flmore="1">Show 25 more</button></p>' : ''}<p class="note">Points are by this league's scoring, over the weeks played so far.</p></div>`;
+}
+
+/* ---------- trades ---------- */
+const names = ps => ps.map(([id, n, pos]) => `${pl(id, n)} <span class="mute small">${lab(pos)}</span>`).join('<br>');
+function offer(x) {
+  const h = S.H, mine = x.b === h.mine, theirs = mine || h.owner && T(x.b).bot, sent = x.a === h.mine, n = x.b, over = mine || theirs ? size(n) - x.get.filter(([id]) => lines(n).find(r => r[0] === id)?.[4] !== 'IR').length + x.give.length - h.size : 0;
+  const drops = theirs && over > 0 && x.st === 'offered' ? `<p class="small">${mine ? 'You' : nm(n)} would have too many players. Pick ${over} to drop:</p><div class="fl-picks">${lines(n).filter(r => !x.get.some(g => g[0] === r[0]) && r[4] !== 'IR').map(r => box('yes', r, S.yes?.id === x.id && S.yes.cut.includes(r[0]), x.id)).join('')}</div>` : '';
+  return `<div class="card"><div class="head"><h2>${x.st === 'accepted' ? 'Accepted trade' : sent ? `Your offer to ${nm(x.b)}` : `Offer from ${nm(x.a)}`}</h2>${x.st === 'accepted' ? `<span class="mute small">${x.due * 1000 > Date.now() ? `Goes through ${when(x.due)}` : 'Goes through when nobody in it is playing'}</span>` : ''}</div>
+    <div class="fl-two"><div><h3>${nm(x.a)} gets</h3><p>${names(x.get)}</p></div><div><h3>${nm(x.b)} gets</h3><p>${names(x.give)}</p></div></div>${x.adrop.length + x.bdrop.length ? `<p class="small mute">Dropped to make room: ${[...x.adrop, ...x.bdrop].map(r => esc(r[1])).join(', ')}</p>` : ''}${drops}
+    <div class="controls bb-acts nofilt">${x.st === 'offered' ? `${theirs ? `<button class="btn on" data-flans="accept" data-id="${x.id}">${S.sure === 'accept' + x.id ? 'Yes, accept' : 'Accept'}</button><button class="btn" data-flans="decline" data-id="${x.id}">Decline</button>` : ''}${sent ? `<button class="btn" data-flans="cancel" data-id="${x.id}">Take it back</button>` : ''}` : h.owner ? `<button class="btn on" data-flans="approve" data-id="${x.id}">Approve now</button><button class="btn" data-flans="veto" data-id="${x.id}">${S.sure === 'veto' + x.id ? 'Yes, block it' : 'Block it'}</button>` : ''}</div></div>`;
+}
+const box = (set, r, on, id = '') => `<label class="fl-box${on ? ' on' : ''}"><input type="checkbox" data-flbox="${set}" data-id="${id}" value="${esc(r[0])}" ${on ? 'checked' : ''}><span>${esc(r[1])}${inj(r[0])}<small class="bb-line">${lab(r[2])} · ${esc(r[3])} · ${f1(r[8])} proj</small></span></label>`;
+function trades() {
+  const h = S.H, open = h.trades, i = h.mine;
+  let make = '';
+  if (i != null && active() && !closed()) {
+    if (h.shut) make = `<div class="card"><h2>Trading is closed</h2><p>The trade deadline was week ${h.rules.deadline}.</p></div>`;
+    else {
+      const to = S.to != null && S.to !== i ? S.to : null, over = to == null ? 0 : size(i) - S.give.filter(p => lines(i).find(r => r[0] === p)?.[4] !== 'IR').length + S.get.length - h.size, by = (a, b) => SPOTS.indexOf(a[2]) - SPOTS.indexOf(b[2]) || (b[8] || 0) - (a[8] || 0);
+      make = `<div class="card"><h2>Offer a trade</h2>${F.select('id="fl-with"', 'Trade with', [['', 'Pick a team'], ...h.teams.map((t, k) => [k, `${t.name}${t.user ? ` (${t.user})` : ''}`]).filter(([k]) => k !== i)], to ?? '')}
+        ${to == null ? '<p class="note">Pick a team to see both rosters.</p>' : `<div class="fl-two"><div><h3>You give</h3><div class="fl-picks">${[...lines(i)].sort(by).map(r => box('give', r, S.give.includes(r[0]))).join('')}</div></div><div><h3>You get</h3><div class="fl-picks">${[...lines(to)].sort(by).map(r => box('get', r, S.get.includes(r[0]))).join('')}</div></div></div>
+        ${over > 0 ? `<h3>You'd have too many players. Pick ${over} to drop</h3><div class="fl-picks">${lines(i).filter(r => !S.give.includes(r[0]) && r[4] !== 'IR').sort(by).map(r => box('cut', r, S.cut.includes(r[0]))).join('')}</div>` : ''}
+        <div class="controls bb-acts nofilt"><button class="btn on" data-floffer="1" ${S.give.length && S.get.length && (over <= 0 || S.cut.length === over) ? '' : 'disabled'}>Send offer</button></div>`}
+        <p class="note">${h.rules.review ? `Once a trade is accepted, the commissioner has ${h.rules.review} hours to block it.` : 'An accepted trade goes through right away.'} Players whose games have started move once the week closes.${h.rules.deadline ? ` The trade deadline is the end of week ${h.rules.deadline}.` : ''}${R.S.L.practice ? ' Bots answer right away.' : ''}</p></div>`;
+    }
+  }
+  return `${open.length ? open.map(offer).join('') : i == null ? '<p class="mute">No trades are waiting.</p>' : ''}${make}`;
+}
+
+/* ---------- schedule and playoffs ---------- */
+function schedule() {
+  const h = S.H, po = h.games.filter(g => g[3] !== 'reg'), rounds = Array.from({ length: 18 - h.pstart }, (_, k) => h.pstart + k), reg = [...new Set(h.games.filter(g => g[3] === 'reg').map(g => g[0]))];
+  const cell = (g, i, k) => i == null ? '' : `<div class="fl-gt${g[6] && (g[2] == null || g[3 + k] > g[k === 1 ? 5 : 4] || g[4] === g[5] && T(i).seed < T(g[3 - k]).seed) ? ' won' : ''}${i === h.mine ? ' mine' : ''}"><b>${nm(i)}</b><small>${F.ord(T(i).seed)} seed</small><em>${g[2] == null ? '<span class="mute">Bye</span>' : g[6] ? f2(g[3 + k]) : g[0] === h.at && showing() ? f2(scoreOf(i)) : '–'}</em></div>`;
+  const bracket = `<div class="card"><h2>Playoffs</h2>${po.length ? `<div class="fl-br">${rounds.map(w => `<div><h3>${kindOf(w)} <span class="mute small">week ${w}</span></h3>${po.filter(g => g[0] === w).map(g => `<div class="fl-g">${g[3] === 'third' ? '<small class="fl-k">Third place</small>' : ''}${cell(g, g[1], 1)}${cell(g, g[2], 2)}</div>`).join('') || '<p class="mute small">Set after the round before</p>'}</div>`).join('')}</div>` : `<p>The top ${h.rules.po} teams after week ${h.pstart - 1} play from week ${h.pstart} to week 17. ${h.rules.po === 6 ? 'The top two seeds skip the first round. ' : ''}If the season ended today: ${h.table.slice(0, h.rules.po).map((r, k) => `${k + 1}. ${nm(r.i)}`).join(', ')}.</p>`}<p class="note">Each round pairs the best seed left with the worst. A tied playoff game goes to the better seed.</p></div>`;
+  return `${bracket}<div class="card flush scroll"><h2>Regular season</h2><table class="nocut"><thead><tr><th>Week</th><th class="l">Matchups</th></tr></thead><tbody>${reg.map(w => `<tr class="${w === h.wk && active() ? 'me' : ''}"><td><b>${w}</b></td><td class="l"><div class="fl-wk">${weekGames(w).map(g => { const s = (i, p, q) => `<span class="${i === h.mine ? 'dk-you' : ''}">${g[6] && p > q ? `<b>${nm(i)}</b>` : nm(i)}${g[6] ? ` ${f1(p)}` : ''}</span>`; return `<span>${s(g[1], g[4], g[5])} <span class="mute">vs.</span> ${s(g[2], g[5], g[4])}</span>`; }).join('')}</div></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---------- settings and the commissioner's tools ---------- */
+const WAIV = { faab: r => `Blind bidding, $${r.budget} for the season`, order: () => 'By waiver order: a team that gets someone goes to the back of the line', none: () => 'None: first come, first served' };
+function settings() {
+  const h = S.H, L = R.S.L, r = h.rules, heirs = h.teams.filter((t, i) => t.user && i !== h.mine);
+  const kv = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`, tid = h.teams.map(t => [t.id, t.name]);
+  const boss = h.owner ? `<div class="card" id="bb-boss"><h2>Commissioner tools</h2><p class="small mute">Everything you change here shows in the league's activity. To fix someone's lineup or roster, open their team and press Manage as commissioner.</p>
+    ${active() ? `<h3>Correct a score</h3><form id="fl-score" class="ac-form">${F.select('id="fl-s-team" name="team"', 'Team', tid, tid[0][0])}${F.select('id="fl-s-wk" name="wk"', 'Week', (h.wk < h.pstart ? Array.from({ length: h.wk - h.start + 1 }, (_, k) => h.wk - k) : [h.wk]).map(w => [w, w]), h.wk)}<label class="small">Points to add or take off <input id="fl-s-pts" name="pts" type="number" step="0.01" min="-200" max="200" required value="0"></label><button class="btn" type="submit">Save</button></form><p class="note">This replaces any earlier correction for that team and week. 0 removes it.</p>
+    <h3>Trades</h3><form id="fl-rules" class="ac-form">${F.select('id="fl-r-rev" name="review"', 'Trade review', [[0, 'None'], [24, '24 hours'], [48, '48 hours']], r.review)}${F.select('id="fl-r-dl" name="deadline"', 'Trade deadline', [[0, 'None'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `Week ${i + 1}`])], r.deadline)}<button class="btn" type="submit">Save</button></form>
+    ${r.waivers === 'faab' ? `<h3>Waiver budget</h3><form id="fl-budget" class="ac-form">${F.select('id="fl-b-team" name="team"', 'Team', h.teams.map(t => [t.id, `${t.name} ($${t.budget})`]), tid[0][0])}<label class="small">New budget <input id="fl-b-n" name="n" type="number" min="0" max="1000" step="1" required value="${r.budget}"></label><button class="btn" type="submit">Save</button></form>` : ''}
+    ${heirs.length ? `<h3>Remove a manager</h3><form id="fl-remove" class="ac-form">${F.select('id="fl-x-team" name="team"', 'Manager', heirs.map(t => [t.id, `${t.user} (${t.name})`]), heirs[0].id)}<button class="btn" type="submit">${S.sure === 'remove' ? 'Yes, remove them' : 'Remove'}</button></form><p class="note">The team stays in the league and sets its own lineup until someone takes it over from the league's link.</p>` : ''}` : ''}
+    ${heirs.length ? `<h3>Transfer ownership</h3><form id="fl-heir" class="ac-form">${F.select('id="fl-h-team" name="team"', 'New commissioner', heirs.map(t => [t.id, `${t.user} (${t.name})`]), heirs[0].id)}<button class="btn" type="submit">${S.sure === 'heir' ? 'Yes, hand it over' : 'Transfer ownership'}</button></form>` : ''}
+    ${L.practice ? `<h3>Start the season over</h3><div class="controls bb-acts nofilt"><button class="btn" data-flboss="restart">${S.sure === 'restart' ? 'Yes, go back to week 1' : 'Restart the season'}</button></div><p class="note">Back to week 1 with the drafted rosters. Every score, move, and trade so far is erased.</p>` : ''}
+    <h3>Delete league</h3><div class="controls bb-acts nofilt"><button class="btn bb-del" data-fldel="1">${S.sure === 'delete' ? 'Yes, delete it for everyone' : 'Delete league'}</button></div><p class="note">This removes the league, its teams, and its season for everyone, and can't be undone.</p></div>` : '';
+  return `<div class="card"><h2>League rules</h2><div class="kv ac-kv">${kv('Starters', R.slotText(R.slotsOf(L)))}${kv('Roster size', `${h.size} players${r.ir ? `, plus ${r.ir} on injured reserve` : ''}`)}${kv('Scoring', { ppr: 'PPR', half: 'Half PPR', std: 'Standard' }[L.scoring])}${kv('Waivers', WAIV[r.waivers](r))}${kv('Trade review', r.review ? `${r.review} hours` : 'None')}${kv('Trade deadline', r.deadline ? `Week ${r.deadline}` : 'None')}${kv('Playoffs', `${r.po} teams, weeks ${h.pstart} to 17`.replace('weeks 17 to 17', 'week 17'))}${kv('Commissioner', esc(L.host || ''))}</div>
+    <p class="note">In a real season, waivers run at 5 AM Eastern every day. Each week closes at 5 AM on Wednesday, once the official stats are in, and its scores are final after that.</p><div class="controls bb-acts nofilt"><button class="btn" data-flshare="1">Copy the league's link</button></div></div>${boss}${h.mine != null ? R.teamCard(L).replace('id="bb-team"', 'id="fl-name"').replace(/data-bbleave="1">[^<]*/, `data-flleave="1">${S.sure === 'leave' ? 'Yes, leave' : 'Leave this league'}`) : ''}`;
+}
+
+/* ---------- the page ---------- */
+const nav = tab => `<nav class="controls nofilt fl-nav" aria-label="League pages">${TABS.map(([t, l]) => `<a class="btn${t === tab ? ' on' : ''}" href="${link(t)}" ${t === tab ? 'aria-current="page"' : ''}>${t === 'team' && S.H.mine == null ? 'Teams' : l}${t === 'trades' && S.H.trades.some(x => x.st === 'offered' && x.b === S.H.mine) ? ' <span class="pill good">New</span>' : ''}</a>`).join('')}</nav>`;
+function filters(tab) {
+  const h = S.H, out = [];
+  if (tab === 'team' && S.as == null) out.push(F.select('id="fl-see"', 'Team', h.table.map(r => [r.i, `${r.rank}. ${T(r.i).name}`]), S.see ?? h.mine ?? h.table[0].i));
+  if (tab === 'team' || tab === 'matchups') out.push(F.select('id="fl-wk"', 'Week', Array.from({ length: (tab === 'matchups' ? Math.max(...h.games.map(g => g[0]), h.wk) : h.wk) - h.start + 1 }, (_, k) => h.start + k).map(w => [w, `Week ${w}${w === h.wk && active() ? ' (now)' : ''}`]), h.at));
+  if (tab === 'players') out.push(`<label class="small md-find">Find a player <input type="search" id="fl-q" value="${esc(S.q)}" placeholder="Name or team" autocomplete="off"></label>`, F.select('id="fl-own"', 'Show', [['free', 'Available'], ...myTeam() != null ? [['mine', S.as != null ? 'Their players' : 'Your players']] : [], ['all', 'Everyone']], S.own), F.select('id="fl-pos"', 'Position', [['ALL', 'All'], ...['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].filter(p => R.canStart(slots(), p)).map(p => [p, lab(p)])], S.pos));
+  return out.length ? `<div class="controls nofilt">${out.join('')}</div>` : '';
+}
+function season(tab) {
+  const h = S.H, L = R.S.L, body = { '': home, team, matchups, players, trades, schedule, draft: () => R.board(L), settings }[tab];
+  const as = S.as != null ? `<div class="card fl-note"><p><b>You're managing ${nm(S.as)} as commissioner.</b> Locks and waivers don't apply, and changes show in the league's activity.</p><div class="controls bb-acts nofilt"><button class="btn" data-flas="">Stop</button></div></div>` : '';
+  if (tab !== 'team' && tab !== 'matchups' && h.at !== h.wk) { S.wk = 0; once(() => load(S.code)).then(redraw); return F.loadingHTML(); }
+  if (tab === 'draft') setTimeout(() => R.trim(), 0);
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#leagues">← Fantasy leagues</a><h1>${esc(L.name)}</h1><p>${L.practice ? '<b>Practice league.</b> ' : ''}${statusLine()}.${h.mine != null ? ` You're ${rec(row(h.mine))}${rec(row(h.mine)) === '0-0' ? '' : `, ${F.ord(row(h.mine).rank)} of ${h.teams.length}`}.` : ''}</p></div></section>
+    <section class="sec"><div class="wrap">${nav(tab)}${filters(tab)}<div class="stack">${msg()}${as}${body()}</div></div></section>`;
+}
+function view() {
+  const { code, tab } = at(); if (!code) return hub();
+  const L = R.S.L;
+  if (!L || L.kind !== 'full' || L.st !== 'done') return R.view();
+  if (S.code !== code || !S.H) return S.err ? `<section class="hero ink"><div class="wrap"><a class="crumb" href="#leagues">← Fantasy leagues</a><h1>${esc(L.name)}</h1></div></section><section class="sec"><div class="wrap">${F.empty('This league didn\'t load', esc(S.err))}</div></section>` : F.loadingHTML();
+  return season(tab);
+}
+
+/* ---------- the hub ---------- */
+function hub() {
+  const M = S.M, gate = A.gate('Sign in to see your leagues. It\'s free, and there\'s no password.');
+  const where = l => l.st !== 'done' ? l.turn ? '<b class="dk-you">Your pick</b>' : { open: 'Waiting to draft', draft: 'Drafting now', paused: 'Draft paused' }[l.st] : l.done ? l.champ ? 'Champion 🏆' : `Season over, finished ${F.ord(l.rank)}` : `Week ${l.wk}, ${rec(l)}, ${F.ord(l.rank)} of ${l.size}`;
+  const mine = M?.leagues?.length ? `<div class="card flush scroll"><h2>Your leagues</h2><table><thead><tr><th class="l">League</th><th class="l">Your team</th><th>Teams</th><th class="l">Where it stands</th></tr></thead><tbody>${M.leagues.map(l => `<tr><td class="l"><a href="#league-${esc(l.code)}"><b>${esc(l.name)}</b></a> <span class="mute small">${l.season}${l.practice ? ' practice' : ''}${l.owner ? ', you run it' : ''}</span></td><td class="l">${esc(l.team)}</td><td>${l.in} of ${l.size}</td><td class="l">${where(l)}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const N = R.NEWFULL, make = gate || (!M ? F.empty('Leagues aren\'t answering', 'Check back soon.') : M.can ? `<div class="card"><h2>Start a ${M.practice ? 'practice ' : ''}league</h2><form id="bb-new" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-lname" name="name" maxlength="30" minlength="3" required placeholder="Sunday regulars"></label><label class="grow">Your team's name <input id="bb-nteam" name="team" maxlength="30" minlength="3" required value="${esc(me())}"></label>${R.fields(N)}${R.seasonFields(N)}${R.custom(N)}<button class="btn on" type="submit">Start league</button></form><p id="bb-msg" class="mute small" role="status"></p><p class="note">You'll get a link to send to friends. Settings can change until the draft starts.${M.practice ? ' In a practice league, bots fill any empty seats.' : ''}</p></div>` : `<div class="card"><h2>In testing</h2><p>Full leagues are being tested with a small group for now. If a friend sent you a league's link, open it to join. Want a league today? <a href="#bestball">Best ball</a> is open to everyone.</p></div>`);
+  setTimeout(() => document.querySelectorAll('[data-bbcust]').forEach(x => R.countUp(x.closest('form'))), 0);
+  return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Fantasy leagues</h1><p>A full season with friends: draft, set a lineup every week, work the waiver wire, make trades, and play for the title. Free, with no entry fee and no cash prizes.</p></div></section>
+    <section class="sec"><div class="wrap stack">${mine}${make}<div class="card"><h2>How it works</h2><ul><li>Draft in turns, then face a different team every week. Your starters' points count, and your bench's don't.</li><li>Players lock at their own game's kickoff. Until then you can swap them as often as you like.</li><li>A player nobody has is free to add. Someone who was just dropped, or whose game has started, goes through waivers: teams bid in secret or take turns, whichever the league picked.</li><li>Offer trades to any team. The commissioner can block one while it's under review.</li><li>The best records make the playoffs, which end with a championship in week 17.</li>${M?.practice ?? true ? '<li>Leagues made before August 1 are for practice. They replay this season\'s real stats a week at a time, whenever the commissioner presses Play, and they don\'t count.</li>' : ''}</ul></div></div></section>`;
+}
+
+/* ---------- events ---------- */
+// The lineup after two rows trade places
+function swap(a, b) {
+  const rows = sheet(myTeam()), [x, y] = [rows[a], rows[b]], out = Object.fromEntries(lines(myTeam()).filter(r => r[4]).map(r => [r[0], r[4]]));
+  for (const [r, s] of [[x[1], y[0]], [y[1], x[0]]]) if (r) { if (s === 'BN') delete out[r[0]]; else out[r[0]] = s; }
+  return out;
+}
+const forTeam = () => S.as != null ? { team: T(S.as).id } : {};
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-flgame],[data-flsee],[data-flmv],[data-flto],[data-flbest],[data-flauto],[data-flas],[data-fltrade],[data-flpick],[data-flup],[data-flunclaim],[data-flans],[data-floffer],[data-flboss],[data-fldel],[data-flleave],[data-flshare],[data-flmore]'); if (!b || !S.H || !here()) return;
+  const d = b.dataset, h = S.H; S.msg = '';
+  if (d.flsee) { S.see = +d.flsee; S.as = null; return; } // the link does the rest
+  if (d.flgame) { S.game = +d.flgame; if (at().tab === 'matchups') redraw(); else location.hash = link('matchups').slice(1); return; }
+  if (d.flmv) { S.mv = S.mv === +d.flmv ? null : +d.flmv; redraw(); return; }
+  if (d.flto) { const spots = swap(S.mv, +d.flto); S.mv = null; return send('lineup', { wk: h.wk, spots, ...forTeam() }, 'Lineup saved.'); }
+  if (d.flbest) { S.mv = null; return send('lineup', { wk: h.wk, best: true, ...forTeam() }, 'Your best projected lineup is set.'); }
+  if (d.flauto) return send('auto', { on: d.flauto === '1' }, d.flauto === '1' ? 'Your lineup will set itself every week.' : 'You set your own lineup now.');
+  if (d.flas != null) { S.as = d.flas === '' ? null : +d.flas; S.mv = null; S.add = null; S.wk = 0; if (h.at !== h.wk) await load(S.code); redraw(); return; }
+  if (d.fltrade) { S.to = +d.fltrade; S.give = []; S.cut = []; S.get = d.pid ? [d.pid] : []; S.as = null; if (at().tab === 'trades') redraw(); else location.hash = link('trades').slice(1); return; }
+  if (d.flpick != null) { S.add = d.flpick || null; S.out = ''; S.bid = ''; redraw(); document.getElementById('fl-addc')?.scrollIntoView({ block: 'center' }); return; }
+  if (d.flmore) { S.show += 25; redraw(); return; }
+  if (d.flunclaim) return send('unclaim', { id: +d.flunclaim }, 'Claim canceled.');
+  if (d.flup) { const ids = h.claims.map(x => x.id), k = +d.flup; [ids[k - 1], ids[k]] = [ids[k], ids[k - 1]]; return send('claims', { ids }); }
+  if (d.flans) {
+    if (['accept', 'veto'].includes(d.flans) && !sure(d.flans + d.id)) return;
+    const cut = S.yes?.id === +d.id ? S.yes.cut : []; S.yes = null;
+    return send('answer', { id: +d.id, do: d.flans, drop: cut }, { accept: h.rules.review ? 'Trade accepted. It goes through after the review.' : 'Trade accepted.', decline: 'Offer declined.', cancel: 'Offer taken back.', approve: 'The trade went through.', veto: 'The trade is blocked.' }[d.flans]);
+  }
+  if (d.floffer) { const bot = T(S.to).bot && R.S.L.practice; if (await send('trade', { to: T(S.to).id, give: S.give, get: S.get, drop: S.cut }, bot ? `${T(S.to).name} said yes.` : 'Offer sent.')) { S.give = []; S.get = []; S.cut = []; redraw(); } return; }
+  if (d.flboss) {
+    const to = +document.getElementById('fl-to')?.value || h.wk;
+    if (d.flboss !== 'waivers' && !sure(d.flboss)) { const x = document.getElementById('fl-to'); if (x) x.value = to; return; }
+    S.wk = 0; S.mv = null; S.game = null;
+    return send('boss', { wk: h.wk, do: d.flboss === 'to' ? 'play' : d.flboss, ...d.flboss === 'to' ? { to } : {} }, { waivers: 'Waivers are done.', play: `Week ${h.wk} is final.`, to: `Played through week ${to}.`, restart: 'Back to week 1.' }[d.flboss]);
+  }
+  if (d.flshare) { const url = 'https://fumbull.com/' + link(''); S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied.', () => url); redraw(); return; }
+  if (d.fldel || d.flleave) { // both live with the league itself, in the best ball part of the server
+    if (!sure(d.fldel ? 'delete' : 'leave')) return;
+    try { await A.api('bestball/' + (d.fldel ? 'run' : 'leave'), { code: S.code, ...d.fldel ? { do: 'delete' } : {} }); S.code = ''; S.mWho = null; clear(); R.fresh(); location.hash = 'leagues'; } catch (err) { S.msg = err.message; redraw(); }
+  }
+});
+document.addEventListener('submit', async e => {
+  const id = e.target.id; if (!/^fl-/.test(id) || !S.H) return;
+  e.preventDefault(); S.msg = '';
+  const v = k => e.target.elements[k]?.value, num = k => +v(k);
+  if (id === 'fl-take') return send('take', { id: num('tid'), name: v('name') }, 'The team is yours.');
+  if (id === 'fl-drop') { const pid = v('pid'); if (!pid || !sure('drop')) return; if (await send('drop', { pid, ...forTeam() }, 'Player dropped.')) redraw(); return; }
+  if (id === 'fl-addf') { const p = R.S.P[S.add], wire = S.P.find(r => r[0] === S.add)?.[2] === 'wire' && S.as == null; if (await send('add', { pid: S.add, drop: v('out') || undefined, bid: num('bid') || 0, ...forTeam() }, wire ? `Claim in for ${p.name}.` : `${p.name} added.`)) { S.add = null; redraw(); } return; }
+  if (id === 'fl-score') return send('boss', { do: 'score', team: num('team'), wk: num('wk'), pts: num('pts') }, 'Score corrected.');
+  if (id === 'fl-rules') return send('boss', { do: 'rules', rules: { review: num('review'), deadline: num('deadline') } }, 'Rules saved.');
+  if (id === 'fl-budget') return send('boss', { do: 'budget', team: num('team'), n: num('n') }, 'Budget saved.');
+  if (id === 'fl-remove') { if (sure('remove')) return send('boss', { do: 'remove', team: num('team') }, 'Manager removed.'); return; }
+  if (id === 'fl-name' || id === 'fl-heir') {
+    if (id === 'fl-heir' && !sure('heir')) return;
+    const r = await R.send(id === 'fl-name' ? 'team' : 'transfer', id === 'fl-name' ? { name: v('team') } : { team: num('team') });
+    S.msg = r ? id === 'fl-name' ? 'Team renamed.' : 'Ownership transferred.' : R.S.msg; R.S.msg = ''; await load(S.code); redraw();
+  }
+});
+document.addEventListener('change', async e => {
+  const x = e.target, v = x.value; if (!S.H || !here()) return;
+  if (x.id === 'fl-see') { S.see = +v; S.mv = null; redraw(); }
+  else if (x.id === 'fl-wk') { S.wk = +v === S.H.wk ? 0 : +v; S.mv = null; S.game = null; await load(S.code); redraw(); }
+  else if (x.id === 'fl-own' || x.id === 'fl-pos') { S[x.id.slice(3)] = v; S.show = 25; redraw(); }
+  else if (x.id === 'fl-out') S.out = v;
+  else if (x.id === 'fl-bid') S.bid = v;
+  else if (x.id === 'fl-with') { S.to = v === '' ? null : +v; S.get = []; S.cut = []; redraw(); }
+  else if (/^fl-(dp|x-team|h-team|to)$/.test(x.id) && S.sure) { S.sure = ''; redraw(); }
+  else if (x.dataset.flbox) {
+    const k = x.dataset.flbox, flip = xs => xs.includes(v) ? xs.filter(p => p !== v) : [...xs, v];
+    if (k === 'yes') { const id = +x.dataset.id; S.yes = { id, cut: flip(S.yes?.id === id ? S.yes.cut : []) }; }
+    else { S[k] = flip(S[k]); if (k === 'give') S.cut = S.cut.filter(p => p !== v); }
+    redraw(); document.querySelector(`[data-flbox="${k}"][value="${CSS.escape(v)}"]`)?.focus({ preventScroll: true });
+  }
+});
+let qt = null;
+document.addEventListener('input', e => { if (e.target.id !== 'fl-q') return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.slice(0, 40); S.show = 25; redraw(); }, 150); });
+
+/* ---------- keeping up ---------- */
+let asked = 0, asking = false;
+setInterval(async () => {
+  const { code } = at(), h = S.H; if (!code || !h || S.code !== code || asking || S.sending || R.S.L?.st !== 'done') return;
+  if (performance.now() - asked < (document.hidden || h.over ? 300000 : 30000)) return;
+  asked = performance.now(); asking = true;
+  try {
+    const r = await A.api(`full/home?code=${code}${S.wk ? '&wk=' + S.wk : ''}&key=${h.key}`);
+    if (r.teams && S.H === h && !S.sending) { if (r.wk !== h.wk) S.mv = null; S.H = r; if (!document.activeElement?.matches?.('#view select')) redraw(); }
+  } catch (e) { if (e.code === 404) { S.H = null; S.err = 'The commissioner deleted this league.'; redraw(); } } // anything else: try again next time
+  finally { asking = false; }
+}, 1000);
+
+F.pages.push({ id: 'leagues', match: h => h === 'leagues' || PAGE.test(h), nav: 'fantasy', need, view });
+F.search.push(q => /league|draft|fantasy|waiver|lineup/.test(q) && S.M?.leagues?.length ? S.M.leagues.map(l => ({ href: '#league-' + l.code, l: l.name, s: 'Your fantasy league' })) : []);
+}

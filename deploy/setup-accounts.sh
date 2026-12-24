@@ -14,7 +14,7 @@
 #      The SQLite database is /var/lib/fumbull-accounts/accounts.db.
 #   4. Adds "reverse_proxy /api/* 127.0.0.1:<port>" to the fumbull.com block of the Caddyfile (backed up first;
 #      restored if Caddy rejects it).
-#   5. Optionally sends you a test email.
+#   5. Optionally sends you a test email, and lets an account start full fantasy leagues while they're being tested.
 set -euo pipefail
 
 DIR="/opt/fumbull"
@@ -126,5 +126,10 @@ read -r -p "Send a test email? Type an address, or press Enter to skip: " TO
 if [ -n "$TO" ]; then
   sudo -u fumbull env $(grep -v '^#' "$ENVF" | xargs) python3 "$DIR/accounts/fumbull_accounts.py" test-mail "$TO" \
     || echo "The test email failed. If Postmark says the sender isn't confirmed, finish verifying fumbull.com under Sender Signatures."
+fi
+read -r -p "Let an account start full fantasy leagues (in testing)? Type its display name, or press Enter to skip: " WHO
+if [ -n "$WHO" ]; then
+  sudo -u fumbull env $(grep -v '^#' "$ENVF" | xargs) FUMBULL_ACCOUNTS_DB=/var/lib/fumbull-accounts/accounts.db \
+    python3 "$DIR/accounts/fumbull_accounts.py" tester "$WHO" || echo "Check the name on https://fumbull.com/#account, then run this again."
 fi
 echo "Done. Try it: https://fumbull.com/#account"
