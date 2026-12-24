@@ -139,7 +139,7 @@ button,select,input{font:inherit;color:inherit}
 
 /* ---------- layout ---------- */
 .sec{padding:28px 0}
-.sec+.sec{padding-top:0}
+.sec+.sec{padding-top:0}.sec:has(+.sec){padding-bottom:var(--gap)}
 .stack{display:flex;flex-direction:column;gap:var(--gap)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--gap);align-items:start}
 /* Division standings: nickname on one line, fixed number columns so nothing spills out of the card. */
@@ -158,7 +158,7 @@ button,select,input{font:inherit;color:inherit}
 .pill.out{background:var(--bad);color:light-dark(#fff,#16181D)}
 .pill.q{background:var(--amber-fill);color:#fff}
 .good{color:var(--good)}.bad{color:var(--bad)}.tie{color:var(--tie-ink)}.warn{color:var(--warn)}
-@media(max-width:600px){.card{padding:16px}.sec{padding:20px 0}.sec+.sec{padding-top:0}:root{--gap:16px}}
+@media(max-width:600px){.card{padding:16px}.sec{padding:20px 0}.sec+.sec{padding-top:0}.sec:has(+.sec){padding-bottom:var(--gap)}:root{--gap:16px}}
 
 /* empty and loading states */
 .empty{text-align:center;padding:36px 20px;background:var(--card);border:1px dashed var(--line);border-radius:var(--r);color:var(--mute)}
@@ -270,7 +270,7 @@ th button.on::after{content:" ↓"}th button.on.up::after{content:" ↑"}
 /* percentile rows */
 
 /* ---------- games ---------- */
-.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr));gap:12px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr));gap:var(--gap)}
 .game{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:0.9375rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:3px}
 a.glink{text-decoration:none;transition:border-color .15s,transform .15s}
 a.glink:hover{border-color:var(--accent)}
@@ -290,7 +290,7 @@ a.glink:hover{border-color:var(--accent)}
 .gfoot.my+.gfoot{border-top:0;margin-top:0;padding-top:0}
 /* the home slate swipes sideways on phones instead of stacking 16 cards */
 @media(max-width:700px){
-  .games.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none}
+  .games.rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:16px;margin:0 -16px -8px;padding:2px 16px 8px;scrollbar-width:none}
   .games.rail::-webkit-scrollbar{display:none}
   .games.rail .game{flex:0 0 78%;scroll-snap-align:start}
 }
@@ -452,12 +452,11 @@ button.link{background:none;border:0;padding:0;color:var(--teal);font:inherit;te
 .rc-pn{display:flex;justify-content:space-between;gap:8px}
 .rc-next{margin-left:auto}
 .rc-wk{font-size:0.8125rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
-.rc-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:12px 16px;margin:0 0 16px}
+.rc-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r);padding:12px 16px}
 .rc-banner b{font-family:var(--display)}
 .weeks a{flex:none;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;text-decoration:none;font-variant-numeric:tabular-nums}
 .weeks a:hover{border-color:var(--ink)}
 .weeks a.on{background:var(--teal);color:#fff;border-color:var(--teal)}
-.stack>.rc-banner{margin:0}
 /* my team (myteam.js) */
 .hero .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
 .myteam{padding:0;overflow:hidden;border-top:6px solid var(--tc)}
@@ -491,7 +490,7 @@ h2 .gq,h3 .gq{vertical-align:3px}
 .gl-group{margin-top:28px}
 .gl-group>h2{font-size:1.5rem}
 .gl-group>.gl-term,.gl-group{scroll-margin-top:130px}
-.gl-group{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;align-items:start}
+.gl-group{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:var(--gap);align-items:start}
 .gl-group>h2{grid-column:1/-1;margin:0}
 .gl-term{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;scroll-margin-top:130px}
 .gl-term h3{font-size:1.125rem}
@@ -520,7 +519,7 @@ h2 .gq,h3 .gq{vertical-align:3px}
 .tv-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tv-stats div{display:flex;flex-direction:column}.tv-stats b{font:800 1.5rem var(--display)}.tv-stats span{color:var(--mute);font-size:0.8125rem}
 .tv-dist{display:grid;gap:4px;margin-top:12px}.tv-dist div{display:grid;grid-template-columns:16px 1fr;gap:8px;align-items:center;font-size:0.8125rem}
 .tv-dist i{display:block;background:var(--bar);color:light-dark(#fff,#0E2F36);font-style:normal;font-weight:700;text-align:right;padding:1px 6px;border-radius:0 4px 4px 0;min-width:22px;box-sizing:border-box}
-.tv-home{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-decoration:none;color:var(--ink);border-left:4px solid var(--amber);margin-bottom:16px}.tv-home b{font:800 1.125rem var(--display)}.tv-home span{color:var(--mute)}.tv-home .tv-go{margin-left:auto;color:var(--accent);font-weight:700}
+.tv-home{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-decoration:none;color:var(--ink);border-left:4px solid var(--amber)}.tv-home b{font:800 1.125rem var(--display)}.tv-home span{color:var(--mute)}.tv-home .tv-go{margin-left:auto;color:var(--accent);font-weight:700}
 /* Plays like (player similarity) */
 /* Records and milestones */
 .ms-bar{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--bar2);vertical-align:middle;overflow:hidden}.ms-bar i{display:block;height:100%;background:var(--amber);border-radius:3px}
@@ -581,10 +580,19 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .gl-group,.gl-term{scroll-margin-top:calc(var(--toph,64px) - 52px)} /* html scroll-padding-top (120px) adds to this: lands just under the pinned links */
 @media(max-width:700px){.gl-toc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.gl-toc::-webkit-scrollbar{display:none}}
 /* live league scoreboard (web/sleeperlive.js) */
-.tv-chal{border-left:4px solid var(--amber);margin-bottom:16px}.tv-chal b{font:800 1.0625rem var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
+.tv-chal{border-left:4px solid var(--amber)}.tv-chal b{font:800 1.0625rem var(--display)}.tv-chal p{margin:4px 0 0;color:var(--mute)}
+/* Card spacing: every gap between two cards is var(--gap), on every page. .stack and .grid2 space their own children,
+   so nothing inside them adds a margin; anywhere else, a card gets the gap from the one before or after it. A new grid of
+   cards should use gap:var(--gap) too. */
+:is(.wrap,.sidem)>:is(.tv-home,.rc-banner,.tv-chal):not(:last-child){margin-bottom:var(--gap)}
+:is(.wrap,.sidem)>:is(.card,.empty,.grid2):not(.tv-home,.tv-chal)+:is(.card,.empty,.grid2){margin-top:var(--gap)}
+.card.mt,.grid2.mt,.wrap.stack.mt{margin-top:var(--gap)}
+:is(.stack,.grid2,.stack>.sidelay>.sidem)>:is(.card,.empty,.grid2,.rc-banner,.controls,.ph-f){margin-top:0;margin-bottom:0}
+/* cards side by side end level, so the gap under them is the same too */
+:is(.grid2,.grid3,.grid4,.grid-dir,.at-units,.gl-group)>:is(.card,.gl-term):not(details,.shut),.grid2>.stack{align-self:stretch}.grid2>.stack>.card:last-child:not(details,.shut){flex-grow:1}
 /* landscape side panel (web/sidepanel.js) */
-.sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:16px;align-items:start}
-.sidelay.two{grid-template-columns:minmax(200px,250px) minmax(0,1fr) 220px} /* filters on the right (data-right), and the left panel stays where other pages have it */
+.sidelay{display:grid;grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:var(--gap);align-items:start}
+.sidelay.two{grid-template-columns:minmax(200px,250px) minmax(0,1fr) 216px} /* filters on the right (data-right), and the left panel stays where other pages have it */
 .sidef{position:sticky;top:calc(var(--hdrh,0px) + var(--barh,0px) + 8px);max-height:calc(100dvh - var(--hdrh,0px) - var(--barh,0px) - 16px);overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
 .sidef-h{margin:0;font:800 0.8125rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .sidef>*{margin:0!important}
@@ -609,8 +617,8 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 .sidef .fd-rule .link{font-size:1.25rem;line-height:1;padding:4px 6px}
 .sidef .fd-yrs{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center}
 .sidef .fd-yrs>select{width:100%}.sidef .fd-yrs>.fd-yl{grid-column:1/-1}.sidef .fd-yrs>span{color:var(--mute);font-weight:600}
-.wrap:has(.sidelay){max-width:calc(1240px + 266px)} /* the side panel adds its own width, so the table keeps its full size */
-.wrap:has(>.sidelay.two){--jl:max(0px,calc((100% - 1506px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1742px)}
+.wrap:has(.sidelay){max-width:calc(1240px + 270px)} /* the side panel adds its own width, so the table keeps its full size */
+.wrap:has(>.sidelay.two){--jl:max(0px,calc((100% - 1510px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1746px)}
 .sv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .sidef .sv{position:relative}
 .sidef .controls .sidesel{align-items:stretch}
@@ -690,8 +698,8 @@ tr.me .stk{background-color:color-mix(in srgb,var(--amber) 16%,var(--card))}tr.h
 #view{position:relative}
 body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap{max-width:calc(1240px + 236px);padding-right:calc(clamp(16px,3vw,28px) + 236px)}
 /* a page with both the side panel and this list (Red Zone, Player news) keeps the side panel exactly where other side panel pages put it; the list takes room on the right instead of pushing everything in */
-body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap:has(.sidelay){--jl:max(0px,calc((100% - 1506px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1742px)}
-body.jn-rail:has(#view .sidelay) .jn-sec{right:calc(100% - max(0px,calc((100% - 1506px) / 2)) - min(calc(100% - max(0px,calc((100% - 1506px) / 2))),1742px))}
+body.jn-rail #view > section:not(.hero):not(.jn-sec) > .wrap:has(.sidelay){--jl:max(0px,calc((100% - 1510px) / 2));max-width:none;margin-left:var(--jl);margin-right:0;width:min(calc(100% - var(--jl)),1746px)}
+body.jn-rail:has(#view .sidelay) .jn-sec{right:calc(100% - max(0px,calc((100% - 1510px) / 2)) - min(calc(100% - max(0px,calc((100% - 1510px) / 2))),1746px))}
 .jn-sec{position:absolute;right:max(0px,calc((100% - 1240px - 236px) / 2));bottom:0;width:236px;padding:18px clamp(16px,3vw,28px) 0 0;background:none;z-index:4}
 .jn-sec .wrap{padding:0;max-width:none;height:100%}
 .jn-sec .jn{position:sticky;top:calc(var(--toph,64px) + 18px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0 0 0 2px;border:0;background:none;max-height:calc(100vh - var(--toph,64px) - 36px);overflow-y:auto}
@@ -930,7 +938,7 @@ h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
   .card+.ph-all{margin-top:-6px}
   .hero .ph-more,.hero .ph-more:hover{background:none;color:#fff;border-color:rgba(255,255,255,.6)} /* a tapped button keeps its hover look on a touchscreen */
   /* the Filters button, and what's inside it two to a row */
-  .ph-f{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:14px}
+  .ph-f{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:var(--gap)}
   .ph-f>summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 14px;cursor:pointer;list-style:none}.ph-f>summary::-webkit-details-marker{display:none}
   .ph-f>summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:0.875rem}
   .ph-f>summary::after{content:"▾";color:var(--mute);transition:transform .15s}.ph-f:not([open])>summary::after{transform:rotate(-90deg)}
@@ -952,6 +960,7 @@ h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
   .ph-stick>.controls{flex:1 1 0;min-width:0;margin:0;flex-wrap:nowrap}.ph-stick>.controls>*{flex:1 1 0;min-width:0}
   .ph-stick .sidesel>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ph-stick select{width:100%}.ph-stick>.controls select{min-height:46px!important}
+  .tv-home+.ph-stick{margin-top:-8px} /* its own 8px of padding counts toward the gap */
   .ph-stick>.ph-f{flex:1 1 0;min-width:0;margin:0}.ph-stick>.ph-f>summary{margin:0}
   .ph-lg>*{flex:1 1 0;min-width:0}.ph-lg select{min-height:46px;font-weight:600;box-sizing:border-box}.jn-sec.in-bar,.fl-pick[hidden]{display:none}
   .ph-lg>label{font-size:0;display:flex;gap:0} /* a league's page menu: its name is only read aloud here */
