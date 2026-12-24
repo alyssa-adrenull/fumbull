@@ -1617,7 +1617,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   tNow, onTeam: (id, now) => location.hash === tNow(id) || (!now && location.hash === '#t-' + id),
   getJSON: n => JSONC[n] ||= fetch('data/' + n).then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (d == null) delete JSONC[n]; return d; }), // shared, de-duplicated loader for add-ons: null if missing
   get D() { return D; }, get SX() { return SX; }, get fmt() { return fmt; }, get follow() { return follow; },
-  loadStats, route: keep => route(keep),
+  loadStats, route: keep => { if (D) route(keep); }, // before the data lands there's nothing to redraw: the first draw comes after it
   // Redraw once data an add-on was waiting for arrives. Calls in the same moment become one redraw, so a page
   // that several add-ons fill in isn't rebuilt (and laid out) once per add-on.
   reroute: () => { rrT ||= setTimeout(() => { rrT = 0; if (D) route(true); }); }, // before the data lands there's nothing to redraw: the first draw comes after it
