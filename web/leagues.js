@@ -17,7 +17,7 @@
 const F = window.Fumbull, { esc } = F, A = F.account, R = F.draftRoom, { lab, SPOTS } = R, CH = F.leagueChat;
 const FITS = { FLEX: ['RB', 'WR', 'TE'], SFLEX: ['QB', 'RB', 'WR', 'TE'] }, HURT = ['IR', 'Out'];
 const TABS = [['', 'League home'], ['chat', 'League chat'], ['sunday', 'Sunday screen'], ['team', 'Your team'], ['matchups', 'Matchups'], ['tape', 'Watch the tape'], ['awards', 'Awards'], ['bench', 'Bench of shame'], ['power', 'Power rankings'], ['odds', 'Playoff odds'], ['players', 'Players'], ['trades', 'Trades'], ['schedule', 'Schedule and playoffs'], ['rivals', 'Rivalry week'], ['wrap', 'Season wrap-up'], ['records', 'Records book'], ['history', 'League history'], ['draft', 'Draft results'], ['grades', 'Draft grades'], ['settings', 'Settings']];
-const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', M: null, B: null, mWho: null, busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', pos: 'ALL', q: '', own: 'free', sort: 'proj', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', kp: null };
+const S = { H: null, chk: false, by: 'pos', code: '', who: null, wk: 0, err: '', msg: '', busy: null, sending: false, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', pos: 'ALL', q: '', own: 'free', sort: 'proj', show: 25, add: null, out: '', bid: '', to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', kp: null };
 const f2 = n => (n ?? 0).toFixed(2), f1 = n => (n ?? 0).toFixed(1);
 const PAGE = /^league-([A-Z0-9]{6,12})(?:-(chat|sunday|team|matchups|tape|awards|bench|power|odds|players|trades|schedule|rivals|wrap|records|history|draft|grades|settings|co[A-Z0-9]{12}))?$/i;
 const at = () => { const m = PAGE.exec(F.page()); return m ? { code: m[1].toUpperCase(), tab: (m[2] || '').toLowerCase() } : { code: '', tab: '' }; };
@@ -43,13 +43,12 @@ async function loadAwards() {
   try { S.W = (await A.api('full/awards?code=' + S.code)).weeks; } catch { S.W = null; }
   S.wV = v;
 }
-async function loadMine() { S.mWho = me(); [S.M, S.B] = S.mWho ? await Promise.all(['full/mine', 'bestball/mine'].map(p => A.api(p).catch(() => null))) : [{ leagues: [] }, null]; }
 const ready = L => L?.kind === 'full' && (L.st === 'done' || R.offseason(L)); // whether there's a season, or an offseason, to show
 const once = f => S.busy ||= f().finally(() => { S.busy = null; });
 function clear() { Object.assign(S, { H: null, chk: false, wk: 0, see: null, mv: null, game: null, P: null, pV: '', pT: '', W: null, wV: '', aw: 0, tw: 0, tape: null, past: null, riv: '', add: null, to: null, give: [], get: [], cut: [], yes: null, as: null, sure: '', msg: '', err: '', kp: null }); }
 function needHub() {
   const w = A.me === undefined ? A.ensure() : null;
-  return w ? w.then(needHub) : S.mWho === me() ? null : once(loadMine);
+  return w ? w.then(needHub) : R.mineStale() ? once(R.loadMine) : null;
 }
 function need() {
   const { code, tab } = at(); if (!code) return needHub();
@@ -670,7 +669,7 @@ const BOOK = F.leagueRecords({ S, T, nm, link, f1, f2, redraw, list, fun: () => 
 
 // Co-managers and draft day go through the draft room's part of the server, so the season's own copy has to catch up
 F.leaguePlan.sync = async (r, moved) => {
-  S.mWho = null; if (!S.H) return;
+  R.S.tried = false; if (!S.H) return;
   if (moved) { S.code = ''; S.H = null; return; }
   S.msg = R.S.msg; R.S.msg = ''; await load(S.code); redraw();
 };
@@ -730,11 +729,11 @@ function view() {
 
 /* ---------- the hub ---------- */
 function hub() {
-  const M = S.M, gate = A.gate('Sign in to see your leagues. It\'s free, and there\'s no password.');
+  const M = R.S.full, gate = A.gate('Sign in to see your leagues. It\'s free, and there\'s no password.');
   const N = R.NEWFULL, make = gate || (!M ? F.empty('Leagues aren\'t answering', 'Check back soon.') : M.can ? `<div class="card"><h2>Start a ${M.practice ? 'practice ' : ''}league</h2><form id="bb-new" class="ac-form" autocomplete="off"><label class="grow">League name <input id="bb-lname" name="name" maxlength="30" minlength="3" required placeholder="Sunday regulars"></label><label class="grow">Your team's name <input id="bb-nteam" name="team" maxlength="30" minlength="3" required value="${esc(me())}"></label>${R.fields(N)}${R.seasonFields(N)}${R.custom(N)}<button class="btn on" type="submit">Start league</button></form><p id="bb-msg" class="mute small" role="status"></p><p class="note">You'll get a link to send to friends. Settings can change until the draft starts. Superflex adds a starting spot that takes a quarterback, a running back, a wide receiver, or a tight end. With waiver bidding off, teams take turns claiming players, starting in the opposite of the draft order. In a keeper or dynasty league, teams come back every year, and you can trade picks in later drafts.${M.practice ? ' In a practice league, bots fill any empty seats.' : ''}</p></div>` : `<div class="card"><h2>In testing</h2><p>Full leagues are being tested with a small group for now. If a friend sent you a league's link, open it to join. Want a league today? <a href="#bestball">Best ball</a> is open to everyone.</p></div>`);
   R.keepForm();
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a><h1>Leagues</h1><p><b>Full season:</b> draft, set a lineup every week, work the waiver wire, make trades, and play for the title. Free, with no entry fee and no cash prizes.</p></div></section>
-    <section class="sec"><div class="wrap">${R.hubNav(true)}<div class="stack">${R.hubMine(S.B, M)}${make}<div class="card"><h2>How it works</h2><ul><li>Draft in turns, then face a different team every week. Your starters' points count, and your bench's don't.</li><li>Players lock at their own game's kickoff. Until then you can swap them as often as you like.</li><li>A player nobody has is free to add. Someone who was just dropped, or whose game has started, goes through waivers: teams take turns, or bid in secret if the league turned bidding on.</li><li>Start over every year, or run a keeper or dynasty league. Teams keep some or all of their players, trade draft picks for years to come, and draft again each season, with the worst finish picking first.</li><li>Offer trades to any team. The commissioner can block one while it's under review.</li><li>The best records make the playoffs, which end with a championship in week 17. The champion gets a trophy on their profile.</li><li>Miss the playoffs? The worst teams play a loser's bracket to stay out of last place.</li><li>Run a team with a friend as co-managers, and put draft day to a vote, with reminders for everyone.</li><li>Give your team its own colors and bull, then pick a rival. Rivalry week puts you against each other, and the winner gets a trophy.</li><li>Every week has awards, from the best and worst starting lineups to the toughest loss, and a rating for each team. When it's all over, share your season wrap-up.</li>${M?.practice ?? true ? '<li>Leagues made before August 1 are for practice. They replay this season\'s real stats a week at a time, whenever the commissioner presses Play, and they don\'t count.</li>' : ''}</ul></div></div></div></section>`;
+    <section class="sec"><div class="wrap">${R.hubNav(true)}<div class="stack" data-jnall>${R.hubMine(R.S.mine, M)}${make}<div class="card"><h2>How it works</h2><ul><li>Draft in turns, then face a different team every week. Your starters' points count, and your bench's don't.</li><li>Players lock at their own game's kickoff. Until then you can swap them as often as you like.</li><li>A player nobody has is free to add. Someone who was just dropped, or whose game has started, goes through waivers: teams take turns, or bid in secret if the league turned bidding on.</li><li>Start over every year, or run a keeper or dynasty league. Teams keep some or all of their players, trade draft picks for years to come, and draft again each season, with the worst finish picking first.</li><li>Offer trades to any team. The commissioner can block one while it's under review.</li><li>The best records make the playoffs, which end with a championship in week 17. The champion gets a trophy on their profile.</li><li>Miss the playoffs? The worst teams play a loser's bracket to stay out of last place.</li><li>Run a team with a friend as co-managers, and put draft day to a vote, with reminders for everyone.</li><li>Give your team its own colors and bull, then pick a rival. Rivalry week puts you against each other, and the winner gets a trophy.</li><li>Every week has awards, from the best and worst starting lineups to the toughest loss, and a rating for each team. When it's all over, share your season wrap-up.</li>${M?.practice ?? true ? '<li>Leagues made before August 1 are for practice. They replay this season\'s real stats a week at a time, whenever the commissioner presses Play, and they don\'t count.</li>' : ''}</ul></div></div></div></section>`;
 }
 
 /* ---------- events ---------- */
@@ -777,12 +776,12 @@ document.addEventListener('click', async e => {
     const to = +document.getElementById('fl-to')?.value || h.wk;
     if (d.flboss !== 'waivers' && !sure(d.flboss)) { const x = document.getElementById('fl-to'); if (x) x.value = to; return; }
     S.wk = 0; S.mv = null; S.game = null;
-    return send('boss', { wk: h.wk, do: d.flboss === 'to' ? 'play' : d.flboss, ...d.flboss === 'to' ? { to } : {} }, { waivers: 'Waivers are done.', play: `Week ${h.wk} is final.`, to: `Played through week ${to}.`, restart: 'Back to week 1.', renew: '' }[d.flboss]).then(ok => { if (ok && d.flboss === 'renew' && S.H.next) { S.mWho = null; location.hash = 'league-' + S.H.next.code; } });
+    return send('boss', { wk: h.wk, do: d.flboss === 'to' ? 'play' : d.flboss, ...d.flboss === 'to' ? { to } : {} }, { waivers: 'Waivers are done.', play: `Week ${h.wk} is final.`, to: `Played through week ${to}.`, restart: 'Back to week 1.', renew: '' }[d.flboss]).then(ok => { if (ok && d.flboss === 'renew' && S.H.next) { R.S.tried = false; location.hash = 'league-' + S.H.next.code; } });
   }
   if (d.flshare) { const url = (F.fantasy ? location.origin : 'https://fumbull.com') + '/' + link(''); S.msg = await (navigator.clipboard?.writeText(url) || Promise.reject()).then(() => 'Link copied.', () => url); redraw(); return; }
   if (d.fldel || d.flleave) { // both live with the league itself, in the best ball part of the server
     if (!sure(d.fldel ? 'delete' : 'leave')) return;
-    try { await A.api('bestball/' + (d.fldel ? 'run' : 'leave'), { code: S.code, ...d.fldel ? { do: 'delete' } : {} }); S.code = ''; S.mWho = null; clear(); R.fresh(); location.hash = 'leagues'; } catch (err) { S.msg = err.message; redraw(); }
+    try { await A.api('bestball/' + (d.fldel ? 'run' : 'leave'), { code: S.code, ...d.fldel ? { do: 'delete' } : {} }); S.code = ''; clear(); R.fresh(); location.hash = 'leagues'; } catch (err) { S.msg = err.message; redraw(); }
   }
 });
 document.addEventListener('submit', async e => {
@@ -845,6 +844,6 @@ setInterval(async () => {
 }, 1000);
 
 F.pages.push({ id: 'leagues', match: h => h === 'leagues' || PAGE.test(h), nav: 'fantasy', need, view });
-F.myLeagues = { need: needHub, get full() { return S.M; }, get best() { return S.B; } }; // Fumbull Fantasy's home page (fantasy.js)
-F.search.push(q => /league|draft|fantasy|waiver|lineup/.test(q) && S.M?.leagues?.length ? S.M.leagues.map(l => ({ href: '#league-' + l.code, l: l.name, s: 'Your fantasy league' })) : []);
+F.myLeagues = { need: needHub, get full() { return R.S.full; }, get best() { return R.S.mine; } }; // Fumbull Fantasy's home page (fantasy.js)
+F.search.push(q => /league|draft|fantasy|waiver|lineup/.test(q) && R.S.full?.leagues?.length ? R.S.full.leagues.map(l => ({ href: '#league-' + l.code, l: l.name, s: 'Your fantasy league' })) : []);
 }
