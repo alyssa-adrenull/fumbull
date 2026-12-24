@@ -5,20 +5,27 @@ Three commands, all run on the droplet (deploy/setup-push.sh sets them up):
 
   keys PATH   make a VAPID key pair; the private key goes to PATH (kept on the server only)
   serve       a small API on 127.0.0.1:8797 (or the port in FUMBULL_PUSH_PORT) that Caddy exposes at https://fumbull.com/push/
-                GET  /push/key          the public VAPID key the browser subscribes with
+                GET  /push/key          the public VAPID key the browser subscribes with, and the alerts this server knows
                 POST /push/subscribe    {"sub": PushSubscription, "players": [ids], "fmt": "ppr"|"half"|"std",
-                                         "digest": true|false, "team": "BUF"|""}
+                                         "digest": true|false, "team": "BUF"|"",
+                                         "kinds": [alerts switched on, see KINDS], "app": true in the Android app,
+                                         "cfteam": college team id or 0,
+                                         "done": ["p2026-17" picks made for the week, "d8" a daily game finished]}
                 POST /push/unsubscribe  {"endpoint": "..."}
                 POST /push/test         {"endpoint": "..."} sends one test alert
   notify      looks at web/data (players.json, live.json) and sends alerts for followed players:
                 injury status changes, big games (final, from nflverse) and big games in progress
                 (live box scores, BALLDONTLIE ALL-STAR plan). Run every minute by a systemd timer.
+                Game alerts (game_alerts below) come from the schedule and live.json: kickoff reminders, scores,
+                and finals for My team (NFL and college), and close finishes, scorigami, pick'em, and daily
+                game reminders for everyone who switched them on. Roster news comes from news.json (roster_news).
                 Also sends the weekly digest (opt-in) once a week is complete in meta.json, between
                 8 AM and 9 PM Eastern: top scorers among followed players and My team's result.
 
 Settings (environment): FUMBULL_PUSH_KEY (private key path), FUMBULL_PUSH_DB (SQLite path),
 FUMBULL_DATA (web/data folder). Subscriptions are only the browser's push endpoint and keys plus the
-followed player ids and scoring; no names or emails.
+followed player ids, scoring, My teams, which alerts are on, and whether this week's
+picks and today's daily game are done; no names or emails.
 """
 import base64
 import json
@@ -42,6 +49,10 @@ PUSH_HOSTS = re.compile(r"^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0
                         r"|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$")
 PID = re.compile(r"^[0-9A-Za-z-]{3,20}$")
 MAX_PLAYERS, MAX_SUBS, MAX_BODY = 200, 100000, 8192
+# The alerts on the notifications page (web/push.js). The weekly digest has its own column. Subscriptions from before
+# the page existed have no list, and get DEFAULT_KINDS.
+KINDS = ("inj", "big", "news", "ko", "score", "final", "cko", "cfinal", "close", "scorigami", "pickem", "daily")
+DEFAULT_KINDS = "inj big"
 FMTS = {"ppr": 1.0, "half": 0.5, "std": 0.0}
 FMT_NAME = {"ppr": "PPR", "half": "half PPR", "std": "standard"}
 
@@ -60,9 +71,9 @@ def db(migrate=False):
                                        created INTEGER, updated INTEGER);
       CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT);
     """)
-    # Weekly digest columns. Only the API server adds them (at start), because an older API process still
+    # Weekly digest and notification switch columns. Only the API server adds them (at start), because an older API process still
     # running would otherwise break on the wider table; the digest waits until they exist.
-    for col in ("digest INTEGER DEFAULT 0", "team TEXT DEFAULT ''") if migrate else ():
+    for col in ("digest INTEGER DEFAULT 0", "team TEXT DEFAULT ''", "kinds TEXT", "cfteam INTEGER DEFAULT 0", "done TEXT DEFAULT ''") if migrate else ():
         try:
             c.execute("ALTER TABLE subs ADD COLUMN " + col)
         except sqlite3.OperationalError:
@@ -98,13 +109,15 @@ def public_key():
     return b64u(k.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
 
 
-def send(c, row, msg):
-    """Send one alert. Returns False (and forgets the subscription) when the browser has unsubscribed."""
+def send(c, row, msg, ttl=6 * 3600, urgent=False):
+    """Send one alert. ttl: how long the push service keeps trying, in seconds. urgent wakes a sleeping phone.
+    Returns False (and forgets the subscription) when the browser has unsubscribed."""
     from pywebpush import webpush, WebPushException
     endpoint, p256dh, auth = row[0], row[1], row[2]
     try:
         webpush({"endpoint": endpoint, "keys": {"p256dh": p256dh, "auth": auth}}, json.dumps(msg),
-                vapid_private_key=KEY, vapid_claims={"sub": SITE}, ttl=6 * 3600, timeout=10)
+                vapid_private_key=KEY, vapid_claims={"sub": SITE}, ttl=ttl, timeout=10,
+                headers={"Urgency": "high"} if urgent else None)
         return True
     except WebPushException as e:
         code = getattr(e.response, "status_code", None)
@@ -153,7 +166,7 @@ class API(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/push/key":
-            return self.reply(200, {"key": self.server.pub})
+            return self.reply(200, {"key": self.server.pub, "kinds": KINDS})
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -181,7 +194,7 @@ class API(BaseHTTPRequestHandler):
                 row = c.execute("SELECT endpoint,p256dh,auth FROM subs WHERE endpoint=?", (str(data.get("endpoint", "")),)).fetchone()
                 if not row:
                     return self.reply(404, {"error": "not subscribed"})
-                ok = send(c, row, {"title": "Fumbull test alert 🐂", "body": "Phone alerts work. You'll hear about injuries and big games for the players you follow.", "url": SITE + "/#home", "tag": "test"})
+                ok = send(c, row, {"title": "Fumbull test alert 🐂", "body": "Phone alerts work on this device.", "url": SITE + "/#notifications", "tag": "test"})
                 return self.reply(200 if ok else 410, {"ok": ok})
             self.reply(404, {"error": "not found"})
         finally:
@@ -201,17 +214,24 @@ class API(BaseHTTPRequestHandler):
         fmt = data.get("fmt") if data.get("fmt") in FMTS else "ppr"
         digest = 1 if data.get("digest") is True else 0
         team = data.get("team") if isinstance(data.get("team"), str) and re.fullmatch(r"[A-Z]{2,3}", data.get("team")) else ""
+        kinds = None  # a page from before the notifications page doesn't send any: keep what's saved
+        if isinstance(data.get("kinds"), list):
+            kinds = " ".join([k for k in KINDS if k in data["kinds"]] + (["app"] if data.get("app") is True else []))
+        cfteam = data.get("cfteam") if type(data.get("cfteam")) is int and 0 < data["cfteam"] < 10**7 else 0
+        done = data.get("done") if isinstance(data.get("done"), list) else []
+        done = " ".join(d for d in done[:4] if isinstance(d, str) and re.fullmatch(r"p\d{4}-\d{1,2}|d\d{1,5}", d))
         now = int(time.time())
         new = not c.execute("SELECT 1 FROM subs WHERE endpoint=?", (endpoint,)).fetchone()
         if new and c.execute("SELECT COUNT(*) FROM subs").fetchone()[0] >= MAX_SUBS:
             return self.reply(503, {"error": "full"})
-        c.execute("""INSERT INTO subs (endpoint,p256dh,auth,players,fmt,created,updated,digest,team) VALUES (?,?,?,?,?,?,?,?,?)
+        c.execute("""INSERT INTO subs (endpoint,p256dh,auth,players,fmt,created,updated,digest,team,kinds,cfteam,done) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, players=excluded.players,
-                     fmt=excluded.fmt, updated=excluded.updated, digest=excluded.digest, team=excluded.team""",
-                  (endpoint, p256dh, auth, json.dumps(players), fmt, now, now, digest, team))
+                     fmt=excluded.fmt, updated=excluded.updated, digest=excluded.digest, team=excluded.team,
+                     kinds=COALESCE(excluded.kinds, kinds), cfteam=excluded.cfteam, done=excluded.done""",
+                  (endpoint, p256dh, auth, json.dumps(players), fmt, now, now, digest, team, kinds, cfteam, done))
         c.commit()
         if new:
-            send(c, (endpoint, p256dh, auth), {"title": "Phone alerts are on 🐂", "body": f"Fumbull will tell you about injuries and big games for your {len(players)} followed player{'s' if len(players) != 1 else ''}.", "url": SITE + "/#home", "tag": "welcome"})
+            send(c, (endpoint, p256dh, auth), {"title": "Phone alerts are on 🐂", "body": "Pick which alerts you get on the notifications page.", "url": SITE + "/#notifications", "tag": "welcome"})
         self.reply(200, {"ok": True, "players": len(players)})
 
 
@@ -230,6 +250,14 @@ def load(name):
             return json.load(f)
     except (OSError, ValueError):
         return None
+
+
+def has_col(c, col):
+    return col in [r[1] for r in c.execute("PRAGMA table_info(subs)")]
+
+
+def kinds_of(v):
+    return (DEFAULT_KINDS if v is None else v).split()
 
 
 def inj_label(p, next_week):
@@ -362,7 +390,7 @@ def digest(c, meta, players):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     week = (meta or {}).get("lastWeek") or 0
-    if "digest" not in [r[1] for r in c.execute("PRAGMA table_info(subs)")]:
+    if not has_col(c, "digest"):
         return 0  # the API server hasn't been restarted with this version yet
     row = c.execute("SELECT v FROM state WHERE k='digest:week'").fetchone()
     if row is None or not week:
@@ -385,6 +413,208 @@ def digest(c, meta, players):
     return sent
 
 
+# ---------- game alerts ----------
+CLOSE_LEFT, CLOSE_BY = 300, 8  # a close finish: one score apart with five minutes to go
+KO_BEFORE, PICKEM_BEFORE = 15 * 60, 3 * 3600
+
+
+def when(s):
+    """'2026-12-27T21:25Z' or with seconds, as a Unix time. None when there's no time yet."""
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return None
+
+
+def kickoffs(teams, bracket):
+    """[(game id, week, away, home, kickoff, from ESPN)]: the regular season from teams.json, the playoffs from bracket.json."""
+    out = []
+    for t in teams:
+        for g in t.get("games") or []:
+            if g.get("home") and when(g.get("ko")):
+                out.append((g["gid"], g["wk"], g["opp"], t["id"], when(g["ko"]), False))
+    for g in (bracket or {}).get("games") or []:
+        if when(g.get("ko")):
+            out.append((g["gid"], None, g["a"], g["h"], when(g["ko"]), True))
+    return out
+
+
+def game_events(st, live, teams, bracket, seen_scores, now, cfb=(), cfb_live=None):
+    """What's new since the last run, as ([(kind, teams or None for everyone, from ESPN, message, ttl, the "done" mark
+    that makes it unneeded)], state to save). College teams are "c" plus their id, such as "c333".
+
+    State keys: g:<game> is the last score sent ("away-home", or "F" once final), w:<game> a touchdown waiting a run for
+    its extra point, c:<game> a close finish sent, k:<game> a kickoff reminder sent, pk:<week> a pick'em reminder sent, dg:<puzzle> a daily game reminder sent.
+    College: cg:<game> is "1" once seen before its end and "F" once final, k:c<game> a kickoff reminder sent.
+    A game first seen when it's already on or over is only noted, so nobody gets old news."""
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    et = lambda t: datetime.fromtimestamp(t, ZoneInfo("America/New_York"))
+    names = {t["id"]: t["name"].split(" ")[-1] for t in teams}
+    nm = lambda t: names.get(t, t)
+    out, put = [], {}
+    games = (live or {}).get("games") or {}
+    link = lambda gid: f"{SITE}/#g-{gid.replace('_', '-')}"
+
+    weeks = {}
+    for gid, wk, a, h, ko, espn in kickoffs(teams, bracket):
+        if wk:
+            weeks[(gid[:4], wk)] = min(ko, weeks.get((gid[:4], wk), ko))
+        if not 0 < ko - now <= KO_BEFORE or f"k:{gid}" in st:
+            continue
+        if re.search("postpon|cancel|delay|suspend", str((games.get(gid) or {}).get("status") or ""), re.I):
+            continue
+        put[f"k:{gid}"] = "1"
+        m = max(1, round((ko - now) / 60))
+        out.append(("ko", (a, h), espn, {"title": f"{nm(a)} at {nm(h)} starts soon", "body": f"Kickoff is in about {m} minute{'s' if m != 1 else ''}.",
+                                         "url": link(gid), "tag": f"game-{gid}"}, int(ko - now)))
+    for (season, wk), ko in weeks.items():
+        k = f"pk:{season}-{wk}"
+        if 0 < ko - now <= PICKEM_BEFORE and et(now).hour >= 8 and k not in st:
+            put[k] = "1"
+            out.append(("pickem", None, False, {"title": f"Make your week {wk} picks", "body": f"The first game kicks off at {et(ko).strftime('%I:%M %p').lstrip('0')} ET. Each pick locks when its game starts.",
+                                                "url": f"{SITE}/#pickem", "tag": "pickem"}, int(ko - now), f"p{season}-{wk}"))
+    n = (et(now).date() - date(2026, 12, 17)).days + 1  # the daily games' puzzle number (START in web/minigames.js)
+    if 18 <= et(now).hour < 21 and f"dg:{n}" not in st:
+        put[f"dg:{n}"] = "1"
+        out.append(("daily", None, False, {"title": "Today's games are waiting", "body": "Play daily trivia or a mini game before midnight to keep your streak going.", "url": f"{SITE}/#minigames", "tag": "daily"}, 3 * 3600, f"d{n}"))
+
+    cl = (cfb_live or {}).get("games") or {}
+    fresh = now - (when((cfb_live or {}).get("updated")) or 0) <= 600
+    for g in cfb:
+        i, ko = g["id"], when(g.get("date"))
+        if g.get("done") or g.get("tbd") or not ko or not -8 * 3600 < ko - now <= KO_BEFORE:
+            continue
+        who, url = (f"c{g['a']}", f"c{g['h']}"), f"{SITE}/#college-g-{i}"
+        if ko > now and f"k:c{i}" not in st:
+            put[f"k:c{i}"] = "1"
+            m = max(1, round((ko - now) / 60))
+            out.append(("cko", who, False, {"title": f"{g['an']} {'vs.' if g.get('neutral') else 'at'} {g['hn']} starts soon", "body": f"Kickoff is in about {m} minute{'s' if m != 1 else ''}.", "url": url, "tag": f"cfb-{i}"}, int(ko - now)))
+        L, k = cl.get(str(i)) or {}, f"cg:{i}"
+        if st.get(k) == "F" or not fresh:
+            continue
+        if L.get("st") != "completed":
+            if k not in st:
+                put[k] = "1"
+        elif L.get("hp") is not None and L.get("ap") is not None:
+            put[k] = "F"
+            if k in st:
+                win = g["an"] if L["ap"] > L["hp"] else g["hn"]
+                out.append(("cfinal", who, True, {"title": f"Final: {g['an']} {L['ap']}, {g['hn']} {L['hp']}", "body": f"{win} wins. Tap for the box score.", "url": url, "tag": f"cfb-{i}"}, 6 * 3600))
+
+    if now - (when((live or {}).get("updated")) or 0) > 600:
+        return out, put  # live.json has stopped updating: nothing in it is news
+    for gid, g in games.items():
+        a, h = gid.split("_")[2:4]
+        x, y, k, state = g.get("as"), g.get("hs"), f"g:{gid}", g.get("st")
+        old, espn = st.get(k), g.get("src") == "espn"
+        if old == "F":
+            continue
+        if state == "scheduled":
+            if old is None:
+                put[k] = "0-0"
+            continue
+        if x is None or y is None or state not in ("in_progress", "final"):
+            continue
+        cur, score = f"{x}-{y}", f"{nm(a)} {x}, {nm(h)} {y}"
+        if state == "final":
+            put[k] = "F"
+            if old is None:
+                continue
+            win = f"The {nm(a if x > y else h)} win." if x != y else "It ends in a tie."
+            out.append(("final", (a, h), espn, {"title": f"Final: {score}", "body": f"{win} Tap for the box score.", "url": link(gid), "tag": f"game-{gid}"}, 6 * 3600))
+            pair = (max(x, y), min(x, y))
+            if seen_scores() and pair not in seen_scores():
+                out.append(("scorigami", None, espn, {"title": "Scorigami! 🎉", "body": f"{score}. No game had ever ended {pair[0]}-{pair[1]} before.", "url": f"{SITE}/#scorigami", "tag": f"scorigami-{gid}"}, 6 * 3600))
+            continue
+        if old is None:
+            put[k] = cur
+        elif cur != old:
+            da, dh = (n - int(o) for n, o in zip((x, y), old.split("-")))
+            if min(da, dh) < 0 or sorted((da, dh)) == [0, 1]:
+                put[k] = cur  # a score taken back, or a late extra point: not news
+            elif sorted((da, dh)) == [0, 6] and st.get(f"w:{gid}") != cur:
+                put[f"w:{gid}"] = cur  # give the extra point a minute, so a touchdown is one alert
+            else:
+                put[k] = cur
+                pts, who = max(da, dh), nm(a if da > dh else h)
+                what = "Both teams scored" if min(da, dh) else {3: f"{who} field goal", 6: f"{who} touchdown", 7: f"{who} touchdown", 8: f"{who} touchdown"}.get(pts, f"{who} score")
+                out.append(("score", (a, h), espn, {"title": what, "body": f"{score}. {g.get('status') or ''}".strip(), "url": link(gid), "tag": f"game-{gid}"}, 1800))
+        q, left = g.get("q") or 0, g.get("left")
+        if f"c:{gid}" not in st and abs(x - y) <= CLOSE_BY and (q >= 5 or q == 4 and left is not None and left <= CLOSE_LEFT):
+            put[f"c:{gid}"] = "1"
+            out.append(("close", None, espn, {"title": f"Close finish: {nm(a)} at {nm(h)}", "body": f"{score}{', in overtime' if q >= 5 else f', {left // 60}:{left % 60:02d} left'}.", "url": link(gid), "tag": f"close-{gid}"}, 900))
+    return out, put
+
+
+def game_alerts(c, live):
+    if not has_col(c, "done"):
+        return 0  # the API server hasn't been restarted with this version yet
+    teams = load("teams.json") or []
+    cache = []
+
+    def seen_scores():  # every final score there's been; only read when a game ends
+        if not cache:
+            cache.append({(r[0], r[1]) for r in (load("scorigami/scores.json") or {}).get("s") or []})
+        return cache[0]
+    st = dict(c.execute("SELECT k, v FROM state").fetchall())
+    evs, put = game_events(st, live, teams, load("bracket.json"), seen_scores, time.time(), load("cfb/games.json") or [], load("cfb/live.json"))
+    for k, v in put.items():  # saved before sending: a crash midway never sends twice
+        c.execute("INSERT INTO state VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
+    c.commit()
+    if not evs:
+        return 0
+    sent = 0
+    subs = [(s, kinds_of(s[4]), {s[3], f"c{s[5]}"}, (s[6] or "").split())
+            for s in c.execute("SELECT endpoint,p256dh,auth,team,kinds,cfteam,done FROM subs").fetchall()]
+    for kind, who, espn, msg, ttl, *mark in evs:
+        for s, kinds, mine, done in subs:
+            if kind in kinds and (who is None or mine & set(who)) and not (espn and "app" in kinds) and not set(mark) & set(done):
+                send(c, s, msg, ttl, urgent=True)
+                sent += 1
+    return sent
+
+
+def roster_news(c, players):
+    """Depth chart and roster moves for followed players, from the daily news.json. One alert per device, however many
+    players it covers. news:seen holds the last few days' entries, so a rebuild on the same day sends only what's new."""
+    from datetime import date, datetime, timedelta
+    from zoneinfo import ZoneInfo
+    if not has_col(c, "done") or not 8 <= datetime.now(ZoneInfo("America/New_York")).hour < 22:
+        return 0
+    ev = (load("news.json") or {}).get("ev") or []
+    if not ev:
+        return 0
+    since = (date.fromisoformat(max(e[0] for e in ev)) - timedelta(days=3)).isoformat()
+    recent = {"|".join(e[:4]): e for e in ev if e[2] in ("depth", "move") and e[0] >= since}
+    row = c.execute("SELECT v FROM state WHERE k='news:seen'").fetchone()
+    seen = json.loads(row[0]) if row else {}
+    if row and set(recent) == set(seen["keys"]):
+        return 0
+    c.execute("INSERT INTO state VALUES ('news:seen',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (json.dumps({"since": since, "keys": sorted(recent)}),))
+    c.commit()
+    if not row:
+        return 0
+    # an entry older than the last list's window was left out of it for its age, so it isn't new
+    new, names = {}, {p["id"]: p["name"] for p in players}
+    for k, e in recent.items():
+        if k not in seen["keys"] and e[0] >= seen["since"] and e[1] in names:
+            new.setdefault(e[1], []).append(e[3])
+    sent = 0
+    for s in c.execute("SELECT endpoint,p256dh,auth,players,kinds FROM subs").fetchall() if new else ():
+        mine = [p for p in json.loads(s[3] or "[]") if p in new]
+        if not mine or "news" not in kinds_of(s[4]):
+            continue
+        if len(mine) == 1:
+            msg = {"title": names[mine[0]], "body": ". ".join(new[mine[0]]) + ".", "url": f"{SITE}/#p-{mine[0]}"}
+        else:
+            msg = {"title": f"News on {len(mine)} of your players", "body": " ".join(f"{names[p]}: {new[p][0]}." for p in mine[:4]) + (f" And {len(mine) - 4} more." if len(mine) > 4 else ""), "url": f"{SITE}/#news"}
+        send(c, s, {**msg, "tag": "news"})
+        sent += 1
+    return sent
+
+
 def notify():
     meta, players, live = load("meta.json"), load("players.json"), load("live.json")
     if not players:
@@ -392,7 +622,8 @@ def notify():
         return
     c = db()
     first, evs, put = events(c, meta, players, live)
-    subs = c.execute("SELECT endpoint,p256dh,auth,players,fmt FROM subs").fetchall()
+    kinds = "kinds" if has_col(c, "kinds") else "NULL"
+    subs = c.execute(f"SELECT endpoint,p256dh,auth,players,fmt,{kinds} FROM subs").fetchall()
     followers = {}
     for s in subs:
         for pid in json.loads(s[3] or "[]"):
@@ -400,7 +631,10 @@ def notify():
     sent = 0
     for pid, key, build in ([] if first else evs):
         fired = False
+        kind = "inj" if key.startswith("inj:") else "big"
         for s in followers.get(pid, []):
+            if kind not in kinds_of(s[5]):
+                continue
             msg = build(s[4] or "ppr")
             if msg:
                 fired = True
@@ -415,6 +649,11 @@ def notify():
     for k, v in put.items():
         c.execute("INSERT INTO state VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, v))
     c.commit()
+    for what, job in (("game alerts", lambda: game_alerts(c, live)), ("roster news", lambda: roster_news(c, players))):
+        try:
+            sent += job()
+        except Exception as e:  # never let one kind of alert stop the others
+            log(what, "error", str(e)[:200])
     try:
         digest(c, meta, players)
     except Exception as e:  # never let the digest stop the alerts
