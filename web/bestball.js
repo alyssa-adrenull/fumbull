@@ -84,8 +84,21 @@ function redraw() {
 // The board follows the draft: it moves to the pick on the clock, unless someone has scrolled away to look around
 const inView = (box, c) => { const a = box.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1; };
 const boardAt = () => { const x = document.querySelector('.bbd-s'), c = x?.querySelector('.bbd-now'); return x && { left: x.scrollLeft, top: x.scrollTop, follow: !c || inView(x, c), big: !!x.closest('.bbd-big') }; };
+// The board stops a screenful past the round being drafted. Rounds nobody has reached would only catch the page's own
+// scrolling and carry the current round out of view; full screen shows every round.
+function trim() {
+  const x = document.querySelector('.bbd-s'), c = x?.querySelector('.bbd-now'); if (!c || S.big) return;
+  const rows = [...x.querySelectorAll('.bbd-g>[role=row]')].slice(1), cur = rows.indexOf(c.parentElement);
+  x.style.maxHeight = '';
+  const head = x.querySelector('.bbd-t').offsetHeight, step = c.offsetHeight + (parseFloat(getComputedStyle(c.closest('.bbd-g')).rowGap) || 0), edge = x.offsetHeight - x.clientHeight;
+  const fit = Math.max(2, Math.floor((parseFloat(getComputedStyle(x).maxHeight) - head - edge) / step));
+  x.style.maxHeight = head + fit * step + edge + 'px';
+  rows.forEach((r, i) => { r.hidden = i >= Math.max(fit, cur + fit - 1); });
+}
 function boardTo(was) {
+  trim();
   const x = document.querySelector('.bbd-s'), c = x?.querySelector('.bbd-now'); if (!x) return;
+  x.dataset.set = 1;
   if (was) { x.scrollLeft = was.left; x.scrollTop = was.top; }
   if (!c || was && !was.follow && was.big === S.big) return;
   const a = x.getBoundingClientRect(), b = c.getBoundingClientRect(), round = x.querySelector('.bbd-rd').offsetWidth, head = x.querySelector('.bbd-t').offsetHeight;
@@ -257,8 +270,10 @@ function bar(L) {
   return `<div class="bb-bar" hidden><div class="wrap"><div class="bb-bar-h"><button class="link" data-bbtop="1" title="Back to the draft board"><b>Round ${rd + 1}</b> ${rd % 2 ? '◂' : '▸'} ${L.st === 'paused' ? 'Paused' : t === L.mine ? 'You\'re on the clock' : `${esc(L.teams[t].name)} on the clock`}</button>${openSpots(L)}</div><ol class="bb-bar-r" data-n="${L.size}" aria-label="Round ${rd + 1}">${cells}</ol></div></div>`;
 }
 function pin() {
-  const b = document.querySelector('.bb-bar'), c = document.querySelector('.bbd-s .bbd-now'), root = document.documentElement; if (!b || !c) { root.style.removeProperty('--barh'); return; }
-  const y = Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0), on = !S.big && c.getBoundingClientRect().top < y, was = !b.hidden;
+  const b = document.querySelector('.bb-bar'), c = document.querySelector('.bbd-s .bbd-now'), s = c?.closest('.bbd-s').getBoundingClientRect(), root = document.documentElement; if (!b || !c) { root.style.removeProperty('--barh'); return; }
+  // where the round sits on the page: the board's own scrolling can't take it past the board's edges
+  const at = c && Math.min(Math.max(c.getBoundingClientRect().top, s.top + document.querySelector('.bbd-s .bbd-t').offsetHeight), s.bottom - c.offsetHeight);
+  const y = Math.max(0, document.querySelector('.top')?.getBoundingClientRect().bottom || 0), on = !S.big && at < y, was = !b.hidden;
   b.hidden = !on; b.classList.toggle('pinned', on); b.style.top = y + 'px';
   root.style.setProperty('--barh', on ? b.offsetHeight + 'px' : '0px');
   if (on && !was) { const r = b.querySelector('.bb-bar-r'), n = r.querySelector('.bbd-now'); r.scrollLeft = n.offsetLeft - (r.clientWidth - n.offsetWidth) / 2; }
@@ -266,6 +281,7 @@ function pin() {
 let pinning = 0;
 const pinSoon = () => { if (!pinning && document.querySelector('.bb-bar')) pinning = requestAnimationFrame(() => { pinning = 0; pin(); }); };
 for (const e of ['scroll', 'resize', 'transitionend']) addEventListener(e, pinSoon, { passive: true });
+addEventListener('resize', trim, { passive: true });
 
 // The clock and the board run across the top; the player list, with its filters beside it, goes under them
 const top = L => `<section class="sec bb-top" data-jnno><div class="wrap stack">${msg()}${onClock(L)}${L.mine != null ? '' : '<p class="mute">You\'re watching this draft.</p>'}${board(L)}</div>${bar(L)}</section>`;
@@ -428,6 +444,7 @@ setInterval(async () => {
   finally { asking = false; }
 }, 700);
 
-F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}$/i.test(h), nav: 'fantasy', need, view: () => { setTimeout(() => { document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form'))); title(); if (S.L) boardTo(boardAt()); pin(); }, 0); return codeNow() ? leagueView(codeNow()) : hubView(); } });
+F.pages.push({ id: 'bestball', match: h => h === 'bestball' || /^bestball-[A-Z0-9]{6,12}$/i.test(h), nav: 'fantasy', need, view: () => { setTimeout(() => { document.querySelectorAll('[data-bbcust]').forEach(x => countUp(x.closest('form'))); title(); if (S.L && !document.querySelector('.bbd-s')?.dataset.set) boardTo(); // a new page starts at the round being drafted
+   pin(); }, 0); return codeNow() ? leagueView(codeNow()) : hubView(); } });
 F.search.push(q => /best ?ball|league|draft|fantasy/.test(q) ? [{ href: '#bestball', l: 'Best ball leagues', s: 'Draft once with friends, and your best lineup counts every week' }] : []);
 }
