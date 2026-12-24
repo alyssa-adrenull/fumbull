@@ -953,6 +953,8 @@ h1 .tmb{--h:34px}h2 .tmb,h3 .tmb,.score .tmb{--h:26px}
   .ph-stick .sidesel>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ph-stick select{width:100%}.ph-stick>.controls select{min-height:46px!important}
   .ph-stick>.ph-f{flex:1 1 0;min-width:0;margin:0}.ph-stick>.ph-f>summary{margin:0}
+  .ph-lg>*{flex:1 1 0;min-width:0}.ph-lg select{min-height:46px;font-weight:600;box-sizing:border-box}.jn-sec.in-bar,.fl-pick[hidden]{display:none}
+  .ph-lg>label{font-size:0;display:flex;gap:0} /* a league's page menu: its name is only read aloud here */
   .ph-stick .ph-fb{position:absolute;left:var(--gut);right:var(--gut);top:calc(100% - 2px);max-height:calc(100dvh - var(--hdrh,0px) - 150px);overflow-y:auto;overscroll-behavior:contain;padding-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
   /* On this page: one dropdown in place of a row of pills */
   .jn-sec .jn{overflow:visible;align-items:center;gap:8px;padding:6px 0 8px;margin:0}

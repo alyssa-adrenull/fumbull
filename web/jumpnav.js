@@ -44,7 +44,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 const WIDE = matchMedia('(min-width: 1100px)');
 const rail = () => WIDE.matches && !!view.querySelector('.jn-sec');
 const PH = matchMedia('(max-width:700px)'); // phones: the links are one dropdown, and the site header is out of the way after scrolling down
-const offset = down => (PH.matches && (down ?? document.documentElement.classList.contains('hdr-up')) ? 0 : document.querySelector('.top')?.offsetHeight || 64) + (rail() ? 0 : document.querySelector('.jn')?.offsetHeight || 0) + 12;
+const offset = down => (PH.matches && (down ?? document.documentElement.classList.contains('hdr-up')) ? 0 : (document.querySelector('.top')?.offsetHeight || 64) + (PH.matches && view.querySelector('.ph-stick')?.offsetHeight || 0)) + (rail() ? 0 : document.querySelector('.jn')?.offsetHeight || 0) + 12;
 function place() {
   const sec = view.querySelector('.jn-sec');
   const on = !!sec && WIDE.matches;
@@ -135,7 +135,8 @@ function follow() {
   // only when the section changes, so the list can still be scrolled by hand
   if (i === cur) return;
   cur = i;
-  const sel = nav.querySelector('.jn-sel'); if (sel) sel.value = i < 0 ? '' : i;
+  const sel = view.querySelector('.jn-sel'); // on phones a league's sticky row has it (mobile.js)
+  if (sel) sel.value = i < 0 ? '' : i;
   const n = nav.getBoundingClientRect(), b = bs[i]?.getBoundingClientRect(), behavior = REDUCE.matches ? 'auto' : 'smooth';
   if (rail()) nav.scrollTo({ top: b ? nav.scrollTop + b.top - n.top - (n.height - b.height) / 2 : 0, behavior });
   else nav.scrollTo({ left: b ? nav.scrollLeft + b.left - n.left - 16 : 0, behavior });

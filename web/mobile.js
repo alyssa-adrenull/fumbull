@@ -3,7 +3,8 @@
    - three or more filters fold into one Filters button that says what's picked; name boxes stay out in the open
    - tables and lists over 15 rows show the first 10 and a "Show all" button
    - a banner with a lot of buttons shows the first two and a More button
-   - on the Games pages the Week and Filters dropdowns stay under the header, and hide and come back with it
+   - on the Games pages the Week and Filters dropdowns stay under the header, and hide and come back with it, and so do a
+     league's page menu and its On this page menu, side by side
    - the bottom menu steps aside while the keyboard is up
    Folding cards on phones is foldPhone in app.js. The pre-rendered pages load this too (static.js), where only the
    table and list part applies. What a visitor opens stays open while they use the page. */
@@ -95,12 +96,25 @@ function filters() {
   }
 }
 
-/* ---------- Games pages: Week and Filters stay under the header ---------- */
+/* ---------- Games and league pages: the main dropdowns stay under the header ---------- */
 // The bar is sticky, so it only moves once you scroll past it. It hides and comes back with the site header
 // (.hdr-up, tabbar.js). Opened filters drop down over the games, so opening them never moves the page.
 const STICK = ['games', 'college-scores'];
 let bar = null;
+// A league's page menu, with On this page (jumpnav.js) beside it when the page has one. Buttons for what's new stay where they are.
+function leagueBar(nav) {
+  if (!bar?.isConnected) {
+    const pages = nav.querySelector('label'); if (!pages) return;
+    bar = document.createElement('div'); bar.className = 'ph-stick ph-lg';
+    nav.before(bar); bar.append(pages); nav.hidden = !nav.children.length;
+    pinned();
+  }
+  const sec = view.querySelector('.jn-sec'), jump = sec?.querySelector('.jn-sel');
+  if (jump || !sec) bar.querySelector('.jn-sel')?.remove();
+  if (jump) { bar.append(jump); sec.classList.add('in-bar'); }
+}
 function stick() {
+  const nav = view.querySelector('.fl-pick'); if (nav) return leagueBar(nav);
   if (!STICK.includes(page())) { bar = null; return; }
   if (bar?.isConnected) return;
   const first = view.querySelector('.ph-q') || view.querySelector('.controls:has(>.weeks)'), d = first?.nextElementSibling;
@@ -120,6 +134,7 @@ function pinned() {
 addEventListener('scroll', pinned, { passive: true });
 // A new week or filter picked from the pinned bar starts at the top of its games
 const fromTop = e => {
+  if (bar?.matches('.ph-lg')) return; // these go to another page or section
   if (!bar?.classList.contains('pinned') || !bar.contains(e.target) || !e.target.closest('select,input,button')) return;
   setTimeout(() => {
     const next = bar?.isConnected && bar.nextElementSibling; if (!next) return;
