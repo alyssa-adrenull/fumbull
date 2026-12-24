@@ -30,7 +30,8 @@ History: a league is one season. "renew" starts the next one with the same setti
 page can show every season's champion, the records, and how managers have done against each other. It's read from the leagues
 themselves, so a deleted season leaves the history, and so does the name of someone who left. Practice and real seasons never mix.
 Keeper and dynasty leagues: players, teams, and traded draft picks carry over to the next season. All of that is in league_keep.py.
-Everything the commissioner does for another team is in the league's activity list (fl_log).
+Everything the commissioner does for another team is in the league's activity list (fl_log). The log of only that, and fixes to weeks
+that are over, are in league_boss.py.
 League chat is in league_chat.py (the Bull posts a recap each time a week closes), and alerts are in league_alerts.py.
 Draft grades and the team strengths behind the playoff odds are in league_rank.py.
 The bench of shame and the lineup side of the records book are in league_records.py.
@@ -44,6 +45,7 @@ import time
 from zoneinfo import ZoneInfo
 
 import league_alerts
+import league_boss
 import league_chat
 import league_fun
 import league_keep as keep
@@ -789,6 +791,7 @@ def use(server):
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
                      ("POST", "full/auto"): auto, ("POST", "full/keep"): keep.keep, ("POST", "full/boss"): boss})
     league_plan.use(server, sys.modules[__name__])
+    league_boss.use(server, sys.modules[__name__])
     league_chat.use(server)
     league_alerts.use(server, sys.modules[__name__])
 
@@ -803,7 +806,7 @@ def drafted(c, L):
 
 def undraft(c, lid):
     """The commissioner is undoing the last pick of a finished draft, which only works before anything has happened."""
-    if c.execute("SELECT 1 FROM fl_log WHERE league_id=? AND wk>0 AND kind NOT IN ('cut', 'rival', 'mate')", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
+    if c.execute("SELECT 1 FROM fl_log WHERE league_id=? AND wk>0 AND kind NOT IN ('cut', 'rival', 'mate', 'heir', 'restart')", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
         raise A.Bad(409, "The season has started, so the draft is final.")
     wipe(c, lid)
     league_rank.wipe(c, lid, draft=True)
@@ -1096,7 +1099,7 @@ def lineup(h, c, q, b):
         raise A.Bad(409, "That week has closed. Look again.")
     new = G.best(t["id"]) if b.get("best") is True else G.check_spots(t["id"], b.get("spots"), force)
     if force and new != G.spots(t["id"]):
-        G.log("lineup", t["id"], boss=True)
+        G.log("lineup", t["id"], **league_boss.moved(lambda p: G.info(p)[0], G.spots(t["id"]), new), boss=True)
     G.set_spots(t["id"], new)
     return done(c, G, u)
 
@@ -1232,6 +1235,8 @@ def answer(h, c, q, b):
         raise A.Bad(409, "That offer is gone.")
     theirs = t["id"] == x["b"] or owner and G.T[G.ix[x["b"]]]["uid"] is None  # the commissioner answers for a team nobody runs
     st = lambda s: c.execute("UPDATE fl_trades SET st=? WHERE id=?", (s, x["id"]))
+    if do in ("accept", "decline") and x["st"] == "offered" and theirs and t["id"] != x["b"]:
+        G.log("answer", x["b"], to=G.ix[x["a"]], yes=do == "accept", boss=True)
     if do == "accept" and x["st"] == "offered" and theirs:
         accept(G, x, many(b, "drop"))
     elif do == "decline" and x["st"] == "offered" and theirs:
@@ -1243,6 +1248,8 @@ def answer(h, c, q, b):
     elif do == "approve" and x["st"] == "accepted":
         if not G.trade_go(x):
             raise A.Bad(409, "Someone in this trade has already played this week, so it goes through when the week is over.")
+        if c.execute("SELECT st FROM fl_trades WHERE id=?", (x["id"],)).fetchone()[0] == "done":
+            G.log("approve", x["a"], to=G.ix[x["b"]], boss=True)
     elif do == "veto" and x["st"] == "accepted":
         st("vetoed")
         G.log("veto", x["a"], to=G.ix[x["b"]], boss=True)
@@ -1289,7 +1296,9 @@ def boss(h, c, q, b):
     if do == "restart" and G.L["practice"]:
         wipe(c, G.lid)
         drafted(c, G.L)
-        return done(c, Season(c, G.L), u)
+        G = Season(c, G.L)
+        G.log("restart", boss=True)
+        return done(c, G, u)
     if do == "renew":
         return renew(c, G, u)
     if do == "kind":  # redraft, keeper, or dynasty. This one can change after the season too, before the next one starts
@@ -1315,20 +1324,26 @@ def boss(h, c, q, b):
             raise A.Bad(400, "Pick a team, a week, and from -200 to 200 points.")
         if not S["start"] <= wk <= S["wk"] or wk < S["wk"] and S["wk"] >= G.pstart:
             raise A.Bad(409, "Once the playoffs start, only the current week's scores can change, so nobody loses their place in the bracket.")
-        pts, was = round(pts, 2), G.adj(wk).get(t["id"], 0)
+        pts, was, reason = round(pts, 2), G.adj(wk).get(t["id"], 0), league_boss.why(b)
+        if pts == was:
+            raise A.Bad(409, "That's already the correction for that week.")
         c.execute("INSERT INTO fl_adj (league_id, wk, team_id, pts) VALUES (?,?,?,?) ON CONFLICT(league_id, wk, team_id) DO UPDATE SET pts=excluded.pts", (G.lid, wk, t["id"], pts))
         if wk < S["wk"]:
-            c.execute("UPDATE fl_lineups SET pts=ROUND(pts + ?, 2) WHERE league_id=? AND wk=? AND team_id=?", (pts - was, G.lid, wk, t["id"]))
-            for side, col in (("a", "ap"), ("b", "bp")):
-                c.execute(f"UPDATE fl_games SET {col}=ROUND({col} + ?, 2) WHERE league_id=? AND wk=? AND {side}=?", (pts - was, G.lid, wk, t["id"]))
-            G.save_cups()
-        G.log("score", t["id"], at=wk, pts=pts, boss=True)
+            old = c.execute("SELECT pts FROM fl_lineups WHERE league_id=? AND wk=? AND team_id=?", (G.lid, wk, t["id"])).fetchone()[0]
+            now = round(old + pts - was, 2)
+            c.execute("UPDATE fl_lineups SET pts=? WHERE league_id=? AND wk=? AND team_id=?", (now, G.lid, wk, t["id"]))
+            league_boss.rescore(G, wk, t["id"], now)
+            league_boss.tell(G, t, wk, old, now)
+        G.log("score", t["id"], at=wk, was=was, pts=pts, **reason, boss=True)
+    elif do == "lineup":  # who started in a week that's over
+        league_boss.fix(G, t, b)
     elif do == "budget":
         n = b.get("n")
         if not t or type(n) is not int or not 0 <= n <= 1000:
             raise A.Bad(400, "A budget is $0 to $1,000.")
+        was = c.execute("SELECT budget FROM fl_teams WHERE team_id=?", (t["id"],)).fetchone()[0]
         c.execute("UPDATE fl_teams SET budget=? WHERE team_id=?", (n, t["id"]))
-        G.log("budget", t["id"], n=n, boss=True)
+        G.log("budget", t["id"], was=was, n=n, boss=True)
     elif do == "rules":  # the ones that are safe to change during a season
         r = b.get("rules") if isinstance(b.get("rules"), dict) else {}
         new = json.loads(check_rules({"rules": {**G.R, **{k: r[k] for k in ("waivers", "review", "deadline", "rivalry", "losers") if k in r}}}, G.L["size"]))
@@ -1344,7 +1359,8 @@ def boss(h, c, q, b):
                     c.execute(f"DELETE FROM fl_{k} WHERE league_id=?", (G.lid,))
             c.execute("UPDATE bb_leagues SET rules=? WHERE id=?", (json.dumps(new), G.lid))
             G.log("rules", None, review=new["review"], deadline=new["deadline"], waivers=new["waivers"] if new["waivers"] != G.R["waivers"] else None, rivalry=new["rivalry"] if new["rivalry"] != G.R["rivalry"] else None,
-                  losers=new["losers"] if new["losers"] != G.R["losers"] else None, boss=True)
+                  losers=new["losers"] if new["losers"] != G.R["losers"] else None,
+                  old={k: v for k, v in G.R.items() if new[k] != v}, boss=True)
     elif do == "remove":
         if not t or not t["uid"] or t["uid"] == u["id"]:
             raise A.Bad(400, "Pick another manager.")
