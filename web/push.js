@@ -22,7 +22,7 @@ const ALL = [
     ['cfinal', 'Final score', 'When the game ends.']]],
   ['drafts', 'Your fantasy leagues', [
     ['turn', 'Your turn to pick', 'In a best ball or fantasy league draft, when you\'re on the clock and don\'t have the draft open.'],
-    ['lineup', 'Unstartabull lineup', 'Up to two hours before kickoff, if a starter is out or on a bye, or a spot is empty.'],
+    ['lineup', 'Unstartabull lineup', 'Up to two hours before kickoff, if a starter is out or on a bye, or a spot is empty. Also if the commissioner corrects your score from a past week.'],
     ['matchup', 'Close matchup', 'When your week is coming down to the last few players.'],
     ['trade', 'Trades', 'A new offer, an answer to yours, and when a trade goes through or gets blocked.'],
     ['waiver', 'Waiver results', 'Who you got and who you missed. Results from overnight wait until 8 AM ET.'],
