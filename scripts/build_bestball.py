@@ -6,7 +6,9 @@ accounts server, which checks picks against it, ranks it for each league's own l
    "more": the same rows for kickers and team defenses, unranked, for leagues that use them,
    "cols": {"skill": [stats], "K": [...], "DEF": [...]}, "st": {id: [projected season total for each of those stats]},
    "bye": [season, {team: week off}],
-   "inj": {id: "IR", "Out", "Doubtful", or "Questionable"}}  for full leagues' lineups and injured reserve
+   "inj": {id: "IR", "Out", "Doubtful", or "Questionable"},  for full leagues' lineups and injured reserve
+   "dyn": {id: dynasty value, 0 to 10,000},  Dynasty Dealer's, from values.json, to rank players in dynasty leagues
+   "rook": [ids of the newest rookie class]}
 
 The last stat in each list, "other", is points that no setting changes (2-point conversions, return touchdowns, and what last
 season's totals don't break down; for defenses, points allowed). Projections follow the draft kit (web/draftkit.js): points per
@@ -133,6 +135,31 @@ def hurt():
     return out
 
 
+def dynasty(rows):
+    """({id: dynasty value}, [ids of the newest rookies]). values.json goes by our id when we had one, and by Sleeper's when not,
+    so the rosters' Sleeper ids find most of the rest, and a name and position the last few."""
+    path = os.path.join(DATA, "values.json")
+    if not os.path.exists(path):
+        return {}, []
+    V, sleeper, entry = load("values.json"), {}, {}
+    for name in ("roster.csv", "roster_next.csv"):
+        path = os.path.join(RAW, name)
+        if os.path.exists(path):
+            with open(path, newline="") as f:
+                for r in csv.DictReader(f):
+                    if r["gsis_id"]:
+                        sleeper[r["gsis_id"]] = r.get("sleeper_id") or sleeper.get(r["gsis_id"])
+                        entry[r["gsis_id"]] = r.get("entry_year") or ""
+    named = {(w[0].lower(), w[1]): k for k, w in V.get("who", {}).items()}
+    out = {}
+    for r in rows:
+        v = V["dyn"].get(r[0]) or V["dyn"].get(f"sl:{sleeper.get(r[0])}") or V["dyn"].get(named.get((r[1].lower(), r[2])))
+        if v:
+            out[r[0]] = v
+    newest = max((entry[r[0]] for r in rows if r[0] in entry), default="")
+    return out, sorted(r[0] for r in rows if newest and entry.get(r[0]) == newest)
+
+
 def main():
     season, trends = load("meta.json")["season"], load(os.path.join("history", "trends.json"))
     pool = {}
@@ -174,10 +201,10 @@ def main():
             r[6][i] = n
     rows.sort(key=lambda r: r[6][0])
     more = kickers_and_defenses(st)
-    ids, inj = {r[0] for r in rows + more}, hurt()
+    ids, inj, (dyn, rook) = {r[0] for r in rows + more}, hurt(), dynasty(rows)
     with open(os.path.join(DATA, "bestball.json"), "w") as f:
         json.dump({"season": season + 1, "players": rows, "more": more, "cols": COLS, "st": st, "bye": byes(season),
-                   "inj": {k: v for k, v in sorted(inj.items()) if k in ids}}, f, separators=(",", ":"), ensure_ascii=False)
+                   "inj": {k: v for k, v in sorted(inj.items()) if k in ids}, "dyn": dyn, "rook": rook}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"bestball: {len(rows)} players for {season + 1}, {sum(r[5][0] > 0 for r in rows)} projected, plus {len(more)} kickers and defenses")
 
 

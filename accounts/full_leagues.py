@@ -25,23 +25,27 @@ the trophy case, and stays if the league is deleted later.
 History: a league is one season. "renew" starts the next one with the same settings, and fl_family ties them together, so the history
 page can show every season's champion, the records, and how managers have done against each other. It's read from the leagues
 themselves, so a deleted season leaves the history, and so does the name of someone who left. Practice and real seasons never mix.
+Keeper and dynasty leagues: players, teams, and traded draft picks carry over to the next season. All of that is in league_keep.py.
 Everything the commissioner does for another team is in the league's activity list (fl_log).
 """
 import datetime as dt
 import hashlib
 import json
 import secrets
+import sys
 import time
 from zoneinfo import ZoneInfo
+
+import league_keep as keep
 
 A = None  # fumbull_accounts, set by use()
 ET = ZoneInfo("America/New_York")
 LAST = 17
 SLOTS = {"QB": 1, "RB": 2, "WR": 2, "TE": 1, "FLEX": 1, "SFLEX": 0, "K": 1, "DEF": 1}
-RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1}
+RULES = {"waivers": "order", "budget": 100, "review": 24, "deadline": 11, "po": 6, "ir": 1, "type": "redraft", "keep": 3, "cost": "same", "rookie": 4}
 WAIVERS, REVIEW, PO, ROUNDS = ("faab", "order", "none"), (0, 24, 48), (2, 4, 6, 8), {2: 1, 4: 2, 6: 3, 8: 3}
 HURT = ("IR", "Out")  # who can go on injured reserve
-CLAIMS, OFFERS, SIDE = 20, 15, 6  # open claims and trade offers per team, and players on each side of a trade
+CLAIMS, OFFERS, SIDE = 20, 15, 8  # open claims and trade offers per team, and players and picks on each side of a trade
 FITS = {"FLEX": ("RB", "WR", "TE"), "SFLEX": ("QB", "RB", "WR", "TE")}
 SETTLE, FORCE = 28 * 3600, 30 * 3600  # from the last kickoff to the close (then the next 5 AM), and how long it waits for official stats
 _books = {}  # everyone's points by season and scoring, kept until the stats change
@@ -88,6 +92,7 @@ def tables(c):
       CREATE INDEX IF NOT EXISTS fl_cups_user ON fl_cups (user_id);
       CREATE INDEX IF NOT EXISTS fl_log_league ON fl_log (league_id, id);
     """)
+    keep.tables(c)
 
 
 # ---------- settings ----------
@@ -111,7 +116,7 @@ def check_rules(b, size, was=None):
         r["po"] = usual(size)
     x = {**RULES, "po": usual(size), **r}
     ok = lambda k, lo, hi: type(x[k]) is int and lo <= x[k] <= hi
-    if x["waivers"] not in WAIVERS or x["review"] not in REVIEW or x["po"] not in PO or not (ok("budget", 1, 1000) and ok("deadline", 0, 16) and ok("ir", 0, 3)):
+    if x["waivers"] not in WAIVERS or x["review"] not in REVIEW or x["po"] not in PO or not (ok("budget", 1, 1000) and ok("deadline", 0, 16) and ok("ir", 0, 3)) or not keep.check(x):
         raise A.Bad(400, "Those league settings don't work. Reload the page and try again.")
     return json.dumps(x)
 
@@ -147,6 +152,11 @@ class Season:
         keys = ("wk", "start", "live", "hold", "done", "champ", "run")
         r = self.c.execute(f"SELECT {', '.join(keys)} FROM fl_state WHERE league_id=?", (self.lid,)).fetchone()
         self.S = dict(zip(keys, r)) if r else None
+
+    @property
+    def off(self):
+        """The offseason of a keeper or dynasty league: last season's teams, waiting for this season's draft."""
+        return self.S["wk"] == 0
 
     def put(self, **kw):
         self.c.execute(f"UPDATE fl_state SET {', '.join(k + '=?' for k in kw)} WHERE league_id=?", (*kw.values(), self.lid))
@@ -191,7 +201,9 @@ class Season:
         return self._gm.get(nfl), nfl
 
     def info(self, pid):
-        """(name, position, NFL team), from the player list, or from a roster once they've left it."""
+        """(name, position, NFL team), from the player list, or from a roster once they've left it. A draft pick has a name too."""
+        if keep.is_pick(pid):
+            return keep.pick_name(self, pid), "PICK", ""
         hit = A.bb_pool()["by"].get(pid)
         if not hit:
             r = self.c.execute("SELECT name, pos FROM fl_roster WHERE league_id=? AND pid=?", (self.lid, pid)).fetchone()
@@ -229,7 +241,7 @@ class Season:
         if not hasattr(self, "_base"):
             self._base = {p: x / 17 for p, _, x in A.bb_ranks(self.L)}
         g, _ = self.game_of(pid, wk)
-        if self.D["games"] and not g or self.S["live"] and hurt(pid) in HURT:
+        if wk and self.D["games"] and not g or self.S["live"] and hurt(pid) in HURT:
             return 0
         base, pts = self._base.get(pid, 0), self.so_far(pid)
         n = 4 if base > 0 else 0
@@ -240,7 +252,24 @@ class Season:
         return self.c.execute("SELECT pid, pos FROM fl_roster WHERE league_id=? AND team_id=? ORDER BY at, rowid", (self.lid, tid)).fetchall()
 
     def owners(self):
-        return dict(self.c.execute("SELECT pid, team_id FROM fl_roster WHERE league_id=?", (self.lid,)))
+        """{player or pick id: the team that has it}"""
+        return {**dict(self.c.execute("SELECT pid, team_id FROM fl_roster WHERE league_id=?", (self.lid,))), **keep.picks(self)}
+
+    def rank(self):
+        """{player id: place in the league's rankings, from 0}"""
+        return {p: n for n, (p, *_) in enumerate(A.bb_ranks(self.L))}
+
+    def active(self, tid):
+        """How many players count against a team's roster size: everyone who isn't on injured reserve."""
+        spots = self.spots(tid)
+        return sum(spots.get(p) != "IR" for p, _ in self.roster(tid))
+
+    def excess(self, tid, add, drop):
+        """How many more players a team would have to drop to make a move. A dynasty team that's too big after its draft can't get any bigger."""
+        if self.off:
+            return 0
+        spots, now = self.spots(tid), self.active(tid)
+        return max(0, now + len(keep.players(add)) - sum(spots.get(p) != "IR" for p in keep.players(drop)) - max(now, self.L["rounds"]))
 
     def spots(self, tid, wk=None):
         r = self.c.execute("SELECT spots FROM fl_lineups WHERE league_id=? AND wk=? AND team_id=?", (self.lid, wk or self.S["wk"], tid)).fetchone()
@@ -262,7 +291,7 @@ class Season:
 
     def autos(self):
         """Lineups for bots, for teams without a manager, and for anyone who asked for it."""
-        if not self.S["done"]:
+        if not self.S["done"] and not self.off:
             for t in self.T:
                 if t["auto"] or not t["uid"]:
                     self.set_spots(t["id"], self.best(t["id"]))
@@ -285,13 +314,13 @@ class Season:
             for p in R:
                 if new.get(p) != was.get(p) and self.locked(p):
                     raise A.Bad(409, f"{self.info(p)[0]}'s game has started, so they can't move this week.")
-        if len(R) - sum(s == "IR" for s in new.values()) > self.L["rounds"]:
+        if len(R) - sum(s == "IR" for s in new.values()) > max(self.L["rounds"], self.active(tid)):
             raise A.Bad(400, "Your roster is full. Drop someone before you take a player off injured reserve.")
         return new
 
     def fit(self, tid, add, drop, force=False):
         """Checks that a team can add and drop these players, or raises Bad."""
-        R, spots = dict(self.roster(tid)), self.spots(tid)
+        R, spots, add, drop = dict(self.roster(tid)), self.spots(tid), keep.players(add), keep.players(drop)
         for p in drop:
             if p not in R:
                 raise A.Bad(409, f"{self.info(p)[0]} isn't on that team any more.")
@@ -300,7 +329,7 @@ class Season:
         well = [p for p, s in spots.items() if s == "IR" and p not in drop and hurt(p) not in HURT]
         if well and add and not force:
             raise A.Bad(409, f"{self.info(well[0])[0]} is healthy again. Take them off injured reserve or drop them first.")
-        if len(R) + len(add) - len(drop) - sum(s == "IR" and p not in drop for p, s in spots.items()) > self.L["rounds"]:
+        if self.excess(tid, add, drop):
             raise A.Bad(409, "That roster would be too big. Pick someone to drop.")
 
     def take_out(self, tid, pid, wire=True):
@@ -308,13 +337,13 @@ class Season:
         spots = self.spots(tid)
         if spots.pop(pid, None):
             self.set_spots(tid, spots)
-        if wire and self.R["waivers"] != "none":  # a replay has no clock, so there they wait for the next waiver run
+        if wire and self.R["waivers"] != "none" and not self.off:  # a replay has no clock, so there they wait for the next waiver run
             self.c.execute("INSERT INTO fl_wire (league_id, pid, until) VALUES (?,?,?) ON CONFLICT(league_id, pid) DO UPDATE SET until=excluded.until",
                            (self.lid, pid, next_five(self.t + 86400) if self.S["live"] else 1 << 40))
 
-    def put_in(self, tid, pid, how, who=None):
+    def put_in(self, tid, pid, how, who=None, rd=None):
         name, pos, _ = who or self.info(pid)
-        self.c.execute("INSERT INTO fl_roster (league_id, pid, team_id, name, pos, how, at) VALUES (?,?,?,?,?,?,?)", (self.lid, pid, tid, name, pos, how, self.t))
+        self.c.execute("INSERT INTO fl_roster (league_id, pid, team_id, name, pos, how, at, rd) VALUES (?,?,?,?,?,?,?,?)", (self.lid, pid, tid, name, pos, how, self.t, rd))
         self.c.execute("DELETE FROM fl_wire WHERE league_id=? AND pid=?", (self.lid, pid))
 
     def tidy_trades(self, but=0):
@@ -412,14 +441,18 @@ class Season:
             self.log("off", x["a"], to=self.ix[x["b"]], why=e.msg)
             return True
         who = {p: self.info(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]}
+        rds = dict(self.c.execute("SELECT pid, rd FROM fl_roster WHERE league_id=?", (self.lid,)))
         for tid, ps, cut in ((x["a"], x["give"], x["adrop"]), (x["b"], x["get"], x["bdrop"])):
-            for p in ps:
+            for p in keep.players(ps):
                 self.take_out(tid, p, wire=False)
             for p in cut:
                 self.take_out(tid, p)
         for tid, ps in ((x["b"], x["give"]), (x["a"], x["get"])):
             for p in ps:
-                self.put_in(tid, p, "trade", who[p])
+                if keep.is_pick(p):
+                    keep.move_pick(self, p, tid)
+                else:
+                    self.put_in(tid, p, "trade", who[p], rds.get(p))
         self.c.execute("UPDATE fl_trades SET st='done' WHERE id=?", (x["id"],))
         nm = lambda ps: [who[p][0] for p in ps]
         self.log("trade", x["a"], to=self.ix[x["b"]], give=nm(x["give"]), get=nm(x["get"]), cut=nm(x["adrop"] + x["bdrop"]))
@@ -436,9 +469,7 @@ class Season:
 
     def bot_likes(self, give, get):
         """Whether a practice bot takes a trade: when what it gets is worth about what it gives up, by the league's rankings."""
-        rank = {p: n for n, (p, *_) in enumerate(A.bb_ranks(self.L))}
-        worth = lambda ps: sum(100 / (rank.get(p, 900) + 12) for p in ps)
-        return worth(give) >= 0.95 * worth(get)
+        return keep.worth(self, give) >= 0.95 * keep.worth(self, get)
 
     # --- the schedule ---
     def begin(self):
@@ -451,10 +482,13 @@ class Season:
         start = 1 if self.L["practice"] or not first else next((w for w in sorted(first) if first[w] > end), LAST + 1)
         self.c.execute("INSERT INTO fl_state (league_id, wk, start, run) VALUES (?,?,?,?)", (self.lid, start, start, self.t))
         self.load()
+        self.c.execute("""INSERT INTO fl_roster (league_id, pid, team_id, name, pos, how, at) SELECT league_id, pid, team_id, name, pos, 'kept', at
+                          FROM fl_base WHERE league_id=? ORDER BY at, rowid""", (self.lid,))
         for r in self.c.execute("SELECT pid, team_id, name, pos, at FROM bb_picks WHERE league_id=? ORDER BY n", (self.lid,)).fetchall():
             self.c.execute("INSERT INTO fl_roster (league_id, pid, team_id, name, pos, how, at) VALUES (?,?,?,?,?,'draft',?)", (self.lid, *r))
-        for t in self.T:  # last in the draft order is first in line
-            self.c.execute("INSERT INTO fl_teams (team_id, league_id, budget, prio) VALUES (?,?,?,?)", (t["id"], self.lid, self.R["budget"], len(self.T) - 1 - t["slot"]))
+        worst_first = self.L["carry"] and self.R["type"] == "dynasty"
+        for t in self.T:  # last in the draft order is first in line, except where last season's worst team picks first in every round
+            self.c.execute("INSERT INTO fl_teams (team_id, league_id, budget, prio) VALUES (?,?,?,?)", (t["id"], self.lid, self.R["budget"], t["slot"] if worst_first else len(self.T) - 1 - t["slot"]))
             t["auto"] = int(not t["uid"])
         self.c.execute("UPDATE bb_teams SET auto = (user_id IS NULL), missed=0 WHERE league_id=?", (self.lid,))
         if start >= self.pstart:  # drafted too late in the year for a season
@@ -471,6 +505,8 @@ class Season:
         self.open(start)
         for t in self.T:
             self.set_spots(t["id"], self.best(t["id"]))
+        if self.L["carry"]:
+            keep.trim(self)
 
     def open(self, wk):
         """Start setting lineups for a week. Last week's lineup carries over."""
@@ -641,6 +677,8 @@ class Season:
 
     def settle(self):
         """A replay's waiver run, with accepted trades first."""
+        if self.L["carry"]:
+            keep.trim(self, everyone=True)
         self.run_trades(everyone=True)
         self.run_waivers()
         self.autos()
@@ -649,11 +687,14 @@ class Season:
         """Whether the clock has something to do."""
         if self.S["done"]:
             return False
-        if any(x["due"] <= self.t and not any(self.locked(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]) for x in self.trades("accepted")):
+        if any(x["due"] <= self.t and not any(self.locked(p) for k in ("give", "get", "adrop", "bdrop") for p in x[k]) for x in self.trades("accepted")) or keep.trim_due(self):
             return True
         return bool(self.S["live"]) and (five(self.t) > self.S["run"] or self.can_close(self.S["wk"]))
 
     def tick(self):
+        if keep.trim_due(self):
+            keep.trim(self, everyone=True)
+            self.autos()
         self.run_trades()
         if self.S["live"] and self.can_close(self.S["wk"]):
             self.close()
@@ -671,12 +712,13 @@ def hurt(pid):
 # ---------- hooks for the accounts server ----------
 def use(server):
     global A
-    A = server
+    A = keep.A = server
+    keep.F = sys.modules[__name__]
     A.ROUTES.update({("GET", "full/mine"): mine, ("GET", "full/home"): home, ("GET", "full/players"): players, ("GET", "full/awards"): awards,
                      ("GET", "full/history"): history,
                      ("POST", "full/lineup"): lineup, ("POST", "full/add"): add, ("POST", "full/drop"): drop, ("POST", "full/unclaim"): unclaim,
                      ("POST", "full/claims"): order, ("POST", "full/trade"): trade, ("POST", "full/answer"): answer, ("POST", "full/take"): take,
-                     ("POST", "full/auto"): auto, ("POST", "full/boss"): boss})
+                     ("POST", "full/auto"): auto, ("POST", "full/keep"): keep.keep, ("POST", "full/boss"): boss})
 
 
 def drafted(c, L):
@@ -686,14 +728,16 @@ def drafted(c, L):
 
 def undraft(c, lid):
     """The commissioner is undoing the last pick of a finished draft, which only works before anything has happened."""
-    if c.execute("SELECT 1 FROM fl_log WHERE league_id=?", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
+    if c.execute("SELECT 1 FROM fl_log WHERE league_id=? AND wk>0 AND kind<>'cut'", (lid,)).fetchone() or c.execute("SELECT 1 FROM fl_games WHERE league_id=? AND done=1", (lid,)).fetchone():
         raise A.Bad(409, "The season has started, so the draft is final.")
     wipe(c, lid)
 
 
 def wipe(c, lid):
-    for t in ("state", "teams", "roster", "lineups", "games", "adj", "wire", "claims", "trades", "log"):
+    for t in ("state", "teams", "roster", "lineups", "games", "adj", "wire", "claims", "trades"):
         c.execute(f"DELETE FROM fl_{t} WHERE league_id=?", (lid,))
+    c.execute("DELETE FROM fl_log WHERE league_id=? AND wk>0", (lid,))  # what happened in the offseason stands
+    c.execute("UPDATE fl_picks SET own=was WHERE league_id=?", (lid,))
 
 
 def left(c, lid, tid):
@@ -761,7 +805,7 @@ def can_renew(L):
 
 
 def renew(c, G, u):
-    """Start the next season: a new league with the same name and settings. Everyone else joins with its link."""
+    """Start the next season: a new league with the same name and settings. Everyone else joins with its link, unless teams carry over."""
     L = G.L
     if not G.S["done"]:
         raise A.Bad(409, "Finish this season first.")
@@ -771,8 +815,11 @@ def renew(c, G, u):
         raise A.Bad(409, "The next season is already set up.")
     if not can_renew(L):
         raise A.Bad(409, "Next season's players aren't in yet. Check back after the Super Bowl.")
-    team = next((t["name"] for t in G.T if t["uid"] == u["id"]), u["name"])
-    lid, _ = A.bb_start(c, u, A.bb_pool()["season"], L["name"], team, L["size"], L["rounds"], L["scoring"], L["clock"], L["cfg"], "full", L["rules"])
+    if G.R["type"] != "redraft":
+        lid = keep.carry(c, G, u)
+    else:
+        team = next((t["name"] for t in G.T if t["uid"] == u["id"]), u["name"])
+        lid, _ = A.bb_start(c, u, A.bb_pool()["season"], L["name"], team, L["size"], L["rounds"], L["scoring"], L["clock"], L["cfg"], "full", L["rules"])
     c.execute("INSERT OR IGNORE INTO fl_family (league_id, family) VALUES (?,?)", (L["id"], L["code"]))
     c.execute("INSERT INTO fl_family (league_id, family) SELECT ?, family FROM fl_family WHERE league_id=?", (lid, L["id"]))
     return done(c, G, u)
@@ -787,7 +834,7 @@ def history(h, c, q, b):
     """Every season of this league, for the history page. Only closed weeks count. "who" is a number for each manager that stays the
     same from season to season, and null for a team nobody runs."""
     L, u = A.bb_league(c, q.get("code", "")), h.user(c)
-    if L["kind"] != "full" or L["st"] != "done":
+    if L["kind"] != "full" or L["st"] != "done" and not L["carry"]:
         raise A.Bad(409, "The season starts after the draft.")
     who, out = {}, []
     for _, code in seasons(c, L):
@@ -807,12 +854,14 @@ def history(h, c, q, b):
     return {"seasons": out, "me": who.get(u["id"]) if u else None, "practice": bool(L["practice"])}
 
 
-def begin(h, c, b, boss=False):
-    """(user, season, the team this is for, whether the commissioner is acting for someone else), with the database locked."""
+def begin(h, c, b, boss=False, off=False):
+    """(user, season, the team this is for, whether the commissioner is acting for someone else), with the database locked. off: this also works in the offseason."""
     u, L, T = A.bb_begin(h, c, b, owner=boss)
     G = Season(c, L) if L["kind"] == "full" else None
     if not G or not G.S:
         raise A.Bad(409, "This league hasn't drafted yet.")
+    if G.off and not off:
+        raise A.Bad(409, "That has to wait until after the draft.")
     me = next((t for t in G.T if t["uid"] == u["id"]), None)
     team, force = me, False
     if b.get("team") is not None and (not me or b["team"] != me["id"]):
@@ -842,7 +891,7 @@ def one(b, k):
 def many(b, k):
     v = b.get(k) or []
     if not isinstance(v, list) or len(v) > SIDE or len(set(map(str, v))) != len(v) or not all(isinstance(p, str) and A.PID.match(p) for p in v):
-        raise A.Bad(400, f"A trade can have up to {SIDE} players on each side.")
+        raise A.Bad(400, f"A trade can have up to {SIDE} players or picks on each side.")
     return v
 
 
@@ -856,6 +905,7 @@ def mine(h, c, q, b):
         x = {**{k: L[k] for k in ("code", "name", "season", "practice", "st", "size")}, "owner": L["owner"] == u["id"], "team": tname,
              "in": c.execute("SELECT COUNT(*) FROM bb_teams WHERE league_id=?", (L["id"],)).fetchone()[0],
              "turn": L["st"] == "draft" and A.bb_slot(L, L["n"]) == slot}
+        x["off"] = L["st"] == "open" and bool(L["carry"])
         if L["st"] == "done":
             G = Season(c, L)
             if G.S:
@@ -875,7 +925,7 @@ def home(h, c, q, b):
 def view(c, L, u, wk=0, was=None):
     if L["kind"] != "full":
         raise A.Bad(404, "No full league has that link. Check it with whoever sent it.")
-    if L["st"] != "done":
+    if L["st"] != "done" and not (L["carry"] and L["st"] == "open"):
         raise A.Bad(409, "The season starts after the draft.")
     G = Season(c, L)
     S, t = G.S, G.t
@@ -925,7 +975,8 @@ def view(c, L, u, wk=0, was=None):
             "trades": trades, "claims": claims, "log": logs, "size": L["rounds"], "shut": bool(G.R["deadline"]) and now_wk > G.R["deadline"],
             "can": max([w for w in range(S["start"], LAST + 1) if G.over(w)], default=0),  # the last NFL week a replay can score
             "next": then, "again": bool(boss and S["done"] and not then and tester(c, uid) and can_renew(L)), "past": len(seasons(c, L)) > 1,
-            "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {}}
+            "run": next_five(t + 1) if S["live"] else None, "inj": {p: hurt(p) for r in lines for p, *_ in r if hurt(p)} if live else {},
+            "off": G.off, **keep.seen(G, me)}
 
 
 def awards(h, c, q, b):
@@ -1003,7 +1054,7 @@ def add(h, c, q, b):
 
 
 def drop(h, c, q, b):
-    u, G, t, force = begin(h, c, b)
+    u, G, t, force = begin(h, c, b, off=True)
     pid = one(b, "pid")
     name = G.info(pid)[0] if pid else ""
     G.fit(t["id"], [], [pid], force)
@@ -1033,14 +1084,14 @@ def order(h, c, q, b):
 
 
 def trade(h, c, q, b):
-    """Offer a trade: "give" from your team for "get" from team "to". "drop" makes room on your side."""
-    u, G, t, _ = begin(h, c, {**b, "team": None})
+    """Offer a trade: "give" from your team for "get" from team "to", players and draft picks alike. "drop" makes room on your side."""
+    u, G, t, _ = begin(h, c, {**b, "team": None}, off=True)
     if G.R["deadline"] and G.S["wk"] > G.R["deadline"]:
         raise A.Bad(409, f"The trade deadline was week {G.R['deadline']}.")
     to = next((x for x in G.T if x["id"] == b.get("to") and x is not t), None)
     give, get, cut = many(b, "give"), many(b, "get"), many(b, "drop")
     if not to or not give or not get:
-        raise A.Bad(400, "Pick a team and at least one player from each side.")
+        raise A.Bad(400, "Pick a team, and at least one player or pick from each side.")
     if set(cut) & set(give):
         raise A.Bad(400, "You can't drop someone you're trading away.")
     own = G.owners()
@@ -1048,8 +1099,10 @@ def trade(h, c, q, b):
         raise A.Bad(409, "Someone in that trade has moved. Look again and try once more.")
     if len([x for x in G.trades("offered") if x["a"] == t["id"]]) >= OFFERS:
         raise A.Bad(409, f"You can have {OFFERS} open offers at a time.")
-    over = len(G.roster(t["id"])) - sum(s == "IR" and p not in give + cut for p, s in G.spots(t["id"]).items()) - len(give) - len(cut) + len(get) - G.L["rounds"]
-    if over > 0:
+    if any(map(keep.is_pick, cut)):
+        raise A.Bad(400, "Draft picks can't be dropped.")
+    over = G.excess(t["id"], get, give + cut)
+    if over:
         raise A.Bad(409, f"You'd have too many players. Pick {over} more to drop.")
     if not to["uid"] and G.L["practice"] and not G.bot_likes(give, get):
         raise A.Bad(409, f"{to['name']} said no. Offer more.")
@@ -1064,13 +1117,14 @@ def accept(G, x, cut):
     if G.R["deadline"] and G.S["wk"] > G.R["deadline"]:
         raise A.Bad(409, f"The trade deadline was week {G.R['deadline']}.")
     R, spots = [p for p, _ in G.roster(x["b"])], G.spots(x["b"])
-    over = len(R) - sum(s == "IR" and p not in x["get"] for p, s in spots.items()) - len(x["get"]) + len(x["give"]) - G.L["rounds"]
     if cut is None:
-        cut = sorted((p for p in R if p not in x["get"] and spots.get(p) != "IR"), key=lambda p: G.proj(p, G.S["wk"]))[:max(0, over)]
+        rank = G.rank() if G.R["type"] == "dynasty" else {}
+        cut = sorted((p for p in R if p not in x["get"] and spots.get(p) != "IR"), key=lambda p: (-rank.get(p, 9999), G.proj(p, G.S["wk"])))[:G.excess(x["b"], x["give"], x["get"])]
     if set(cut) & set(x["get"]) or not set(cut) <= set(R):
         raise A.Bad(400, "Pick players on your team who aren't in the trade to drop.")
-    if over - sum(spots.get(p) != "IR" for p in cut) > 0:
-        raise A.Bad(409, f"You'd have too many players. Pick {over - len(cut)} more to drop.")
+    over = G.excess(x["b"], x["give"], x["get"] + cut)
+    if over:
+        raise A.Bad(409, f"You'd have too many players. Pick {over} more to drop.")
     due = G.t + G.R["review"] * 3600
     G.c.execute("UPDATE fl_trades SET st='accepted', bdrop=?, due=? WHERE id=?", (json.dumps(cut), due, x["id"]))
     x = next(y for y in G.trades("accepted") if y["id"] == x["id"])
@@ -1083,7 +1137,7 @@ def accept(G, x, cut):
 
 def answer(h, c, q, b):
     """Accept or decline an offer, take yours back, or as commissioner push through ("approve") or block ("veto") an accepted one."""
-    u, G, t, _ = begin(h, c, {**b, "team": None}) if b.get("do") in ("accept", "decline", "cancel") else begin(h, c, {**b, "team": None}, boss=True)
+    u, G, t, _ = begin(h, c, {**b, "team": None}, boss=b.get("do") not in ("accept", "decline", "cancel"), off=True)
     do, owner = b.get("do"), G.L["owner"] == u["id"]
     x = next((x for x in G.trades("offered", "accepted") if x["id"] == b.get("id")), None)
     if not x or G.S["done"]:
@@ -1122,7 +1176,7 @@ def take(h, c, q, b):
     """Take over a team nobody runs (a bot in a practice league, or one whose manager left)."""
     u, L, T = A.bb_begin(h, c, b)
     t = next((t for t in T if t["id"] == b.get("id")), None)
-    if L["kind"] != "full" or L["st"] != "done":
+    if L["kind"] != "full" or L["st"] != "done" and not (L["carry"] and L["st"] == "open"):
         raise A.Bad(409, "This league hasn't drafted yet.")
     if any(x["uid"] == u["id"] for x in T):
         raise A.Bad(409, "You already have a team in this league.")
@@ -1138,14 +1192,19 @@ def take(h, c, q, b):
 
 def boss(h, c, q, b):
     """The commissioner's tools."""
-    u, G, t, _ = begin(h, c, b, boss=True)
+    u, G, t, _ = begin(h, c, b, boss=True, off=True)
     do, S = b.get("do"), G.S
+    if G.off and do not in ("rules", "kind", "remove"):
+        raise A.Bad(409, "That has to wait until after the draft.")
     if do == "restart" and G.L["practice"]:
         wipe(c, G.lid)
         drafted(c, G.L)
         return done(c, Season(c, G.L), u)
     if do == "renew":
         return renew(c, G, u)
+    if do == "kind":  # redraft, keeper, or dynasty. This one can change after the season too, before the next one starts
+        keep.change(c, G, b.get("rules") if isinstance(b.get("rules"), dict) else {})
+        return done(c, G, u)
     if S["done"]:
         raise A.Bad(409, "The season is over.")
     if do in ("play", "waivers"):
