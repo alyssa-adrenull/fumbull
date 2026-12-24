@@ -1070,7 +1070,7 @@ button.pr-a{cursor:pointer}button.pr-a:hover{border-color:var(--teal)}.pr-a b{fo
 @media (max-width:700px){.bb-btns .btn{display:block;width:100%}.bb-btns .btn+.btn{margin:6px 0 0}}
 #bb-new label.small,#bb-set label.small{align-items:stretch;flex:1 1 150px;font-size:1rem}#bb-new select,#bb-set select{width:100%}
 /* the draft board: a column per team, a color per position; .bbd-big covers the screen */
-.bb-top{padding-bottom:0}.bb-top .wrap{max-width:1500px}.bb-last{margin:6px 0 0}
+.bb-top{padding-bottom:var(--gap)}.bb-top .wrap{max-width:1506px}.bb-last{margin:6px 0 0}
 .bbd{padding:14px}.bbd .head{align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.bbd .head h2{margin:0}
 .bbd-key{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bbd-key span{font-size:.75rem;font-weight:700;border-radius:6px;padding:3px 9px}
 .bbd-s{overflow:auto;max-height:min(54vh,520px);border-radius:10px;overscroll-behavior-x:contain}
