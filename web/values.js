@@ -16,7 +16,10 @@ F.mvDyn = k => {
   if (v == null) return null;
   return v / 100;
 };
-F.mvRed = k => { if (!V) return null; const f = ['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr', v = V.red[f + (F.sf() ? '_sf' : '')]?.[k]; return v == null ? null : v / 100; };
+// list: which redraft values, like 'half_sf'. Left out, it goes by the scoring and Superflex settings
+F.mvRed = (k, list) => { if (!V) return null; const f = ['ppr', 'half', 'std'].includes(F.fmt) ? F.fmt : 'ppr', v = V.red[list || f + (F.sf() ? '_sf' : '')]?.[k]; return v == null ? null : v / 100; };
+// the draft years that have pick values, soonest first
+F.mvPickYears = () => [...new Set((V?.picks || []).map(p => +/^pick_(\d+)_/.exec(p[0])?.[1]).filter(Boolean))].sort();
 // change in dynasty value over the last n days (null until there's history)
 F.mvChange = (k, n) => {
   if (!Hh?.days.length) return null; const a = Hh.v[k]; if (!a) return null;

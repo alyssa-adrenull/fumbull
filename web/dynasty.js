@@ -172,7 +172,10 @@ function keepersTab() {
   <p class="note">Rounds saved: how many rounds earlier he'd go than the round you pay. Keep the players with the most rounds saved, and favour younger ones in ties (check their dynasty value).</p></div>` : ''}`;
 }
 
+// A trade filled in by a link (tradeRead() in app.js)
+F.dynTrade = t => { S.a = t.a; S.b = t.b; S.tab = 'trade'; save(); };
 function dynastyView() {
+  if (F.fantasy || F.tradeFrom()) return F.tradePage(tradeTab());
   const tabs = { league: 'My league', values: 'Trade value chart', young: 'Young players', trade: 'Trade calculator', incoming: 'Incoming rookies', rookies: 'This year’s rookies', devy: 'Devy watch', keepers: 'Keepers' };
   const body = { league: () => F.dynLeagueTab ? F.dynLeagueTab() : '', values: valuesTab, young: youngTab, trade: tradeTab, incoming: () => F.incomingTab ? F.incomingTab() : '', rookies: rookiesTab, devy: devyTab, keepers: keepersTab }[S.tab] || valuesTab;
   return `<section class="hero ink"><div class="wrap"><a class="crumb" href="#fantasy">← Fantasy hub</a>${F.modeBar('dynasty')}<h1>Dynasty and keeper tools</h1><p>A trade value chart from real dynasty trades${F.sf() ? ' (superflex)' : ''}, young risers and fallers, a trade calculator, rookie rankings, a devy watch list, and a keeper calculator. Also see the <a href="#draft">${F.D.meta.season + 1} draft kit</a>.</p><p class="mt pl-links"><a class="btn" href="#movers"><span class="bi" aria-hidden="true">📈</span>Waiver value tracker</a> <a class="btn" href="#nfldraft"><span class="bi" aria-hidden="true">🏈</span>NFL Draft tracker</a> <a class="btn" href="#valueprod"><span class="bi" aria-hidden="true">⚖️</span>Value vs production</a> <a class="btn" href="#valcompare"><span class="bi" aria-hidden="true">📉</span>Compare value history</a> <a class="btn" href="#teamvalue"><span class="bi" aria-hidden="true">🏟️</span>Team value over time</a></p></div></section>

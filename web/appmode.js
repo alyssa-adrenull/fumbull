@@ -11,7 +11,7 @@
   const OFF = /^(support|offseason(-.+)?|contracts(-.+)?|redzone|college-redzone|bingo(-.+)?|squares(-.+)?|props|bracket|playoff-fantasy)$/;
   // the only pages Fumbull Fantasy has
   const fantasy = document.documentElement.dataset.app === 'fantasy', FULL = 'https://fumbull.com';
-  const KEEP = /^(|home|leagues|league-.+|bestball(-.+)?|players|p-.+|g-.+|news|draft|mockdraft|scoring|account|signin|profile|u-.+|notifications|install)$/;
+  const KEEP = /^(|home|leagues|league-.+|bestball(-.+)?|players|p-.+|g-.+|news|draft|mockdraft|trade|dynasty|scoring|account|signin|profile|u-.+|notifications|install)$/;
   // League pages. An intent link opens the Fumbull Fantasy app when it's installed, and #getfantasy when it isn't.
   const MOVED = /^(leagues|league-.+|bestball(-.+)?)$/, LEAGUES = 'https://fantasy.fumbull.com/';
   const moved = h => !fantasy && MOVED.test(h), part = h => /-/.test(h) ? h : '', there = h => LEAGUES + (part(h) && '#' + h);

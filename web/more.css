@@ -1148,6 +1148,9 @@ form:not(:has(#bb-waivers option[value=faab]:checked)) .bb-bud,.bb-kp:not(.on),.
 .fl-when{border-top:1px solid var(--line);padding-top:10px}.fl-when+.fl-when{margin-top:12px}.fl-when h3{margin:0 0 4px;font-size:.875rem}.fl-run{list-style:none;margin:0;padding:0;min-width:0}.fl-run li{display:flex;gap:8px;align-items:flex-start;padding:6px 0}.fl-run li>div{flex:1;min-width:0;overflow-wrap:anywhere}.fl-run small{display:block;color:var(--mute);font-size:.75rem}.fl-run em{font:700 1rem var(--display);font-style:normal;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.fl-run .fl-spot{display:none}.fl-chk li{gap:8px}.fl-stamp{font-size:.625rem;padding:4px 5px}.fl-row .btn,.fl-bull:not(.open) .btn{flex:1 1 auto}}
 
+.fl-help{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--soft)}.fl-help>h3:first-child{margin-top:0}.fl-help .fl-verd{font-weight:700;font-size:1.125rem;margin:0 0 8px}.fl-help .chips{margin:6px 0 12px}.fl-help .fl-two p{line-height:1.5}.fl-help .fl-pks{margin-top:8px}.fl-help .acts{margin:14px 0 8px}.fl-help .dyn-bal-l{gap:4px 16px;margin-bottom:10px}.fl-help .dyn-bal-l>span:last-child{text-align:right}
+@media (max-width:700px){.fl-help{padding:10px 12px}}
+
 /* ---------- Fumbull Fantasy (fantasy.js, web/fantasy-app/) ---------- */
 /* Fumbull Fantasy's own colors: the header, title band, and phone menu are its icon's orange, buttons are the teal of
    its football, and dark mode's page and cards are dark rust. Good, bad, and accent colors stay Fumbull's. */

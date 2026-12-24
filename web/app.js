@@ -1487,6 +1487,7 @@ function rosLineup(ids, cache) {
   return { tot, byPos };
 }
 function tradeImpact(lg, t, other) {
+  if (!lg?.mine && (FB.fantasy || tradeFrom())) return ''; // your league is here on Fumbull, not on Sleeper
   if (!lg?.mine) return `<div class="card mt"><h3>Lineup impact and thin spots</h3><p class="mute">Connect your Sleeper league to see how your weekly starting lineup changes after the trade, and which positions each team is thin at.</p><button class="btn" data-ftab="league">Connect Sleeper</button></div>`;
   if (!t.a.length && !t.b.length) return '';
   const cache = {}, mineIds = lg.ids(lg.mine), otherIds = other ? lg.ids(other) : [];
@@ -1552,6 +1553,22 @@ function evenOut(md, t, ap, bp) {
     .filter(x => x.v && x.e <= gap).sort((x, y) => y.e - x.e).slice(0, 8);
   return opts.length ? `<h3>To even it out, ${k === 'a' ? 'you add' : 'they add'} one of</h3><div class="chips">${opts.map(x => `<button class="chip" data-tadd="${k}:${esc(x.p.id)}">${esc(x.p.name)} <span class="mute">${esc(x.p.pos)} · ${FB.mvTxt(x.v)}</span></button>`).join('')}</div><p class="note">Redraft values shown. Each one is worth no more than the gap, so adding any single player closes it without tipping the trade the other way. Closest first${lg?.mine ? `, from ${k === 'a' ? 'your' : 'their'} roster` : ''}.</p>` : '';
 }
+// A trade filled in by a link, from a fantasy league's trade helper: #trade?give=<ids>&get=<ids>&fmt=half&sf=1&lg=<league code>, or #dynasty with
+// the same. The league's scoring and superflex setting only last until you leave, so your own settings stay as they were.
+let tradeLink = '';
+function tradeRead(h, qs) {
+  const on = (h === 'trade' || h === 'dynasty') && /(^|&)give=/.test(qs || '') ? h + qs : '';
+  if (on === tradeLink) return;
+  if (tradeLink) { fmt = store.get('fmt', 'ppr'); $('#fmt').value = fmt; FB.lendSf(null); }
+  tradeLink = on; if (!on) return;
+  const u = new URLSearchParams(qs), ids = k => (u.get(k) || '').split(',').filter(Boolean).slice(0, 20), t = { a: ids('give'), b: ids('get') };
+  if (['ppr', 'half', 'std'].includes(u.get('fmt'))) { fmt = u.get('fmt'); $('#fmt').value = fmt; }
+  if (u.has('sf')) FB.lendSf(u.get('sf') === '1');
+  if (h === 'dynasty') FB.dynTrade?.(t); else ui.trade = { a: t.a.filter(id => D.P[id]), b: t.b.filter(id => D.P[id]) };
+}
+// The calculator on its own, with the way back to the league: how Fumbull Fantasy shows it, and any trade opened from a league
+const tradeFrom = () => /^[A-Z0-9]{6,12}$/i.test(hashQ().get('lg') || '') ? hashQ().get('lg').toUpperCase() : '';
+const tradePage = (body, foot = '') => `<section class="hero ink"><div class="wrap">${tradeFrom() ? `<a class="crumb" href="#league-${tradeFrom()}-trades">← Back to your league</a>` : ''}<h1>Trade calculator</h1><p>${tradeFrom() ? 'Filled in from your league, with its scoring. Change anything you like. It won\'t change the offer in your league.' : 'Weigh a trade before you send it.'}</p></div></section><section class="sec"><div class="wrap">${body}${foot}</div></section>`;
 function tradeAdd(k, v) {
   const p = byLabel(D.players, v);
   if (!p) return false;
@@ -1645,6 +1662,7 @@ const FB = window.Fumbull = { pages: [], slots: {}, search: [],
   n0, shardOf, FR, trLoad: () => trLoad(), tfPicker: () => tfPicker(), tfOk: id => tfOk(id),
   matchTxt, POS, fpOf, scoringSet, SC_DEF, get SCU() { return SCU; }, setFmt: f => { fmt = f; store.set('fmt', f); $('#fmt').value = f; route(true); }, slState: () => slState(), slTaken: p => slTaken(p), slMine: p => slMine(p), get SL() { return SL; },
   poKit: { games: () => poGames(), setup: g => poSetup(g), records: (S, r, b) => poRecords(S, r, b), seed: (S, Q, rnd, k) => poSeed(S, Q, rnd, k) }, seasonLine: p => seasonLine(p), SLOT_OK, TR_SLOTS, get SLOTS() { return (SL?.slots || []).filter(x => SLOT_OK[x]); },
+  tradePage, tradeFrom,
   slReload: () => { if (SL && !SLD.busy) slRun(slLoad); }, get SLD() { return SLD; },
   slEnsure: () => { if (SL && !SLD.rosters && !SLD.busy && !SLD.err) { SLD.busy = true; setTimeout(() => slRun(slLoad)); } } };
 const slot = (k, ...a) => (FB.slots[k] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
@@ -2046,7 +2064,7 @@ document.addEventListener('click', e => {
 
 function route(keepScroll) {
   const [h0, qs] = location.hash.slice(1).split('?'), h = h0 || 'home';
-  tfRead(qs);
+  tfRead(qs); tradeRead(h, qs);
   const gid = h.startsWith('g-') ? h.slice(2).replace(/-/g, '_') : null;
   if (gid && +gid.slice(0, 4) < D.meta.season) { location.replace(gHash(gid)); return; } // an old link to a season that's over
   const waits = [], ext = FB.pages.find(x => x.match(h));
@@ -2073,7 +2091,7 @@ function route(keepScroll) {
   else if (gid) { html = gameView(gid); nav = 'games'; }
   else if (h === 'playoffs') { html = playoffsView(); nav = 'teams'; }
   else if (h === 'trends') { html = trendsView(); nav = 'players'; }
-  else if (h === 'trade') { ui.ftab = 'trade'; html = fantasyView(); nav = 'fantasy'; }
+  else if (h === 'trade') { ui.ftab = 'trade'; html = FB.fantasy || tradeFrom() ? tradePage(tradeTab(), disclaimer('fantasy')) : fantasyView(); nav = 'fantasy'; }
   else html = ({ home, players: playersView, teams: teamsView, fantasy: fantasyView, stats: statsView, games: gamesView, picks: picksView, playoffs: playoffsView, trends: trendsView, support: supportView, compare: compareView }[h] || notFound)();
   const y = lastY; // kept up to date by a scroll listener: reading scrollY here, right after other DOM changes, forced a layout
   // First home render: keep the pre-drawn banner (build_shell.py) when it already says the same thing, so the
