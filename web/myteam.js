@@ -24,7 +24,7 @@ function card(id) {
   const live = games.find(g => F.liveOf(g)), next = live || games.find(g => g.res == null), last = [...games].reverse().find(g => g.res != null);
   const lastTxt = last ? (() => { const home = last.homeT === id, us = home ? last.pf : last.pa, them = home ? last.pa : last.pf, opp = home ? last.awayT : last.homeT;
     return `${us > them ? 'Won' : us < them ? 'Lost' : 'Tied'} ${us}-${them} ${home ? 'vs' : 'at'} ${esc(D.T[opp]?.name || opp)} in ${last.wk > 18 ? (last.wk === 22 ? 'the Super Bowl' : 'the ' + F.wkGames(last.wk, 1)) : `week ${last.wk}`}`; })() : '';
-  const roster = D.players.filter(p => p.team === id && p.pos !== 'DEF');
+  const roster = D.players.filter(p => p.team === id && F.here(p) && p.pos !== 'DEF');
   const key = ['QB', 'RB', 'WR', 'TE'].map(pos => roster.filter(p => p.pos === pos).sort((a, b) => F.sum(b.wk, F.pts) - F.sum(a.wk, F.pts))[0]).filter(Boolean);
   const hurt = roster.filter(p => F.injState(p)).sort((a, b) => F.ppg(b) - F.ppg(a)).slice(0, 8);
   const pv = next && next.res == null && F.pages.some(x => x.id === 'preview') ? `<a class="more" href="#preview-${next.gid.replace(/_/g, '-')}">Matchup preview</a>` : '';

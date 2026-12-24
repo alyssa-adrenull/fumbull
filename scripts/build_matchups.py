@@ -87,6 +87,8 @@ def build(players, teams, meta, T):
         return sum(x["ppr"] for x in w) / len(w)
 
     def project(p):
+        if p.get("gone") is not None:  # not on a roster, or on another team's practice squad
+            return {"stale": True, "pts": 0}
         g = nextg.get(p["team"])
         if not g:
             return {"bye": True, "pts": 0}

@@ -12,6 +12,7 @@ from catalog import CATALOG, HIDDEN  # noqa: E402
 from fantasy import FPOS, GROUP, SKILL, dst_tds, dst_week, kicker_week, num  # noqa: E402
 import pbp  # noqa: E402
 import predict  # noqa: E402
+from whereabouts import whereabouts  # noqa: E402
 
 SEASON = sys.argv[1] if len(sys.argv) > 1 else "2026"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -143,9 +144,20 @@ for r in rows("stats_player_week.csv"):
     allowed[r["opponent_team"]][pos] += ppr
     allowed_games[r["opponent_team"]].add(wk)
 
+# Where everyone is now, so key players, projections, and pickups drop a player who left before he plays anywhere else.
+WHERE = whereabouts(rows("roster_weekly.csv"), int(SEASON)) if os.path.exists(os.path.join(RAW, "roster_weekly.csv")) else None
+
+
+def settle(p, last_played):
+    """Moves a player to the team that has him now, or marks him gone (see whereabouts.py)."""
+    if WHERE:
+        p.update(WHERE(p["id"], p["team"], last_played))
+
+
 plist = []
 for p in players.values():
     p["wk"].sort(key=lambda x: x["wk"])
+    settle(p, p["wk"][-1]["wk"])
     if p["id"] in inj:
         p["inj"] = inj[p["id"]]
     p["tot"] = round(sum(x["ppr"] for x in p["wk"]), 1)
@@ -270,6 +282,7 @@ for r in rows("stats_player_week.csv"):
     p["wk"].append([wk, r["opponent_team"], stat_vals(r, {**snaps_all.get((pid, wk), {}), **pw.get((pid, wk), {})})])
 for p in allp.values():
     p["wk"].sort(key=lambda w: w[0])
+    settle(p, p["wk"][-1][0])
 dump("stats.json", sorted(allp.values(), key=lambda p: p["name"]))
 
 for t in teams:  # season totals for the team and for its opponents

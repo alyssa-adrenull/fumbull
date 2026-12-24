@@ -123,7 +123,7 @@ const grid = (rd, L, pts, own) => `<div class="pf-grid">${KEYS.map(s => tile(rd,
 function pool() {
   const rd = S.rd, L = S.L[rd] || {}, q = S.q.trim().toLowerCase();
   const slotPos = S.slot && !S.pos ? SLOTS[S.slot] : S.pos ? [S.pos] : null;
-  const all = F.D.players.filter(p => { const g = gameOf(rd, p.team); return g && !(S.real && gameLocked(g)) && (!slotPos || slotPos.includes(p.pos)) && (!S.team || p.team === S.team) && (!q || p.name.toLowerCase().includes(q)); })
+  const all = F.D.players.filter(p => { const g = F.here(p) && gameOf(rd, p.team); return g && !(S.real && gameLocked(g)) && (!slotPos || slotPos.includes(p.pos)) && (!S.team || p.team === S.team) && (!q || p.name.toLowerCase().includes(q)); })
     .map(p => ({ p, g: gameOf(rd, p.team), used: usedIn(p.id, rd) })).map(x => ({ ...x, v: proj(x.p, x.g) })).sort((a, b) => b.v - a.v);
   if (!all.length) return `<p class="mute">${q ? 'No players match. Check the spelling, position, and team.' : 'No players left to pick in this round.'}</p>`;
   const rows = all.slice(0, MAX).map(({ p, g, used, v }) => {

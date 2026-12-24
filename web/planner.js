@@ -20,7 +20,7 @@ function proj(p, ws) {
 }
 function targets(ws, lg) {
   const D = F.D, pace = p => F.ppg(p) * ws.length;
-  let ps = D.players.filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && p.wk.length >= 4 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out' && (S.pos === 'ALL' || p.pos === S.pos));
+  let ps = D.players.filter(p => F.here(p) && ['QB', 'RB', 'WR', 'TE'].includes(p.pos) && p.wk.length >= 4 && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out' && (S.pos === 'ALL' || p.pos === S.pos));
   if (lg?.mine && S.only === 'free') ps = ps.filter(p => !F.slTaken(p));
   if (lg?.mine && S.only === 'mine') ps = ps.filter(p => F.slMine(p));
   const rows = ps.map(p => ({ p, ...proj(p, ws) })).map(x => ({ ...x, edge: x.tot - pace(x.p) })).sort((a, b) => b.tot - a.tot).slice(0, 25);
@@ -34,7 +34,7 @@ function targets(ws, lg) {
 function handcuffs(ws, lg) {
   const D = F.D, last = D.meta.lastWeek, recent = w => w.wk > last - 4;
   const rows = D.teams.map(t => {
-    const rbs = D.players.filter(p => p.team === t.id && p.pos === 'RB').map(p => ({ p, car: F.sum(p.wk.filter(recent), 'car') })).filter(x => x.car > 0).sort((a, b) => b.car - a.car);
+    const rbs = D.players.filter(p => p.team === t.id && F.here(p) && p.pos === 'RB').map(p => ({ p, car: F.sum(p.wk.filter(recent), 'car') })).filter(x => x.car > 0).sort((a, b) => b.car - a.car);
     const all = F.sum(rbs, 'car');
     if (rbs.length < 2 || !all) return null;
     const [a, b] = rbs;
@@ -49,7 +49,7 @@ function streamers(ws, lg) {
   const fresh = p => p.pos === 'K' || p.pos === 'DEF' || (p.wk.length && p.wk[p.wk.length - 1].wk >= D.meta.lastWeek - 2 && F.injState(p)?.cls !== 'out');
   const rankOf = pos => { const r = {}; D.players.filter(p => p.pos === pos).sort((a, b) => b.tot - a.tot).forEach((p, i) => { r[p.id] = i + 1; }); return r; };
   const card = pos => {
-    const rk = rankOf(pos), pool = D.players.filter(p => p.pos === pos && fresh(p) && (lg?.mine ? !F.slTaken(p) : rk[p.id] > top[pos]));
+    const rk = rankOf(pos), pool = D.players.filter(p => p.pos === pos && F.here(p) && fresh(p) && (lg?.mine ? !F.slTaken(p) : rk[p.id] > top[pos]));
     return `<div class="card flush scroll"><h2>Stream a ${NAME[pos]}</h2><table><thead><tr><th class="l">Week</th><th class="l">${COL[pos]}</th><th class="l">Matchup</th><th>Proj</th></tr></thead><tbody>
     ${ws.map(wk => pool.map(p => ({ p, r: F.project(p, wk, true) })).filter(x => !x.r.bye).sort((a, b) => b.r.pts - a.r.pts).slice(0, 3).map((x, i) => `<tr><td class="l">${i ? '' : `<b>Week ${wk}</b>`}</td><td class="l">${F.pLink(x.p)}</td><td class="l">${F.matchTxt(x.r.g)}</td><td><b>${F.f1(x.r.pts)}</b></td></tr>`).join('')).join('')}</tbody></table>
     <p class="note">${lg?.mine ? `Free in ${esc(F.SL.lname)}.` : `Outside the season's top ${top[pos]}.`} Best three per week by matchup.</p></div>`;
