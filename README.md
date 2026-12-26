@@ -94,7 +94,7 @@ Each feature has its own `scripts/build_<feature>.py` (for example `build_fourth
 | `build-assets.yml` | After each merge to main | Minifies scripts and styles into `web/min/` |
 | `build-history.yml` | March 1 | Past seasons since 1999, play by play for past game pages, careers, trends, rookies, weather, game finder, injuries, fourth down grades, and on this day |
 | `build-pre1999.yml` | When `data/legends.csv` or `data/legacy/` changes (and by hand) | Players from before 1999 |
-| `cfb-data.yml` | Sunday, Wednesday, and Friday, August to January | College football data from CollegeFootballData.com |
+| `cfb-data.yml` | Sunday, Wednesday, and Friday, August to January | College football data from CollegeFootballData.com, and the college stat of the day |
 | `cfb-recruiting.yml` | Daily, 11:30 UTC, and every 3 hours on signing days | College recruiting classes and signing day from CollegeFootballData.com |
 | `cfb-history.yml` | February 1 (and by hand) | Past college seasons for College History (backfilled 1978 on; stat leaders from 2004) |
 | `college-stats.yml` | May 15 | College stat lines for NFL players (needs the `CFBD_API_KEY` secret) |
