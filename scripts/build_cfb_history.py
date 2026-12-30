@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sys
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_cfb import OUT, call, g, num  # noqa: E402
@@ -30,11 +31,24 @@ LEAD = [("passing", "YDS", "Passing yards"), ("passing", "TD", "Passing TDs"), (
         ("receiving", "YDS", "Receiving yards"), ("receiving", "REC", "Receptions"), ("defensive", "TOT", "Tackles"), ("defensive", "SACKS", "Sacks"),
         ("interceptions", "INT", "Interceptions")]
 TITLE = re.compile(r"national championship", re.I)
+NY = ZoneInfo("America/New_York")
+# CollegeFootballData's last 2002 poll is the one before the bowls; this is the final one (Wikipedia's AP poll tables)
+FINAL_AP = {2002: ["Ohio State", "Miami", "Georgia", "USC", "Oklahoma", "Texas", "Kansas State", "Iowa", "Michigan", "Washington State", "Alabama",
+                   "NC State", "Maryland", "Auburn", "Boise State", "Penn State", "Notre Dame", "Virginia Tech", "Pittsburgh", "Colorado",
+                   "Florida State", "Virginia", "TCU", "Marshall", "West Virginia"]}
+
+
+def et_day(start):
+    """The calendar date a game was played on, in US Eastern time. Kickoffs come in UTC, where a Saturday night game
+    is already Sunday. Seasons before 2001 have no kickoff times (midnight UTC stands in), so their date is as given."""
+    if not start or start[:10] < "2001-08-01":
+        return (start or "")[:10]
+    return datetime.datetime.fromisoformat(start.replace("Z", "+00:00")).astimezone(NY).date().isoformat()
 
 
 def all_games(games_raw, teams):
     """Every finished game with an FBS team, for the week-by-week scores and game pages: [week, postseason 0/1,
-    home id, away id, home pts, away pts, home name or None, away name or None, date, game id, venue,
+    home id, away id, home pts, away pts, home name or None, away name or None, date (US Eastern), game id, venue,
     home points by quarter, away points by quarter, notes, attendance, neutral 0/1]. Names only for non-FBS
     teams, to keep files small."""
     out = []
@@ -45,7 +59,7 @@ def all_games(games_raw, teams):
             continue
         post = g(r, "seasonType", "season_type") == "postseason"
         out.append([g(r, "week", default=0), 1 if post else 0, hid, aid, hp, ap, None if hid in teams else g(r, "homeTeam", "home_team"),
-                    None if aid in teams else g(r, "awayTeam", "away_team"), (g(r, "startDate", "start_date") or "")[:10],
+                    None if aid in teams else g(r, "awayTeam", "away_team"), et_day(g(r, "startDate", "start_date")),
                     g(r, "id"), g(r, "venue") or "", g(r, "homeLineScores", "home_line_scores") or [], g(r, "awayLineScores", "away_line_scores") or [],
                     g(r, "notes") or "", g(r, "attendance") or 0, 1 if g(r, "neutralSite", "neutral_site") else 0])
     out.sort(key=lambda x: (x[1], x[0], x[8]))
@@ -114,10 +128,12 @@ def season_of(year, key, calls):
         ap_final.sort(key=lambda x: x[0] or 99)
     except Exception as ex:  # nice-to-have
         print(year, "rankings skipped:", ex)
+    if year in FINAL_AP:
+        ap_final = [[i, by_name.get(n), n] for i, n in enumerate(FINAL_AP[year], 1)]
     leaders = leaders_of(year, key, calls, by_name) if year >= STATS_FROM else {}
     if champ is None and ap_final:
         champ = ap_final[0][1]
-    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ, "lv": 2, "av": 2,
+    return {"season": year, "teams": sorted(teams.values(), key=lambda t: t[1]), "games": keep, "all": allg, "ap": ap_final, "leaders": leaders, "champ": champ, "lv": 2, "av": 3,
             "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")}
 
 
@@ -142,7 +158,7 @@ def main():
             changed = False
             if "all" not in d or d.get("av", 1) < 2:  # built before game pages: (re)fetch every game with its id (one call)
                 d["all"] = all_games(call(f"/games?year={y}&seasonType=both", key, calls) or [], T)
-                d["av"] = 2
+                d["av"] = 3
                 changed = True
                 print(f"cfb history {y}: {len(d['all'])} games with ids")
             if y >= STATS_FROM and d.get("lv", 1) < 2:  # leaders were top 10 only: keep TOPN (one call)

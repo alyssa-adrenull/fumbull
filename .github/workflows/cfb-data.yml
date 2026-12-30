@@ -45,6 +45,9 @@ jobs:
       - name: College jersey numbers (no API calls)
         if: inputs.part != 'recruiting' && inputs.season == ''
         run: python3 scripts/build_cfb_numbers.py
+      - name: College stat of the day (no API calls)
+        if: inputs.part != 'recruiting' && inputs.season == ''
+        run: python3 scripts/build_cfb_sotd.py
       - name: Recruiting classes and signing day
         if: inputs.part == 'recruiting'
         env:
