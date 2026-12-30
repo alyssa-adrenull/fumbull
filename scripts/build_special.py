@@ -19,11 +19,11 @@ import json
 import math
 import os
 import sys
-import urllib.request
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from download import save_url  # noqa: E402
 from pbp import f, plays_in  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -255,9 +255,7 @@ def past_path(y):
     """A finished season's play by play, downloaded once. Also used by build_analytics.py."""
     path = os.path.join(RAW, "past", f"play_by_play_{y}.csv.gz")
     if not os.path.exists(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(URL.format(y), path + ".part")
-        os.replace(path + ".part", path)
+        save_url(URL.format(y), path)
     return path
 
 

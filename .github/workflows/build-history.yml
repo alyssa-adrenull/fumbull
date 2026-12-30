@@ -42,7 +42,7 @@ jobs:
         run: python3 scripts/build_trends.py
       - name: Head-to-head series since 1999 (uses the weekly files build_history downloaded)
         run: |
-          curl -sSfL -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           python3 scripts/build_series.py --all
       - name: Past rookie seasons for the rookie tracker
         run: python3 scripts/build_rookies.py --all
@@ -52,11 +52,11 @@ jobs:
         run: python3 scripts/build_finder.py --all
       - name: Injury timelines for finished seasons (injury reports, weekly rosters and snap counts since 2013)
         run: |
-          curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_injuries.py --all
       - name: Fourth down grades (refit the model on the last seven finished seasons, regrade from 1999)
         run: |
-          curl -sSfL -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           python3 scripts/build_fourth.py --all
       - name: Season drive charts and biggest moments for Year in review (every season's play by play)
         run: python3 scripts/build_drives_season.py --all
@@ -64,13 +64,13 @@ jobs:
         run: python3 scripts/build_onthisday.py
       - name: Past team season pages (every season's play by play, team and player stats, and snap counts)
         run: |
-          curl -sSfL -o raw/draft_picks.csv https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/draft_picks.csv https://github.com/nflverse/nflverse-data/releases/download/draft_picks/draft_picks.csv
           python3 scripts/build_teamseasons.py --all
       - name: Season rosters for the team pages (weekly rosters and snap counts)
         run: python3 scripts/build_rosters.py --all
       - name: Special teams, advanced analytics, passing by distance, run lanes, target maps, and kicks by season, and season twins (every season's play by play and team season files)
         run: |
-          curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_special.py --all
           python3 scripts/build_analytics.py --all
           python3 scripts/build_passing.py --all
@@ -85,7 +85,7 @@ jobs:
           python3 scripts/superbowl.py bank
       - name: Drama scores, clutch ratings, and player vs. defense history (every season's play by play and finder files)
         run: |
-          curl -sSfL -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
+          curl -sSfL --retry 5 --retry-connrefused -o raw/players.csv https://github.com/nflverse/nflverse-data/releases/download/players/players.csv
           python3 scripts/build_moments.py --all
           python3 scripts/build_vs.py --all
       - name: One label for safeties (S)

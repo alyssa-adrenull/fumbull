@@ -32,7 +32,6 @@ import csv
 import json
 import os
 import sys
-import urllib.request
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 
@@ -47,6 +46,7 @@ from build_bio import DRAFT_TEAM  # noqa: E402
 from build_birthdays import UNIT  # noqa: E402
 from build_teamhist import FIRST, fr, team_season  # noqa: E402
 from catalog import CATALOG, HIDDEN  # noqa: E402
+from download import save_url  # noqa: E402
 from fantasy import FPOS, GROUP, SKILL, dst_tds, dst_week, kicker_week, num  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -84,9 +84,7 @@ def past(rel):
     """A season's file from nflverse, downloaded once into raw/past."""
     path = os.path.join(RAW, "past", os.path.basename(rel))
     if not os.path.exists(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(URL + rel, path + ".part")
-        os.replace(path + ".part", path)
+        save_url(URL + rel, path)
     return path
 
 

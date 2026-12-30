@@ -12,8 +12,10 @@ abbreviation of its season for display.
   python3 scripts/build_series.py         daily: redo only the current season from raw/games.csv and
                                           raw/stats_player_week.csv, keeping older seasons from the files
 """
-import csv, json, os, sys, urllib.request
+import csv, json, os, sys
 from collections import defaultdict
+
+from download import save_url
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "web", "data", "series")
@@ -34,11 +36,8 @@ def num(v):
 def week_rows(season):
     path = os.path.join(RAWH, f"week_{season}.csv")
     if not os.path.exists(path):
-        os.makedirs(RAWH, exist_ok=True)
         print("->", os.path.basename(path), flush=True)
-        with urllib.request.urlopen(f"{REL}/stats_player_week_{season}.csv", timeout=120) as r, open(path + ".part", "wb") as f:
-            f.write(r.read())
-        os.replace(path + ".part", path)
+        save_url(f"{REL}/stats_player_week_{season}.csv", path)
     return list(csv.DictReader(open(path, newline="")))
 
 

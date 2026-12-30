@@ -30,7 +30,7 @@ jobs:
       - name: Has the schedule changed?
         id: changed
         run: |
-          curl -fsSL -o /tmp/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          curl -fsSL --retry 5 --retry-connrefused -o /tmp/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           new=$(sha256sum /tmp/games.csv | cut -d' ' -f1)
           old=$(python3 -c "import json;print(json.load(open('web/data/meta.json')).get('gamesHash',''))")
           live=$(python3 scripts/game_window.py /tmp/games.csv >&2 && echo yes || echo no)  # only yes/no on stdout

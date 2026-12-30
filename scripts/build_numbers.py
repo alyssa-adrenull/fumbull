@@ -32,8 +32,9 @@ import json
 import os
 import re
 import sys
-import urllib.request
 from collections import Counter, defaultdict
+
+from download import save_url
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "raw")
@@ -119,9 +120,7 @@ def season_rows(y, path):
 
 def fetch(url, path):
     if not os.path.exists(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(url, path + ".tmp")
-        os.replace(path + ".tmp", path)
+        save_url(url, path)
     return path
 
 

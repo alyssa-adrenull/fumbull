@@ -3,7 +3,9 @@
 rows(season) yields each play as a dict. The current season comes from raw/pbp.csv.gz (scripts/fetch_data.sh);
 past seasons are downloaded once to raw/history/pbp_<season>.csv.gz and reused.
 """
-import csv, gzip, os, urllib.request
+import csv, gzip, os
+
+from download import save_url
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -15,11 +17,8 @@ def path(season, current):
         return os.path.join(RAW, "pbp.csv.gz")
     p = os.path.join(RAW, "history", f"pbp_{season}.csv.gz")
     if not os.path.exists(p):
-        os.makedirs(os.path.dirname(p), exist_ok=True)
         print("->", os.path.basename(p), flush=True)
-        with urllib.request.urlopen(URL.format(season), timeout=300) as r, open(p + ".part", "wb") as f:
-            f.write(r.read())
-        os.replace(p + ".part", p)
+        save_url(URL.format(season), p, timeout=300)
     return p
 
 

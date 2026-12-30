@@ -12,10 +12,10 @@ the NFL counts them; the Browns of 1946-95 are Cleveland's, and the Ravens start
                        round: "" regular season, P playoffs (before 1999), WC/DIV/CON/SB; overtime is null before 1999
   rivalry/index.json   each pair's all-time record and last meeting, for the rivalries index and team pages
 
-Runs daily (cheap); the FiveThirtyEight file is downloaded once to raw/. Efficiency and pass rate come from
+Runs daily (cheap); the FiveThirtyEight scores are in data/nfl_games_538.csv. Efficiency and pass rate come from
 build_teamhist.py's team numbers for each game (nflverse's team stats by week).
 """
-import csv, json, math, os, urllib.request
+import csv, json, math, os
 from collections import defaultdict
 
 from build_teamhist import efficiency
@@ -23,7 +23,9 @@ from build_teamhist import efficiency
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
 OUT = os.path.join(ROOT, "web", "data", "rivalry")
-URL538 = "https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv"
+# FiveThirtyEight's games before 1999, kept in the repo because old scores never change. From
+# https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv (CC BY 4.0)
+GAMES538 = os.path.join(ROOT, "data", "nfl_games_538.csv")
 TEAMS = "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split()
 M538 = {"WSH": "WAS", "LAR": "LA", "OAK": "LV"}
 MNOW = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
@@ -42,13 +44,8 @@ def phi(z):
 
 
 def main():
-    p538 = os.path.join(RAW, "nfl_games_538.csv")
-    if not os.path.exists(p538):
-        os.makedirs(RAW, exist_ok=True)
-        with urllib.request.urlopen(URL538, timeout=120) as r, open(p538, "wb") as f:
-            f.write(r.read())
     games = []
-    rows = list(csv.DictReader(open(p538, newline="")))
+    rows = list(csv.DictReader(open(GAMES538, newline="")))
     last_po = {}  # each season's last playoff game is the title game (the Super Bowl from 1966)
     for x in rows:
         if x["playoff"] == "1":

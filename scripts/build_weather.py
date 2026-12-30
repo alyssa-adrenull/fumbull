@@ -14,8 +14,10 @@ hot (outdoors, 80 F or warmer), wind (outdoors, 15 mph or more), rain, snow.
                                            play-by-play for the weather text and reads raw/history/week_<year>.csv;
                                            also writes web/data/history/gamewx.json (rain/snow games) for the game finder
 """
-import csv, gzip, io, json, os, re, sys, urllib.request
+import csv, gzip, io, json, os, re, sys
 from collections import defaultdict
+
+from download import open_url
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 DST = os.path.join(ROOT, "web", "data", "weather.json")
@@ -48,7 +50,7 @@ def wx_text(path_or_url, stream=False):
     """game id -> weather text, from a play-by-play file (first play of each game)."""
     out = {}
     if stream:
-        with urllib.request.urlopen(path_or_url, timeout=300) as r:
+        with open_url(path_or_url, timeout=300) as r:
             f = io.TextIOWrapper(gzip.GzipFile(fileobj=r), newline="")
             for x in csv.DictReader(f):
                 out.setdefault(x["game_id"], x.get("weather") or "")
