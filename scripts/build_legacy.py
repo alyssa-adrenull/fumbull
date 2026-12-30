@@ -7,7 +7,7 @@ Inputs:
   scripts/facts/champions.txt   NFL, AFL, and AAFC champions before the Super Bowl decided it
   scripts/facts/franchises.txt  franchise names over the years
   scripts/facts/cfb_awards.txt  college award winners
-  raw/nfl_games_538.csv         FiveThirtyEight's NFL games, 1920 to 2020 (CC BY 4.0), for seasons before 1999
+  data/nfl_games_538.csv        FiveThirtyEight's NFL games before 1999 (CC BY 4.0)
   raw/games.csv                 nfldata schedules and results, 1999 on
   web/data/coaches.json         head coaches since 1999 (build_coaches.py)
   web/data/history/index.json   career page ids, to link players who played since 1999
@@ -16,7 +16,7 @@ Inputs:
 Writes web/data/legacy/{hof,superbowls,franchises,cfbawards}.json. Cheap; runs with the daily refresh.
 Pre-1999 player stats are not used here.
 """
-import csv, json, os, urllib.request
+import csv, json, os
 from collections import defaultdict
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -24,7 +24,9 @@ FACTS = os.path.join(ROOT, "scripts", "facts")
 RAW = os.path.join(ROOT, "raw")
 WEB = os.path.join(ROOT, "web", "data")
 OUT = os.path.join(WEB, "legacy")
-URL538 = "https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv"
+# FiveThirtyEight's games before 1999, kept in the repo because old scores never change. From
+# https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv (CC BY 4.0)
+GAMES538 = os.path.join(ROOT, "data", "nfl_games_538.csv")
 TEAMS = "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split()
 M538 = {"WSH": "WAS", "LAR": "LA", "OAK": "LV"}
 MNOW = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
@@ -61,13 +63,8 @@ def league_of(t, s):
 
 def games():
     """Every game as dicts: season, date, home, away, hs, as, po (round or ''), neutral, gid. 538 before 1999, nfldata after."""
-    p538 = os.path.join(RAW, "nfl_games_538.csv")
-    if not os.path.exists(p538):
-        os.makedirs(RAW, exist_ok=True)
-        with urllib.request.urlopen(URL538, timeout=120) as r, open(p538, "wb") as f:
-            f.write(r.read())
     out = []
-    with open(p538, newline="") as f:
+    with open(GAMES538, newline="") as f:
         for x in csv.DictReader(f):
             s = int(x["season"])
             if s >= 1999:

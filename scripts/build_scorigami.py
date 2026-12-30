@@ -4,8 +4,8 @@
 Every NFL game since 1920, playoffs included, plus the AFL (1960 to 1969) and the AAFC (1946 to 1949), which is how
 scorigami is usually counted: 1,103 different scores through December 21, 2026, the same as the published count.
 
-Inputs (build_legacy.py's games() downloads the first one when it's missing):
-  raw/nfl_games_538.csv        FiveThirtyEight's games before 1999 (CC BY 4.0)
+Inputs:
+  data/nfl_games_538.csv       FiveThirtyEight's games before 1999 (CC BY 4.0)
   raw/games.csv                nfldata schedules and results, 1999 on
   scripts/facts/franchises.txt, old_teams.txt   team names over the years
 

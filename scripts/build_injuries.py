@@ -18,8 +18,9 @@ import io
 import json
 import os
 import sys
-import urllib.request
 from collections import defaultdict
+
+from download import open_url
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -38,7 +39,7 @@ def shard(pid):
 
 
 def fetch_csv(url):
-    with urllib.request.urlopen(url, timeout=120) as r:
+    with open_url(url) as r:
         return list(csv.DictReader(io.TextIOWrapper(r, encoding="utf-8")))
 
 

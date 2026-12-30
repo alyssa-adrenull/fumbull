@@ -25,12 +25,12 @@ import csv
 import json
 import os
 import sys
-import urllib.request
 from collections import defaultdict
 from math import exp, log
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_special import RAW, ROOT, fr, names, pages, past_path  # noqa: E402
+from download import save_url  # noqa: E402
 from pbp import f, plays_in  # noqa: E402
 
 OUTDIR = os.path.join(ROOT, "web", "data", "passing")
@@ -82,9 +82,7 @@ def ftn_path(y):
         return None
     path = os.path.join(RAW, "ftn", f"ftn_{y}.csv")
     if not os.path.exists(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(FTN.format(y), path + ".part")
-        os.replace(path + ".part", path)
+        save_url(FTN.format(y), path)
     return path
 
 

@@ -21,8 +21,9 @@ import glob
 import json
 import os
 import sys
-import urllib.request
 from collections import defaultdict
+
+from download import save_url
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -48,8 +49,7 @@ def shard(pid):
 def games():
     path = os.path.join(RAW, "games.csv")
     if not os.path.exists(path):
-        os.makedirs(RAW, exist_ok=True)
-        urllib.request.urlretrieve(GAMES_URL, path)
+        save_url(GAMES_URL, path)
     out = {}
     with open(path, newline="") as f:
         for g in csv.DictReader(f):

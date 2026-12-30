@@ -30,8 +30,9 @@ import csv
 import glob
 import json
 import os
-import urllib.request
 from collections import Counter, defaultdict
+
+from download import open_url, save_url
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "raw")
@@ -115,7 +116,7 @@ def efficiency(cur):
     kept = load(KEPT) if os.path.exists(KEPT) else {}
     missing = [y for y in range(FIRST, cur) if not all("wk" in t for t in kept.get(str(y), {"": {}}).values())]
     for y in missing:
-        with urllib.request.urlopen(TEAM_URL.format(y), timeout=120) as r:
+        with open_url(TEAM_URL.format(y)) as r:
             kept[str(y)] = team_season(csv.DictReader(r.read().decode().splitlines()))
     if missing:
         dump(KEPT, dict(sorted(kept.items())))
@@ -151,8 +152,7 @@ def main():
     cur = load(os.path.join(DATA, "meta.json"))["season"]
     path = os.path.join(RAW, "games.csv")
     if not os.path.exists(path):
-        os.makedirs(RAW, exist_ok=True)
-        urllib.request.urlretrieve(GAMES_URL, path)
+        save_url(GAMES_URL, path)
     games = [g for g in rows(path) if FIRST <= int(g["season"]) <= cur and g["result"] != ""]
     games.sort(key=lambda g: (int(g["season"]), g["gameday"], g["gametime"]))
     kind = {g["game_id"]: "r" if g["game_type"] == "REG" else "p" for g in games}
