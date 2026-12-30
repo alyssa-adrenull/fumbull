@@ -188,7 +188,7 @@ FEATURES = [
         ("NFL schedule", "/schedule/", "The full season by week and by team, with kickoff times in your own timezone, TV channels, results, and each upcoming game's pick."),
         ("Team schedules", "/schedule/", "A schedule page for each of the 32 teams: every game and the bye, kickoff times, TV channels, results, and the next game up top."),
         ("Start or sit pages", "/start-sit/", "Next week's projections by position, plus a page for every fantasy-relevant player with a start, flex, or sit call."),
-        ("Player comparison pages", "/compare/", "Side-by-side pages for the top players at each position, with season totals and fantasy points."),
+        ("Player comparison pages", "/compare/", "Side-by-side pages for the top players at each position, with season totals, fantasy points week by week, and who won more weeks."),
         ("Picks page", "/picks/", "This week's picks and the season's record on one page."),
         ("Past seasons", "/history/", "A page for every season since 1999."),
     ]),

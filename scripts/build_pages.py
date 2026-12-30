@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 DATA = WEB / "data"
 
+RELATED = "<!--related-->"  # marks where build_matchups.py adds a player's start/sit and comparison links
+
 e = html.escape
 try:
     import PIL  # noqa: F401  share cards (scripts/ogcard.py) need Pillow
@@ -449,7 +451,37 @@ Canonical: {SITE}/.well-known/security.txt
 """
 
 
+NO_LASTMOD = ("/recap/", "/glossary/", "/privacy/", "/terms/")  # not written here, so changes can't be seen
+
+
+def main_part(url):
+    """What a page says, without the header and footer (None if there's no page)."""
+    f = WEB / url.strip("/") / "index.html"
+    if not f.exists():
+        return None
+    m = re.search(r"<main.*?</main>", f.read_text(), re.S)
+    return m and m.group(0)
+
+
+def last_build():
+    """{url: (lastmod, content)} from the sitemap and pages of the build before this one."""
+    f = WEB / "sitemap.xml"
+    found = re.findall(r"<loc>(.*?)</loc><lastmod>(.*?)</lastmod>", f.read_text()) if f.exists() else []
+    return {u.removeprefix(SITE): (d, main_part(u.removeprefix(SITE))) for u, d in found}
+
+
+def sitemap(urls, built, before):
+    """Google only trusts lastmod when it's the day a page really changed, so unchanged pages keep their old date."""
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u, cf in urls:
+        d, old = before.get(u, (None, None))
+        day = "" if u.startswith(NO_LASTMOD) else d if old and old == main_part(u) else built
+        out.append(f"  <url><loc>{SITE}{u}</loc>{f'<lastmod>{day}</lastmod>' if day else ''}<changefreq>{cf}</changefreq></url>")
+    return "\n".join([*out, "</urlset>"]) + "\n"
+
+
 def main():
+    before = last_build()
     meta, teams, cat = load("meta.json"), load("teams.json"), load("catalog.json")
     raw = load("stats.json")
     season, last = meta["season"], meta["lastWeek"]
@@ -554,6 +586,7 @@ def main():
   For weekly fantasy points, splits, percentile ranks, projections, and a head-to-head compare, <a href="/#p-{e(p['id'])}">open {e(p['name'])} in the Fumbull app</a>.</p>
   {log}
   {college}
+  {RELATED}
   {''.join(blocks)}
 </div></section>"""
         ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{SITE}/player/{p['slug']}/",
@@ -678,10 +711,7 @@ def main():
     (WEB / ".well-known" / "security.txt").write_text(security_txt(date.today()))
 
     built = meta.get("built", "")[:10]
-    sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    sm += [f"  <url><loc>{SITE}{u}</loc>{f'<lastmod>{built}</lastmod>' if built else ''}<changefreq>{cf}</changefreq></url>" for u, cf in urls]
-    sm.append("</urlset>")
-    (WEB / "sitemap.xml").write_text("\n".join(sm) + "\n")
+    (WEB / "sitemap.xml").write_text(sitemap(urls, built, before))
     print(f"Wrote {len(players)} player pages, {len(teams)} team pages, sitemap with {len(urls)} URLs.", file=sys.stderr)
 
 
