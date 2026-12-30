@@ -9,14 +9,17 @@
 
 Projections mirror project() in web/app.js (PPR): half last-4 average, half season average, times the
 opponent's points allowed to the position over the league average, capped at 0.85-1.15; ruled out = 0.
+A start/sit or comparison page that exists keeps being rebuilt after its players leave the top lists, so
+addresses search engines already know never turn into "not found" as rankings move.
 build(...) returns (path, changefreq) pairs for the sitemap.
 """
 import json
 import shutil
+from collections import defaultdict
 from datetime import date
 from itertools import combinations
 
-from build_pages import DATA, SITE, WEB, e, load, page, tmb
+from build_pages import DATA, RELATED, SITE, WEB, e, load, page, tmb
 from build_schedule import event_ld, ko_html, ko_text, long_date, season_games
 from ogcard import card
 
@@ -64,6 +67,8 @@ def hero(h1, p, crumb=None, ink=False, acts=""):
 def build(players, teams, meta, T):
     """players: build_pages' stat players (with slugs); teams: teams.json; T: teams by id."""
     season, last, nxt = meta["season"], meta["lastWeek"], meta.get("nextWeek")
+    # pages from earlier builds, by folder name: these stay even when a player drops out of the top lists
+    kept = {d: {x.parent.name for x in (WEB / d).glob("*/index.html")} for d in ("start-sit", "compare")}
     for d in ("matchup", "start-sit", "compare"):
         if (WEB / d).exists():
             shutil.rmtree(WEB / d, ignore_errors=True)
@@ -117,6 +122,8 @@ def build(players, teams, meta, T):
         pj = p["pj"]
         if pj.get("bye"):
             return "On bye", "mute"
+        if pj.get("stale"):
+            return "Sit: not expected to play", "bad"
         if pj.get("out"):
             return f"Sit: {pj['st'].lower()}", "bad"
         s, f = LINES[p["pos"]]
@@ -227,6 +234,9 @@ def build(players, teams, meta, T):
         for p in ranked[pos][:PAGES[pos]]:
             if p.get("slug"):
                 p["ss"] = True
+    for p in F:
+        if p["slug"] in kept["start-sit"]:
+            p["ss"] = True
 
     for g in sorted(games.values(), key=lambda g: (g["wk"], g["date"], g["gid"])):
         A, Hm = T.get(g["away"]), T.get(g["home"])
@@ -358,11 +368,27 @@ def build(players, teams, meta, T):
     urls.append(("/start-sit/", "daily"))
 
     for pos in FPOS:
-        for p in ranked[pos][:PAGES[pos]]:
-            if not p.get("ss"):
-                continue
-            pj, g = p["pj"], p["pj"]["g"]
+        for p in (x for x in F if x["pos"] == pos and x.get("ss")):
+            pj, g = p["pj"], p["pj"].get("g")
             v, cls = verdict(p)
+            log = [f'<tr><td class="l">{w["wk"]}</td><td class="l">{e(w["opp"])}</td><td class="l">{e(line_txt(pos, w))}</td><td><b>{w["ppr"]:.1f}</b></td></tr>' for w in reversed(p["wk"][-5:])]
+            path = f"/start-sit/{p['slug']}/"
+            title = f"Should I Start {p['name']} in Week {nxt}? {pos} Start/Sit {season} | Fumbull"
+            acts = f'<a class="btn" href="/#p-{e(p["id"])}">Open {e(p["name"])} in Fumbull</a> <a class="btn ghost" href="/start-sit/#{pos.lower()}">All {pos} rankings</a>'
+            log_card = f'<div class="card"><h2>Last {len(log)} games</h2>{table(["Week", "Opp", "Line", "PPR"], log, 3)}</div>'
+            if not p.get("rk"):  # on bye, or hasn't played lately: no projection or ranking this week
+                why = (f"{e(tname(p['team']))} don't play in week {nxt}, so {e(p['name'])} has no projection." if pj.get("bye") else
+                       f"{e(p['name'])} last played in week {p['wk'][-1]['wk']}, so Fumbull has no projection for week {nxt}.")
+                if pj.get("bye") and p["team"] in T:
+                    why = "The " + why
+                desc = f"{v}: {p['name']} ({pos}, {p['team']}) has no projection for week {nxt}. {ppg(p):.1f} PPR points a game in {season}, with recent games and other {pos}s to start."
+                body = (hero(f"Should I start {e(p['name'])} in week {nxt}?", f"<b>{e(v)}.</b> {pos}, {tlink(p['team'])}.", ("Week " + str(nxt) + " start or sit", "/start-sit/"), acts=acts)
+                        + '<section class="sec"><div class="wrap stack">'
+                        + f'<div class="card"><h2>Why</h2><ul class="why"><li>{why}</li><li>Season average: {ppg(p):.1f} PPR points a game in {len(p["wk"])} game{"s" if len(p["wk"]) != 1 else ""}.</li></ul></div>'
+                        + log_card + '</div></section>')
+                write(path, page(title, desc, path, body, [crumbs(("Start or sit", "/start-sit/"), (p["name"], path))]))
+                urls.append((path, "daily"))
+                continue
             opp = T[g["opp"]]
             ar = allowed_rank(g["opp"], pos)
             ease = "one of the toughest" if ar <= 6 else "a tough" if ar <= 12 else "an average" if ar <= 20 else "a friendly" if ar <= 26 else "one of the friendliest"
@@ -376,22 +402,19 @@ def build(players, teams, meta, T):
                 why.append(f"Injury: listed as <b>{e(pj['st'])}</b>{' (' + e(p['inj'].get('injury', '')) + ')' if p['inj'].get('injury') else ''}.")
             elif (p.get("inj") or {}).get("practice"):
                 why.append(f"Practice report: {e(p['inj']['practice'].lower())}{' (' + e(p['inj'].get('injury', '')) + ')' if p['inj'].get('injury') else ''}.")
-            log = [f'<tr><td class="l">{w["wk"]}</td><td class="l">{e(w["opp"])}</td><td class="l">{e(line_txt(pos, w))}</td><td><b>{w["ppr"]:.1f}</b></td></tr>' for w in reversed(p["wk"][-5:])]
             # close calls: the players ranked just above and below
             rs = ranked[pos]
             near = [x for x in rs[max(0, p["rk"] - 3):p["rk"] + 2] if x is not p]
             nrow = [f'<tr><td class="l">{x["rk"]}</td><td class="l">{sslink(x)}</td><td class="l">{"vs" if x["pj"]["g"]["home"] else "@"} {e(x["pj"]["g"]["opp"])}</td><td>{x["pj"]["pts"]:.1f}</td></tr>'
                     for x in near]
-            path = f"/start-sit/{p['slug']}/"
-            title = f"Should I Start {p['name']} in Week {nxt}? {pos} Start/Sit {season} | Fumbull"
             desc = (f"{v.split(':')[0]}: Fumbull projects {p['name']} ({pos}, {p['team']}) for {pj['pts']:.1f} PPR points vs {opp['name']} in week {nxt}, "
                     f"{ordinal(p['rk'])} at the position. Matchup, recent games, and injury news.")
             body = (hero(f"Should I start {e(p['name'])} in week {nxt}?", f"<b>{e(v)}.</b> {pos}, {tlink(p['team'])}, {'vs' if g['home'] else 'at'} the {e(opp['name'])}.",
-                         ("Week " + str(nxt) + " start or sit", "/start-sit/"), acts=f'<a class="btn" href="/#p-{e(p["id"])}">Open {e(p["name"])} in Fumbull</a> <a class="btn ghost" href="/start-sit/#{pos.lower()}">All {pos} rankings</a>')
+                         ("Week " + str(nxt) + " start or sit", "/start-sit/"), acts=acts)
                     + '<section class="sec"><div class="wrap stack">'
                     + f'<div class="card"><h2>Why</h2><ul class="why">{"".join(f"<li>{x}</li>" for x in why)}</ul></div>'
                     + f'<div class="card"><h2>Close calls at {pos}</h2>{table(["#", "Player", "Opp", "Proj PPR"], nrow, 3)}</div>'
-                    + f'<div class="card"><h2>Last {len(log)} games</h2>{table(["Week", "Opp", "Line", "PPR"], log, 3)}</div>'
+                    + log_card
                     + '<aside class="disclaimer" role="note"><b>Advice, not a guarantee.</b> Projections come from a simple formula. Check injury news before kickoff.</aside>'
                     + '</div></section>')
             img = (gm or {}).get("img")
@@ -399,19 +422,33 @@ def build(players, teams, meta, T):
             urls.append((path, "daily"))
 
     # ---------- compare ----------
-    hub = []
+    hub, pairs, others = [], {}, defaultdict(list)  # others: player id -> [(the other player, page)], best first
     for pos in FPOS:
-        top_ = sorted((p for p in F if p["pos"] == pos and p.get("slug")), key=lambda p: -p["tot"])[:PAIRS[pos]]
+        at_pos = sorted((p for p in F if p["pos"] == pos and p.get("slug")), key=lambda p: -p["tot"])
+        top_ids = {p["id"] for p in at_pos[:PAIRS[pos]]}
+        pairs[pos] = []
+        for a, b in combinations(at_pos, 2):
+            x, y = sorted((a, b), key=lambda p: p["slug"])
+            sl = f"{x['slug']}-vs-{y['slug']}"
+            if (a["id"] in top_ids and b["id"] in top_ids) or sl in kept["compare"]:
+                path = f"/compare/{sl}/"
+                pairs[pos].append((x, y, path))
+                others[a["id"]].append((b, path))
+                others[b["id"]].append((a, path))
+
+    def related(p, skip=None, n=8):
+        """Links to a player's start/sit page and comparisons, for his own page and his comparison pages."""
+        li = [f'<li><a href="/start-sit/{p["slug"]}/">Should I start {e(p["name"])} in week {nxt}?</a></li>'] if p.get("ss") and not skip else []
+        o = [x for x in others[p["id"]] if x[1] != skip]
+        li += [f'<li><a href="{path}">{e(p["name"])} vs {e(q["name"])}</a></li>' for q, path in (o[:n] if skip else o)]
+        return f'<ul class="plist">{"".join(li)}</ul>' if li else ""
+
+    for pos in FPOS:
         items = []
-        for a, b in combinations(top_, 2):
-            a, b = sorted((a, b), key=lambda x: x["slug"])
-            sl = f"{a['slug']}-vs-{b['slug']}"
-            path = f"/compare/{sl}/"
-            rows, wins = [], {a["id"]: 0, b["id"]: 0}
+        for a, b, path in pairs[pos]:
+            rows = []
 
             def row(label, va, vb, fmt="{:,.0f}", high=True):
-                if va != vb:
-                    wins[(a if (va > vb) == high else b)["id"]] += 1
                 ba = "<b>" if (va > vb) == high and va != vb else ""
                 bb = "<b>" if (vb > va) == high and va != vb else ""
                 rows.append(f'<tr><td class="l">{label}</td><td>{ba}{fmt.format(va)}{"</b>" if ba else ""}</td><td>{bb}{fmt.format(vb)}{"</b>" if bb else ""}</td></tr>')
@@ -426,12 +463,33 @@ def build(players, teams, meta, T):
             other = b if better is a else a
             lead = (f"{plink(better)} has been the better fantasy {pos} in {season}, averaging {ppg(better):.1f} PPR points a game to {ppg(other):.1f} for {plink(other)}.")
             pj_txt = ""
-            if pa.get("pts") or pb.get("pts"):
+            if bool(pa.get("pts")) != bool(pb.get("pts")):
+                hi, lo = (a, b) if pa.get("pts") else (b, a)
+                pj_txt = f" For week {nxt}, Fumbull projects {e(hi['name'])} for {hi['pj']['pts']:.1f}, while {e(lo['name'])} has no projection, so start {e(hi['name'])}."
+            elif pa.get("pts"):
                 hi = a if pa.get("pts", 0) >= pb.get("pts", 0) else b
                 lo = b if hi is a else a
                 opp_t = lambda x: f"{'vs' if x['pj']['g']['home'] else 'at'} {x['pj']['g']['opp']}" if x["pj"].get("g") else "bye"
                 pj_txt = (f" For week {nxt}, Fumbull projects {e(hi['name'])} ({opp_t(hi)}) for {hi['pj'].get('pts', 0):.1f} and {e(lo['name'])} ({opp_t(lo)}) for {lo['pj'].get('pts', 0):.1f}, "
                           f"so start {e(hi['name'])} if you have to pick one.")
+            # week by week: both players' PPR points, and who won the weeks they both played
+            wa, wb = {w["wk"]: w for w in a["wk"]}, {w["wk"]: w for w in b["wk"]}
+            both = [w for w in wa if w in wb]
+            na, nb = sum(wa[w]["ppr"] > wb[w]["ppr"] for w in both), sum(wb[w]["ppr"] > wa[w]["ppr"] for w in both)
+
+            def cell(w, o):
+                if not w:
+                    return '<td class="mute">–</td>'
+                t = f'{w["ppr"]:.1f}'
+                return f'<td>{f"<b>{t}</b>" if o and w["ppr"] > o["ppr"] else t} <span class="mute">{e(w["opp"])}</span></td>'
+            wrows = [f'<tr><td class="l">{w}</td>{cell(wa.get(w), wb.get(w))}{cell(wb.get(w), wa.get(w))}</tr>' for w in sorted(wa.keys() | wb.keys())]
+            hi_n, lo_n, ahead = (na, nb, a) if na >= nb else (nb, na, b)
+            split = (f"{e(a['name'])} and {e(b['name'])} haven't played in the same week yet." if not both else
+                     f"They've each won {na} of the {len(both)} weeks they both played." if na == nb else
+                     f"{e(ahead['name'])} scored more in {hi_n} of the {len(both)} week{'s' if len(both) != 1 else ''} they both played.")
+            weekly = (f'<div class="card"><h2>PPR points by week</h2><p>{split}</p>{table(["Week", plink(a), plink(b)], wrows)}'
+                      '<p class="mute small">The higher score is bold. The opponent is beside each score.</p></div>')
+            more = "".join(f'<div class="card"><h2>More {e(x["name"])} comparisons</h2>{r}</div>' for x in (a, b) if (r := related(x, path)))
             title = f"{a['name']} vs {b['name']}: Stats and Fantasy Comparison {season} | Fumbull"
             desc = (f"{a['name']} vs {b['name']} in {season}: PPR points per game {ppg(a):.1f} vs {ppg(b):.1f}, season stats side by side, and Fumbull's week {nxt} start/sit pick.")
             img = path + "card.png"
@@ -440,8 +498,10 @@ def build(players, teams, meta, T):
                          acts='<a class="btn" href="/#compare">Compare any two players</a>')
                     + f'<section class="sec"><div class="wrap stack"><p class="lead">{lead}{pj_txt}</p>'
                     + f'<div class="card"><h2>{season} side by side</h2>{table(["", plink(a), plink(b)], rows)}<p class="mute small">Bold is better. Fewer interceptions is better.</p></div>'
+                    + weekly
                     + f'<p><a href="/player/{a["slug"]}/">{e(a["name"])} stats</a> · <a href="/player/{b["slug"]}/">{e(b["name"])} stats</a>'
                     + "".join(f' · <a href="/start-sit/{x["slug"]}/">Start {e(x["name"])}?</a>' for x in (a, b) if x.get("ss")) + "</p>"
+                    + more
                     + '</div></section>')
             write(path, page(title, desc, path, body, [crumbs(("Compare", "/compare/"), (f"{a['name']} vs {b['name']}", path))], image=img if has else None))
             urls.append((path, "weekly"))
@@ -450,11 +510,18 @@ def build(players, teams, meta, T):
             hub.append(f'<div class="card"><h2>{pos}</h2><ul class="plist">{"".join(items)}</ul></div>')
     write("/compare/", page(f"NFL Player Comparisons {season}: QB, RB, WR, and TE | Fumbull",
                             f"Head-to-head {season} comparisons of the top fantasy quarterbacks, running backs, wide receivers, and tight ends: points per game, season stats, and who to start.",
-                            "/compare/", hero(f"Player comparisons, {season}", "Every pairing of the top fantasy players at each position. For any other pair, use Compare in the app.", ink=True,
+                            "/compare/", hero(f"Player comparisons, {season}", "The top fantasy players at each position, side by side. For any other pair, use Compare in the app.", ink=True,
                                               acts='<a class="btn" href="/#compare">Compare any two players</a>')
                             + f'<section class="sec"><div class="wrap"><div class="grid-dir">{"".join(hub)}</div></div></section>',
                             [crumbs(("Compare", "/compare/"))]))
     urls.append(("/compare/", "weekly"))
+
+    # player pages were written first with a marker where these links go
+    pages = {p["slug"]: p for p in F if p.get("slug")}
+    for p in players:
+        f = WEB / "player" / p["slug"] / "index.html"
+        r = related(pages[p["slug"]]) if p["slug"] in pages else ""
+        f.write_text(f.read_text().replace(f"  {RELATED}\n", f'  <div class="card"><h2>Start or sit, and comparisons</h2>{r}</div>\n' if r else "", 1))
     return urls, {gid: g for gid, g in games.items()}
 
 
