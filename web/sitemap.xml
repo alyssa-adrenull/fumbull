@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://fumbull.com/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/players/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/teams/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/teams/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/privacy/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/terms/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/credits/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
@@ -2011,10 +2011,10 @@
   <url><loc>https://fumbull.com/team/ne/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/nyj/season/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/nyj/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/bal/season/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/bal/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/cin/season/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/cin/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/bal/season/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/bal/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/cin/season/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/cin/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/cle/season/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/cle/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/pit/season/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
@@ -2108,7 +2108,7 @@
   <url><loc>https://fumbull.com/fantasy/rankings/rb/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/fantasy/rankings/wr/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/fantasy/rankings/te/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/standings/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/standings/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/scores/week-1/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/scores/week-2/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/scores/week-3/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
@@ -2125,9 +2125,9 @@
   <url><loc>https://fumbull.com/scores/week-14/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/scores/week-15/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/scores/week-16/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/scores/week-17/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/scores/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/picks/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/scores/week-17/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/scores/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/picks/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/history/1999/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/history/2000/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/history/2001/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
@@ -2409,12 +2409,12 @@
   <url><loc>https://fumbull.com/matchup/2026-week-17-no-at-atl/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-17-nyg-at-dal/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-17-phi-at-sf/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/matchup/2026-week-17-pit-at-ten/</loc><lastmod>2026-12-31</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/matchup/2026-week-17-pit-at-ten/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-17-sea-at-car/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-17-hou-at-gb/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-atl-at-car/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-chi-at-min/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
-  <url><loc>https://fumbull.com/matchup/2026-week-18-cle-at-cin/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://fumbull.com/matchup/2026-week-18-cle-at-cin/</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-dal-at-was/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-det-at-gb/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-jax-at-ind/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
@@ -2423,7 +2423,7 @@
   <url><loc>https://fumbull.com/matchup/2026-week-18-mia-at-ne/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-nyj-at-buf/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-phi-at-nyg/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
-  <url><loc>https://fumbull.com/matchup/2026-week-18-pit-at-bal/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
+  <url><loc>https://fumbull.com/matchup/2026-week-18-pit-at-bal/</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-sea-at-la/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-sf-at-ari/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/matchup/2026-week-18-tb-at-no/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
@@ -3238,16 +3238,16 @@
   <url><loc>https://fumbull.com/schedule/week-14/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/schedule/week-15/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq></url>
   <url><loc>https://fumbull.com/schedule/week-16/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/schedule/week-17/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/schedule/week-17/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/schedule/week-18/</loc><lastmod>2026-12-30</lastmod><changefreq>weekly</changefreq></url>
   <url><loc>https://fumbull.com/team/buf/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/mia/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/ne/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/nyj/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/bal/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/cin/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/cle/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
-  <url><loc>https://fumbull.com/team/pit/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/bal/schedule/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/cin/schedule/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/cle/schedule/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
+  <url><loc>https://fumbull.com/team/pit/schedule/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/hou/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/ind/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
   <url><loc>https://fumbull.com/team/jax/schedule/</loc><lastmod>2026-12-30</lastmod><changefreq>daily</changefreq></url>
